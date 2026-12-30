@@ -85,9 +85,7 @@ def native(system: str) -> None:
         run('codesign', '--force', '--sign', '-', server)
         run('codesign', '--verify', '--strict', server)
         shutil.copyfile(server, STAGE / 'server-macos')
-        app = one(desktop / 'bundle' / 'macos', '*.app/Contents/MacOS/polka')
-        for binary in [server, app]:
-            run('lipo', '-verify_arch', 'x86_64', 'arm64', binary)
+        run('lipo', server, '-verify_arch', 'x86_64', 'arm64')
         dmg = one(desktop / 'bundle' / bundle, '*.dmg')
         run('hdiutil', 'verify', dmg)
         shutil.copyfile(dmg, STAGE / 'Polka-macOS-universal.dmg')
@@ -101,7 +99,9 @@ def native(system: str) -> None:
         shutil.copyfile(installer, STAGE / 'Polka-Setup.exe')
         shutil.copyfile(desktop / 'polka.exe', STAGE / 'Polka.exe')
         shutil.copyfile(desktop / 'polka-server.exe', STAGE / 'server-windows.exe')
-    binary = app if universal else desktop / ('polka.exe' if system == 'windows' else 'polka')
+    # For DMG-only builds Tauri removes the intermediate .app. Exercise the
+    # standalone server here and the signed app on its mounted image in CI.
+    binary = desktop / 'polka-server' if universal else desktop / ('polka.exe' if system == 'windows' else 'polka')
     run('node', 'tests/mcp.mjs', env={
         **os.environ,
         'CARGO_TARGET_DIR': str(desktop.parent),

@@ -40,8 +40,14 @@ def check_app(app: Path, temp: Path) -> None:
     assert info['CFBundleIdentifier'] == 'local.polka.library'
     assert info['CFBundleShortVersionString'] == version
     binary = bundle / 'MacOS' / info['CFBundleExecutable']
-    subprocess.run(['lipo', '-verify_arch', 'arm64', 'x86_64', binary], check=True)
+    subprocess.run(['lipo', binary, '-verify_arch', 'arm64', 'x86_64'], check=True)
     subprocess.run(['codesign', '--verify', '--deep', '--strict', app], check=True)
+    target = Path(os.environ.get('CARGO_TARGET_DIR', ROOT / 'src-tauri/target')).resolve()
+    subprocess.run(['node', 'tests/mcp.mjs'], cwd=ROOT, check=True, timeout=100, env={
+        **os.environ,
+        'CARGO_TARGET_DIR': str(target / 'universal-apple-darwin'),
+        'POLKA_MCP_EXE': str(binary),
+    })
     with socket.socket() as test:
         test.bind(('127.0.0.1', PORT))  # Avoid touching any existing app.
     profile = temp / 'Polka smoke test'
