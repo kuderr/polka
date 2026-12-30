@@ -56,9 +56,9 @@ jobs:
       - name: Check and test Rust
         run: |
           cargo fmt --manifest-path src-tauri/Cargo.toml --check
-          cargo clippy --locked --release --no-default-features --lib --bins --tests --manifest-path src-tauri/Cargo.toml -- -D warnings
+          cargo clippy --locked --release --no-default-features --features server --lib --bins --tests --manifest-path src-tauri/Cargo.toml -- -D warnings
           npm run test:rust
-          cargo build --locked --release --no-default-features --bin polka-server --manifest-path src-tauri/Cargo.toml
+          cargo build --locked --release --no-default-features --features server --bin polka-server --manifest-path src-tauri/Cargo.toml
       - name: Run the app and MV3 extension in clean browser profiles
         run: |
           npm exec -- playwright-core install --with-deps chromium --no-shell

@@ -73,7 +73,7 @@ def native(system: str) -> None:
     run(NPM, 'run', 'desktop', '--', '--ci', '--bundles', bundle, *extra)
     parts = ['aarch64-apple-darwin', 'x86_64-apple-darwin'] if universal else []
     for arch in parts or ['']:
-        run('cargo', 'build', *MANIFEST, '--locked', '--release', '--no-default-features',
+        run('cargo', 'build', *MANIFEST, '--locked', '--release', '--no-default-features', '--features', 'server',
             '--bin', 'polka-server', *(['--target', arch] if arch else []))
     if universal:
         server = STAGE / 'server-macos'

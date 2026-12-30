@@ -12,7 +12,7 @@
     "tauri": "tauri",
     "start": "tauri dev",
     "desktop": "tauri build",
-    "server": "npm run build && cargo build --locked --release --no-default-features --manifest-path src-tauri/Cargo.toml --bin polka-server",
+    "server": "npm run build && cargo build --locked --release --no-default-features --features server --manifest-path src-tauri/Cargo.toml --bin polka-server",
     "test": "npm run build && npm run test:core && npm run test:rust",
     "test:ui": "node tests/ui.mjs",
     "test:core": "node --test tests/core.test.mjs tests/organize.test.mjs tests/clients.test.mjs",
