@@ -3,13 +3,15 @@ import { DropdownMenuItem, DropdownMenuSeparator, DropdownMenuShortcut } from '@
 import { ContextMenuItem, ContextMenuSeparator, ContextMenuShortcut } from '@/components/ui/context-menu'
 import type { Actions } from './ui'
 
-// The menu can finish its exit after a second menu, dialog or editor has opened.
-// Let that control keep the focus it just received.
+// Radix restores focus after unmount. If the user has already moved to
+// another target (including a keyboard-focusable board node), leave it there.
 export function keepActiveFocus(event: Event) {
+  const active = document.activeElement
   if (
-    document.activeElement?.closest(
-      '[role=menu][data-state=open],[role=dialog][data-state=open],input,textarea,select,[contenteditable=true]'
-    )
+    active &&
+    active !== document.body &&
+    active !== document.documentElement &&
+    !(event.target instanceof Node && event.target.contains(active))
   )
     event.preventDefault()
 }

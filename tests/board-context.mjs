@@ -99,9 +99,24 @@ try {
 
   await canvas.press('Shift+F10')
   await action('Новый стикер').waitFor()
+  // Move focus as soon as the menu has closed, before Radix's deferred
+  // restoration. This also covers non-button targets such as graph nodes.
+  await note.evaluate((node) => {
+    const owner = document.querySelector('[data-context-open]')
+    const observer = new MutationObserver(() => {
+      if (owner.hasAttribute('data-context-open')) return
+      observer.disconnect()
+      node.focus({ preventScroll: true })
+    })
+    observer.observe(owner, { attributes: true, attributeFilter: ['data-context-open'] })
+  })
   await page.keyboard.press('Escape')
   await menu.waitFor({ state: 'hidden' })
-  await note.press('Shift+F10')
+  await page.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+  )
+  assert.ok(await note.evaluate((node) => document.activeElement === node), 'Closing menu stole node focus')
+  await page.keyboard.press('Shift+F10')
   assert.match(await action('Дублировать').innerText(), /Y/)
   await page.keyboard.press('Escape')
   await menu.waitFor({ state: 'hidden' })
