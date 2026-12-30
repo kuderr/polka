@@ -171,7 +171,7 @@ npm run test:extension
 # Аргументы команд в Windows PowerShell и PowerShell 7
 node tests/commands-windows.mjs
 
-# После сборки Windows, при закрытой Polka
+# После сборки Windows, при закрытой Polka, в обычном терминале без повышения прав
 npm run test:desktop
 ```
 

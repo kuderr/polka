@@ -8,6 +8,21 @@ import { dir, fresh, wait, exe, freePort, result, start } from './fixture.mjs'
 import path from 'node:path'
 import fs from 'node:fs/promises'
 import assert from 'node:assert/strict'
+if (process.platform !== 'win32') throw Error('Run the WebView2 test on Windows.')
+// Elevated WebView2 ignores the requested user-data folder. Never run this
+// test against an existing application profile.
+const powershell = path.join(process.env.SystemRoot, 'System32/WindowsPowerShell/v1.0/powershell.exe')
+const { stdout: role } = await promisify(execFile)(
+  powershell,
+  [
+    '-NoProfile',
+    '-NonInteractive',
+    '-Command',
+    '([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)',
+  ],
+  { windowsHide: true }
+)
+if (role.trim() !== 'False') throw Error('Use an ordinary, non-elevated terminal for the WebView2 test.')
 const root = await fresh(),
   debug = await freePort(),
   cdp = 'http://127.0.0.1:' + debug
@@ -213,7 +228,7 @@ try {
       if (saveMode === 'manual') console.log('Save the demo archive in the open dialog:', output)
       else
         await promisify(execFile)(
-          'powershell.exe',
+          powershell,
           [
             '-NoProfile',
             '-NonInteractive',
@@ -354,6 +369,19 @@ try {
     )
   }
 } catch (err) {
+  if (!main) {
+    const exists = (file) =>
+      fs.stat(path.join(root, file)).then(
+        () => true,
+        () => false
+      )
+    console.error('Desktop startup', {
+      profile: await exists('store/polka.sqlite'),
+      session: await exists('store/polka-mcp.session'),
+      webview: await exists('webview'),
+      connected: !!browser,
+    })
+  }
   if (!process.env.POLKA_TEST_LIBRARY)
     for (const [name, p] of [
       ['quick', quick],
