@@ -4,7 +4,9 @@
 
 ### Local checks
 
-On Windows x64 with Node.js 24 and Rust 1.101.0, 33 JavaScript unit tests and 54 Rust tests passed. Formatting and Clippy checks covered the full build and the standalone server. The Windows build produced a portable EXE and an NSIS installer.
+On Windows x64 with Node.js 24 and Rust 1.101.0, 33 JavaScript unit tests and 55 Rust tests passed. Formatting and Clippy checks covered the full build and the standalone server. The Windows build produced a portable EXE and an NSIS installer.
+
+A local `npm audit` and `cargo audit` reported no known vulnerabilities in the locked dependencies. RustSec flagged three unmaintained transitive crates (`zbus_names`, `zvariant` and `zvariant_derive`) in the Linux desktop plugins’ zbus 5 dependency tree. Polka does not override those plugins’ version requirements.
 
 #### Interface and accessibility
 
@@ -41,6 +43,7 @@ On Windows x64 with Node.js 24 and Rust 1.101.0, 33 JavaScript unit tests and 54
 #### Backups, covers and upgrades
 
 - On Windows, Chromium, Firefox and WebKit each restored an archive with seven public pages, one custom cover and two local or test addresses. Polka queued no image requests until the tester clicked **Find covers**. All three engines then loaded seven images and preserved the text and custom cover. Third-party sites may change their markup or restrict downloads.
+- We restored an existing 1.2 backup with the updated ZIP reader. A separate test read a 1.3 export with Python’s standard library, compressed the entries with Deflate and ZIP64 headers, restored that archive and compared the cards, order and board.
 - ZIP attachment limits now match the capacity of the archive. Checks covered boundary cases with reduced limits, repeated references to the same attachment, byte corruption without a change in file size and the size calculation for 128 attachments of 128 MiB each. The 16 GiB case was a calculation only.
 - Tests covered YouTube timestamps in query parameters and in `#t=` fragments. Opening an older database and importing a ZIP both preserved previously saved comments as separate entries.
 - A separate test opened a version 1.2 sample library in 1.3 directly and from an archive. Checks covered data, order, study lists and references back to cards. Two older comments on different timestamp formats for the same second survived. After a board edit in 1.2, reopening the library in 1.3 refreshed the reference index.

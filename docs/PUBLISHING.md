@@ -7,7 +7,7 @@ For a normal build from source, see [Development](GUIDE.md#development). This gu
 | Workflow | When it runs | What it does |
 | --- | --- | --- |
 | [CI](../.github/workflows/ci.yml) | Pull requests, most pushes to `main`, manual runs and calls from Release | Checks TypeScript, builds the shared client, runs Node and Rust tests, checks formatting and Clippy, tests the app in Chromium, Firefox and WebKit, exercises the extension and MCP, and runs a 10,000-card load test |
-| [Release](../.github/workflows/release.yml) | Changes to the listed packaging scripts and tests on `main`, manual runs and version tags | Calls CI, builds on Windows, Debian and macOS, tests the packages and MCP, assembles downloads and writes SHA-256 checksums |
+| [Release](../.github/workflows/release.yml) | Changes to the Rust manifest, lockfile or listed packaging scripts and tests on `main`, manual runs and version tags | Calls CI, builds on Windows, Debian and macOS, tests the packages and MCP, assembles downloads and writes SHA-256 checksums |
 | [Pages](../.github/workflows/pages.yml) | Relevant site changes on pull requests and `main`, successful Release runs and manual runs | Checks eight languages, keyboard controls, links and responsive layouts in three browsers. Deploys `site/` from `main` once matching downloads are available |
 
 CI skips pushes to `main` that change only `site/`, Markdown files, `docs/images/` or the Pages workflow. The [load test](../tests/benchmark.mjs) runs eight concurrent writers and one reader. It checks duplicate handling, incremental updates and rollback of an invalid batch. For five batches of 40 links, it times each batch from submission through the extension module to display in an open window. The thresholds catch large slowdowns on shared runners. Compare several runs on the same machine for closer measurements.
@@ -17,6 +17,10 @@ CI skips pushes to `main` that change only `site/`, Markdown files, `docs/images
 **Only a version tag push publishes a GitHub release.** A manual [Release run](https://github.com/kuderr/polka/actions/workflows/release.yml) produces a trial `downloads` artifact, available for seven days. A successful run also triggers Pages. The [download check](../scripts/check-downloads.mjs) compares the latest public release with the version in `package.json` and checks the linked assets. If that version is still pending, the previous site stays online.
 
 After deployment, a separate read-only job compares the published HTML files, stylesheet and script with the checked-out commit. Chromium then checks the live site in eight languages, including the menu, gallery, animation, platform downloads, basic functionality without JavaScript and requests to other origins. If the check fails, inspect the job log and the live site. You can rerun the check in Actions.
+
+## Dependency checks
+
+When updating the Rust or npm lockfiles, run `npm audit` and `cargo audit -f src-tauri/Cargo.lock` (with [cargo-audit](https://crates.io/crates/cargo-audit) installed). To refresh the bundled notices, run `npm ci`, `cargo fetch --locked --manifest-path src-tauri/Cargo.toml` and `python scripts/notices.py`. Check that the summary reports zero uncached crates.
 
 ## What the package tests cover
 

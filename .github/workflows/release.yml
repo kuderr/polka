@@ -4,10 +4,12 @@ on:
   push:
     branches: [main]
     tags: ['v*.*.*']
-    # Package on changes to release tooling. GitHub ignores path filters on tags.
+    # Package on changes to native dependencies or release tooling. GitHub ignores path filters on tags.
     paths:
       - '.github/workflows/release.yml'
       - 'scripts/package.py'
+      - 'src-tauri/Cargo.toml'
+      - 'src-tauri/Cargo.lock'
       - 'tests/macos.py'
       - 'tests/packaged.py'
       - 'tests/linux.py'

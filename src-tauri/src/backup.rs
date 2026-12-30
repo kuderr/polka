@@ -426,6 +426,27 @@ mod tests {
     }
 
     #[test]
+    fn restore_deflated_catalog_and_media() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let source = Library::open(dir.path().join("source"))?;
+        let target = Library::open(dir.path().join("target"))?;
+        let data = "Комната и свет".repeat(256);
+        let id = hash(data.as_bytes());
+        source.upload(0, "заметка.txt", 0, data.as_bytes(), 0)?;
+        let mut archive = ZipWriter::new(io::Cursor::new(Vec::new()));
+        let opts = SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
+        archive.start_file("library.json", opts)?;
+        serde_json::to_writer(&mut archive, &source.archive_snapshot()?)?;
+        archive.start_file(format!("files/{id}"), opts)?;
+        archive.write_all(data.as_bytes())?;
+        let file = archive.finish()?;
+        assert!(file.get_ref().len() < data.len());
+        assert_eq!(restore(target.clone(), file)?, 1);
+        assert_eq!(std::fs::read(target.file(&id)?)?, data.as_bytes());
+        Ok(())
+    }
+
+    #[test]
     fn export_refuses_a_corrupt_local_attachment_of_the_same_size() -> Result<()> {
         let dir = tempfile::tempdir()?;
         let app = Library::open(dir.path().join("library"))?;

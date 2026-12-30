@@ -18,17 +18,31 @@ ROOT = Path(__file__).resolve().parents[1]
 def fetch(port: int, route: str, key: str = '', op: str = 'state') -> bytes:
     conn = http.client.HTTPConnection('127.0.0.1', port, timeout=4)
     try:
-        if key:
+        if route == '/api/rpc':
+            assert key
             conn.request('POST', '/api/rpc', json.dumps({'op': op}).encode(),
                          {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key})
         else:
-            conn.request('GET', route)
+            headers = {'Authorization': 'Bearer ' + key} if key else {}
+            conn.request('GET', route, headers=headers)
         response = conn.getresponse()
         if response.status != 200:
             raise RuntimeError(f'{route} returned {response.status}')
         return response.read()
     finally:
         conn.close()
+
+
+def check_backup(port: int, key: str, state: dict) -> None:
+    # Read a real export with an independent ZIP reader. The catalog contains
+    # full board scenes while the live shelf only returns their summaries.
+    with zipfile.ZipFile(io.BytesIO(fetch(port, '/api/backup', key))) as archive:
+        assert archive.testzip() is None
+        catalog = json.loads(archive.read('library.json'))
+        for field in ('format', 'items', 'folders', 'plans', 'steps', 'orders'):
+            assert catalog[field] == state[field], field
+        assert [b['id'] for b in catalog['boards']] == [b['id'] for b in state['boards']]
+        assert all(b['scene']['nodes'] for b in catalog['boards'])
 
 
 def check_window(binary: Path, temp: Path) -> None:
@@ -81,8 +95,9 @@ def check_window(binary: Path, temp: Path) -> None:
             time.sleep(.2)
         assert len(state['items']) == 2 and len(state['boards']) == 1
         assert len(state['orders']) == 1 and state['orders'][0]['ids'] == [2, 1]
+        check_backup(port, key, state)
         assert proc.poll() is None
-        print(f'{binary.name} PASS · native launch, new profile, {engine} client, library API and extension')
+        print(f'{binary.name} PASS · native launch, new profile, {engine} client, library API, ZIP backup and extension')
     finally:
         if proc.poll() is None:
             proc.terminate()
