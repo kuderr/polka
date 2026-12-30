@@ -10,10 +10,15 @@ const read = async () => {
   report('server', cfg ? 'Подключение · ' + cfg.base : '')
   if (lastError) report('connection', lastError, true)
 }
-await read()
-if ($('unlink').hidden) $('key').focus()
+function connecting(busy) {
+  for (const id of ['key', 'connect', 'unlink', 'list']) $(id).disabled = busy
+  $('link').setAttribute('aria-busy', String(busy))
+}
 $('link').onsubmit = async (e) => {
   e.preventDefault()
+  if ($('connect').disabled) return
+  connecting(true)
+  report('connection', 'Проверяем подключение…')
   try {
     const cfg = parseAddress($('key').value)
     if (
@@ -33,6 +38,8 @@ $('link').onsubmit = async (e) => {
     report('connection', 'Polka подключена')
   } catch (e) {
     report('connection', e.message, true)
+  } finally {
+    connecting(false)
   }
 }
 $('unlink').onclick = async () => {
@@ -137,3 +144,12 @@ $('send').onclick = async () => {
     update()
   }
 }
+
+// The browser can display the form while the storage read is still pending.
+try {
+  await read()
+} catch {
+  report('connection', 'Не удалось прочитать настройки. Подключи Polka заново.', true)
+}
+connecting(false)
+if ($('unlink').hidden) $('key').focus()

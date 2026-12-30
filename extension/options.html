@@ -11,19 +11,20 @@
       <h1><img src="32.png" alt="" />Polka</h1>
       <section>
         <h2>Подключение</h2>
-        <p>В Polka открой настройки, разверни «Расширение браузера» и нажми «Скопировать подключение».</p>
+        <p>В Polka открой «Настройки» → «Расширение» и нажми «Скопировать подключение».</p>
         <form id="link">
           <input
             id="key"
+            disabled
             type="password"
             placeholder="Вставь подключение"
             autocomplete="off"
             aria-label="Подключение"
             required
-          /><button>Подключить</button>
+          /><button id="connect" disabled>Подключить</button>
         </form>
         <p id="server"></p>
-        <button class="sub" hidden id="unlink">Отключить</button>
+        <button class="sub" hidden disabled id="unlink">Отключить</button>
         <p id="connection" role="status"></p>
       </section>
       <section>
@@ -40,7 +41,7 @@
       <section>
         <h2>Вкладки этого окна</h2>
         <p>Получи список, отметь нужные страницы и сохрани их вместе.</p>
-        <button id="list" class="sub">Выбрать вкладки</button>
+        <button id="list" class="sub" disabled>Выбрать вкладки</button>
         <div id="filters" hidden>
           <input
             type="search"

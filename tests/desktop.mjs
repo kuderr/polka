@@ -30,7 +30,7 @@ async function shot(page, name) {
   await page.screenshot({ path: path.join(result, 'native-' + name + '.png'), timeout: 4000 })
 }
 function watch(page) {
-  page.setDefaultTimeout(6500)
+  page.setDefaultTimeout(process.env.GITHUB_ACTIONS ? 15000 : 6500)
   page.on('pageerror', (e) => {
     errors.push(e.message)
     console.log('Page error', e.message.slice(0, 200))
@@ -51,13 +51,16 @@ async function waitFor(f, ms = 12000) {
 }
 const invoke = (page, cmd) => page.evaluate((name) => window.__TAURI_INTERNALS__.invoke(name), cmd)
 try {
-  await waitFor(async () => {
-    try {
-      return (await fetch(cdp + '/json/version')).ok
-    } catch {
-      return false
-    }
-  })
+  await waitFor(
+    async () => {
+      try {
+        return (await fetch(cdp + '/json/version')).ok
+      } catch {
+        return false
+      }
+    },
+    process.env.GITHUB_ACTIONS ? 45000 : 12000
+  )
   browser = await chromium.connectOverCDP(cdp)
   const ctx = browser.contexts()[0]
   main = await waitFor(() =>

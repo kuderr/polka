@@ -215,9 +215,7 @@ function enableFolder() {
     button.style.setProperty('--hover', '-5px')
   })
   button.addEventListener('pointerleave', neutral)
-  button.addEventListener('pointerdown', () => {
-    if (!button.disabled && !dataSaver) load()
-  })
+  // Wait for activation. A pointerdown can also start a scroll or a long press.
   button.addEventListener('click', async () => {
     if (current || button.disabled) return
     const run = Symbol()

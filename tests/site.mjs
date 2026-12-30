@@ -228,7 +228,24 @@ try {
       userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS like Mac OS X) AppleWebKit/605.1.15 Mobile',
       isMobile: engine !== firefox,
       hasTouch: true,
+      reducedMotion: 'no-preference',
     })
+    // A scroll gesture can begin on the illustration. It must not load the 3D sequence.
+    const motionRequests = []
+    mobile.on('request', (r) => {
+      if (r.url().includes('/motion/')) motionRequests.push(new URL(r.url()).pathname)
+    })
+    const folder = mobile.locator('.folder')
+    await folder.dispatchEvent('pointerdown', { pointerType: 'touch' })
+    await folder.dispatchEvent('pointercancel', { pointerType: 'touch' })
+    await mobile.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
+    )
+    assert.deepEqual(motionRequests, [])
+    await folder.tap()
+    await mobile.locator('canvas:not([hidden])').waitFor({ state: 'visible', timeout: live ? 30000 : 10000 })
+    assert(motionRequests.length > 0)
+    await mobile.locator('.folder.playing').waitFor({ state: 'detached' })
     assert.equal(await mobile.locator('#get').getAttribute('href'), '#downloads')
     await mobile.tap('#get')
     assert.equal(new URL(mobile.url()).hash, '#downloads')

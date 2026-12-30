@@ -23,17 +23,37 @@ try {
   const worker = ctx.serviceWorkers()[0] || (await ctx.waitForEvent('serviceworker'))
   const id = new URL(worker.url()).hostname
   const options = 'chrome-extension://' + id + '/options.html'
-  await wait(300)
-  const page = ctx.pages().find((p) => p.url() === options) || (await ctx.newPage())
-  if (page.url() !== options) await page.goto(options)
+  // onInstalled opens its own tab asynchronously. Test that tab without racing a second navigation.
+  const optionsTab = () => ctx.pages().find((p) => p.url() === options)
+  for (let i = 0; i < 120 && !optionsTab(); i++) await wait(75)
+  const page = optionsTab()
+  assert.ok(page, 'The extension did not open its options after installation')
+  await page.waitForLoadState()
   const messages = []
   page.on('pageerror', (e) => messages.push(e.message))
+  // Hold just the first storage read. Input must wait for the real extension handlers.
+  await page.addInitScript(() => {
+    const get = chrome.storage.local.get.bind(chrome.storage.local)
+    chrome.storage.local.get = async (...args) => {
+      chrome.storage.local.get = get
+      await new Promise((resolve) => (window.finishInitialRead = resolve))
+      return get(...args)
+    }
+  })
+  await page.reload({ waitUntil: 'commit' })
+  await page.waitForFunction(() => !!window.finishInitialRead)
+  assert.ok(await page.locator('#key').isDisabled(), 'The connection input was editable before init')
+  assert.ok(await page.locator('#link button').isDisabled())
+  await page.evaluate(() => window.finishInitialRead())
+  await page.waitForFunction(() => !document.getElementById('key').disabled)
   const use = async (v) => {
     await page.locator('#key').fill(v)
     await page.locator('#link button').click()
   }
   await use(server.base + '/#clip=' + server.key)
   await page.locator('#connection.bad').waitFor()
+  assert.equal(await page.locator('#connection').innerText(), 'Проверьте ключ подключения')
+  assert.equal(await worker.evaluate(async () => !!(await chrome.storage.local.get('cfg')).cfg), false)
   await use(server.base + '/#clip=' + server.clip)
   await page.getByText('Polka подключена').waitFor()
   await page.screenshot({ path: path.join(result, 'extension.png') })
@@ -98,7 +118,7 @@ try {
   assert.equal(await worker.evaluate(async () => !!(await chrome.storage.local.get('cfg')).cfg), false)
   assert.deepEqual(messages, [])
   console.log(
-    'EXTENSION PASS · real MV3 worker, wrong/full vs scoped key, selected tabs, duplicate with quote and screenshot payload, unlink. Optional tabs grant simulated.'
+    'EXTENSION PASS · real MV3 worker, delayed storage, wrong/full vs scoped key, selected tabs, duplicate with quote and screenshot payload, unlink. Optional tabs grant simulated.'
   )
 } finally {
   await ctx?.close()

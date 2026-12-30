@@ -12,6 +12,7 @@ on:
       - 'tests/linux.py'
       - 'tests/packaged-web.mjs'
       - 'tests/desktop.mjs'
+      - 'tests/installed-windows.ps1'
   workflow_dispatch:
 
 permissions:
@@ -92,14 +93,13 @@ jobs:
         run: |
           npm exec -- playwright-core install webkit
           python3 tests/macos.py
-      - name: Test the packaged Windows app in WebView2
+      - name: Install Polka and test both Windows executables in WebView2
         if: matrix.platform == 'windows'
-        timeout-minutes: 5
+        shell: pwsh
+        timeout-minutes: 10
         env:
-          POLKA_TEST_WINDOWS_SAVE: '0'
-        run: |
-          export POLKA_TEST_EXE="$(node -p "require('node:path').resolve('build/packages/Polka.exe')")"
-          node tests/desktop.mjs
+          POLKA_TEST_RUNNER: ${{ runner.environment }}
+        run: ./tests/installed-windows.ps1
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: native-${{ matrix.platform }}
