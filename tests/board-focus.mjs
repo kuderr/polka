@@ -283,6 +283,9 @@ try {
   await button('Соседи', focus).click()
   await button('Скрыть остальные', focus).click()
   await area('ab', true)
+  // A tooltip dismissed by Shift+Tab or a click must not consume the next Escape
+  // while normal animations are enabled.
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
   await tabPastOutside()
   await button('Приглушить остальные', focus).click()
   await area('ab')
@@ -293,6 +296,7 @@ try {
     (expected) => getComputedStyle(document.querySelector('.react-flow__viewport')).transform === expected,
     initialCamera
   )
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   await card('d').click({ button: 'right' })
   await page.getByRole('menuitem', { name: 'Фокус', exact: true }).click()
   await area('de')

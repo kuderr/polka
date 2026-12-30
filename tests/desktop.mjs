@@ -265,6 +265,12 @@ try {
     )
     await main.getByRole('dialog').getByRole('button', { name: 'Библиотека', exact: true }).click()
     await b('Открыть сайт').waitFor()
+    const filesPath = path.join(launch.profile, 'files')
+    const library = main.getByRole('dialog')
+    await library.getByText(filesPath, { exact: true }).waitFor()
+    await b('Открыть папку с файлами', library).waitFor()
+    await b('Скопировать путь', library).waitFor()
+    assert.ok((await fs.stat(filesPath)).isDirectory())
     await shot(main, 'preferences')
     const nativeStatus = () =>
       main.evaluate(() =>
@@ -482,11 +488,16 @@ try {
     await inspectFiles(main, 'native')
     assert.equal(await invoke(main, 'can_switch'), true)
     const secondary = await start(await fresh())
-    const connections = async () => {
+    const connections = async (remote = false) => {
       await b('Главное меню').click()
       await main.getByRole('menuitem', { name: 'Настройки', exact: true }).click()
       const prefs = main.getByRole('dialog')
       await prefs.getByRole('button', { name: 'Библиотека', exact: true }).click()
+      if (remote) {
+        await prefs.getByText('Общий сервер', { exact: true }).waitFor()
+        assert.equal(await b('Открыть папку с файлами', prefs).count(), 0)
+        assert.equal(await prefs.getByText(filesPath, { exact: true }).count(), 0)
+      }
       await b('Подключиться к другой библиотеке').click()
     }
     try {
@@ -505,7 +516,7 @@ try {
       await waitFor(() => quick.isClosed(), 4000)
       await b('Новая общая заметка').waitFor({ timeout: 8000 })
       assert.equal((await secondary.rpc('state')).items.length, 2)
-      await connections()
+      await connections(true)
       assert.equal(await main.locator('.folder-sync').count(), 0)
       await b('На этом компьютере').click()
       await b('Быстрый ввод из Tauri').waitFor()

@@ -5,7 +5,14 @@ import { webURL } from './model'
 
 export const native = isTauri()
 export const quickMode = native && new URLSearchParams(location.search).has('capture')
-type Connection = { base: string; key: string; root?: string; launcher?: string; profile?: string }
+type Connection = {
+  base: string
+  key: string
+  root?: string
+  files?: string
+  launcher?: string
+  profile?: string
+}
 export type Api = ReturnType<typeof client>
 const keyName = 'polka.key.1'
 export function readRemote(): Connection | null {

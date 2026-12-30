@@ -18,6 +18,7 @@ struct Local {
     base: String,
     key: String,
     root: String,
+    files: String,
     launcher: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     profile: Option<String>,
@@ -109,6 +110,22 @@ async fn quick(app: tauri::AppHandle) -> Result<(), String> {
 fn show_library(app: tauri::AppHandle) {
     reveal(&app)
 }
+#[tauri::command]
+fn open_files_folder(
+    app: tauri::AppHandle,
+    library: tauri::State<'_, polka_core::store::Shared>,
+) -> Result<(), String> {
+    use tauri_plugin_opener::OpenerExt;
+    // The WebView cannot supply a path. Only open this library's media directory.
+    let folder = library.root.join("files");
+    if !folder.symlink_metadata().is_ok_and(|m| m.is_dir()) {
+        return Err("Папка вложений недоступна".into());
+    }
+    app.opener()
+        .open_path(folder.display().to_string(), None::<&str>)
+        .map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 fn extension_folder(
     app: tauri::AppHandle,
@@ -265,6 +282,7 @@ fn main() {
             show_library,
             can_switch,
             folder_commands::sync_folder,
+            open_files_folder,
             extension_folder,
             quit,
             export_local,
@@ -279,7 +297,10 @@ fn main() {
             app.manage(Local {
                 base: format!("http://{}", socket.local_addr()?),
                 key: lib.key.clone(),
-                root: lib.root.display().to_string(),
+                root: std::path::absolute(&lib.root)?.display().to_string(),
+                files: std::path::absolute(lib.root.join("files"))?
+                    .display()
+                    .to_string(),
                 launcher: std::env::current_exe()?.display().to_string(),
                 profile: if std::env::var_os("POLKA_DATA").is_some() {
                     Some(std::path::absolute(&lib.root)?.display().to_string())

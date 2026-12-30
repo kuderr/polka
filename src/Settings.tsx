@@ -100,6 +100,7 @@ export function Settings({ s, close }: { s: Store; close: () => void }) {
   const remote = readRemote()
   const candidates = useMemo(() => (lib.previews ? missingCovers(lib.items) : []), [lib.items, lib.previews])
   const [unpacked, setUnpacked] = useState('')
+  const files = native && !remote ? api.conn.files : undefined
   const hasDrafts = !!s.session.until || !!s.session.drafts.length
   async function copied(t: string) {
     await copy(t)
@@ -308,6 +309,25 @@ export function Settings({ s, close }: { s: Store; close: () => void }) {
                       {remote ? tr('Общий сервер') : native ? tr('На этом компьютере') : tr('Веб-версия')}
                     </h3>
                     <p className="muted wrap-anywhere select-text">{api.conn.root || api.conn.base}</p>
+                    {files && (
+                      <div className="mt-3 flex items-center gap-1 rounded-lg bg-muted px-3 py-2">
+                        <div className="min-w-0 flex-1">
+                          <strong className="text-sm font-medium">{tr('Вложения и обложки')}</strong>
+                          <p className="muted wrap-anywhere select-text" dir="ltr">
+                            {files}
+                          </p>
+                        </div>
+                        <IconButton
+                          label={tr('Открыть папку с файлами')}
+                          onClick={() => s.run(() => invoke<void>('open_files_folder'))}
+                        >
+                          <FolderOpen />
+                        </IconButton>
+                        <IconButton label={tr('Скопировать путь')} onClick={() => s.run(() => copied(files))}>
+                          <Copy />
+                        </IconButton>
+                      </div>
+                    )}
                     <div className="flex flex-wrap gap-2 mt-3">
                       {native && (
                         <Button

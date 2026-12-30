@@ -176,6 +176,8 @@ jobs:
           merge-multiple: true
           path: build/packages/
       - run: python3 scripts/package.py assemble
+      - name: Check both Unix installers against the assembled server archive
+        run: sh tests/install-unix.sh build/release
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: downloads

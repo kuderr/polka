@@ -14,6 +14,20 @@ The release candidate passed 74 Rust tests and 89 JavaScript unit tests. A clean
 - **Website.** All eight languages passed the local Chromium, Firefox and WebKit checks at 19 widths per language. The tests covered the installer command switch, copying, keyboard access and fallback instructions without JavaScript. The screenshots use the built-in demo.
 - **Dependencies.** npm and RustSec audits found no known vulnerabilities in the locked dependencies. RustSec still lists three unmaintained transitive Linux dependencies (`zbus_names`, `zvariant` and `zvariant_derive`).
 
+### Local timing
+
+Each of five rounds opened 10,000, 50,000 and 100,000 generated cards in sequence on Windows 11 x64 (Core i7-13700K, 32 GiB, Chromium 161.0.8219.4). The browser and server were already running. Previews were off and reduced motion was on. These are medians in milliseconds. Opening includes the initial transfer and two animation frames. Search and paste measure the delay through rendering. Restore uses a ZIP without attachments.
+
+| Cards | First card | Search | Paste | ZIP restore |
+| ---: | ---: | ---: | ---: | ---: |
+| 10,000 | 448.0 | 31.1 | 63.8 | 313.6 |
+| 50,000 | 613.3 | 42.7 | 74.2 | 1,441.6 |
+| 100,000 | 858.0 | 62.1 | 84.2 | 2,860.0 |
+
+The [chart data](../site/measurements.json) records all 15 opening, search and paste measurements from [the load test](../tests/benchmark.mjs). Timings vary with other activity on the machine.
+
+A separate comparison alternated the published 1.3 server and a local 1.4 release build over five rounds at 100,000 cards. The first card appeared in 837.8 ms on 1.3 and 866.8 ms on 1.4. Search took 62.3 ms on both. Paste took 84.3 and 84.4 ms respectively. ZIP restore took 2,860.8 and 2,850.4 ms. These two builds were tested on the same host during the same session.
+
 ## Version 1.3
 
 ### GitHub builds
@@ -89,7 +103,7 @@ A local `npm audit` and `cargo audit` reported no known vulnerabilities in the l
 
 `npm run test:load` starts a dedicated loopback server, populates an empty library with synthetic cards, disables preview downloads and opens Chromium. Opening time runs from page navigation to the first visible card. Search and paste timings include the wait for the result to appear and two more browser frames. Hardware and concurrent workloads affect the results.
 
-The table reports local medians in milliseconds. The test machine ran Windows 11 x64 and Chromium 161.0.8219.4 on an Intel Core i7-13700K with 32 GiB of RAM. The tests used a release build, a 1,250 × 840 viewport and reduced motion. Each of five consecutive rounds measured libraries of 10,000, 50,000 and 100,000 cards in that order. Opening is measured from browser navigation to a visible first card and two animation frames. It includes the full transfer, parsing and initial render. The server and browser are already running. A frame-based check avoids the increasing polling intervals of the previous test. Each run recorded the median of six searches and the median of five pastes. The site builds its interactive charts in [English](https://kuderr.github.io/polka/en.html#speed) and [Russian](https://kuderr.github.io/polka/ru.html#speed) from the [opening, search and paste times for all 15 runs](../site/measurements.json).
+The table reports local medians in milliseconds. The test machine ran Windows 11 x64 and Chromium 161.0.8219.4 on an Intel Core i7-13700K with 32 GiB of RAM. The tests used a release build, a 1,250 × 840 viewport and reduced motion. Each of five consecutive rounds measured libraries of 10,000, 50,000 and 100,000 cards in that order. Opening is measured from browser navigation to a visible first card and two animation frames. It includes the full transfer, parsing and initial render. The server and browser are already running. A frame-based check avoids the increasing polling intervals of the previous test. Each run recorded the median of six searches and the median of five pastes. Version 1.3 built its interactive charts in [English](https://kuderr.github.io/polka/en.html#speed) and [Russian](https://kuderr.github.io/polka/ru.html#speed) from the [opening, search and paste times for all 15 runs](https://github.com/kuderr/polka/blob/v1.3.0/site/measurements.json).
 
 | Cards | Runs | Open to first card | Repeated in-memory search | Search to visible result | Paste to visible note | Batch write, p95 |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: |

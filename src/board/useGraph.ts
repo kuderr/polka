@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { toast } from 'sonner'
 import type { NodeChangeset, EdgeChangeset } from '@xyflow/react'
 import type { BoardDocument } from './document'
@@ -96,7 +97,11 @@ export function useGraph(doc: BoardDocument, items: ReadonlyMap<number, Item>) {
         node.measured = { width: node.width, height: node.height }
       }
       const next = { ...current.current, nodes }
-      draw(next)
+      // Commit handle drags in the pointer event. Otherwise React Flow's
+      // ResizeObserver can flush a pending resize while measuring the same
+      // node, leaving WebKit with undelivered notifications.
+      if (resizing.length) flushSync(() => draw(next))
+      else draw(next)
       if (
         resizing.some((c) => c.resizing === false) ||
         (!resizing.length && changes.getByType('position').some((c) => !c.dragging && c.position))

@@ -11,6 +11,7 @@
 - Added **Focus** to isolate a selection, its neighbors or all connected blocks. Dim or hide the rest without rearranging the board.
 - Mark cards done individually or in groups. Save progress on the board or update matching steps in one selected study list. Other lists keep their own marks.
 - Fixed handling of `Delete` and `Backspace` on the shelf. A background refresh with no new changes now preserves `Ctrl+Z` or `⌘Z` to undo a move to Trash.
+- The desktop app shows the attachments and covers directory in **Settings → Library**, with actions to open the folder or copy its path.
 - The Mac disk image shows where to drag Polka to install it. New shell and PowerShell scripts install the standalone MCP server and verify the download against the release checksums.
 
 [Release notes and downloads](docs/releases/v1.4.0.md)

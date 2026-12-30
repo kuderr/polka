@@ -167,20 +167,15 @@ try {
     assert.ok(Math.abs(changed.w / (changed.h - caption) - ratio) < 0.002)
     assert.ok(Math.abs(changed.x + changed.w - n.x - n.w) < 2)
     assert.ok(Math.abs(changed.y + changed.h - n.y - n.h) < 2)
+    const restored = (frame) =>
+      page.waitForFunction(({ id, w, h }) => {
+        const style = document.querySelector('.node-card[data-id="' + id + '"]')?.style
+        return Math.abs(parseFloat(style?.width) - w) < 0.2 && Math.abs(parseFloat(style?.height) - h) < 0.2
+      }, frame)
     await page.keyboard.press('Control+z')
-    await page.waitForFunction(
-      ({ id, w }) =>
-        Math.abs(parseFloat(document.querySelector('.node-card[data-id="' + id + '"]')?.style.width) - w) <
-        0.2,
-      n
-    )
+    await restored(n)
     await page.keyboard.press('Control+Shift+z')
-    await page.waitForFunction(
-      ({ id, w }) =>
-        Math.abs(parseFloat(document.querySelector('.node-card[data-id="' + id + '"]')?.style.width) - w) <
-        0.2,
-      changed
-    )
+    await restored(changed)
   }
   await resize(first, 9 / 16, 0)
   await button('Добавить с полки').click()
