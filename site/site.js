@@ -103,6 +103,9 @@ for (const button of all('.zoom')) {
       return
     }
     viewer.replaceChildren(image)
+    // WebKit does not always focus a button when it is tapped. Set the
+    // return point before entering the dialog, including for keyboard users.
+    button.focus({ preventScroll: true })
     modal.showModal()
     viewer.scrollLeft = 0
   })

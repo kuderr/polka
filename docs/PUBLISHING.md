@@ -16,7 +16,7 @@
 
 1. Согласуй версии в `package.json`, `package-lock.json`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock` и `src-tauri/tauri.conf.json`. У расширения собственная версия. Обнови [историю](../CHANGELOG.md) и создай `docs/releases/vX.Y.Z.md`.
 2. Выполни `npm ci`, `npm run site` и `python scripts/package.py check`. Нужен Python 3.11 или новее. Если изменились зависимости, обнови [уведомления](THIRD_PARTY.txt) через `python scripts/notices.py` после `cargo fetch --manifest-path src-tauri/Cargo.toml --locked`.
-3. Проверь [приложение](GUIDE.md#проверки) и сайт. Для проверок на машине с Chrome используй `npm run test:site`. Для Chromium, установленного Playwright, задай `CHROME_CHANNEL=chromium`.
+3. Проверь [приложение](GUIDE.md#проверки) и сайт. Для проверок на машине с Chrome используй `npm run test:site`. Для Chromium, установленного Playwright, задай `CHROME_CHANNEL=chromium`. Переменная `POLKA_SITE_BROWSER` выбирает движок лендинга. В Pages проходят все три варианта — `chromium`, `firefox` и `webkit`. Для установки используй `npm exec -- playwright-core install chromium firefox webkit --no-shell`.
 4. После отправки изменений в `main` проверь CI, Pages и пробный Release. Убедись, что в исходниках и снимках нет реальных данных пользователя. Для выпуска отправь аннотированный тег из проверенного коммита.
 
 ```sh

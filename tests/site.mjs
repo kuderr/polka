@@ -1,6 +1,6 @@
 // A real project subpath keeps absolute-URL mistakes visible before Pages deploys.
 import assert from 'node:assert/strict'
-import { chromium } from 'playwright-core'
+import { chromium, firefox, webkit } from 'playwright-core'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { dir, result } from './fixture.mjs'
@@ -19,7 +19,14 @@ const types = {
   '.css': 'text/css',
   '.woff2': 'font/woff2',
 }
-const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL || 'chrome', headless: true })
+const engineName = process.env.POLKA_SITE_BROWSER || 'chromium'
+const engine = { chromium, webkit, firefox }[engineName]
+if (!engine) throw new Error('Choose chromium, firefox or webkit with POLKA_SITE_BROWSER')
+const browser = await engine.launch({
+  ...(engine === chromium ? { channel: process.env.CHROME_CHANNEL || 'chrome' } : {}),
+  headless: true,
+})
+console.log(engineName, browser.version())
 const url = live ? 'https://kuderr.github.io/polka/' : 'https://polka.example' + prefix
 await fs.mkdir(result, { recursive: true })
 const failures = []
@@ -45,7 +52,7 @@ async function tab(width, height, lang = 'ru', options = {}) {
       await route.fulfill({ status: 200, contentType: type, body })
     })
   }
-  page.setDefaultTimeout(live ? 14000 : 5500)
+  page.setDefaultTimeout(live ? 18000 : 12000)
   page.on('pageerror', (e) => failures.push(e.message))
   page.on('response', (r) => {
     if (r.status() >= 400) failures.push(r.status() + ' ' + r.url())
@@ -64,10 +71,12 @@ async function tab(width, height, lang = 'ru', options = {}) {
     })
   })
   await page.goto(url + (lang === 'en' ? 'en.html' : ''), { waitUntil: 'load' })
-  await page.evaluate(async () => {
-    await document.fonts.ready
-    await document.querySelector('.cover').decode()
-  })
+  if (options.javaScriptEnabled !== false) {
+    await page.evaluate(async () => {
+      await document.fonts.ready
+      await document.querySelector('.cover').decode()
+    })
+  }
   return page
 }
 try {
@@ -217,7 +226,7 @@ try {
     await linux.close()
     const mobile = await tab(375, 812, 'en', {
       userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS like Mac OS X) AppleWebKit/605.1.15 Mobile',
-      isMobile: true,
+      isMobile: engine !== firefox,
       hasTouch: true,
     })
     assert.equal(await mobile.locator('#get').getAttribute('href'), '#downloads')
