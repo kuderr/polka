@@ -1,6 +1,6 @@
 import { tr } from '../i18n.ts'
 import { createContext, memo, useContext, useEffect, useMemo, useRef, type CSSProperties } from 'react'
-import { ArrowUpRight, Trash2 } from 'lucide-react'
+import { ArrowUpRight, Check, Circle, Trash2 } from 'lucide-react'
 import {
   BaseEdge,
   EdgeLabelRenderer,
@@ -14,16 +14,20 @@ import {
   type Edge,
   type NodeProps,
 } from '@xyflow/react'
+import type { BoardView } from './useBoardView'
 import type { Api } from '../api'
-import { source, type Item } from '../model'
+import type { Item } from '../model'
 import { matchesShortcut } from '../shortcuts.ts'
 import { Preview } from '../ui'
+import { boardCaption } from './images'
+import { original } from './detail'
 import { inkPath, round, paintVariable, toneFor, type Block, type Scene, type Wire, type Tool } from './scene'
 
 export type CardNode = Node<{ block: Block }, 'polka'>
-export type LinkEdge = Edge<{ wire: Wire }>
+export type LinkEdge = Edge<{ wire: Wire; outside?: boolean }>
 export type Graph = { nodes: CardNode[]; edges: LinkEdge[] }
 export type CanvasContext = {
+  marking: BoardView['marking']
   items: Map<number, Item>
   api: Api
   tool: Tool
@@ -92,7 +96,7 @@ const ConnectionLine = memo(function ConnectionLine(props: EdgeProps<LinkEdge>) 
       {wire.text && (
         <EdgeLabelRenderer>
           <span
-            className="wire-text nodrag nopan"
+            className={'wire-text nodrag nopan' + (props.data?.outside ? ' outside-focus' : '')}
             style={{ transform: `translate(-50%, -50%) translate(${x}px,${y}px)` }}
           >
             {wire.text}
@@ -185,14 +189,19 @@ const PolkaBlock = memo(function PolkaBlock({ id, data, selected }: NodeProps<Ca
     card = b.kind === 'card',
     typing = ctx.editing === id
   const item = card ? ctx.items.get(b.item!) : undefined
+  const caption = item && !item.trashed ? boardCaption(item) : undefined
+  const done = ctx.marking?.isDone(b)
+  const covered = !!(caption && item?.cover)
+  const full = item && caption && original(item)
   const tone = toneFor(b.kind, b.tone)
   const style = { '--paint': 'var(' + paintVariable(b.kind, tone) + ')' } as CSSProperties
   return (
     <>
       <NodeResizer
         isVisible={!!selected && ctx.tool === 'select' && !typing && !ink}
-        minWidth={card ? 170 : 85}
-        minHeight={card ? 126 : b.kind === 'text' ? 40 : 64}
+        keepAspectRatio={covered}
+        minWidth={covered ? 56 : card ? 170 : 85}
+        minHeight={covered ? caption!.height + 40 : card ? 126 : b.kind === 'text' ? 40 : 64}
         maxWidth={3800}
         maxHeight={3000}
         lineClassName="resize-line"
@@ -204,6 +213,8 @@ const PolkaBlock = memo(function PolkaBlock({ id, data, selected }: NodeProps<Ca
         ))}
       <div
         data-block={b.kind}
+        data-cover={covered || undefined}
+        data-photo={caption?.photo || undefined}
         data-tone={tone}
         data-start={ctx.connecting === id || undefined}
         className={'board-block ' + (typing ? 'typing ' : '') + (b.kind === 'ink' ? 'ink-block' : '')}
@@ -212,23 +223,41 @@ const PolkaBlock = memo(function PolkaBlock({ id, data, selected }: NodeProps<Ca
         {ink ? (
           <Ink block={b} />
         ) : card ? (
-          item && !item.trashed ? (
-            <div className="live-card">
+          item && caption ? (
+            <div
+              className={'live-card' + (done ? ' is-done' : '')}
+              data-cover-hash={item.cover || undefined}
+              role={!caption.height ? 'img' : undefined}
+              aria-label={!caption.height ? item.title : undefined}
+            >
+              {full && (
+                <span
+                  key={item.cover + full}
+                  className="board-detail"
+                  data-item={item.id}
+                  aria-hidden="true"
+                  style={{ bottom: caption.height }}
+                />
+              )}
               <Preview it={item} api={ctx.api} />
-              <div className="live-caption">
-                <strong>{item.title}</strong>
-                <span>{source(item)}</span>
-              </div>
-              <button
-                className="live-open nodrag nopan"
-                aria-label={tr('Открыть ·') + ' ' + item.title}
-                onClick={(e) => {
-                  e.stopPropagation()
-                  ctx.open(item.id)
-                }}
-              >
-                <ArrowUpRight />
-              </button>
+              {caption.height > 0 && (
+                <div className="live-caption" style={{ height: caption.height }}>
+                  {caption.title && <strong>{caption.title}</strong>}
+                  {caption.detail && <span>{caption.detail}</span>}
+                </div>
+              )}
+              {!caption.photo && (
+                <button
+                  className="live-open nodrag nopan"
+                  aria-label={tr('Открыть ·') + ' ' + item.title}
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    ctx.open(item.id)
+                  }}
+                >
+                  <ArrowUpRight />
+                </button>
+              )}
             </div>
           ) : (
             <div className="board-missing">
@@ -257,6 +286,21 @@ const PolkaBlock = memo(function PolkaBlock({ id, data, selected }: NodeProps<Ca
           </>
         )}
       </div>
+      {done !== undefined && item && caption && (
+        <button
+          className="board-progress nodrag nopan"
+          aria-label={(done ? tr('Снять отметку') : tr('Готово')) + ' · ' + item.title}
+          aria-pressed={done}
+          onPointerDown={(e) => e.stopPropagation()}
+          onDoubleClick={(e) => e.stopPropagation()}
+          onClick={(e) => {
+            e.stopPropagation()
+            ctx.marking?.change(new Set([id]), !done)
+          }}
+        >
+          {done ? <Check /> : <Circle />}
+        </button>
+      )}
     </>
   )
 })

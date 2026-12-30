@@ -67,6 +67,8 @@ Dans l’application de bureau, choisissez **Réglages → Bibliothèque → Ouv
 | ![Dossiers d’un projet et six fiches de référence](site/media/fr/cards.png) | ![Cours sur l’éclairage et trois étapes pour aujourd’hui](site/media/fr/study.png) |
 | Faites glisser les fiches dans des dossiers, réorganisez-les ou triez-les par date. | Modifiez l’ordre des étapes et cochez-les au fur et à mesure. |
 
+**Dans la version 1.4**, choisissez pour chaque dossier si les ressources des sous-dossiers doivent apparaître. La **Galerie** affiche les images sans les recadrer. Prévisualisez vos notes Markdown avec leurs tâches et leurs liens. Sur un tableau, choisissez **Isoler** pour suivre une chaîne de fiches reliées. Suivez votre progression sur le tableau ou dans une liste d’étude.
+
 - Dans le menu d’une fiche, choisissez **Utilisé dans** pour accéder à son dossier, à une étape du plan ou à son emplacement sur un tableau.
 - Dans le menu d’un dossier ou d’une liste, choisissez **Copier au format Markdown** pour copier les titres et les liens. Les listes d’étude conservent leurs cases à cocher et leur état. Pour les notes et les fichiers, seul le titre est copié. Appuyez sur `Shift+M` pour copier les fiches sélectionnées.
 - Lorsque Polka est en cours d’exécution, `Ctrl+Shift+Space` ouvre la **Saisie rapide** depuis n’importe quelle application. Lancez une session de collecte de cinq minutes pour récupérer plusieurs liens depuis le presse-papiers, puis vérifiez-les avant de les enregistrer.
@@ -91,6 +93,24 @@ Une fois la connexion établie, essayez de demander un plan d’étude à votre 
 > Trouve dans ma bibliothèque trois sources sur l’éclairage dans Unreal Engine. Propose un exercice pratique pour chaque source. Montre-moi le plan avant de l’enregistrer.
 
 Par défaut, les agents peuvent lire et ajouter des éléments. MCP ne permet pas de les supprimer. Les clients compatibles proposent les prompts `today`, `sources`, `study` et `board`. Consultez [l’écran de connexion](site/media/fr/preferences.png) ou les [exemples pour Codex, Claude Code, Cursor et d’autres clients](docs/MCP.md).
+
+### Serveur MCP autonome
+
+Exécutez une seule commande sur l’ordinateur qui héberge la bibliothèque. Le script vérifie la somme de contrôle SHA-256 du fichier ZIP et installe uniquement le serveur. Les réglages du client restent inchangés.
+
+**Windows x64 · PowerShell 5.1+**
+
+```powershell
+& { $p = "$env:TEMP\polka-$([guid]::NewGuid()).ps1"; try { Invoke-WebRequest -UseBasicParsing https://kuderr.github.io/polka/install.ps1 -OutFile $p -ErrorAction Stop; & $p } finally { [IO.File]::Delete($p) } }
+```
+
+**macOS · Linux x86_64**
+
+```sh
+curl -qfsSL --proto '=https' --proto-redir '=https' https://kuderr.github.io/polka/install.sh | sh
+```
+
+Utilisez le chemin affiché avec l’argument `--mcp`. Pour enregistrer le serveur dans Codex, utilisez `-Client codex` ou `--client codex`. [Premier lancement et exemples](docs/MCP.md#standalone-installation).
 
 ## Vos données
 

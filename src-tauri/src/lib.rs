@@ -4,6 +4,7 @@ pub mod board;
 pub mod extension;
 pub mod folder_sync;
 pub mod metadata;
+mod related;
 pub mod store;
 #[cfg(test)]
 mod tests;
@@ -83,6 +84,10 @@ fn router(lib: Shared) -> Router {
         .allow_headers([header::AUTHORIZATION, header::CONTENT_TYPE]);
     let api = Router::new()
         .route("/api/rpc", post(rpc).layer(DefaultBodyLimit::max(16 * MB)))
+        .route(
+            "/api/link-preview",
+            post(related::preview).layer(DefaultBodyLimit::max(64 * 1024)),
+        )
         .route(
             "/api/agent",
             post(agent).layer(DefaultBodyLimit::max(2 * MB)),

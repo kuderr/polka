@@ -12,13 +12,13 @@ For a normal build from source, see [Development](GUIDE.md#development). This gu
 
 Both Pages test jobs use the [Playwright container](https://playwright.dev/docs/docker) with a pinned digest. When updating `playwright-core`, update the image version, digest and version check in [pages.yml](../.github/workflows/pages.yml) together. The browser binaries and their system dependencies come with the image.
 
-CI skips pushes to `main` that change only `site/`, Markdown files, `docs/images/` or the Pages workflow. The [load test](../tests/benchmark.mjs) runs eight concurrent writers and one reader. It checks duplicate handling, incremental updates and rollback of an invalid batch. For five batches of 40 links, it times each batch from submission through the extension module to display in an open window. The thresholds catch large slowdowns on shared runners. Compare several runs on the same machine for closer measurements.
+CI skips documentation and website-only pushes to `main` except changes to the two MCP installers. It runs the shell installer tests on Ubuntu and the PowerShell tests in Windows PowerShell 5.1 and PowerShell 7. Release also checks the shell installer on macOS. The [load test](../tests/benchmark.mjs) runs eight concurrent writers and one reader. It checks duplicate handling, incremental updates and rollback of an invalid batch. For five batches of 40 links, it times each batch from submission through the extension module to display in an open window. The thresholds catch large slowdowns on shared runners. Compare several runs on the same machine for closer measurements.
 
 `npm run test:load` and `npm run test:large` write GitHub Actions job summaries. The `load-test` artifact retains JSON and Markdown reports for 14 days. The files are named `benchmark-load` for 10,000 cards and `benchmark-large` for 100,000.
 
 **Only a version tag push publishes a GitHub release.** A manual [Release run](https://github.com/kuderr/polka/actions/workflows/release.yml) produces a trial `downloads` artifact, available for seven days. A successful run also triggers Pages. The [download check](../scripts/check-downloads.mjs) compares the latest public release with the version in `package.json` and checks the linked assets. If that version is still pending, the previous site stays online.
 
-After deployment, a separate read-only job compares the published HTML files, stylesheet and script with the checked-out commit. Chromium then checks the live site in eight languages, including the menu, gallery, animation, platform downloads, basic functionality without JavaScript and requests to other origins. If the check fails, inspect the job log and the live site. You can rerun the check in Actions.
+After deployment, a separate read-only job compares the published HTML files, stylesheet, script and both MCP installers with the checked-out commit. Chromium then checks the live site in eight languages, including the menu, gallery, animation, platform downloads, basic functionality without JavaScript and requests to other origins. If the check fails, inspect the job log and the live site. You can rerun the check in Actions.
 
 ## Dependency checks
 
@@ -48,7 +48,7 @@ See the [verification report](STATUS.md) for what has actually run for each vers
    git push origin refs/tags/vX.Y.Z
    ```
 
-6. Check the [published release](https://github.com/kuderr/polka/releases/latest) against the release notes. Expect four desktop files across three platforms, the extension ZIP, server ZIP, source ZIP, third-party notices and checksum manifest. Once the workflows finish, run `node scripts/check-downloads.mjs` and `node tests/site.mjs --deployed`. If the download check reports that it is waiting for a release, the matching version is still unavailable.
+6. Check the [published release](https://github.com/kuderr/polka/releases/latest) against the release notes. Expect four desktop files across three platforms, the extension ZIP, server ZIP, source ZIP, third-party notices and checksum manifest. Once the workflows finish, run `node scripts/check-downloads.mjs --verify` and `node tests/site.mjs --deployed`. The verification command downloads the release files, compares their sizes and SHA-256 digests and fails if the release version is missing.
 
 ### Check the downloads
 

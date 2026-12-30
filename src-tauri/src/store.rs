@@ -406,8 +406,12 @@ impl Library {
             trashed INTEGER NOT NULL DEFAULT 0,manual INTEGER NOT NULL DEFAULT 0);
         CREATE UNIQUE INDEX IF NOT EXISTS distinct_url ON items(canonical) WHERE canonical<>'' AND trashed=0;
         CREATE INDEX IF NOT EXISTS by_folder ON items(folder,trashed);
-        -- A reverse scan includes the rowid tie-breaker in MCP search.
-        CREATE INDEX IF NOT EXISTS by_created ON items(created) WHERE trashed=0;
+        -- Put id before the filters to preserve the order of tied timestamps.
+        -- MCP can skip rows outside the folder or kind before reading their text.
+        BEGIN IMMEDIATE;
+        DROP INDEX IF EXISTS by_created;
+        CREATE INDEX IF NOT EXISTS by_recent ON items(created,id,folder,kind) WHERE trashed=0;
+        COMMIT;
         CREATE TABLE IF NOT EXISTS plans(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL UNIQUE);
         CREATE TABLE IF NOT EXISTS steps(plan INTEGER NOT NULL REFERENCES plans(id) ON DELETE CASCADE,item INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE,position INTEGER NOT NULL,done INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(plan,item));
         CREATE INDEX IF NOT EXISTS by_plan_position ON steps(plan, position);
@@ -431,7 +435,9 @@ impl Library {
         // memory. Large imports otherwise spill small writes for every card.
         // Set this before creating any TEMP objects. The library stays on disk
         // with WAL and synchronous=FULL.
-        db.execute_batch("PRAGMA temp_store=MEMORY;")?;
+        // A 4 MiB target on this connection reduces page spills while restoring
+        // a large set of links in arbitrary URL order. Readers keep the default.
+        db.execute_batch("PRAGMA temp_store=MEMORY; PRAGMA cache_size=-4096;")?;
         // Temporary triggers participate in the same transaction, including rollbacks
         // and implicit updates by foreign keys. New IDs are stamped after commit.
         db.execute_batch(
@@ -847,7 +853,7 @@ impl Library {
                     )
                     .context("Такая ссылка уже есть на полке")?;
                 }
-                ensure!(tx.execute("UPDATE items SET manual=manual|iif(title!=?1,1,0),title=?1,body=?2,updated=max(updated+1,?3) WHERE id=?4 AND (?5=0 OR updated=?5)",params![title,req.body,now(),id,req.version])?==1,"Материал изменился в другом окне. Скопируйте текст и откройте его заново");
+                ensure!(tx.execute("UPDATE items SET manual=manual|iif(title!=?1,1,0),title=?1,body=?2,updated=max(updated+1,?3) WHERE id=?4 AND trashed=0 AND (?5=0 OR updated=?5)",params![title,req.body,now(),id,req.version])?==1,"Материал изменился в другом окне. Скопируйте текст и откройте его заново");
             }
             "move" => {
                 folder_exists(&tx, folder)?;
@@ -963,10 +969,26 @@ impl Library {
                 }
             }
             "done" => {
-                tx.execute(
-                    "UPDATE steps SET done=? WHERE plan=? AND item=?",
-                    params![req.done, plan, id],
-                )?;
+                if ids.is_empty() {
+                    tx.execute(
+                        "UPDATE steps SET done=? WHERE plan=? AND item=?",
+                        params![req.done, plan, id],
+                    )?;
+                } else {
+                    // A board changes only steps with a known opposite state. A
+                    // missing, duplicate or concurrently changed step rolls the
+                    // entire batch back, including an explicit undo.
+                    ensure!(ids.len() <= 3000, "Выбери до 3000 карточек для одной доски");
+                    let mut mark = tx.prepare(
+                        "UPDATE steps SET done=?1 WHERE plan=?2 AND item=?3 AND done<>?1",
+                    )?;
+                    for item in ids {
+                        ensure!(
+                            mark.execute(params![req.done, plan, item])? == 1,
+                            "Список изменился. Обновите его"
+                        );
+                    }
+                }
             }
             "order" => {
                 let count: i64 =

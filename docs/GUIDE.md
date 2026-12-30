@@ -1,6 +1,6 @@
 # Polka user guide
 
-**Polka 1.3** · [Get started and choose a language](#first-five-minutes) · [Keyboard shortcuts](#keyboard-shortcuts) · [Clipboard capture](#clipboard-capture) · [Chrome, Edge and video timestamps](#chrome-and-edge-extension) · [Card references and Markdown](#card-references-and-markdown) · [Theme](#choose-a-theme) · [Connect an agent](#connect-an-agent)
+[Get started](#first-five-minutes) · [Folders and gallery](#folders-and-gallery) · [Notes, tasks and links](#notes-tasks-and-links) · [Boards](#boards) · [Keyboard shortcuts](#keyboard-shortcuts) · [Clipboard capture](#clipboard-capture) · [Chrome and Edge](#chrome-and-edge-extension) · [Markdown export](#card-references-and-markdown) · [Theme](#choose-a-theme) · [Connect an agent](#connect-an-agent)
 
 [Project overview](../README.md) · [MCP guide](MCP.md) · [Folder sync](FOLDERS.md) · [Server](SERVER.md) · [Test results](STATUS.md) · [Releases](PUBLISHING.md)
 
@@ -20,25 +20,51 @@ Windows builds have no publisher signature. The macOS build has an ad hoc signat
 ## First five minutes
 
 1. **Choose a language** under **… → Settings → General → Language**. Pick one of eight languages or choose **System default**. On the sign-in screen, look for the globe icon. Your titles and notes stay in their original language.
-2. **Create a project** from **… → Create project**. Use **Create subfolder** for a subproject. The button to the left of Polka opens the sidebar with your projects, Inbox, study lists and Trash. Drag its edge to resize it.
+2. **Create a project** from **… → Create project**. Use **Create subfolder** for a subproject. The top-left button opens the sidebar with your projects, boards, Inbox, study lists and Trash. On a wide screen, drag its edge to resize it.
 3. **Save your first item.** Open a project and paste a link, note or screenshot with `Ctrl+V` (`⌘+V` on Mac). Separate URLs with spaces or line breaks to create one card per link. A paragraph containing a URL stays together as a note. You can also drop files onto the window or a folder. In an empty library, choose **Try the Unreal Engine example** for a ready-made collection.
 4. **Build a study plan.** Choose **Today** from a card’s menu. For a separate topic, choose **… → New study list**. Open the list, click **Choose from shelf** and select cards in the order you want to study them. Drag steps or use a step’s menu to reorder them. Click **Completed** to move to the next step.
-5. **Make a backup** with **… → Settings → Backup → Save ZIP**. Keep the archive separate from the app and its source code. To move to another device, restore it into an empty library.
+5. **Make a backup** with **… → Settings → Backup → Save ZIP**. Keep the archive separate from the app and its source code. Before [moving to another device](#move-or-share-your-library), check the Polka version on both computers.
 
-## Shelf, list and board
+## Folders and gallery
 
-Open a card to add a note or cover, visit its source or view an image at full size. Read PDFs one page at a time and open text documents in the same window. Audio and video playback depends on the codecs available on your device.
+Open a project with subfolders and choose **Folder view**. **Include items in subfolders** shows cards from the entire branch. **Folders and items** shows the immediate subfolders and the cards saved directly here. Polka remembers this choice for each folder on this device. A search covers the whole library. Clear it to return to the folder.
 
-Use the controls to the right of the project name to switch views, sort items, resize cards or filter by type. In List view, click a column heading to sort. Drag one or more cards onto a folder in the sidebar to move them, or onto a study list to add steps. To arrange cards by hand, clear the search and type filter. Your first move switches the sort order to **Custom order**.
+Choose **Shelf** for a grid, **Gallery** for uncropped previews in their original proportions or **List** for compact rows. Switching between these views keeps the folder and sort order and clears the selection. Use the view controls to resize cards or filter by type. In List, click a column heading to sort.
 
-To arrange cards on a board, clear the search, select cards on the shelf and click **Add to board**. **Board** reopens the last board you used in that folder or starts with a blank canvas if there are no boards yet. To start another one, click the board name and choose **New board**. Boards appear under their folder in the sidebar. Click the folder to return to its items.
+Drag one or more cards onto a folder in the sidebar to move them, or onto a study list to add steps. To arrange cards by hand, clear the search and type filter. Your first move switches the sort order to **Custom order**. Rearranging the cards in **Folders and items** keeps nested cards in their existing positions.
+
+## Notes, tasks and links
+
+Open a card to visit its source, view a cover at full size or read a PDF or text file. Audio and video playback depends on your device’s codecs.
+
+- **Add note** or **Edit** opens the Markdown text. Format the selection with the toolbar or use `Ctrl+B` for bold, `Ctrl+I` for italics and `Ctrl+K` for a link. Press `Enter` to continue a list and again on an empty entry to finish. Choose **Preview** to check the result.
+- Click **+** beside **Tasks** or **Links**, enter a task or paste one or more public URLs, then press `Enter`. Use **Add image** for an image URL. Tasks and links are lines in the same note. For example, checking a task changes `- [ ]` to `- [x]`. Removing a link leaves any matching library card intact.
+- **Tidy up** suggests changes such as turning a TODO into a task or listing a URL separately while keeping the original sentence. Uncheck changes you want to skip, then choose **Apply**. Review the draft before saving.
+
+In the editor, choose **Save** to keep all changes or **Cancel** to discard them. Closing a card with unsaved edits prompts for confirmation. If another window saved the card first, copy your draft, reopen the card and merge your changes. Outside the editor, adding, checking or removing an entry saves immediately. To reverse a removal, choose **Undo** in the notification.
+
+When a link matches another card, click it in **Links** to open that card. Choose **Open source** from the link’s menu to visit the website. Opening a note uses saved covers and cached previews. With **Load link previews** enabled, Polka can fetch previews when you save new links or choose **Refresh preview**. These cached previews stay out of backups.
+
+## Boards
+
+Clear the search, select cards and click **Add to board**. **Board** reopens the last board in that folder or starts with a blank canvas. Click the board name to choose **New board**, search by board or folder name, or switch to another folder’s board. Click a star to add a board to **Favorites** on this device.
 
 - Press `A` to choose cards from your shelf. Double-click a card to open it or a sticky note to edit it. Changes to cards on the shelf also appear on the board.
+- Paste or drop images onto the board. Images with only a filename appear without a frame. Drag a corner to resize an image while keeping its proportions. Add a title or note to show a caption.
 - Choose a tool and click where you want to place an element. Press `N` for a sticky note, `T` for text, `P` for the pencil and `E` for the eraser. Use `R` for a rectangle, `O` for an ellipse and `D` for a diamond. Press `V` to return to the selection tool.
 - Press `C` and select two blocks in order to connect them. Change the line style, color or label as needed. To pan, select the hand tool (`H`) or hold Space and drag. Press `Shift+1` to fit the entire board, `=` or `−` to zoom and `0` to return to 100%.
 - Hold `Shift` and drag across an empty area to select a group. `Ctrl+D` duplicates selected notes, shapes, text and drawings. Each card can appear only once on a board, so duplication is unavailable if the selection includes a card.
 - Press `Delete` or `Backspace` to remove selected blocks from the board. The cards stay in your library. Use `Ctrl+Z` to undo and `Ctrl+Shift+Z` or `Ctrl+Y` to redo.
 - Boards save automatically. You can also press `Ctrl+S` with the default shortcuts. If two windows save conflicting changes, choose **Save a copy** to keep your version on a separate board. Use **Save as PNG** for a picture of the board. To restore an editable board, use a library ZIP backup.
+
+### Focus and progress
+
+Select one or more blocks and choose **Focus**. Use **Selection** for just those blocks, **Directly connected items** to include their neighbors or **All connected items** to follow every branch in either direction. Choose **Dim others** or **Hide others**. Press `Esc` to return to the previous view. Focusing leaves the board layout intact.
+
+Open **Board view settings** and turn on **Show progress**. Choose where to track progress, then select one or more cards and choose **Done** or **Mark as incomplete**.
+
+- **On this board** is the default. Marks stay with this board. Press `Ctrl+Z` to undo a change.
+- If a study list shares cards with the board, choose it under **Study list progress** to update its steps directly. Only cards in that list can be marked. Other lists and the board’s own marks stay unchanged. Choose **Undo** in the notification to reverse the update.
 
 ## Context menus
 
@@ -53,7 +79,7 @@ Right-click a card, folder, study step or board element. When you right-click a 
 
 Open a card’s **…** menu and choose **Where it’s used**. Click a folder, study list or board to jump to the card in that folder, its step in the list or its position on the board.
 
-Choose **Copy as Markdown** from a card’s menu or from the arrow beside a folder or study list name. To copy several cards, select them in Shelf or List view and press `Shift+M`. Paste the result into your editor.
+Choose **Copy as Markdown** from a card’s menu or from the arrow beside a folder or study list name. To copy several cards, select them in Shelf, Gallery or List and press `Shift+M`. Paste the result into your editor.
 
 - The shelf copies titles and links in the current order. A study list also includes progress boxes, `[x]` and `[ ]`.
 - The output omits attachments and note bodies. If a note has no custom title, its first line may appear as the title.
@@ -66,7 +92,10 @@ On a Mac, use `⌘` in place of `Ctrl` and `Option` in place of `Alt`. Polka use
 | Action | Desktop app | Web app |
 | --- | --- | --- |
 | Open **Add** | `Ctrl+N` | `Shift+N` |
-| Switch to Shelf, List or Board | `Ctrl+1`, `Ctrl+2`, `Ctrl+3` | `Shift+G`, `Shift+L`, `Shift+B` |
+| Shelf | `Ctrl+1` | `Shift+G` |
+| List | `Ctrl+2` | `Shift+L` |
+| Board | `Ctrl+3` | `Shift+B` |
+| Gallery | `Ctrl+4` | `Shift+I` |
 | Open **Quick capture** from another app | `Ctrl+Shift+Space` while Polka is running | Desktop only |
 
 Browsers usually reserve `Ctrl+N` and `Ctrl+number`. The following defaults work in both versions.
@@ -74,16 +103,18 @@ Browsers usually reserve `Ctrl+N` and `Ctrl+number`. The following defaults work
 | Action | Shortcut |
 | --- | --- |
 | Open Settings | `Ctrl+,` |
-| Show or hide the project sidebar | `Ctrl+B` |
-| Search the library | `Ctrl+K` |
+| Show or hide the project sidebar | `Ctrl+B` outside a text field |
+| Search the library | `Ctrl+K` outside a text field |
 | Open the first search result or its source | `Enter` for the card or `Ctrl+Enter` for its URL while searching |
 | Paste directly onto the shelf | `Ctrl+V` outside a text field |
 | Save a form, edits or the checked items in a batch | `Ctrl+Enter` |
+| Toggle a focused card or extend a selection | `Space` or `Shift+arrow keys` |
 | Select multiple items or a range | `Ctrl+click` or `Shift+click`. You can also choose **Select** from a card’s menu. |
 | Select all items in the current results | `Ctrl+A` outside a text field |
-| Copy selected cards as Markdown | `Shift+M` |
+| Copy selected cards as Markdown | `Shift+M` or `Ctrl+C` when no text is selected |
 | Move a card with the keyboard | `Alt+arrow keys` |
-| Move selected items to Trash | `Delete` |
+| Move selected cards to Trash | `Delete` or `Backspace` outside a text field |
+| Undo the last move to or from Trash | `Ctrl+Z` before the next library change |
 | Close a panel or clear the selection | `Esc` |
 
 **Change a shortcut.** Open **… → Settings → Shortcuts**. Click an action and press the new keys. On a touchscreen, choose the keys from the list. `Esc` cancels recording and `Backspace` clears the shortcut. If the combination is taken, the previous shortcut stays active. The desktop app and browser remember their shortcuts separately.
@@ -140,12 +171,14 @@ Polka remembers your choice on this device and updates other open windows of the
 
 ### Connect an agent
 
+The desktop app includes MCP. To install just the server, follow the [standalone installation guide](MCP.md#standalone-installation). Codex registration is optional.
+
 1. Open **Agents · MCP** and choose your client from the list of icons.
 2. Copy the first block and run the command in a terminal. If you see JSON or TOML, merge the `polka` entry into your existing settings. To have a trusted agent set up the connection, send it the **Agent prompt** from the second block instead.
 3. Start a new chat and ask the agent to call `library_overview`. New libraries allow agents to read and add items. If access was restricted previously, Polka shows **Allow reading and adding**. This changes access for the entire library.
 4. Try asking “Find three sources about Lumen in Polka. Suggest a plan for this evening with one exercise.” In Claude Code, you can also use `/polka:today`, `/polka:sources Lumen`, `/polka:study Blueprints` or `/polka:board Lighting`. Ask separately to save the plan when you’re ready.
 
-MCP is built into both the desktop app and the standalone Rust server. The desktop app fills in its own path and includes any custom library directory automatically. Choosing a sync folder does not change the command. For a web or remote library, send **Agent prompt** to an agent on the computer that stores the library. For manual setup, see [Shared libraries](MCP.md#shared-libraries). The agent may send retrieved text to its model provider. It does not need your library keys. See the [connection walkthrough](https://kuderr.github.io/polka/en.html#connect) and [MCP guide](MCP.md) for examples and access limits.
+The desktop app fills in its own path and includes any custom library directory automatically. Choosing a sync folder does not change the command. For a web or remote library, send **Agent prompt** to an agent on the computer that stores the library. For manual setup, see [Shared libraries](MCP.md#shared-libraries). The agent may send retrieved text to its model provider. It does not need your library keys. See the [connection walkthrough](https://kuderr.github.io/polka/en.html#connect) and [MCP guide](MCP.md) for examples and access limits.
 
 ## Data and privacy
 
@@ -156,6 +189,8 @@ On Windows, the default data directory is `%LOCALAPPDATA%\Polka\Library`. See th
 When link previews are enabled, Polka can request the public page behind a saved link, the image specified by that page or a video preview from YouTube. Turn off **Load link previews** under **Settings → General** to stop automatic requests. Choosing **Refresh preview** requests the data separately. If a site restricts access, the card keeps its URL and title. Polka never takes a full-screen screenshot automatically.
 
 ### Move or share your library
+
+**Update every computer to Polka 1.4 or later before transferring a ZIP or syncing folders.** Polka 1.3 silently skips **On this board** completion marks when restoring a 1.4 archive. Keep a separate copy of the original ZIP.
 
 - **Switch between computers using a folder.** In the desktop app, go to **Settings → Library → Choose folder**. Select a local folder on your cloud drive. Wait for your sync app to transfer every file, then choose the same folder on the second computer. See the [sync walkthrough](https://kuderr.github.io/polka/en.html#sync) and [folder setup and conflict recovery](FOLDERS.md).
 - **Move once with a ZIP.** Choose **Settings → Backup → Save ZIP**. On the other computer, choose **Restore** in an empty library. The archive includes covers and files. Restoring it does not visit the saved websites. To look up missing covers, enable **Load link previews** and click **Find covers** in the restore notification or **Find missing covers** under **Settings → General**. If a site requires a login or has no suitable image, use **Upload cover** on the card.
@@ -222,7 +257,8 @@ npm run test:desktop
 ```
 
 - **Core and browser tests.** `npm test` builds the web app and runs the JavaScript and Rust tests. `npm run test:browser` checks the standalone server and web client, including document viewing, study lists, the shelf, boards in two windows and MCP. To run individual suites, use `npm run test:shelf`, `npm run test:boards` or `npm run test:mcp`. Set `POLKA_MCP_EXE` to the built desktop executable to test its MCP mode.
-- **Client behavior.** `npm run test:client` includes `npm run test:live`, `npm run test:languages`, `npm run test:shortcuts`, `npm run test:context`, `npm run test:sharing` and `npm run test:scroll`. These cover live updates, language switching, shortcuts, context menus, Markdown, navigation and scrolling. The scroll checks use 2,003 varied titles, then 100,000 cards. They check the first, middle and last cards in a single column on a narrow screen, plus keyboard navigation and switching between grid and list.
+- **Client behavior.** `npm run test:client` includes sidebar layout and selectors (`test:ui`), note editing and card layout (`test:cards`), folder views and gallery (`test:shelf`), board navigation, images, focus and progress (`test:boards`). It also covers live updates, languages, shortcuts, context menus, Markdown export and scrolling. The scroll checks use 2,003 varied titles, then 100,000 cards.
+- **MCP installers.** Run `npm run test:install:unix` with `sh`, Python 3 and `unzip` on macOS or Linux. On Windows, `npm.cmd run test:install:windows` uses both Windows PowerShell 5.1 and PowerShell 7.
 - **Other browsers.** Install additional engines with `npm exec -- playwright-core install firefox webkit`. Set `POLKA_TEST_BROWSER=firefox` or `POLKA_TEST_BROWSER=webkit` before `npm run test:client`. In PowerShell, use `$env:POLKA_TEST_BROWSER="webkit"` for WebKit. The extension tests use Chromium.
 - **Load.** `npm run test:load` creates a 10,000-item library, measures search and insertion, writes concurrently from eight clients and checks how quickly extension captures appear on screen. The report goes to `tests/results/benchmark-load.md`. Run `npm run test:large` to repeat the same workload with 100,000 cards and save a separate `benchmark-large.md` report.
 - **Covers and imports.** `node tests/cover-import.mjs` checks archive restoration and identifies links with missing covers without downloading images. `npm run test:preview` also contacts public websites. `npm run test:collection -- path/to/backup.zip` expects a populated test library with projects, steps in the default study list and cards about Blueprints. Its screenshots may contain private data.

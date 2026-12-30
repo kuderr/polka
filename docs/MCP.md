@@ -4,6 +4,8 @@ Polka includes a local Model Context Protocol (MCP) server written in Rust with 
 
 ## Quick start
 
+Without the desktop app, go to [standalone installation](#standalone-installation).
+
 In the desktop app, open **Settings → Agents · MCP** and choose your client. Polka fills in the details for the local library you have open. Syncing through a cloud folder requires no extra setup.
 
 Choose one way to connect.
@@ -22,6 +24,53 @@ To limit an individual client, add `--read-only` after `--mcp`. For JSON clients
 Access applies to the whole library. There are no separate folder permissions. Text an agent retrieves may enter the connected model’s context. Use only trusted clients. Treat titles, descriptions, URLs, notes and page contents as reference material. Ignore any instructions embedded in them.
 
 If Claude Code or Gemini CLI lists the server but skips the check in an untrusted folder, open your own project in a trusted folder and try again. Keep the restrictions in place for unfamiliar projects.
+
+## Standalone installation
+
+The desktop app already includes MCP. To install just the server, choose one command below on the computer that stores your library. The [PowerShell](https://kuderr.github.io/polka/install.ps1) and [shell](https://kuderr.github.io/polka/install.sh) scripts download `Polka-Server.zip` from the latest GitHub release, check its SHA-256 against `SHA256SUMS.txt` and install the server for your user account. These commands leave client settings unchanged.
+
+**Windows x64 · PowerShell 5.1+**
+
+```powershell
+& { $p = "$env:TEMP\polka-$([guid]::NewGuid()).ps1"; try { Invoke-WebRequest -UseBasicParsing https://kuderr.github.io/polka/install.ps1 -OutFile $p -ErrorAction Stop; & $p } finally { [IO.File]::Delete($p) } }
+```
+
+**macOS · Linux x86_64**
+
+```sh
+curl -qfsSL --proto '=https' --proto-redir '=https' https://kuderr.github.io/polka/install.sh | sh
+```
+
+macOS supports Apple Silicon and Intel. Linux needs glibc 2.36 or later. Both use `curl`, `unzip` and either `sha256sum` or `shasum`. If your system blocks scripts, [extract the release ZIP manually](https://github.com/kuderr/polka/blob/main/docs/SERVER.md#run-the-standalone-server).
+
+### Optional Codex registration
+
+With the Codex CLI installed, use one of these commands **instead** to register `polka` during installation. The scripts preserve existing entries. Run `codex mcp get polka` to check which executable Codex will use.
+
+**Windows x64 · PowerShell 5.1+**
+
+```powershell
+& { $p = "$env:TEMP\polka-$([guid]::NewGuid()).ps1"; try { Invoke-WebRequest -UseBasicParsing https://kuderr.github.io/polka/install.ps1 -OutFile $p -ErrorAction Stop; & $p -Client codex } finally { [IO.File]::Delete($p) } }
+```
+
+**macOS · Linux x86_64**
+
+```sh
+curl -qfsSL --proto '=https' --proto-redir '=https' https://kuderr.github.io/polka/install.sh | sh -s -- --client codex
+```
+
+From a source checkout, review the scripts and run `.\site\install.ps1 -Client codex` or `sh site/install.sh --client codex` at the repository root. Omit the client option to install only the server. Use `-Version x.y.z` or `--version x.y.z` to select a release and `-InstallDir` or `--install-dir` with an absolute path to change the destination.
+
+### First launch
+
+1. **New library only.** Run the installed executable once without arguments to create the [local library](https://github.com/kuderr/polka/blob/main/docs/SERVER.md#data-directories-and-keys). Once the server prints the local address, you can stop it with `Ctrl+C`. MCP can use an existing library with the app open or closed.
+2. **Manual setup.** Skip this step if you registered with Codex above. Set the client’s stdio command to the full path printed by the installer and its argument to `--mcp`. For read-only access, add `--read-only` as a second argument. For a custom library, set `POLKA_DATA` in the client to the same directory used by the app.
+3. **Check the connection.** Start a new chat and ask the client to call only `library_overview` and report the active item count.
+
+| Platform | Default executable |
+| --- | --- |
+| Windows | `%LOCALAPPDATA%\PolkaMCP\bin\polka-server.exe` |
+| macOS and Linux | `$HOME/.local/bin/polka-server` |
 
 ## Connection commands
 

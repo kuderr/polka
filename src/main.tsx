@@ -14,6 +14,7 @@ import {
   FolderPlus,
   Inbox,
   Layers,
+  GalleryHorizontal,
   LayoutGrid,
   List,
   LoaderCircle,
@@ -28,6 +29,7 @@ import {
 } from 'lucide-react'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { Button } from '@/components/ui/button'
+import { Separator } from '@/components/ui/separator'
 import { Input } from '@/components/ui/input'
 import { IconButton, Hint, Navigator, Menu, type Actions, type Panel } from './ui'
 import { Capture } from './Capture'
@@ -38,10 +40,12 @@ import { useShelf } from './useShelf'
 import { type ShelfView } from './shelf'
 import { dragKind } from './drag'
 import { ShelfOptions } from './ShelfOptions'
+import { FolderViewMenu } from './FolderViewMenu'
+import { FolderShelf } from './FolderShelf'
 import { SignIn } from './Settings'
 import { startTheme, watchTheme, isDark } from './theme'
 import { Grid, Study, FolderBar } from './views'
-import { useLibrary, dest } from './useLibrary'
+import { useLibrary, dest, type DropPoint } from './useLibrary'
 import { useFolderSync } from './folderSync'
 import { explain, native, quickMode, readClipboard, openLink } from './api'
 import { all, label, isEditable, parseInput, dropped, type Destination } from './model'
@@ -52,6 +56,7 @@ import { ManualCopy } from './ManualCopy'
 import './style.css'
 import './sidebar.css'
 import './shelf.css'
+import './scroll.css'
 
 const Board = lazy(() => import('./board/Board'))
 
@@ -69,8 +74,8 @@ function App() {
   const s = useLibrary(
     (id) => show({ type: 'detail', id }),
     (ids) => show({ type: 'move', ids }),
-    (ids, d) => {
-      if (shelf.onBoard && !d.plan && d.folder === dest(p).folder) shelf.enqueue(ids)
+    (ids, d, point) => {
+      if (shelf.onBoard && !d.plan && d.folder === dest(p).folder) shelf.enqueue(ids, point)
     }
   )
   const { lib, place: p, go, selected, select, query, search, session } = s
@@ -97,17 +102,21 @@ function App() {
   const searchField = useRef<HTMLInputElement>(null)
   const plan = lib.plans.find((f) => p.type === 'plan' && p.id === f.id)
   const inPlan = !!plan && !query
-  const paste = async (data: Draft[], d: Destination = dest(p)) => {
+  const paste = async (data: Draft[], d: Destination = dest(p), point?: DropPoint) => {
     try {
-      const r = await s.submit(data, d)
+      const r = await s.submit(data, d, false, point)
       if (r.failed.length)
         toast.error(r.reason + ' · ' + tr('Не сохранено {count}', { count: r.failed.length }), {
-          action: { label: tr('Повторить'), onClick: () => void paste(r.failed, d) },
+          action: { label: tr('Повторить'), onClick: () => void paste(r.failed, d, point) },
           duration: 12000,
         })
     } catch (e) {
       toast.error(explain(e))
     }
+  }
+  function dropIntoFolder(files: Draft[], folder: number) {
+    setDrag(false)
+    void paste(files, { folder, plan: 0 })
   }
   async function pasteFromMenu() {
     try {
@@ -137,6 +146,32 @@ function App() {
     setDrag(false)
   }, [p])
   useEffect(() => {
+    function protectHistory(e: KeyboardEvent) {
+      // WebKit can navigate back even while a Radix menu has focus. Preserve
+      // native text deletion and let the active canvas or shelf handle its own key.
+      if ((e.key !== 'Backspace' && e.code !== 'Backspace') || e.defaultPrevented) return
+      if (
+        e.target instanceof Element &&
+        e.target.closest(
+          'input,textarea,[contenteditable]:not([contenteditable=false]),[role=textbox],[role=searchbox]'
+        )
+      )
+        return
+      if (
+        !panel &&
+        !quickMode &&
+        lib.rev &&
+        !mobile &&
+        (onBoard ? !searching && document.querySelector('.work-area') : !inPlan && selected.size) &&
+        !isEditable(e.target) &&
+        resolveShortcut(e) === 'remove' &&
+        !document.querySelector(
+          '[data-state="open"]:is([role=menu],[role=listbox],[role=dialog],[role=alertdialog],[data-slot=popover-content])'
+        )
+      )
+        return
+      e.preventDefault()
+    }
     function key(e: KeyboardEvent) {
       if (
         e.isComposing ||
@@ -178,7 +213,7 @@ function App() {
         show({ type: 'add' })
         return
       }
-      if (!inPlan && (action === 'grid' || action === 'list' || action === 'board')) {
+      if (!inPlan && (action === 'grid' || action === 'gallery' || action === 'list' || action === 'board')) {
         if (action === 'board' && !shelf.canBoard) return
         e.preventDefault()
         shelf.changeView(action)
@@ -189,14 +224,24 @@ function App() {
         e.preventDefault()
         select(new Set(shelf.ids))
       }
-      if (action === 'markdown' && selected.size && !isTrash) {
+      const copySelection =
+        (e.metaKey || e.ctrlKey) &&
+        !e.shiftKey &&
+        !e.altKey &&
+        e.code === 'KeyC' &&
+        !e.repeat &&
+        window.getSelection()?.isCollapsed &&
+        !e.getModifierState?.('AltGraph')
+      if ((action === 'markdown' || copySelection) && selected.size && !isTrash) {
         e.preventDefault()
         void copyMarkdown(grid.filter((i) => selected.has(i.id)))
       }
-      if (action === 'remove' && e.code !== 'Backspace' && selected.size && !isTrash) {
+      if (action === 'remove' && selected.size) {
         e.preventDefault()
-        void s.trash([...selected])
+        // The trash keeps its separate confirmation for permanent removal.
+        if (!isTrash) void s.trash([...selected])
       }
+      if (action === 'undo' && s.undoTrash()) e.preventDefault()
     }
     function onPaste(e: ClipboardEvent) {
       if (
@@ -217,9 +262,11 @@ function App() {
       e.preventDefault()
       void paste(data)
     }
+    window.addEventListener('keydown', protectHistory, true)
     document.addEventListener('keydown', key)
     document.addEventListener('paste', onPaste)
     return () => {
+      window.removeEventListener('keydown', protectHistory, true)
       document.removeEventListener('keydown', key)
       document.removeEventListener('paste', onPaste)
     }
@@ -331,7 +378,11 @@ function App() {
         setDrag(false)
         if (panel || dragKind(e.dataTransfer)) return
         const data = dropped(e.dataTransfer)
-        if (data.length) void paste(data)
+        const point =
+          onBoard && e.target instanceof Element && e.target.closest('.work-area')
+            ? { x: e.clientX, y: e.clientY }
+            : undefined
+        if (data.length) void paste(data, dest(p), point)
       }}
     >
       <header
@@ -359,11 +410,13 @@ function App() {
               variant="ghost"
               aria-label={opened ? tr('Скрыть панель') : tr('Показать панель')}
               aria-expanded={opened}
+              aria-controls={wide || opened ? 'library-sidebar' : undefined}
               onClick={() => toggleSidebar()}
             >
               <PanelLeft />
             </Button>
           </Hint>
+          {!searching && <Separator orientation="vertical" className="nav-divider" />}
           {searching ? (
             <div className="quick-search" role="search">
               <Search />
@@ -513,6 +566,13 @@ function App() {
               shortcut: shortcutLabel(list ? 'list' : 'grid'),
               on: () => shelf.changeView(list ? 'list' : 'grid'),
             })
+            if (shelf.mode !== 'gallery')
+              actions.push({
+                name: tr('Галерея'),
+                icon: <GalleryHorizontal />,
+                shortcut: shortcutLabel('gallery'),
+                on: () => shelf.changeView('gallery'),
+              })
           }
           offerContext(e, actions)
         }}
@@ -544,7 +604,7 @@ function App() {
               }}
             >
               {p.type !== 'all' && !query && (
-                <IconButton label={tr('Назад')} onClick={() => go(back)}>
+                <IconButton label={tr('Назад')} onClick={() => shelf.visitShelf(back)}>
                   <ArrowLeft />
                 </IconButton>
               )}
@@ -575,14 +635,15 @@ function App() {
                 </Menu>
               )}
             </div>
-            {!inPlan && (!!lib.items.length || shelf.canBoard) && (
+            {!inPlan && (!!lib.items.length || shelf.canBoard || shelf.canGroupFolders) && (
               <div className="view-options">
+                {shelf.canGroupFolders && <FolderViewMenu shelf={shelf} />}
                 {!onBoard && !!lib.items.length && <ShelfOptions s={s} shelf={shelf} />}
                 <div className="view-toggle" role="group" aria-label={tr('Вид материалов')}>
-                  {(['grid', 'list', 'board'] as ShelfView[])
+                  {(['grid', 'gallery', 'list', 'board'] as ShelfView[])
                     .filter((mode) => mode !== 'board' || shelf.canBoard)
                     .map((mode, i) => {
-                      const title = [tr('Полка'), tr('Список'), tr('Доска')][i]
+                      const title = [tr('Полка'), tr('Галерея'), tr('Список'), tr('Доска')][i]
                       return (
                         <Hint key={mode} label={withShortcut(title, mode)}>
                           <button
@@ -596,6 +657,8 @@ function App() {
                           >
                             {mode === 'board' ? (
                               <Presentation />
+                            ) : mode === 'gallery' ? (
+                              <GalleryHorizontal />
                             ) : mode === 'list' ? (
                               <List />
                             ) : (
@@ -609,17 +672,17 @@ function App() {
               </div>
             )}
           </div>
-          {!pinned && !onBoard && (
-            <FolderBar
+          {shelf.showFolders ? (
+            <FolderShelf
               s={s}
               show={show}
-              folders={lib.folders}
-              addDrafts={(files, id) => {
-                setDrag(false)
-                void paste(files, { folder: id, plan: 0 })
-              }}
+              shelf={shelf}
+              stopDrag={() => setDrag(false)}
+              addDrafts={dropIntoFolder}
             />
-          )}
+          ) : !pinned && !onBoard ? (
+            <FolderBar s={s} show={show} folders={lib.folders} addDrafts={dropIntoFolder} />
+          ) : null}
           {onBoard ? (
             <Suspense
               fallback={

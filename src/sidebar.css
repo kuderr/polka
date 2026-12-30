@@ -1,16 +1,31 @@
 /* A pinned project tree on desktop becomes a modal sheet in compact windows. */
 :root {
   --drawer-width: 247px;
-  --bar-height: 69px;
+  --bar-height: 57px;
   --out: cubic-bezier(0.2, 0.82, 0.22, 1);
 }
 @media (max-width: 620px) {
   :root {
-    --bar-height: 60px;
+    --bar-height: 53px;
   }
 }
-.app-header .top-inner {
-  gap: 14px;
+/* Keep the available width steady when the shelf gives way to the canvas
+   or a dialog locks scrolling. Use the native gutter on the root. */
+html {
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+}
+.app-header .nav-divider[data-slot] {
+  height: 16px;
+  margin-right: 5px;
+}
+.drawer-heading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.drawer-heading svg {
+  color: var(--muted-foreground);
 }
 .top-inner > .nav-outer,
 .top-inner > .quick-search {
@@ -28,17 +43,9 @@
   width: 18px;
   height: 18px;
 }
-.sidebar-space .top-inner,
-.board-space .top-inner {
-  max-width: none;
-  padding-inline: 26px;
-}
-.sidebar-space .content {
-  max-width: 1640px;
-  padding-inline: clamp(23px, 3vw, 44px);
-}
 .sidebar-space .main-region {
-  margin-left: var(--drawer-width);
+  --rail: var(--drawer-width);
+  margin-left: var(--rail);
 }
 .sidebar-space .shelf-selection {
   left: calc(50% + var(--drawer-width) / 2);
@@ -50,7 +57,7 @@
   font-size: 13px;
   line-height: 1.4;
   overscroll-behavior: contain;
-  --indent: 12px;
+  --indent: 10px;
 }
 .desktop-drawer {
   position: fixed;
@@ -123,7 +130,6 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 0 var(--indent) 20px;
-  scrollbar-width: thin;
 }
 .drawer-top,
 .drawer-bottom,
@@ -137,7 +143,7 @@
   min-width: 0;
 }
 .drawer-top {
-  padding: 15px 16px 10px 22px;
+  padding: 10px 14px 8px 20px;
   gap: 4px;
   height: 58px;
 }
@@ -310,7 +316,7 @@
 }
 .tree-head {
   height: 30px;
-  margin: 17px 4px 4px 10px;
+  margin: 20px 4px 4px 10px;
   color: var(--muted-foreground);
   font-size: 12px;
   font-weight: 555;
@@ -360,8 +366,8 @@
   .app-header .top-inner {
     gap: 7px;
   }
-  .board-space .top-inner {
-    padding-inline: var(--edge);
+  .app-header .nav-divider[data-slot] {
+    margin-right: 2px;
   }
   .drawer-toggle[data-slot='button'] {
     margin-left: -9px;

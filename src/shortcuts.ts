@@ -11,6 +11,7 @@ export function defaults(desktop: boolean) {
     grid: desktop ? 'Mod+Digit1' : 'Shift+KeyG',
     list: desktop ? 'Mod+Digit2' : 'Shift+KeyL',
     board: desktop ? 'Mod+Digit3' : 'Shift+KeyB',
+    gallery: desktop ? 'Mod+Digit4' : 'Shift+KeyI',
     save: 'Mod+Enter',
     selectAll: 'Mod+KeyA',
     markdown: 'Shift+KeyM',
@@ -95,7 +96,10 @@ function aliases(keys: Bindings) {
   if (keys.zoomIn === 'Equal') alternatives.push(['Shift+Equal', 'zoomIn'], ['NumpadAdd', 'zoomIn'])
   if (keys.zoomOut === 'Minus') alternatives.push(['NumpadSubtract', 'zoomOut'])
   if (keys.save === 'Mod+Enter') alternatives.push(['Mod+KeyS', 'save'])
-  if (keys.remove === 'Delete') alternatives.push(['Backspace', 'remove'])
+  if (keys.remove === 'Delete') {
+    alternatives.push(['Backspace', 'remove'])
+    if (mac) alternatives.push(['Mod+Backspace', 'remove'])
+  }
   return alternatives
 }
 function lookup(keys: Bindings, native: boolean) {
@@ -194,6 +198,12 @@ export function decodeBindings(raw: string | null, native = desktop): Bindings {
       // Betas allowed overriding the platform context menu. Keep the rest of the user's map.
       keys[id] = change[id] === 'Shift+F10' ? '' : change[id]
     }
+    // An older installation can already use the new default for another action.
+    if (
+      !Object.hasOwn(change, 'gallery') &&
+      actions.some((id) => id !== 'gallery' && keys[id] === keys.gallery)
+    )
+      keys.gallery = ''
     if (actions.some((id) => bindingIssue(id, keys[id], keys, '', native))) return base
     return keys
   } catch {
@@ -241,7 +251,15 @@ export function storeBindings(next: Bindings) {
 }
 export function resolveShortcut(e: KeyboardEvent) {
   if (e.isComposing || e.keyCode === 229 || e.defaultPrevented || e.getModifierState?.('AltGraph')) return
-  const id = byCode.get(codeFor(e))
+  // Some compact keyboards report the forward-delete key as NumpadDecimal.
+  const key = e.key === 'Delete' || e.key === 'Backspace' ? e.key : e.code
+  const id = byCode.get(
+    codeFor(
+      key === e.code
+        ? e
+        : { code: key, ctrlKey: e.ctrlKey, metaKey: e.metaKey, altKey: e.altKey, shiftKey: e.shiftKey }
+    )
+  )
   if (e.repeat && id !== 'zoomIn' && id !== 'zoomOut') return
   return id
 }

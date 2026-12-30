@@ -7,23 +7,6 @@
   flex-direction: column;
   min-height: 320px;
 }
-.board-space .page-title {
-  margin: 0;
-  min-height: 67px;
-  padding: 12px 26px;
-}
-.board-space .page-title h1 {
-  font-size: 22px;
-  max-width: 60vw;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.board-space .page-label {
-  overflow: hidden;
-  padding-left: 9px;
-  margin-left: -9px;
-}
 .board-space .warning {
   margin: 2px 24px;
 }
@@ -297,7 +280,6 @@
   color: inherit;
   margin-inline: auto;
   overflow: auto;
-  scrollbar-width: thin;
 }
 .board-block:is([data-block='ellipse'], [data-block='rect'], [data-block='diamond']) .board-editor {
   padding-top: calc(0.5 * var(--editor-height, 90px) - 12px);
@@ -357,6 +339,52 @@
   flex: 1;
   min-height: 0;
 }
+.work-area .preview .remote {
+  object-fit: contain;
+}
+.board-detail {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+.board-detail img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.board-detail:not(:empty) + .preview .remote {
+  visibility: hidden;
+}
+.board-block[data-cover] .preview,
+.board-block[data-block='card'][data-cover] {
+  border-radius: 0;
+}
+.board-block[data-cover] .preview:after {
+  display: none;
+}
+.work-area .board-block[data-block='card'][data-photo],
+.board-block[data-photo] .preview {
+  background: transparent;
+  box-shadow: none;
+}
+.board-block[data-photo] .live-card {
+  justify-content: center;
+}
+.board-block[data-photo] .live-card .preview {
+  flex: 0 1 auto;
+}
+.board-block[data-photo] .preview .remote {
+  position: static;
+  height: auto;
+  max-height: 100%;
+}
+.board-block[data-photo] .live-caption {
+  justify-content: center;
+  text-align: center;
+  padding: 5px 0 0;
+  gap: 1px;
+}
 .live-card .preview .note-text,
 .live-card .link-art.with-snippet span {
   font-size: 14px;
@@ -366,6 +394,7 @@
 .live-caption {
   display: flex;
   flex-direction: column;
+  justify-content: center;
   gap: 4px;
   padding: 11px 13px 12px;
   flex-shrink: 0;
@@ -389,6 +418,7 @@
 }
 .live-open {
   visibility: hidden;
+  z-index: 2;
   position: absolute;
   right: 9px;
   top: 9px;
@@ -778,7 +808,6 @@
   overflow: auto;
   overscroll-behavior: contain;
   margin: 0 -4px;
-  scrollbar-width: thin;
 }
 .board-match {
   width: 100%;
@@ -942,14 +971,6 @@
   }
 }
 @media (max-width: 620px) {
-  .board-space .page-title {
-    padding: 7px 16px;
-    min-height: 54px;
-  }
-  .board-space .page-title h1 {
-    font-size: 19px;
-    max-width: 46vw;
-  }
   .blank-board small {
     display: none;
   }

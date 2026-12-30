@@ -54,7 +54,7 @@ const orderIcons = {
 export function ShelfOptions({ s, shelf }: { s: Store; shelf: Shelf }) {
   const { kind, pick, sort, canArrange, density, mode } = shelf
   const kindNames = [tr('Все типы'), tr('Ссылки'), tr('Заметки'), tr('Изображения'), tr('Файлы')]
-  const grid = mode === 'grid'
+  const grid = mode !== 'list'
   const label = kind ? kindNames[types.indexOf(kind)] : sortNames[sort]
   return (
     <DropdownMenu>

@@ -1,3 +1,4 @@
+import { version } from '../package.json'
 import { tr } from './i18n.ts'
 import { useState, useEffect, useContext, useRef, useMemo } from 'react'
 import { invoke } from '@tauri-apps/api/core'
@@ -179,7 +180,7 @@ export function Settings({ s, close }: { s: Store; close: () => void }) {
   )
   const exit = (
     <div className="pref">
-      <span className="muted">Polka 1.3</span>
+      <span className="muted">Polka {version.split('.').slice(0, 2).join('.')}</span>
       <Button variant="ghost" size="sm" onClick={() => (native ? invoke('quit') : login(''))}>
         <LogOut />
         {native ? tr('Выйти из Polka') : tr('Выйти')}

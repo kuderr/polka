@@ -106,6 +106,7 @@ async function tab(width, height, lang = 'ru', options = {}) {
     Object.defineProperty(navigator, 'clipboard', {
       value: {
         writeText: async (text) => {
+          if (window.denyClipboard) throw new Error('Permission denied')
           window.copiedText = text
         },
       },
@@ -119,6 +120,54 @@ async function tab(width, height, lang = 'ru', options = {}) {
     })
   }
   return page
+}
+
+const windowsCommand = String.raw`& { $p = "$env:TEMP\polka-$([guid]::NewGuid()).ps1"; try { Invoke-WebRequest -UseBasicParsing https://kuderr.github.io/polka/install.ps1 -OutFile $p -ErrorAction Stop; & $p } finally { [IO.File]::Delete($p) } }`
+const unixCommand =
+  "curl -qfsSL --proto '=https' --proto-redir '=https' https://kuderr.github.io/polka/install.sh | sh"
+async function checkMcp(page, lang) {
+  const section = page.locator('#mcp')
+  const checkbox = section.getByRole('checkbox', { name: guide[lang].mcp.codex })
+  const commands = section.locator('.install-command')
+  const scripts = ['install.ps1', 'install.sh']
+  assert.equal(await section.locator('summary').textContent(), guide[lang].mcp.title)
+  assert.equal(await commands.count(), 2)
+  assert.equal(await checkbox.isChecked(), false)
+  for (const [i, file] of scripts.entries()) {
+    assert.equal(await commands.nth(i).locator('a').getAttribute('href'), file)
+    await fs.access(path.join(root, file))
+  }
+  for (const register of [false, true]) {
+    if (register) await checkbox.press('Space')
+    assert.equal(await checkbox.isChecked(), register)
+    const expected = register
+      ? [windowsCommand.replace('& $p }', '& $p -Client codex }'), unixCommand + ' -s -- --client codex']
+      : [windowsCommand, unixCommand]
+    for (const [i, text] of expected.entries()) {
+      const command = commands.nth(i)
+      const button = command.getByRole('button')
+      assert.equal(await command.locator('code:visible').innerText(), text)
+      assert((await button.textContent()).startsWith(guide[lang].mcp.copy))
+      await button.press('Enter')
+      await command.locator('.copy.done').waitFor()
+      assert.equal(await page.evaluate(() => window.copiedText), text)
+      assert.equal(await button.textContent(), copy[lang].agents.copied)
+    }
+  }
+  await checkbox.uncheck()
+  await page.evaluate(() => {
+    window.denyClipboard = true
+  })
+  for (const [i, text] of [windowsCommand, unixCommand].entries()) {
+    const command = commands.nth(i)
+    await command.locator('.copy').click()
+    await command.locator('.copy.manual').waitFor()
+    assert.equal(await command.locator('.copy').textContent(), copy[lang].agents.selected)
+    assert.equal(await page.evaluate(() => window.getSelection().toString()), text)
+  }
+  await page.evaluate(() => {
+    window.denyClipboard = false
+  })
 }
 
 async function checkVideoFallback(page) {
@@ -265,7 +314,7 @@ try {
       assert.equal(await page.locator('#method a[download]').getAttribute('href'), 'measurements.json')
       assert.deepEqual(await page.locator('#connect li').allTextContents(), guide[lang].connect)
       assert.doesNotMatch(await page.locator('#connect').textContent(), /library_overview|POLKA_DATA/)
-      assert.equal(await page.locator('details.explain').count(), 9)
+      assert.equal(await page.locator('details.explain').count(), 10)
       assert.deepEqual(await page.locator('#shortcuts dt').allTextContents(), copy[lang].shortcuts.commands)
       assert.equal(await page.locator('.watch').getAttribute('href'), 'media/guide.mp4')
       assert.equal(await page.locator('.watch').getAttribute('data-webm'), 'media/guide.webm')
@@ -276,6 +325,7 @@ try {
         'sync',
         'move',
         'connect',
+        'mcp',
         'method',
         'install',
         'begin',
@@ -336,7 +386,7 @@ try {
           if (headline.clientHeight / parseFloat(getComputedStyle(headline).lineHeight) > 2.15)
             problems.push('headline wraps')
           for (const el of document.querySelectorAll(
-            'h1,h2,.primary,.platforms,.files a,.platform,.prompts button,.chooser button,.demo-toolbar,.watch,.sample,.keys kbd,.key-guide dd,.agents,.agent-text,.header a,.hero p,.language summary,.meta,.prompt-text code,.copy,.explain,.explain summary,.switcher,.switcher label span,.storage-demo,.reading,.timing h3,.bars,.bars span,.route-description p,.sync-point span'
+            'h1,h2,.primary,.platforms,.files a,.platform,.prompts button,.chooser button,.demo-toolbar,.watch,.sample,.keys kbd,.key-guide dd,.agents,.agent-text,.header a,.hero p,.language summary,.meta,.prompt-text code,.copy,.explain,.explain summary,.install-command,.install-command code,#mcp label,.switcher,.switcher label span,.storage-demo,.reading,.timing h3,.bars,.bars span,.route-description p,.sync-point span'
           )) {
             if (!el.offsetWidth) continue
             const r = el.getBoundingClientRect()
@@ -352,6 +402,7 @@ try {
         assert.deepEqual(layout, [], lang + ' at ' + width + 'px · ' + layout.join(', '))
       }
       await page.setViewportSize({ width: 320, height: 656 })
+      await checkMcp(page, lang)
       await page.locator('.storage .switcher label').first().click()
       await page.locator('.storage .sync-point.remote').waitFor({ state: 'hidden' })
       assert.equal(
@@ -443,28 +494,27 @@ try {
       assert(setup.includes('--mcp'))
       assert.doesNotMatch(setup, /POLKA_DATA|\benv\b|\bstdio\b|library_overview/)
       assert.equal(await page.locator('.folder .replay').count(), 0)
-      assert.equal(await page.locator('.copy span').innerText(), copy[lang].agents.copy)
+      const promptCopy = page.locator('.sample .copy')
+      assert.equal(await promptCopy.innerText(), copy[lang].agents.copy)
       assert(!/--read-only|access\.key|capture\.key|bearer |https?:\/\//i.test(setup))
       assert.equal(await page.locator('.agent-text p').first().textContent(), copy[lang].agents.lead)
       assert.equal(await page.locator('#server h3').textContent(), copy[lang].downloads.server)
       assert((await page.locator('#server .files a').getAttribute('href')).endsWith('/Polka-Server.zip'))
       for (const key of ['setup', 'today', 'sources', 'study', 'board']) {
         await page.locator('.prompts [aria-controls="prompt-' + key + '"]').click()
-        await page.locator('.copy').click()
-        await page.locator('.copy.done').waitFor()
+        await promptCopy.click()
+        await page.locator('.sample .copy.done').waitFor()
         assert.equal(await page.evaluate(() => window.copiedText), copy[lang].agents[key][1])
-        assert.equal(await page.locator('.copy span').innerText(), copy[lang].agents.copied)
+        assert.equal(await promptCopy.innerText(), copy[lang].agents.copied)
       }
       // Browsers can deny the clipboard even on HTTPS. Keep the full prompt selected for manual copy.
       await page.evaluate(() => {
-        navigator.clipboard.writeText = async () => {
-          throw new Error('Permission denied')
-        }
+        window.denyClipboard = true
       })
       await page.locator('.prompts [aria-controls="prompt-setup"]').click()
-      await page.locator('.copy').click()
-      await page.locator('.copy.manual').waitFor()
-      assert.equal(await page.locator('.copy span').innerText(), copy[lang].agents.selected)
+      await promptCopy.click()
+      await page.locator('.sample .copy.manual').waitFor()
+      assert.equal(await promptCopy.innerText(), copy[lang].agents.selected)
       assert.equal(await page.evaluate(() => window.getSelection().toString()), setup)
       assert.equal(await page.locator('.downloads a[href*="/download/"]').count(), 8)
       assert(
@@ -656,6 +706,12 @@ try {
     await noJS.locator('#shortcuts dd').last().waitFor()
     await noJS.locator('#connect summary').click()
     await noJS.locator('#connect li').last().waitFor()
+    await noJS.locator('#mcp summary').click()
+    assert.deepEqual(await noJS.locator('.install-command code:visible').allInnerTexts(), [
+      windowsCommand,
+      unixCommand,
+    ])
+    assert.equal(await noJS.locator('#mcp input:visible, #mcp button:visible').count(), 0)
     await noJS.locator('.storage .switcher label').first().click()
     await noJS.locator('.route-description p').first().waitFor()
     await noJS.locator('.speed .switcher label').first().click()

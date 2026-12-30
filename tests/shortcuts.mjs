@@ -184,7 +184,14 @@ try {
       }
       await shot('touch')
       await button('Shift', touch).tap()
-      await touch.locator('select').selectOption('KeyW')
+      const keyPicker = touch.getByRole('combobox', { name: 'Клавиша' })
+      await keyPicker.tap()
+      const options = page.locator('[data-touch-keys]')
+      await options.waitFor()
+      await press('Escape')
+      await options.waitFor({ state: 'hidden' })
+      await keyPicker.tap()
+      await options.getByRole('option', { name: 'W', exact: true }).tap()
       await touch.waitFor({ state: 'hidden' })
       assert.equal((await prefs()).add, 'Shift+KeyW')
     }

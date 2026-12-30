@@ -42,7 +42,7 @@
   --post: #fff4d5;
   --pencil: #664d24;
   --bright: #196344;
-  --edge: clamp(22px, 5.25vw, 90px);
+  --edge: clamp(22px, 2.3vw, 38px);
   color-scheme: light;
 }
 :root.dark {
@@ -78,28 +78,21 @@
     -webkit-font-smoothing: antialiased;
   }
   button,
-  summary,
-  select {
+  summary {
     cursor: pointer;
   }
   button:disabled {
     cursor: default;
   }
   button:focus-visible,
-  summary:focus-visible,
-  select:focus-visible {
+  summary:focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 3px;
   }
   button,
   input,
-  textarea,
-  select {
+  textarea {
     font-family: inherit;
-  }
-  select option {
-    background: var(--background);
-    color: var(--foreground);
   }
   svg {
     flex-shrink: 0;
@@ -124,6 +117,7 @@
 }
 [data-slot='dropdown-menu-content'],
 [data-slot='context-menu-content'],
+[data-slot='select-content'],
 [data-slot='popover-content'] {
   box-shadow:
     0 8px 35px #0f141416,
@@ -142,6 +136,23 @@
   min-width: min(212px, 90vw);
   z-index: 85;
 }
+[data-slot='select-content'] {
+  z-index: 85;
+  min-width: max(185px, var(--radix-select-trigger-width));
+  max-width: var(--radix-select-content-available-width);
+  max-height: min(390px, var(--radix-select-content-available-height));
+}
+[data-slot='select-content'][data-touch-keys] {
+  min-width: max(120px, var(--radix-select-trigger-width));
+}
+[data-slot='select-item'] {
+  font-weight: 475;
+}
+[data-slot='select-item'] svg {
+  color: var(--bright);
+}
+[data-slot='select-item'],
+.folder-options [data-slot='command-item'],
 [data-slot='dropdown-menu-item'],
 [data-slot='context-menu-item'] {
   min-height: 34px;
@@ -168,12 +179,16 @@
   top: 0;
   backdrop-filter: blur(14px);
 }
-.top-inner,
-.content {
-  width: 100%;
-  margin-inline: auto;
-  max-width: 1640px;
-  padding-inline: var(--edge);
+/* Let the sidebar occupy spare space first. On an ultrawide screen the
+   shelf and board heading stay aligned even when the tree is resized. */
+.main-region {
+  --rail: 0px;
+  --gutter: calc((100% + var(--rail) - 1640px) / 2);
+}
+.content,
+.board-space .page-title {
+  padding-left: max(var(--edge), var(--gutter) - var(--rail));
+  padding-right: max(var(--edge), var(--gutter));
 }
 .top-inner,
 .top-actions,
@@ -194,8 +209,9 @@
   align-items: center;
 }
 .top-inner {
-  min-height: 68px;
-  gap: 12px;
+  height: calc(var(--bar-height) - 1px);
+  padding-inline: 20px;
+  gap: 10px;
   justify-content: space-between;
 }
 .top-actions {
@@ -233,6 +249,11 @@
   gap: 11px;
   min-width: 0;
   color: var(--muted-foreground);
+}
+.crumbs [aria-current] {
+  color: var(--foreground);
+  font-weight: 510;
+  min-width: 0;
 }
 .crumbs button {
   max-width: 18vw;
@@ -333,14 +354,15 @@
 }
 .content {
   min-height: calc(100dvh - var(--bar-height));
-  padding-top: 32px;
   padding-bottom: 110px;
 }
 .page-title {
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  margin-bottom: 24px;
+  padding-block: 18px;
+  min-height: 74px;
+  flex: none;
 }
 .page-label {
   gap: 6px;
@@ -351,10 +373,12 @@
   margin-right: 1px;
 }
 .page-title h1 {
-  font-size: clamp(24px, 2.1vw, 30px);
+  font-size: clamp(23px, 1.85vw, 27px);
   font-weight: 630;
-  letter-spacing: -0.045em;
-  overflow-wrap: anywhere;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .view-options {
   gap: 13px;
@@ -878,43 +902,77 @@
   padding: 18px;
 }
 .capture.quick .entry {
-  min-height: 128px;
+  min-height: clamp(72px, 100dvh - 144px, 128px);
 }
 .folder-select {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  position: relative;
+  justify-content: flex-start;
+  gap: 7px;
+  flex-shrink: 1;
+  min-width: 0;
+  height: 34px;
+  padding: 5px 8px;
   color: var(--muted-foreground);
   border-radius: 7px;
   max-width: min(220px, 70vw);
   font-size: 13px;
 }
-.folder-select:hover {
+.folder-select:is(:hover, [aria-expanded='true']) {
   background: var(--muted);
 }
 .folder-select svg {
   height: 15px;
   width: 15px;
-  position: absolute;
-  left: 7px;
-  pointer-events: none;
 }
 .folder-select svg:last-child {
-  right: 7px;
-  left: unset;
+  margin-left: auto;
   width: 13px;
 }
-.folder-select select {
-  appearance: none;
-  padding: 8px 25px 8px 31px;
-  width: 100%;
+.folder-select > span,
+[data-slot='select-trigger'] > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
   text-overflow: ellipsis;
-  border-radius: inherit;
 }
 .folder-select.wide {
+  width: 100%;
   max-width: 100%;
   border: 1px solid var(--input);
+}
+.folder-options[data-slot='popover-content'] {
+  z-index: 85;
+  overflow: hidden;
+  width: max(300px, var(--radix-popover-trigger-width));
+  max-width: var(--radix-popover-content-available-width);
+  max-height: var(--radix-popover-content-available-height);
+  padding: 0;
+  border-radius: 12px;
+}
+.folder-options [data-slot='command'] {
+  height: auto;
+  max-height: inherit;
+}
+.folder-options [data-slot='command-input-wrapper'] {
+  flex: none;
+  height: 38px;
+}
+.folder-options [data-slot='command-input'] {
+  min-width: 0;
+  height: 36px;
+}
+.folder-options [data-slot='command-list'] {
+  max-height: min(310px, calc(var(--radix-popover-content-available-height) - 40px));
+  min-height: 0;
+  padding: 4px;
+  overscroll-behavior: contain;
+}
+.folder-options small {
+  display: block;
+  font-size: 11px;
+  color: var(--muted-foreground);
+}
+.folder-options .folder-check {
+  color: var(--bright);
 }
 .zoomable {
   cursor: zoom-in;
@@ -1028,7 +1086,6 @@
   top: 92px;
   max-height: calc(100dvh - 106px);
   overflow-y: auto;
-  scrollbar-width: thin;
 }
 .pdf-page {
   background: var(--muted);
@@ -1300,11 +1357,8 @@
   :root {
     --edge: 17px;
   }
-  .content {
-    padding-top: 22px;
-  }
   .top-inner {
-    min-height: 59px;
+    padding-inline: var(--edge);
     gap: 4px;
   }
   .top-actions {
@@ -1324,7 +1378,8 @@
     font-size: 16px;
   }
   .page-title {
-    margin-bottom: 19px;
+    min-height: 60px;
+    padding-block: 12px;
     gap: 8px;
   }
   .page-title h1 {
@@ -1415,18 +1470,12 @@
     max-width: min(190px, 65vw);
   }
 }
-@media (max-width: 380px) {
+@container (max-width: 380px) {
   .mat-grid .preview {
     aspect-ratio: 1.25;
   }
   .note-text {
     font-size: 12px;
-  }
-  .brand span {
-    display: none;
-  }
-  .top-actions {
-    gap: 2px;
   }
   .view-toggle button {
     width: 26px;
@@ -1448,9 +1497,12 @@
     opacity: 1;
   }
   input,
-  textarea,
-  select {
+  textarea {
     font-size: 16px !important;
+  }
+  [data-slot='select-item'],
+  .folder-options [data-slot='command-item'] {
+    min-height: 40px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

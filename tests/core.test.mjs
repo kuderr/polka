@@ -14,7 +14,6 @@ import {
 } from '../src/model.ts'
 import { Collector } from '../src/collect.ts'
 import { parseAddress, usable } from '../extension/bridge.js'
-const realTimer = globalThis.setTimeout
 const flush = () => new Promise((resolve) => setImmediate(resolve))
 
 test('recover only missing public link images, preserving user images, drafts and private URLs', () => {
@@ -141,7 +140,11 @@ test('capture ignores baseline, repeated links, secrets and changes after stop',
   assert.deepEqual(c.value.drafts, [])
 })
 test('all-mode screenshots are optional and deduplicated by bytes', async (t) => {
-  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] })
+  // Await each scheduled poll, including the asynchronous image fingerprint.
+  let poll
+  t.mock.method(globalThis, 'setTimeout', (callback) => {
+    poll = callback
+  })
   let sample = '',
     images = false
   const c = new Collector(
@@ -153,9 +156,9 @@ test('all-mode screenshots are optional and deduplicated by bytes', async (t) =>
   )
   const next = async (s) => {
     sample = s
-    t.mock.timers.tick(720)
-    if (s instanceof File) await new Promise((r) => realTimer(r, 60))
-    await flush()
+    const read = poll
+    poll = undefined
+    await read()
   }
   c.start('all')
   await flush()
@@ -166,6 +169,7 @@ test('all-mode screenshots are optional and deduplicated by bytes', async (t) =>
   await next('Будущий уровень')
   await next(new File(['sample'], 'two.png'))
   assert.equal(c.value.drafts.length, 2)
+  assert.equal(c.value.drafts[0].name, 'one.png')
   assert.equal(c.value.drafts[1].body, 'Будущий уровень')
   c.clear()
 })

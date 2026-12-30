@@ -133,7 +133,6 @@
   display: block;
   overflow: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
 }
 .preferences .settings-page {
   display: flex;
@@ -620,13 +619,14 @@
   flex-shrink: 0;
   color: var(--muted-foreground);
 }
-.language-pref select {
+.language-pref [data-slot='select-trigger'] {
   font-size: 13px;
   font-weight: 475;
   color: var(--foreground);
   background-color: var(--background);
   min-height: 34px;
   min-width: 0;
+  width: 185px;
   max-width: 67%;
   text-overflow: ellipsis;
   padding: 5px 8px;
@@ -634,7 +634,7 @@
   border-radius: 8px;
   cursor: pointer;
 }
-.language-pref select:hover {
+.language-pref [data-slot='select-trigger']:is(:hover, [aria-expanded='true']) {
   background-color: var(--accent);
 }
 .gate .language-pref {

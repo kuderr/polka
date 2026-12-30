@@ -22,6 +22,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { Input } from '@/components/ui/input'
 import { cn } from './lib/utils'
 import { Hint, IconButton, Menu, type Show, type Panel, type Action, type Actions } from './ui'
+import { keepActiveFocus } from './MenuItems'
 import { ContextActions } from './ContextActions'
 import { shortcutLabel, withShortcut } from './shortcuts.ts'
 import { copyPlace } from './copyPlace'
@@ -74,7 +75,7 @@ function readExpanded(key: string) {
 export function Sidebar(props: Props) {
   const { wide, close, open } = props
   const [width, resize] = useState(() => clampWidth(Number(localStorage.getItem('polka.sidewidth')) || 247))
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.documentElement.style.setProperty('--drawer-width', width + 'px')
     localStorage.setItem('polka.sidewidth', String(width))
   }, [width])
@@ -88,7 +89,21 @@ export function Sidebar(props: Props) {
   if (!wide)
     return (
       <Dialog open={open} onOpenChange={(v) => !v && close()}>
-        <DialogContent className="drawer mobile-drawer" showCloseButton={false}>
+        <DialogContent
+          id="library-sidebar"
+          className="drawer mobile-drawer"
+          showCloseButton={false}
+          onOpenAutoFocus={(event) => {
+            event.preventDefault()
+            document.querySelector<HTMLElement>('.mobile-drawer .tree-hide')?.focus({ preventScroll: true })
+          }}
+          onCloseAutoFocus={(event) => {
+            keepActiveFocus(event)
+            if (event.defaultPrevented || document.querySelector('[role=dialog][data-state=open]')) return
+            event.preventDefault()
+            document.querySelector<HTMLElement>('.drawer-toggle')?.focus({ preventScroll: true })
+          }}
+        >
           <DialogTitle className="sr-only">{tr('Библиотека')}</DialogTitle>
           <DialogDescription className="sr-only">{tr('Проекты, доски и списки')}</DialogDescription>
           <SidebarBody {...props} />
@@ -96,7 +111,13 @@ export function Sidebar(props: Props) {
       </Dialog>
     )
   return (
-    <aside className="drawer desktop-drawer" aria-label={tr('Библиотека')} inert={!open} aria-hidden={!open}>
+    <aside
+      id="library-sidebar"
+      className="drawer desktop-drawer"
+      aria-label={tr('Библиотека')}
+      inert={!open}
+      aria-hidden={!open}
+    >
       <SidebarBody {...props} />
       <div
         role="separator"
@@ -506,7 +527,10 @@ function SidebarBody({ s, show, wide, close, open, paste, visit, visitShelf, act
             </div>
           ) : (
             <>
-              <span>{tr('Библиотека')}</span>
+              <span className="drawer-heading">
+                <Library aria-hidden="true" />
+                {tr('Библиотека')}
+              </span>
               <IconButton
                 label={tr('Найти папку или список')}
                 className="tree-find size-7"
@@ -532,7 +556,7 @@ function SidebarBody({ s, show, wide, close, open, paste, visit, visitShelf, act
             : null
         }
       >
-        <div className="drawer-scroll">
+        <nav className="drawer-scroll" aria-label={tr('Проекты, доски и списки')}>
           {!q && nav(all, <Library />)}
           {boardRows(0, 1)}
           {!q && nav({ type: 'inbox', id: 0 }, <Inbox />)}
@@ -577,7 +601,7 @@ function SidebarBody({ s, show, wide, close, open, paste, visit, visitShelf, act
             !(lib.boards ?? []).some((b) => alias(b.name).includes(q)) && (
               <p className="tree-empty">{tr('Ничего не найдено')}</p>
             )}
-        </div>
+        </nav>
       </ContextActions>
       <ContextActions
         items={(e) =>

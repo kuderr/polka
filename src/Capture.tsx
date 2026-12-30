@@ -1,5 +1,5 @@
 import { tr } from './i18n.ts'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { FolderPlus, Layers, LoaderCircle, Paperclip, Square, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -14,6 +14,21 @@ import { matchesShortcut, shortcutLabel } from './shortcuts.ts'
 import { draftName, isFile, type Draft } from './collect'
 import { FolderSelect, IconButton, Modal } from './ui'
 import { cn } from './lib/utils'
+
+// React forwards key events from the portal to the surrounding capture form.
+function pickingFolder(e: KeyboardEvent<HTMLDivElement>) {
+  if (
+    !(e.target instanceof Element && e.target.closest('.folder-options')) &&
+    !e.currentTarget.querySelector('.folder-select[aria-expanded=true]')
+  )
+    return false
+  if (matchesShortcut(e.nativeEvent, 'save')) {
+    e.preventDefault()
+    e.stopPropagation()
+  }
+  return true
+}
+
 function DraftIcon({ file }: { file: File }) {
   const [url, set] = useState('')
   useEffect(() => {
@@ -123,6 +138,7 @@ export function Capture({
       }}
       onKeyDownCapture={(e) => {
         if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229 || e.repeat) return
+        if (e.defaultPrevented || pickingFolder(e)) return
         if (e.key === 'Escape' && quickMode) void closeQuick()
         if (
           matchesShortcut(e.nativeEvent, 'save') ||
@@ -227,7 +243,7 @@ export function Capture({
         </p>
       )}
       <div className="flex justify-between gap-2 items-center pt-2 border-t flex-wrap">
-        <div className="flex items-center min-w-0 max-w-full">
+        <div className="flex flex-1 items-center min-w-0 max-w-full">
           <FolderSelect folders={s.lib.folders} value={folder} change={setFolder} />
           <IconButton
             label={creating ? tr('Без новой папки') : tr('Создать здесь папку')}
@@ -285,6 +301,7 @@ export function CollectPanel({ s, close }: { s: Store; close: () => void }) {
   return (
     <Modal
       onKeyDownCapture={(e) => {
+        if (e.defaultPrevented || pickingFolder(e)) return
         if (!busy && selected.length && matchesShortcut(e.nativeEvent, 'save')) {
           e.preventDefault()
           void save()

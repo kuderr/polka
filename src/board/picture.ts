@@ -3,6 +3,9 @@ import { getBezierPath, Position } from '@xyflow/react'
 import { save, type Api } from '../api'
 import { source, type Item } from '../model'
 import type { BoardFile } from './document'
+import { detailedImage } from './detail'
+import { boardCaption, fitImage } from './images'
+import { needsDetail } from './raster'
 import { bounds, inkPath, ports, paintVariable, toneFor, toneNames, type Side, type Block } from './scene'
 
 type Paint = CanvasRenderingContext2D
@@ -64,35 +67,70 @@ function words(
     ctx.fillText(t, x, top + (k + 0.78) * line, width)
   }
 }
-async function preview(ctx: Paint, it: Item, api: Api, n: Block, colors: ReturnType<typeof snapshotColors>) {
+type Rendered = { hash: string; thumb: HTMLImageElement; detail: HTMLImageElement | null }
+function renderedImages(frame: HTMLElement) {
+  const ready = new Map<string, Rendered>()
+  for (const card of frame.querySelectorAll<HTMLElement>('.node-card .live-card[data-cover-hash]')) {
+    const id = card.closest<HTMLElement>('.node-card')?.dataset.id
+    const thumb = card.querySelector<HTMLImageElement>('.preview .remote')
+    if (id && thumb?.naturalWidth)
+      ready.set(id, {
+        hash: card.dataset.coverHash!,
+        thumb,
+        detail: card.querySelector('.board-detail img'),
+      })
+  }
+  return ready
+}
+
+async function preview(
+  ctx: Paint,
+  it: Item,
+  api: Api,
+  n: Block,
+  colors: ReturnType<typeof snapshotColors>,
+  scale: number,
+  live?: Rendered
+) {
+  const caption = boardCaption(it)
   const w = n.w,
-    h = Math.max(15, n.h - 66)
+    h = Math.max(1, n.h - caption.height)
+  let captionY = h
   ctx.save()
   rounded(ctx, 0, 0, w, h, 0)
   ctx.clip()
-  ctx.fillStyle = colors[it.kind === 'note' ? '--post' : '--muted']
-  ctx.fillRect(0, 0, w, h)
+  if (!caption.photo) {
+    ctx.fillStyle = colors[it.kind === 'note' && !it.cover ? '--post' : '--muted']
+    ctx.fillRect(0, 0, w, h)
+  }
   let painted = false
   if (it.cover)
     try {
-      const blob = await api.media(it.cover)
-      const src = URL.createObjectURL(blob)
+      // Reuse already decoded thumbnails. Offscreen covers and larger originals
+      // are read one at a time to keep memory bounded on large boards.
+      const current = live?.hash === it.cover ? live : undefined
+      let thumb = current?.thumb
+      let src = ''
       try {
-        const image = new Image()
-        image.src = src
-        await image.decode()
-        const scale = Math.max(w / image.naturalWidth, h / image.naturalHeight)
-        const width = image.naturalWidth * scale,
-          height = image.naturalHeight * scale
-        ctx.drawImage(image, (w - width) / 2, (h - height) / 2, width, height)
+        if (!thumb?.naturalWidth) {
+          thumb = new Image()
+          thumb.src = src = URL.createObjectURL(await api.media(it.cover))
+          await thumb.decode()
+        }
+        let image = thumb
+        if (needsDetail(w * scale, h * scale, thumb))
+          image = current?.detail || (await detailedImage(api, it, thumb, true)) || thumb
+        const fit = fitImage(w, h, image.naturalWidth / image.naturalHeight)
+        ctx.drawImage(image, (w - fit.w) / 2, (h - fit.h) / 2, fit.w, fit.h)
+        if (caption.photo) captionY = (h + fit.h) / 2
         painted = true
       } finally {
-        URL.revokeObjectURL(src)
+        if (src) URL.revokeObjectURL(src)
       }
     } catch {
       /* A text preview is still useful if an attachment is unavailable. */
     }
-  if (!painted) {
+  if (!painted && !caption.photo) {
     ctx.fillStyle = colors[it.kind === 'note' ? '--pencil' : '--foreground']
     ctx.font = '500 14px "Inter Variable", sans-serif'
     words(
@@ -106,12 +144,27 @@ async function preview(ctx: Paint, it: Item, api: Api, n: Block, colors: ReturnT
     )
   }
   ctx.restore()
+  if (!caption.height) return
+  if (caption.photo) {
+    const center = w / 2
+    if (caption.title) {
+      ctx.fillStyle = colors['--foreground']
+      ctx.font = '620 14px "Inter Variable", sans-serif'
+      words(ctx, caption.title, center, captionY + 17, w, 20, 1, true)
+    }
+    if (caption.detail) {
+      ctx.fillStyle = colors['--muted-foreground']
+      ctx.font = '12px "Inter Variable", sans-serif'
+      words(ctx, caption.detail, center, captionY + (caption.title ? 38 : 17), w, 17, 1, true)
+    }
+    return
+  }
   ctx.fillStyle = colors['--foreground']
   ctx.font = '620 14px "Inter Variable", sans-serif'
-  words(ctx, it.title, 12, h + 7, w - 24, 17, 2)
+  words(ctx, caption.title, 12, h + 7, Math.max(1, w - 24), 17, 2)
   ctx.font = '12px "Inter Variable", sans-serif'
   ctx.fillStyle = colors['--muted-foreground']
-  words(ctx, source(it), 12, n.h - 22, w - 24, 15, 1)
+  words(ctx, caption.detail, 12, n.h - 22, Math.max(1, w - 24), 15, 1)
 }
 export async function savePicture(file: BoardFile, items: Item[], api: Api, frame: HTMLElement) {
   const { nodes, edges } = file.scene
@@ -124,6 +177,7 @@ export async function savePicture(file: BoardFile, items: Item[], api: Api, fram
   const ctx = canvas.getContext('2d')
   if (!ctx) throw Error(tr('Не удалось подготовить изображение'))
   const colors = snapshotColors(frame)
+  const images = renderedImages(frame)
   ctx.fillStyle = colors['--canvas']
   ctx.fillRect(0, 0, canvas.width, canvas.height)
   ctx.scale(scale, scale)
@@ -176,18 +230,20 @@ export async function savePicture(file: BoardFile, items: Item[], api: Api, fram
       ink = colors[paintVariable(n.kind, n.tone)]
     ctx.fillStyle = ink
     if (n.kind === 'card') {
-      rounded(ctx, 0, 0, w, h, 12)
-      ctx.fillStyle = colors['--board-card']
-      ctx.shadowColor = '#252f3720'
-      ctx.shadowBlur = 15
-      ctx.shadowOffsetY = 3
-      ctx.fill()
-      ctx.shadowColor = 'transparent'
-      ctx.strokeStyle = colors['--board-card-border']
-      ctx.stroke()
-      ctx.clip()
       const it = library.get(n.item!)
-      if (it && !it.trashed) await preview(ctx, it, api, n, colors)
+      if (!it || it.trashed || it.kind !== 'image' || !it.cover) {
+        rounded(ctx, 0, 0, w, h, it?.cover && !it.trashed ? 0 : 12)
+        ctx.fillStyle = colors['--board-card']
+        ctx.shadowColor = '#252f3720'
+        ctx.shadowBlur = 15
+        ctx.shadowOffsetY = 3
+        ctx.fill()
+        ctx.shadowColor = 'transparent'
+        ctx.strokeStyle = colors['--board-card-border']
+        ctx.stroke()
+        ctx.clip()
+      }
+      if (it && !it.trashed) await preview(ctx, it, api, n, colors, scale, images.get(n.id))
       else {
         ctx.fillStyle = colors['--muted-foreground']
         ctx.font = '14px sans-serif'

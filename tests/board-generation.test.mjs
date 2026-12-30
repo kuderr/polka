@@ -69,6 +69,20 @@ test('reused IDs and a changed folder path preserve the original titles and grap
   assert.notEqual(prepareBoardRecovery(file, before, next).warning.key, plan.warning.key)
 })
 
+test('recovery keeps progress only on matching cards and preserves the marked draft', () => {
+  const draft = structuredClone(file)
+  draft.scene.nodes[0].done = true
+  draft.scene.nodes[1].done = true
+  const next = snapshot()
+  next.items.shift()
+  const { scene: copy } = prepareBoardRecovery(draft, before, next)
+  assert.equal(copy.nodes[0].kind, 'note')
+  assert.equal('done' in copy.nodes[0], false)
+  assert.equal(copy.nodes[1].done, true)
+  assert.equal(draft.scene.nodes[0].done, true)
+  assert.deepEqual(copy.edges, draft.scene.edges)
+})
+
 test('a different library, incomplete snapshot or lost generation cannot receive an old draft', () => {
   const next = snapshot()
   for (const stale of [before, { ...next, delta: true }, { ...next, identity: 'other' }])

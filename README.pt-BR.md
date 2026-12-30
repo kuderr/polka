@@ -67,6 +67,8 @@ Para abrir a biblioteca do aplicativo no navegador, acesse **Configurações →
 | ![Projeto com pastas e seis cartões de referência](site/media/pt-br/cards.png) | ![Uma aula sobre iluminação e três etapas para hoje](site/media/pt-br/study.png) |
 | Arraste os cartões para pastas, mude a ordem ou classifique por data. | Reordene as etapas e marque cada uma ao concluí-la. |
 
+**Na versão 1.4**, escolha em cada pasta se quer incluir os itens das subpastas. A **Galeria** exibe imagens sem cortes. Veja a prévia das anotações em Markdown com tarefas e links. No quadro, use **Foco** para acompanhar uma sequência de cartões conectados. Registre o progresso no quadro ou em uma lista de estudo.
+
 - Abra **Onde é usado** no menu de um cartão para ir até a pasta, a etapa de estudo ou a posição do cartão em um quadro.
 - A opção **Copiar como Markdown** no menu da pasta ou da lista copia os títulos e os links. As listas de estudo incluem caixas de seleção que indicam o progresso. Das notas e dos arquivos, o Polka copia apenas os títulos. Pressione `Shift+M` para copiar os cartões selecionados.
 - Abra a **Captura rápida** com `Ctrl+Shift+Space` em qualquer aplicativo enquanto o Polka estiver em execução. Para reunir vários links, ative a captura da área de transferência por cinco minutos. Revise a seleção antes de salvar.
@@ -91,6 +93,24 @@ Depois de conectar o agente, experimente pedir um plano de estudos.
 > Encontre três referências sobre iluminação no Unreal Engine que salvei no Polka. Sugira um exercício prático para cada uma. Mostre o plano antes de salvá-lo.
 
 Por padrão, os agentes podem ler e adicionar itens. O MCP não permite excluí-los. Os clientes compatíveis oferecem os prompts `today`, `sources`, `study` e `board`. Confira a [tela de conexão](site/media/pt-br/preferences.png) ou os [exemplos para Codex, Claude Code, Cursor e outros clientes](docs/MCP.md).
+
+### Servidor MCP independente
+
+Execute um dos comandos no computador que armazena a biblioteca. O script confere o hash SHA-256 do arquivo ZIP e instala apenas o servidor. As configurações do cliente permanecem intactas.
+
+**Windows x64 · PowerShell 5.1+**
+
+```powershell
+& { $p = "$env:TEMP\polka-$([guid]::NewGuid()).ps1"; try { Invoke-WebRequest -UseBasicParsing https://kuderr.github.io/polka/install.ps1 -OutFile $p -ErrorAction Stop; & $p } finally { [IO.File]::Delete($p) } }
+```
+
+**macOS · Linux x86_64**
+
+```sh
+curl -qfsSL --proto '=https' --proto-redir '=https' https://kuderr.github.io/polka/install.sh | sh
+```
+
+Use o caminho exibido no terminal com o argumento `--mcp`. Para registrar o servidor no Codex, use `-Client codex` ou `--client codex`. [Primeira execução e exemplos](docs/MCP.md#standalone-installation).
 
 ## Seus dados
 

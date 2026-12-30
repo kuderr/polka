@@ -248,41 +248,57 @@ modal.addEventListener('close', () => {
   viewer.replaceChildren()
 })
 
-const prompts = all('.prompts button')
-const copy = $('.copy')
-const label = $('.copy span')
-const original = label.textContent
-let feedback
-function resetCopy() {
-  clearTimeout(feedback)
-  label.textContent = original
-  copy.classList.remove('done', 'manual')
+function enableCopy(copy, content) {
+  const label = copy.querySelector('span')
+  const original = label.textContent
+  let feedback
+  function reset() {
+    clearTimeout(feedback)
+    label.textContent = original
+    copy.classList.remove('done', 'manual')
+  }
+  copy.addEventListener('click', async () => {
+    const selected = content()
+    reset()
+    try {
+      await navigator.clipboard.writeText(selected.textContent)
+      if (selected.hidden) return
+      copy.classList.add('done')
+      label.textContent = copy.dataset.copied
+    } catch {
+      if (selected.hidden) return
+      const range = document.createRange()
+      range.selectNodeContents(selected)
+      window.getSelection().removeAllRanges()
+      window.getSelection().addRange(range)
+      copy.classList.add('manual')
+      label.textContent = copy.dataset.selected
+    }
+    feedback = setTimeout(reset, 2400)
+  })
+  return reset
 }
+const prompts = all('.prompts button')
+const resetPrompt = enableCopy($('.sample .copy'), () => $('.prompt-text p:not([hidden])'))
 for (const button of prompts) {
   button.addEventListener('click', () => {
-    resetCopy()
+    resetPrompt()
     show(prompts, button, 'aria-pressed')
   })
 }
-copy.addEventListener('click', async () => {
-  const selected = $('.prompt-text p:not([hidden])')
-  resetCopy()
-  try {
-    await navigator.clipboard.writeText(selected.textContent)
-    if (selected.hidden) return
-    copy.classList.add('done')
-    label.textContent = copy.dataset.copied
-  } catch {
-    if (selected.hidden) return
-    const range = document.createRange()
-    range.selectNodeContents(selected)
-    window.getSelection().removeAllRanges()
-    window.getSelection().addRange(range)
-    copy.classList.add('manual')
-    label.textContent = copy.dataset.selected
+const codex = $('#mcp input')
+for (const block of all('.install-command')) {
+  const [plain, registered] = block.querySelectorAll('code')
+  const reset = enableCopy(block.querySelector('.copy'), () => (codex.checked ? registered : plain))
+  function update() {
+    plain.hidden = codex.checked
+    registered.hidden = !codex.checked
+    reset()
   }
-  feedback = setTimeout(resetCopy, 2400)
-})
+  codex.addEventListener('change', update)
+  update()
+}
+if (codex) codex.closest('label').hidden = false
 
 // Render a short sequence only after a gesture. A still is sufficient to read
 // the page, including on slow connections, without JS and with reduced motion.

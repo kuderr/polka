@@ -28,7 +28,7 @@ export const sortNames = {
   },
 }
 export type Sort = keyof typeof sortNames
-export type ShelfView = 'grid' | 'list' | 'board'
+export type ShelfView = 'grid' | 'gallery' | 'list' | 'board'
 export const scopeOf = (p: Place) => (p.type === 'folder' ? p.id : p.type === 'inbox' ? -1 : 0)
 let activeLocale = language()
 let collator = new Intl.Collator(activeLocale, { numeric: true, sensitivity: 'base' })

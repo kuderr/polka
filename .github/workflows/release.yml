@@ -81,6 +81,9 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      - name: Test the MCP installer on macOS
+        if: matrix.platform == 'macos'
+        run: npm run test:install:unix
       - name: Select toolchain
         run: |
           rustup toolchain install 1.101.0 --profile minimal

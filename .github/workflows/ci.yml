@@ -4,11 +4,14 @@ on:
   pull_request:
   push:
     branches: [main]
-    paths-ignore:
-      - 'site/**'
-      - '**.md'
-      - 'docs/images/**'
-      - '.github/workflows/pages.yml'
+    paths:
+      - '**'
+      - '!site/**'
+      - 'site/install.sh'
+      - 'site/install.ps1'
+      - '!**/*.md'
+      - '!docs/images/**'
+      - '!.github/workflows/pages.yml'
   workflow_dispatch:
   workflow_call:
 
@@ -20,6 +23,19 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  windows-installer:
+    name: MCP installer in Windows PowerShell 5.1 and PowerShell 7
+    runs-on: windows-2025
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: npm.cmd run test:install:windows
+
   checks:
     name: Rust, React, MCP and three browsers
     runs-on: ubuntu-24.04
@@ -37,6 +53,8 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      - name: Test the MCP installer on Linux
+        run: npm run test:install:unix
       - name: Set up Rust
         run: |
           rustup toolchain install 1.101.0 --profile minimal --component rustfmt,clippy

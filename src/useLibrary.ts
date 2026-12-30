@@ -44,10 +44,11 @@ export const dest = (p: Place): Destination => ({
   folder: p.type === 'folder' ? p.id : 0,
   plan: p.type === 'plan' ? p.id : 0,
 })
+export type DropPoint = { x: number; y: number }
 export function useLibrary(
   reveal: (id: number) => void,
   relocate: (ids: number[]) => void,
-  added?: (ids: number[], d: Destination) => void
+  added?: (ids: number[], d: Destination, point?: DropPoint) => void
 ) {
   const [connection, setApi] = useState<Api>()
   const [paused, pause] = useState(false)
@@ -225,7 +226,7 @@ export function useLibrary(
           : undefined,
     })
   }
-  async function submit(data: Draft[], d = dest(place), silent = false) {
+  async function submit(data: Draft[], d = dest(place), silent = false, point?: DropPoint) {
     if (!api || !data.length) throw Error(tr('Добавь ссылку, текст или файл'))
     const links = data.filter((it): it is Entry => !isFile(it))
     const files = data.filter(isFile)
@@ -277,7 +278,8 @@ export function useLibrary(
         })
       else undo(saved, msg, d)
     }
-    if (!quickMode && (saved.length || duplicates.length)) added?.([...new Set([...saved, ...duplicates])], d)
+    if (!quickMode && (saved.length || duplicates.length))
+      added?.([...new Set([...saved, ...duplicates])], d, point)
     return { saved, duplicates, failed, reason }
   }
   function move(ids: number[], folder: number) {
@@ -303,17 +305,48 @@ export function useLibrary(
       }
     )
   }
+  // Bind the keyboard undo to the last library revision. A newer write,
+  // import or folder switch must not undo an action from a stale window.
+  const lastTrash = useRef<
+    { library: Pick<Library, 'rev' | 'generation' | 'instance' | 'identity'>; undo: () => void } | undefined
+  >(undefined)
+  function undoTrash() {
+    const entry = lastTrash.current
+    if (!entry) return false
+    // A watch and an RPC may deliver separate copies of the same revision.
+    const { rev, instance, generation, identity } = entry.library
+    const now = current.current
+    if (
+      now.rev !== rev ||
+      now.instance !== instance ||
+      now.generation !== generation ||
+      now.identity !== identity
+    )
+      return false
+    entry.undo()
+    return true
+  }
   function trash(ids: number[], trashed = true) {
     return run(
       () => rpc('trash', { ids, trashed }),
       () => {
         select(new Set())
-        toast.success(trashed ? tr('В корзине') : tr('Восстановлено'), {
-          action: {
-            label: tr('Отменить'),
-            onClick: () => void run(() => rpc('trash', { ids, trashed: !trashed })),
-          },
+        const { rev, generation, instance, identity } = current.current
+        const library = { rev, generation, instance, identity }
+        const rollback = () => {
+          if (lastTrash.current?.undo === rollback) lastTrash.current = undefined
+          toast.dismiss(notification)
+          void run(
+            () => rpc('trash', { ids, trashed: !trashed }),
+            () => {
+              toast.success(trashed ? tr('Восстановлено') : tr('В корзине'))
+            }
+          )
+        }
+        const notification = toast.success(trashed ? tr('В корзине') : tr('Восстановлено'), {
+          action: { label: tr('Отменить'), onClick: rollback },
         })
+        lastTrash.current = { library, undo: rollback }
       }
     )
   }
@@ -437,6 +470,8 @@ export function useLibrary(
     submit,
     move,
     trash,
+    undoTrash,
+    latest: () => current.current,
     addPlan,
     example,
     openingDemo,

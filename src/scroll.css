@@ -1,0 +1,71 @@
+/* Radix uses an intrinsic table for bidirectional scroll. A vertical area
+   should wrap long links at the width of its viewport instead. */
+[data-slot='scroll-area'] {
+  display: flex;
+  flex-direction: column;
+}
+[data-slot='scroll-area-viewport'] {
+  overscroll-behavior: contain;
+}
+[data-slot='scroll-area-viewport'] > div {
+  display: block !important;
+  min-width: 0 !important;
+}
+[data-slot='scroll-area-scrollbar'] {
+  z-index: 1;
+  cursor: default;
+}
+[data-slot='scroll-area-thumb'] {
+  background: color-mix(in srgb, var(--foreground) 25%, transparent);
+  transition: background 0.16s;
+}
+[data-slot='scroll-area-scrollbar']:is(:hover, :active) [data-slot='scroll-area-thumb'] {
+  background: color-mix(in srgb, var(--foreground) 43%, transparent);
+}
+
+/* Retain native wheel, selection, text input and window scroll semantics
+   for the virtual shelf, editors and compact scroll containers. */
+@media (forced-colors: none) {
+  @supports selector(::-webkit-scrollbar) {
+    ::-webkit-scrollbar {
+      width: 11px;
+      height: 11px;
+    }
+    ::-webkit-scrollbar-track,
+    ::-webkit-scrollbar-corner {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-button {
+      display: none;
+      height: 0;
+      width: 0;
+    }
+    ::-webkit-scrollbar-thumb {
+      border: 3px solid transparent;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--foreground) 25%, transparent);
+      background-clip: padding-box;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background-color: color-mix(in srgb, var(--foreground) 43%, transparent);
+    }
+    [data-radix-scroll-area-viewport]::-webkit-scrollbar {
+      display: none;
+    }
+  }
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: color-mix(in srgb, var(--foreground) 30%, transparent) transparent;
+    }
+    [data-radix-scroll-area-viewport] {
+      scrollbar-width: none;
+    }
+  }
+}
+@media (forced-colors: active) {
+  [data-slot='scroll-area-thumb'] {
+    background: ButtonText;
+    forced-color-adjust: none;
+  }
+}

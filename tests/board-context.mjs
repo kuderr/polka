@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { launchBrowser } from './browser.mjs'
 import { fresh, start, wait } from './fixture.mjs'
+import { selectLanguage } from './select-helpers.mjs'
 
 const db = await start(await fresh())
 const browser = await launchBrowser()
@@ -78,13 +79,12 @@ try {
   await note.click()
   await selected.waitFor()
   await page.keyboard.press('Control+,')
-  const language = page.locator('.language-pref select')
-  await language.selectOption('en')
+  await selectLanguage(page, 'en')
   await page.locator('.react-flow__edge[aria-label="Connector"]').waitFor({ state: 'attached' })
   assert.equal(await card.getAttribute('aria-label'), 'Card ' + ids[0])
   assert.equal(await card.locator('.live-open').getAttribute('aria-label'), 'Open · На схеме')
   assert.equal(await note.getAttribute('aria-label'), 'Идея')
-  await language.selectOption('ru')
+  await selectLanguage(page, 'ru')
   await page.locator('.react-flow__edge[aria-label="Связь"]').waitFor({ state: 'attached' })
   await page.keyboard.press('Escape')
   await page.getByRole('dialog').waitFor({ state: 'hidden' })

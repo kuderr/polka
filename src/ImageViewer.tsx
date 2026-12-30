@@ -8,7 +8,7 @@ import { explain, type Api, save } from './api'
 import type { Item } from './model'
 
 // Only serve the supported bitmap formats, even for covers from an imported library.
-function bitmap(b: Uint8Array) {
+export function bitmap(b: Uint8Array) {
   const ascii = (start: number, n: number) => String.fromCharCode(...b.subarray(start, start + n))
   if (b[0] === 137 && ascii(1, 3) === 'PNG') return 'png'
   if (b[0] === 0xff && b[1] === 0xd8) return 'jpeg'
@@ -18,12 +18,12 @@ function bitmap(b: Uint8Array) {
   throw Error(tr('Нет изображения для просмотра'))
 }
 
-function imageHash(item: Item) {
+export function imageHash(item: Item) {
   return item.originalCover || (item.kind === 'image' ? item.attachment : item.cover)
 }
 
 type Bitmap = { blob: Blob; extension: string }
-async function loadImage(api: Api, hash: string, signal?: AbortSignal): Promise<Bitmap> {
+export async function loadImage(api: Api, hash: string, signal?: AbortSignal): Promise<Bitmap> {
   const data = await api.media(hash, signal)
   const extension = bitmap(new Uint8Array(await data.slice(0, 12).arrayBuffer()))
   return { blob: data.slice(0, data.size, 'image/' + extension), extension }

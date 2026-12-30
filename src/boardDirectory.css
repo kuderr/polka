@@ -1,0 +1,160 @@
+.board-directory .drawer-search {
+  margin: 0 2px;
+  min-height: 34px;
+  flex: none;
+}
+.board-directory .drawer-search svg,
+.board-new svg {
+  width: 15px;
+  height: 15px;
+  stroke-width: 1.8;
+}
+.board-directory .drawer-search button {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 5px;
+  color: var(--muted-foreground);
+}
+.board-directory .drawer-search button:hover,
+.board-new:hover {
+  background: var(--accent);
+  color: var(--foreground);
+}
+.board-group + .board-group {
+  border-top: 1px solid var(--border);
+  margin-top: 6px;
+}
+.board-group-name {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--muted-foreground);
+  font-weight: 560;
+  margin: 12px 10px 4px;
+}
+.board-directory .board-entry {
+  color: var(--foreground);
+  height: 48px;
+  gap: 2px;
+  padding: 0 4px 0 10px;
+}
+.board-entry .tree-target {
+  grid-area: 1 / 1;
+  gap: 10px;
+  padding-right: 0;
+  border-radius: 6px;
+}
+.board-entry .tree-target span {
+  margin-bottom: 16px;
+}
+.board-label {
+  display: grid;
+  flex: 1;
+  height: 100%;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 490;
+  line-height: 17px;
+}
+.current .board-label {
+  font-weight: 580;
+}
+.board-label small {
+  /* The description shares the full-height button's hit area. */
+  grid-area: 1 / 1;
+  align-self: center;
+  margin: 19px 0 0 24px;
+  pointer-events: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 11px;
+  line-height: 14px;
+  color: color-mix(in srgb, var(--muted-foreground) 90%, var(--foreground));
+  font-weight: 430;
+}
+.board-entry .board-star {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  color: var(--muted-foreground);
+  transition:
+    background-color 140ms ease,
+    color 140ms ease;
+}
+.board-entry .board-star svg {
+  width: 15px;
+  height: 15px;
+  stroke-width: 1.7;
+}
+.board-entry .board-star[aria-checked='true'] {
+  color: light-dark(#946212, #efc579);
+}
+.board-entry .board-star:hover,
+.board-entry .board-star:focus-visible {
+  background: var(--background);
+  color: light-dark(#835108, #ffcf78);
+}
+.board-directory button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+.board-switcher[data-slot='popover-content'] {
+  width: min(320px, var(--radix-popover-content-available-width));
+  max-height: min(480px, var(--radix-popover-content-available-height));
+  padding: 6px;
+  display: flex;
+  border-radius: 12px;
+}
+.board-switcher .board-directory {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.board-switcher .drawer-search {
+  margin: 3px 3px 1px;
+}
+.board-switcher .board-results {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.board-new {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  width: 100%;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 500;
+  background: var(--popover);
+}
+.board-group + .board-new {
+  margin-top: 6px;
+  box-shadow:
+    0 -4px 0 var(--popover),
+    0 -5px 0 var(--border);
+}
+.board-switcher .board-entry {
+  scroll-margin-bottom: 42px;
+}
+@media (hover: none) {
+  .board-entry .board-star {
+    width: 38px;
+    height: 38px;
+  }
+  .board-entry .board-star svg {
+    width: 17px;
+    height: 17px;
+  }
+}

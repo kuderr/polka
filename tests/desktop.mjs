@@ -1,6 +1,7 @@
 // Run only with Polka closed, on Windows with WebView2 installed.
 import { chromium } from 'playwright-core'
 import { inspectFiles } from './reader.mjs'
+import { selectLanguage } from './select-helpers.mjs'
 import { connectionFor } from '../src/mcp.ts'
 import { spawn, execFile } from 'node:child_process'
 import { promisify } from 'node:util'
@@ -92,7 +93,8 @@ try {
     await main.reload()
   }
   const b = (name, page = main) => page.getByRole('button', { name, exact: true })
-  await b('Попробовать на примере Unreal Engine').waitFor()
+  const demo = b('Попробовать на примере Unreal Engine')
+  await demo.waitFor()
   const init = await main.evaluate(async () => {
     const c = await window.__TAURI_INTERNALS__.invoke('bootstrap')
     const r = await fetch(c.base + '/api/rpc', {
@@ -114,7 +116,19 @@ try {
     await prefs()
     const field = main.getByRole('dialog').locator('input[type=file]')
     const time = performance.now()
-    await field.setInputFiles(path.resolve(archive))
+    await field.waitFor({ state: 'attached' })
+    const session = await main.context().newCDPSession(main)
+    try {
+      const { root: doc } = await session.send('DOM.getDocument')
+      const { nodeId } = await session.send('DOM.querySelector', {
+        nodeId: doc.nodeId,
+        selector: '[role="dialog"] input[type=file]',
+      })
+      assert.ok(nodeId)
+      await session.send('DOM.setFileInputFiles', { nodeId, files: [path.resolve(archive)] })
+    } finally {
+      await session.detach()
+    }
     await main.getByRole('dialog').waitFor({ state: 'hidden', timeout: 45000 })
     await main.locator('.material').first().waitFor()
     const elapsed = Math.round(performance.now() - time)
@@ -154,7 +168,11 @@ try {
       'ms, overwrite blocked, reopen and read'
     )
   } else {
-    await b('Попробовать на примере Unreal Engine').click()
+    await demo.click()
+    // The sample makes 17 sequential writes before publishing the shelf. Check
+    // that the click took effect, then allow time only while the import is busy.
+    await demo.and(main.locator(':enabled')).waitFor({ state: 'hidden' })
+    await demo.and(main.locator(':disabled')).waitFor({ state: 'hidden', timeout: 45000 })
     await b('Освещение с Lumen').waitFor()
     await main.waitForFunction(
       () => [...document.querySelectorAll('.preview img')].filter((i) => i.naturalWidth > 0).length === 5
@@ -409,8 +427,7 @@ try {
     await b('Светлая').click()
     await expectScheme(main, 'light')
     await shot(main, 'light')
-    const language = main.locator('.language-pref select')
-    await language.selectOption('en')
+    await selectLanguage(main, 'en')
     await b('Shortcuts').waitFor()
     await main.keyboard.press('Escape')
     await main.getByRole('dialog').waitFor({ state: 'hidden' })
@@ -426,7 +443,7 @@ try {
     await quick.keyboard.press('Control+Shift+Enter')
     await waitFor(() => quick.isClosed(), 6500)
     await main.keyboard.press('Control+,')
-    await language.selectOption('ru')
+    await selectLanguage(main, 'ru')
     await b('Системная').click()
     await main.waitForFunction(
       () =>

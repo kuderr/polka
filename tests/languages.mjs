@@ -6,6 +6,7 @@ import { launchBrowser } from './browser.mjs'
 import { fresh, result, start } from './fixture.mjs'
 import { languages, chooseLanguage, tr } from '../src/i18n.ts'
 import { setupPrompt } from '../src/mcp.ts'
+import { languagePicker, selectLanguage } from './select-helpers.mjs'
 
 const db = await start(await fresh())
 const browser = await launchBrowser()
@@ -77,11 +78,11 @@ try {
     page.on('pageerror', pageError)
     page.setDefaultTimeout(7500)
     await page.goto(db.base)
-    const picker = page.locator('.language-pref select')
+    const picker = languagePicker(page)
     await picker.waitFor()
     await go(page, id)
     await button('Войти').waitFor()
-    assert.equal(await picker.inputValue(), 'auto')
+    assert.equal(await picker.getAttribute('data-value'), 'auto')
     await fits('sign-in')
     await page.goto(await db.link())
     // A fragment change on an already-open sign-in page needs a document load.
@@ -140,14 +141,14 @@ try {
     await page.setViewportSize({ width: 1280, height: 820 })
     await button('Основные', dialog).waitFor()
     await fits('desktop')
-    await picker.selectOption(id)
+    await selectLanguage(page, id)
     await page.waitForFunction((code) => localStorage.getItem('polka.language') === code, id)
     await page.reload()
     await button('Заметка U-42').waitFor()
     await go(page, id)
     await page.keyboard.press('Control+,')
     await picker.waitFor()
-    assert.equal(await picker.inputValue(), id)
+    assert.equal(await picker.getAttribute('data-value'), id)
     const other = await context.newPage()
     other.on('pageerror', pageError)
     other.setDefaultTimeout(7500)
@@ -156,14 +157,14 @@ try {
     await other.keyboard.press('Shift+n')
     await other.locator('.capture textarea').fill('Unfinished {notes} まだ…')
     const next = langCodes[(index + 1) % langCodes.length]
-    await picker.selectOption(next)
+    await selectLanguage(page, next)
     await go(page, next)
     await go(other, next)
     await chooseLanguage(next, false)
     await button('Основные', dialog).waitFor()
     assert.equal(await other.locator('.capture textarea').inputValue(), 'Unfinished {notes} まだ…')
     await other.getByLabel(tr('Ссылки или заметка')).waitFor()
-    await picker.selectOption('auto')
+    await selectLanguage(page, 'auto')
     await go(page, id)
     await go(other, id)
     await other.close()
@@ -183,10 +184,10 @@ try {
     if (oldProfile)
       await page.addInitScript(() => localStorage.setItem('polka.place', '{"type":"all","id":0}'))
     await page.goto(db.base)
-    await page.locator('.language-pref select').waitFor()
+    await languagePicker(page).waitFor()
     assert.equal(await page.locator('html').getAttribute('lang'), expected)
-    await page.locator('.language-pref select').selectOption(oldProfile ? 'en' : 'ru')
     const updated = oldProfile ? 'en' : 'ru'
+    await selectLanguage(page, updated)
     await go(page, updated)
     await chooseLanguage(updated, false)
     await page.getByText(tr('Введи ключ из приложения или файла access.key'), { exact: true }).waitFor()

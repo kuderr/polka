@@ -77,11 +77,27 @@ async function checkDocs() {
   }
   let count = 0
   for (const file of files) {
-    const source = (await text(file)).replace(/^```[^]*?^```/gm, '')
+    const markdown = await text(file)
+    const lang = locales.find((code) => readme(code) === file)
+    if (lang || file === 'docs/MCP.md') {
+      // Installer URLs occur in copyable shell commands, outside normal Markdown links.
+      const blocks = [...markdown.matchAll(/^```(sh|powershell)\r?\n([^]*?)^```/gm)]
+      for (const [shell, script] of [
+        ['sh', 'install.sh'],
+        ['powershell', 'install.ps1'],
+      ]) {
+        const url = website + script
+        assert(
+          blocks.some(([, type, code]) => type === shell && code.split(/\s+/).includes(url)),
+          file + ' · missing installer command for ' + url
+        )
+        await checkLink(file, url)
+      }
+    }
+    const source = markdown.replace(/^```[^]*?^```/gm, '')
     const links = [...source.matchAll(/(?:\]\(|(?:href|src|srcset)=")([^)"\s]+)/g)].map(([, link]) => link)
     for (const link of links) await checkLink(file, link)
     count += links.length
-    const lang = locales.find((code) => readme(code) === file)
     if (!lang) continue
     assert(source.includes('<b>' + copy[lang].name + '</b>'), file + ' · active language')
     for (const other of locales)

@@ -17,6 +17,8 @@ type GridProps = {
   children: ReactNode
   items: Item[]
   list: boolean
+  gallery: boolean
+  gap?: number
   layout: string
   location: string
   viewport?: Span
@@ -34,6 +36,8 @@ export class MotionGrid extends Component<GridProps, object, Snapshot | null> {
       location !== prev.location ||
       viewport?.start !== prev.viewport?.start ||
       list !== prev.list ||
+      this.props.gallery ||
+      prev.gallery ||
       reduced() ||
       !Element.prototype.animate
     )
@@ -137,22 +141,23 @@ export class MotionGrid extends Component<GridProps, object, Snapshot | null> {
     }
   }
   render() {
-    const { viewport } = this.props
+    const { viewport, gallery, gap, list } = this.props
+    const mode = gallery ? 'gallery' : list ? 'list' : 'grid'
+    const spacers =
+      viewport &&
+      (viewport.overflow
+        ? {
+            paddingTop: `calc(${viewport.before}px - var(--shelf-shift, 0px))`,
+            paddingBottom: `calc(${viewport.after - viewport.overflow}px + var(--shelf-shift, 0px))`,
+          }
+        : { paddingTop: viewport.before, paddingBottom: viewport.after })
     return (
       <div
-        key={this.props.location + this.props.list}
+        key={this.props.location + mode}
         ref={this.root}
-        className={this.props.list ? 'mat-list' : 'mat-grid'}
+        className={'mat-' + mode}
         data-windowed={this.props.viewport ? '' : undefined}
-        style={
-          viewport &&
-          (viewport.overflow
-            ? {
-                paddingTop: `calc(${viewport.before}px - var(--shelf-shift, 0px))`,
-                paddingBottom: `calc(${viewport.after - viewport.overflow}px + var(--shelf-shift, 0px))`,
-              }
-            : { paddingTop: viewport.before, paddingBottom: viewport.after })
-        }
+        style={gallery ? { ...spacers, rowGap: gap } : spacers}
       >
         {this.props.children}
       </div>

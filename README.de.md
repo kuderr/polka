@@ -67,6 +67,8 @@ Die Windows-Programme sind nicht digital signiert. Die macOS-App wurde von Apple
 | ![Projektordner und sechs Karten mit Quellen zur Beleuchtung](site/media/de/cards.png) | ![Lektion zur Beleuchtung und drei Lernschritte für heute](site/media/de/study.png) |
 | Ziehe Karten in Ordner, ordne sie neu an oder sortiere sie nach Datum. | Ändere die Reihenfolge der Schritte und hake erledigte Aufgaben ab. |
 
+**In Version 1.4** kannst du für jeden Ordner festlegen, ob Einträge aus Unterordnern erscheinen. Die **Galerie** zeigt Bilder ohne Zuschnitt. Öffne die Vorschau deiner Markdown-Notizen mit Aufgaben und Links. Mit **Fokus** folgst du den Verbindungen zwischen Karten. Halte deinen Fortschritt auf dem Board oder in einer ausgewählten Lernliste fest.
+
 - Wähle im Menü einer Karte **Verwendet in**. Von dort gelangst du zu ihrem Ordner, zum passenden Lernschritt oder zu ihrer Position auf einem Board.
 - Mit **Als Markdown kopieren** im Ordner- oder Listenmenü kopierst du Titel und Links. Bei Lernlisten werden die Kontrollkästchen samt aktuellem Stand übernommen, bei Notizen und Dateien nur die Titel. Mit `Shift+M` kopierst du die ausgewählten Karten.
 - Solange Polka läuft, öffnest du die **Schnelleingabe** mit `Ctrl+Shift+Space` aus jeder App. Starte eine fünfminütige Sitzung, um mehrere Links aus der Zwischenablage zu sammeln. Prüfe sie vor dem Speichern.
@@ -91,6 +93,24 @@ Sobald die Verbindung steht, kannst du den Agenten um einen Lernplan bitten.
 > Finde in meiner Bibliothek drei gespeicherte Quellen zur Beleuchtung in Unreal Engine. Schlage zu jeder Quelle eine praktische Übung vor. Zeig mir den Plan, bevor du ihn speicherst.
 
 Standardmäßig können Agenten Einträge lesen und hinzufügen. Über MCP lassen sich keine Einträge löschen. Kompatible Clients bieten die Prompts `today`, `sources`, `study` und `board` an. Hier findest du die [Verbindungseinstellungen](site/media/de/preferences.png) und [Beispiele für Codex, Claude Code, Cursor und weitere Clients](docs/MCP.md).
+
+### Eigenständiger MCP-Server
+
+Führe auf dem Computer mit deiner Bibliothek einen der Befehle aus. Das Skript überprüft die SHA-256-Prüfsumme der ZIP-Datei und installiert nur den Server. Deine Clienteinstellungen bleiben unverändert.
+
+**Windows x64 · PowerShell 5.1+**
+
+```powershell
+& { $p = "$env:TEMP\polka-$([guid]::NewGuid()).ps1"; try { Invoke-WebRequest -UseBasicParsing https://kuderr.github.io/polka/install.ps1 -OutFile $p -ErrorAction Stop; & $p } finally { [IO.File]::Delete($p) } }
+```
+
+**macOS · Linux x86_64**
+
+```sh
+curl -qfsSL --proto '=https' --proto-redir '=https' https://kuderr.github.io/polka/install.sh | sh
+```
+
+Verwende den angezeigten Pfad mit dem Argument `--mcp`. Für die Registrierung in Codex gibt es die Option `-Client codex` oder `--client codex`. [Erster Start und Beispiele](docs/MCP.md#standalone-installation).
 
 ## Deine Daten
 

@@ -80,15 +80,19 @@ export function canReplaceLibrary() {
     )
   )
 }
+export type LinkPreview = { title: string; description: string; image: string }
 export function client(conn: Connection, generation?: string) {
   async function request(path: string, options: RequestInit = {}) {
-    const write = options.method === 'POST' && path !== '/api/rpc'
+    const write = options.method === 'POST' && path !== '/api/rpc' && path !== '/api/link-preview'
     if (write) ++writes
     const controller = new AbortController()
     const cancel = () => controller.abort()
     if (options.signal?.aborted) cancel()
     options.signal?.addEventListener('abort', cancel, { once: true })
-    const timer = setTimeout(() => controller.abort(), path === '/api/rpc' ? 25000 : 600000)
+    const timer = setTimeout(
+      () => controller.abort(),
+      path === '/api/rpc' || path === '/api/link-preview' ? 25000 : 600000
+    )
     try {
       const r = await fetch(conn.base + path, {
         ...options,
@@ -162,6 +166,23 @@ export function client(conn: Connection, generation?: string) {
           body: file,
         })
       ).json()
+    },
+    async linkPreview(url: string, fetch = false, signal?: AbortSignal): Promise<LinkPreview> {
+      const r = await request('/api/link-preview', {
+        method: 'POST',
+        signal,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url, fetch }),
+      })
+      const data = await r.json()
+      return {
+        title: typeof data.title === 'string' ? data.title : '',
+        description: typeof data.description === 'string' ? data.description : '',
+        image:
+          typeof data.image === 'string' && data.image.startsWith('data:image/jpeg;base64,')
+            ? data.image
+            : '',
+      }
     },
     async media(hash: string, signal?: AbortSignal) {
       if (!/^[a-f0-9]{64}$/.test(hash)) throw Error(tr('Нет файла'))

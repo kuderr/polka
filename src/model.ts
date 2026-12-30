@@ -291,7 +291,10 @@ export function moveOrder(ids: number[], source: number, target: number) {
   return out
 }
 export const isEditable = (t: EventTarget | null) =>
-  t instanceof HTMLElement && !!t.closest('input,textarea,select,[contenteditable=true]')
+  t instanceof Element &&
+  !!t.closest(
+    'input,textarea,select,[contenteditable]:not([contenteditable=false]),[role=textbox],[role=searchbox],[role=combobox],[role=listbox],[role=option]'
+  )
 export const prettyKey = (s: string) =>
   s
     .replace(

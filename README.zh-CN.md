@@ -67,6 +67,8 @@ Windows 版没有发布者签名，macOS 版未经 Apple 公证。操作系统�
 | ![一个包含文件夹和六张参考资料卡片的项目](site/media/zh-cn/cards.png) | ![光照课程和今天的三个学习步骤](site/media/zh-cn/study.png) |
 | 将卡片拖进文件夹，手动调整顺序或按日期排序。 | 调整步骤顺序，每完成一步就勾选一项。 |
 
+**在 1.4 版中**，你可以为每个文件夹选择是否显示子文件夹中的资料。**画廊**会完整显示图片。在卡片中可以预览含任务和链接的 Markdown 笔记。在白板上用**聚焦**查看一系列相连的卡片。进度可记录在当前白板或指定的学习清单中。
+
 - 在卡片菜单中打开**使用位置**，即可跳转到卡片所在的文件夹、对应的学习步骤或白板上的具体位置。
 - 在文件夹或清单菜单中选择**复制为 Markdown**，即可复制标题和链接。复制学习清单时会一并保留勾选状态。笔记和文件只复制标题。按 `Shift+M` 可以只复制选中的卡片。
 - Polka 运行时，在任何应用中按 `Ctrl+Shift+Space` 都能打开**快速输入**。要一次收集多条链接，可以打开“从剪贴板收集”，在五分钟内复制多条链接，检查内容后再保存。
@@ -91,6 +93,24 @@ Windows 版没有发布者签名，macOS 版未经 Apple 公证。操作系统�
 > 从我保存的资料中找出三份与 Unreal Engine 光照相关的内容，为每份资料设计一道实践练习。保存前先让我看看学习计划。
 
 默认情况下，智能体可以读取和添加资料。MCP 不提供删除功能。兼容的客户端支持 `today`、`sources`、`study` 和 `board` 四个提示词。可查看[连接界面](site/media/zh-cn/preferences.png)或 [Codex、Claude Code、Cursor 等客户端的配置示例](docs/MCP.md)。
+
+### 单独安装 MCP 服务器
+
+在存放资料库的电脑上运行以下命令之一。脚本会核对 ZIP 文件的 SHA-256 校验值，仅安装服务器，并保留客户端的现有设置。
+
+**Windows x64 · PowerShell 5.1+**
+
+```powershell
+& { $p = "$env:TEMP\polka-$([guid]::NewGuid()).ps1"; try { Invoke-WebRequest -UseBasicParsing https://kuderr.github.io/polka/install.ps1 -OutFile $p -ErrorAction Stop; & $p } finally { [IO.File]::Delete($p) } }
+```
+
+**macOS · Linux x86_64**
+
+```sh
+curl -qfsSL --proto '=https' --proto-redir '=https' https://kuderr.github.io/polka/install.sh | sh
+```
+
+将终端显示的路径设为命令，将 `--mcp` 设为参数。如需在 Codex 中注册，请使用 `-Client codex` 或 `--client codex`。参阅[首次启动和配置示例](docs/MCP.md#standalone-installation)。
 
 ## 数据存储与同步
 

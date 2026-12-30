@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { chooseLanguage, languages, tr } from '../src/i18n.ts'
 import { launchBrowser } from './browser.mjs'
 import { fresh, start } from './fixture.mjs'
+import { selectLanguage } from './select-helpers.mjs'
 
 const labels = { system: 'Системная', light: 'Светлая', dark: 'Тёмная' }
 const picker = (page) => page.locator('.theme-picker')
@@ -124,7 +125,7 @@ try {
   // Change language in one window and measure the translated controls in the other.
   for (const code of Object.keys(languages)) {
     await chooseLanguage(code, false)
-    await page.locator('.language-pref select').selectOption(code)
+    await selectLanguage(page, code)
     await checkLabels(mobile, code)
   }
   assert.deepEqual(errors, [])

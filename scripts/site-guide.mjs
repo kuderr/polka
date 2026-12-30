@@ -42,6 +42,15 @@ export const guide = {
       'Отправь промпт из Polka агенту на этом компьютере. Приложение уже подставило путь и настройки библиотеки.',
       'Открой новый чат и спроси «Сколько у меня материалов в Polka?». Агент может читать и добавлять материалы.',
     ],
+    mcp: {
+      title: 'Установить MCP без приложения',
+      lead: 'Проверь скрипт и выполни команду для своей системы. Установщик сверит SHA-256 архива и установит только сервер Polka.',
+      codex: 'Сразу подключить к Codex (нужен Codex CLI)',
+      copy: 'Скопировать команду',
+      first:
+        'Чтобы создать новую библиотеку, один раз запусти сервер без аргументов. Когда появится локальный адрес, нажми Ctrl+C.',
+      manual: 'Для ручного подключения укажи в клиенте путь, который выведет установщик, и аргумент --mcp.',
+    },
     guide: {
       title: 'Первые шаги',
       install: [
@@ -103,6 +112,15 @@ export const guide = {
       'Send the prompt from Polka to an agent on this computer. The app fills in its path and library settings.',
       'Open a new chat and ask “How many items are in my Polka library?” The agent can read and add items.',
     ],
+    mcp: {
+      title: 'Install MCP without the desktop app',
+      lead: 'Review the script and run the command for your system. The installer checks the archive’s SHA-256 checksum and installs only the Polka server.',
+      codex: 'Also connect to Codex (requires Codex CLI)',
+      copy: 'Copy command',
+      first:
+        'To create a new library, run the server once without arguments. Press Ctrl+C when the local address appears.',
+      manual: 'For manual setup, give your client the path printed by the installer and the argument --mcp.',
+    },
     guide: {
       title: 'Getting started',
       install: [
@@ -164,6 +182,16 @@ export const guide = {
       'Envía el mensaje de Polka a un agente en este equipo. La aplicación ya incluye la ruta y los ajustes de la biblioteca.',
       'Abre un chat nuevo y pregunta «¿Cuántos materiales tengo en Polka?». El agente puede leer y añadir materiales.',
     ],
+    mcp: {
+      title: 'Instalar MCP sin la aplicación de escritorio',
+      lead: 'Revisa el script y ejecuta el comando para tu sistema. El instalador comprueba la suma SHA-256 del archivo e instala solo el servidor de Polka.',
+      codex: 'Conectar también a Codex (requiere Codex CLI)',
+      copy: 'Copiar comando',
+      first:
+        'Para crear una biblioteca nueva, ejecuta el servidor una vez sin argumentos. Pulsa Ctrl+C cuando aparezca la dirección local.',
+      manual:
+        'Para conectar el cliente manualmente, indica la ruta que muestra el instalador y el argumento --mcp.',
+    },
     guide: {
       title: 'Primeros pasos',
       install: [
@@ -225,6 +253,16 @@ export const guide = {
       'Envie o prompt do Polka a um agente neste computador. O aplicativo já inclui o caminho e os ajustes da biblioteca.',
       'Abra uma nova conversa e pergunte “Quantos materiais tenho no Polka?”. O agente pode ler e adicionar materiais.',
     ],
+    mcp: {
+      title: 'Instalar o MCP sem o aplicativo de desktop',
+      lead: 'Revise o script e execute o comando do seu sistema. O instalador verifica a soma SHA-256 do arquivo e instala apenas o servidor do Polka.',
+      codex: 'Conectar também ao Codex (requer o Codex CLI)',
+      copy: 'Copiar comando',
+      first:
+        'Para criar uma biblioteca, execute o servidor uma vez sem argumentos. Pressione Ctrl+C quando o endereço local aparecer.',
+      manual:
+        'Na configuração manual do cliente, informe o caminho exibido pelo instalador e o argumento --mcp.',
+    },
     guide: {
       title: 'Primeiros passos',
       install: [
@@ -286,6 +324,16 @@ export const guide = {
       'Sende den Prompt aus Polka an einen Agenten auf diesem Computer. Die App fügt den Pfad und die Bibliothekseinstellungen ein.',
       'Öffne einen neuen Chat und frage „Wie viele Einträge habe ich in Polka?“. Der Agent kann Einträge lesen und hinzufügen.',
     ],
+    mcp: {
+      title: 'MCP ohne Desktop-App installieren',
+      lead: 'Prüfe das Skript und führe den Befehl für dein System aus. Das Skript überprüft die SHA-256-Prüfsumme des Archivs und installiert nur den Polka-Server.',
+      codex: 'Auch mit Codex verbinden (erfordert Codex CLI)',
+      copy: 'Befehl kopieren',
+      first:
+        'Für eine neue Bibliothek starte den Server einmal ohne Argumente. Drücke Strg+C, sobald die lokale Adresse erscheint.',
+      manual:
+        'Bei der manuellen Einrichtung gib im Client den vom Skript angezeigten Pfad und das Argument --mcp an.',
+    },
     guide: {
       title: 'Erste Schritte',
       install: [
@@ -351,6 +399,16 @@ export const guide = {
       'Envoyez le prompt de Polka à un agent sur cet ordinateur. L’application renseigne le chemin et les réglages de la bibliothèque.',
       'Ouvrez une nouvelle conversation et demandez « Combien d’éléments ai-je dans Polka ? ». L’agent peut lire et ajouter des éléments.',
     ],
+    mcp: {
+      title: 'Installer MCP sans l’application de bureau',
+      lead: 'Vérifiez le script et exécutez la commande pour votre système. Le script vérifie la somme SHA-256 de l’archive et installe uniquement le serveur Polka.',
+      codex: 'Connecter aussi Polka à Codex (nécessite Codex CLI)',
+      copy: 'Copier la commande',
+      first:
+        'Pour créer une bibliothèque, lancez le serveur une fois sans argument. Appuyez sur Ctrl+C dès que l’adresse locale apparaît.',
+      manual:
+        'Pour une configuration manuelle, indiquez dans le client le chemin affiché par le script et l’argument --mcp.',
+    },
     guide: {
       title: 'Premiers pas',
       install: [
@@ -412,6 +470,15 @@ export const guide = {
       'Polka でコピーしたプロンプトをこのパソコンのエージェントに送ります。アプリのパスとライブラリの設定は自動で入力されます。',
       '新しいチャットで「Polka の資料は何件ありますか？」と質問してください。エージェントは資料の閲覧と追加ができます。',
     ],
+    mcp: {
+      title: 'デスクトップアプリなしで MCP をインストール',
+      lead: 'スクリプトを確認し、お使いの環境に合ったコマンドを実行します。インストーラーはアーカイブの SHA-256 チェックサムを検証し、Polka サーバーのみをインストールします。',
+      codex: 'Codex にも接続する（Codex CLI が必要）',
+      copy: 'コマンドをコピー',
+      first:
+        '新しいライブラリを作るには、引数なしでサーバーを一度起動します。ローカルアドレスが表示されたら Ctrl+C を押します。',
+      manual: '手動で接続する場合は、インストーラーが表示するパスと引数 --mcp をクライアントに指定します。',
+    },
     guide: {
       title: 'はじめに',
       install: [
@@ -473,6 +540,14 @@ export const guide = {
       '将 Polka 中的提示词发给这台电脑上的智能体。应用已自动填入路径和资料库设置。',
       '新建对话并询问“我的 Polka 里有多少条资料？”。智能体可以读取和添加资料。',
     ],
+    mcp: {
+      title: '单独安装 MCP，无需桌面应用',
+      lead: '查看脚本并运行适用于你系统的命令。安装程序会验证压缩包的 SHA-256 校验和，仅安装 Polka 服务器。',
+      codex: '同时连接到 Codex（需要 Codex CLI）',
+      copy: '复制命令',
+      first: '如需创建资料库，请先不带参数运行一次服务器。看到本地地址后，按 Ctrl+C。',
+      manual: '手动配置时，请在客户端中填写安装程序显示的路径，并添加参数 --mcp。',
+    },
     guide: {
       title: '快速入门',
       install: [

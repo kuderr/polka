@@ -12,6 +12,7 @@ on:
       - 'scripts/site-panels.mjs'
       - 'scripts/check-downloads.mjs'
       - 'scripts/check-docs.mjs'
+      - 'docs/MCP.md'
       - 'README*.md'
       - 'package.json'
       - '.github/workflows/pages.yml'
@@ -25,6 +26,7 @@ on:
       - 'scripts/site-panels.mjs'
       - 'scripts/check-downloads.mjs'
       - 'scripts/check-docs.mjs'
+      - 'docs/MCP.md'
       - 'README*.md'
       - 'package.json'
       - '.github/workflows/pages.yml'
@@ -119,7 +121,8 @@ jobs:
           cache: npm
       - name: Install the test client
         run: npm ci --no-fund --no-audit --ignore-scripts
-      - name: Wait for the deployed pages, styles and script to match this commit
+      - name: Compare the deployed pages, styles, JavaScript and MCP installers with this commit
+        shell: bash
         run: |
           check_file() {
             local file="$1"
@@ -135,7 +138,7 @@ jobs:
             echo "::error::GitHub Pages did not serve the expected $file"
             return 1
           }
-          for path in site/*.html site/style.css site/site.js; do
+          for path in site/*.html site/style.css site/site.js site/install.sh site/install.ps1; do
             check_file "$(basename "$path")"
           done
       - name: Test live navigation, downloads and animation in all eight languages

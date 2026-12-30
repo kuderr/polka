@@ -28,7 +28,7 @@ try {
         $null = New-Item -ItemType Directory -Force -Path (Join-Path $workspace $sub)
     }
     Copy-Item -LiteralPath 'package.json', 'LICENSE' -Destination $workspace
-    Copy-Item -LiteralPath 'tests/desktop.mjs', 'tests/fixture.mjs', 'tests/reader.mjs', 'tests/windows-save.ps1' -Destination "$workspace/tests"
+    Copy-Item -LiteralPath 'tests/desktop.mjs', 'tests/fixture.mjs', 'tests/reader.mjs', 'tests/select-helpers.mjs', 'tests/windows-save.ps1' -Destination "$workspace/tests"
     Copy-Item -LiteralPath 'src/mcp.ts', 'src/i18n.ts' -Destination "$workspace/src"
     Copy-Item -LiteralPath 'src/locales' -Destination "$workspace/src" -Recurse
     Copy-Item -LiteralPath 'extension' -Destination $workspace -Recurse

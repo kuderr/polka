@@ -61,7 +61,7 @@ export function prepareBoardRecovery(file: BoardFile, before: Library, after: Li
   const converted: string[] = []
   const nodes = file.scene.nodes.map((node): Block => {
     if (node.kind !== 'card') return node
-    const { item, ...block } = node
+    const { item, done: _done, ...block } = node
     const original = previous.get(item!)
     const now = current.get(item!)
     if (original && now && sameSource(original, now)) return node

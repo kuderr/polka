@@ -67,6 +67,8 @@ Open your desktop library in a browser via **Settings → Library → Open in br
 | ![A project with folders and six reference cards](site/media/en/cards.png) | ![A lighting lesson and three steps for today](site/media/en/study.png) |
 | Drag cards into folders, rearrange them or sort by date. | Reorder steps and check them off as you go. |
 
+**In 1.4** you can choose whether each folder shows items from its subfolders. **Gallery** displays images without cropping. Preview Markdown notes with tasks and links. On a board, use **Focus** to follow a chain of connected cards. Track progress on the board or in a study list you choose.
+
 - Open **Where it’s used** in a card’s menu to jump to its folder, a study step or its position on a board.
 - **Copy as Markdown** in the folder or list menu copies titles and links. Study lists include progress checkboxes. Notes and files contribute only their titles. Press `Shift+M` to copy selected cards.
 - **Quick capture** opens from any app with `Ctrl+Shift+Space` while Polka is running. Start a five-minute clipboard session to collect several links, then review them before saving.
@@ -91,6 +93,24 @@ Once connected, try asking for a study plan.
 > Find three saved references on lighting in Unreal Engine. Suggest one practical exercise per source. Show me the plan before saving it.
 
 By default, agents can read and add items. MCP cannot delete them. Compatible clients offer `today`, `sources`, `study` and `board` prompts. See the [connection screen](site/media/en/preferences.png) or [examples for Codex, Claude Code, Cursor and other clients](docs/MCP.md).
+
+### Standalone MCP server
+
+On the library computer, run one command to install just the server. It verifies the release ZIP against its SHA-256 checksum and leaves your client settings unchanged.
+
+**Windows x64 · PowerShell 5.1+**
+
+```powershell
+& { $p = "$env:TEMP\polka-$([guid]::NewGuid()).ps1"; try { Invoke-WebRequest -UseBasicParsing https://kuderr.github.io/polka/install.ps1 -OutFile $p -ErrorAction Stop; & $p } finally { [IO.File]::Delete($p) } }
+```
+
+**macOS · Linux x86_64**
+
+```sh
+curl -qfsSL --proto '=https' --proto-redir '=https' https://kuderr.github.io/polka/install.sh | sh
+```
+
+Use the printed path with `--mcp`. To register with Codex, use `-Client codex` or `--client codex`. [First launch and examples](docs/MCP.md#standalone-installation).
 
 ## Your data
 

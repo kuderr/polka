@@ -42,6 +42,7 @@ export function wireActions(g: GraphActions, wire: Wire): Action[] {
 }
 
 type SelectionCommands = {
+  view: Action[]
   ctx: CanvasContext
   source: (url: string) => void
   connect: (id: string) => void
@@ -86,6 +87,7 @@ export function selectionActions(g: GraphActions, ids: Set<string>, commands: Se
       })
     actions.push(...wireActions(g, wire))
   }
+  actions.push(...commands.view)
   if (g.canDuplicate(nodes))
     actions.push({
       name: tr('Дублировать'),

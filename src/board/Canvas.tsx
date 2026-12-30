@@ -16,11 +16,16 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { isEditable, cmdKey } from '../model'
 import { Modal, Preview } from '../ui'
-import { openLink } from '../api'
+import { explain, openLink } from '../api'
+import { coverRatio } from '../imageMetrics'
 import { offerContext } from '../ContextActions'
 import { reduced } from '../Motion'
 import { Context, nodeTypes, edgeTypes, type CardNode, type LinkEdge, pack } from './Flow'
+import { useBoardView } from './useBoardView'
+import { viewActions } from './ViewOptions'
 import { useGraph } from './useGraph'
+import { boardCaption, imageSize } from './images'
+import { useImageDetails } from './detail'
 import { Tools, ShelfPicker, icons } from './Tools'
 import { canvasActions, selectionActions } from './actions'
 import { resolveShortcut } from '../shortcuts.ts'
@@ -56,9 +61,14 @@ function camera(key: string): Viewport | undefined {
   }
 }
 export function Canvas({ s, shelf, doc, show, blocked, snap }: Props) {
-  const g = useGraph(doc)
+  const items = useMemo(() => new Map(s.lib.items.map((i) => [i.id, i])), [s.lib.items])
+  const latest = useRef(items)
+  latest.current = items
+  const g = useGraph(doc, items)
+  const placing = useRef(Promise.resolve())
   const flow = useReactFlow<CardNode, LinkEdge>()
   const surface = useRef<HTMLDivElement>(null)
+  const updateImages = useImageDetails(surface, s.api, items, g.version)
   const [tool, setTool] = useState<Tool>('select')
   const [picker, toggle] = useState<boolean | Point>(false)
   const [connecting, connect] = useState('')
@@ -71,7 +81,6 @@ export function Canvas({ s, shelf, doc, show, blocked, snap }: Props) {
   const [initial] = useState(() => camera(viewportKey + doc.file.id))
   const [zoom, setZoom] = useState(initial?.zoom || 1)
   const [space, hold] = useState(false)
-  const items = useMemo(() => new Map(s.lib.items.map((i) => [i.id, i])), [s.lib.items])
   const placed = useMemo(
     () => new Set(g.graph.nodes.filter((n) => n.data.block.kind === 'card').map((n) => n.data.block.item!)),
     [g.graph.nodes]
@@ -82,6 +91,27 @@ export function Canvas({ s, shelf, doc, show, blocked, snap }: Props) {
   const hand = space || tool === 'pan'
   const noContent = !g.graph.nodes.length && tool === 'select' && !picker && !shelf.queued?.length && !space
   const before = useRef<string>('')
+  const view = useBoardView(s, doc, g, {
+    current: flow.getViewport,
+    restore: (v) => {
+      void flow.setViewport(v, { duration: motion() })
+    },
+    fit: (nodes) => fit(nodes),
+  })
+  // The keyboard, toolbar and context menu must all reveal the new selection.
+  const commands = {
+    ...g,
+    clone() {
+      const count = g.current.current.nodes.length
+      g.clone()
+      if (g.current.current.nodes.length > count) view.stop(false)
+    },
+  }
+  function fitVisible() {
+    const area = view.area
+    const { nodes } = pack(g.current.current)
+    fit(area ? nodes.filter((n) => area.nodes.has(n.id)) : nodes)
+  }
   function choose(v: Tool) {
     connect('')
     g.finish()
@@ -95,6 +125,7 @@ export function Canvas({ s, shelf, doc, show, blocked, snap }: Props) {
     toggle(next)
   }
   function add(b: Block) {
+    view.stop(false)
     const type = b.kind === 'note' || b.kind === 'text'
     if (b.kind !== 'ink') choose('select')
     g.add([b], type)
@@ -126,25 +157,53 @@ export function Canvas({ s, shelf, doc, show, blocked, snap }: Props) {
   }
   function insert(ids: number[], where?: Point) {
     if (!surface.current) return
-    const scene = pack(g.current.current)
     if (ids.length > 3000) {
       toast.error(tr('Выбери до 3000 карточек для одной доски'))
-      shelf.consume()
       return
     }
-    const valid = ids.filter((id) => items.has(id) && !items.get(id)?.trashed)
-    if (!valid.length) return
-    const cards = makeCards(scene, valid, where ?? center())
+    view.stop(false)
+    const point = where ?? center()
     choose('select')
+    // Keep batches in user order. A slow cover must not replace a later edit
+    // or split one insertion into separate undo steps.
+    placing.current = placing.current
+      .then(() => place(ids, point, !!where))
+      .catch((error) => {
+        if (surface.current) toast.error(explain(error))
+      })
+    return placing.current
+  }
+  async function place(ids: number[], point: Point, dropped: boolean) {
+    if (!surface.current) return
+    const existing = new Set(g.current.current.nodes.map((n) => n.data.block.item))
+    const covers = [...new Set(ids)].filter((id) => !existing.has(id) && latest.current.get(id)?.cover)
+    const sizes = new Map<number, ReturnType<typeof imageSize>>()
+    let index = 0
+    async function measure() {
+      while (surface.current && index < covers.length) {
+        const id = covers[index++]
+        const item = latest.current.get(id)
+        if (!item || item.trashed) continue
+        const ratio = await coverRatio(s.api, item.cover)
+        if (ratio) sizes.set(id, imageSize(ratio, boardCaption(item).height))
+      }
+    }
+    if (covers.length) await Promise.all(Array.from({ length: Math.min(4, covers.length) }, measure))
+    if (!surface.current) return
+    const valid = ids.filter((id) => latest.current.has(id) && !latest.current.get(id)?.trashed)
+    if (!valid.length) return
+    const scene = pack(g.current.current)
+    const cards = makeCards(scene, valid, point, sizes)
     if (!cards.length) {
-      const on = scene.nodes.filter((n) => n.item && valid.includes(n.item))
+      const requested = new Set(valid)
+      const on = scene.nodes.filter((n) => n.item && requested.has(n.item))
       g.select(new Set(on.map((b) => b.id)))
       fit(on)
       return
     }
     g.add(cards)
     if (cards.length > 1) g.select(new Set())
-    if (!where || cards.length > 1 || Math.abs(cards[0].x + cards[0].w / 2 - where.x) > 80) {
+    if (!dropped || cards.length > 1 || Math.abs(cards[0].x + cards[0].w / 2 - point.x) > 80) {
       const all = scene.nodes.concat(cards)
       requestAnimationFrame(() => {
         if (surface.current) fit(all.length <= 12 ? all : cards)
@@ -153,13 +212,17 @@ export function Canvas({ s, shelf, doc, show, blocked, snap }: Props) {
   }
   useEffect(() => {
     if (!ready || !shelf.queued?.length) return
-    insert(shelf.queued)
-    shelf.consume()
+    // Leave the batch in its board's queue if navigation interrupts measurement.
+    const finished = insert(shelf.queued, shelf.queuedPoint && flow.screenToFlowPosition(shelf.queuedPoint))
+    void Promise.resolve(finished).then(() => {
+      if (surface.current) shelf.consume()
+    })
   }, [shelf.queued, ready])
   useEffect(() => {
     if (!ready || !s.targetItem || doc.file.id !== shelf.activeBoard) return
     const node = g.current.current.nodes.find((n) => n.data.block.item === s.targetItem)
     if (node) {
+      view.stop(false)
       g.select(new Set([node.id]))
       fit([node.data.block])
     }
@@ -170,6 +233,7 @@ export function Canvas({ s, shelf, doc, show, blocked, snap }: Props) {
   const ctx = useMemo(
     () => ({
       items,
+      marking: view.marking,
       api: s.api,
       tool,
       editing: g.editing,
@@ -185,7 +249,7 @@ export function Canvas({ s, shelf, doc, show, blocked, snap }: Props) {
       write: g.write,
       finish: g.finish,
     }),
-    [items, s.api, tool, g.editing, connecting, show, g.write, g.finish, locale]
+    [items, s.api, view.marking, tool, g.editing, connecting, show, g.write, g.finish, locale]
   )
   function link(from: string, to: string, start?: string | null, end?: string | null, old?: Wire) {
     if (from === to) return
@@ -222,6 +286,10 @@ export function Canvas({ s, shelf, doc, show, blocked, snap }: Props) {
     void flow.zoomTo(n ? z * (n > 0 ? 1.24 : 1 / 1.24) : 1, { duration: motion() })
   }
   function selectAll() {
+    if (view.area) {
+      g.select(new Set([...view.area.nodes, ...view.area.edges]))
+      return
+    }
     const { nodes, edges } = g.current.current
     g.select(new Set([...nodes, ...edges].map((n) => n.id)))
   }
@@ -234,8 +302,9 @@ export function Canvas({ s, shelf, doc, show, blocked, snap }: Props) {
     if (ids !== selected) g.select(ids)
     offerContext(
       e.nativeEvent,
-      selectionActions(g, ids, {
+      selectionActions(commands, ids, {
         ctx,
+        view: viewActions(view, ids),
         caption,
         source: (url) => void s.run(() => openLink(url)),
         connect: (start) => {
@@ -268,7 +337,7 @@ export function Canvas({ s, shelf, doc, show, blocked, snap }: Props) {
           choose('select')
           selectAll()
         },
-        fit: () => fit(),
+        fit: fitVisible,
       })
     )
   }
@@ -287,6 +356,11 @@ export function Canvas({ s, shelf, doc, show, blocked, snap }: Props) {
         return
       if (e.key === 'Escape') {
         if (g.editing) return
+        if (view.area && !picker && !connecting && tool === 'select') {
+          view.stop()
+          e.preventDefault()
+          return
+        }
         choose('select')
         g.select(new Set())
         return
@@ -295,11 +369,11 @@ export function Canvas({ s, shelf, doc, show, blocked, snap }: Props) {
       const action = resolveShortcut(e)
       if (action) {
         if (action === 'redo' || action === 'undo') g.history(action === 'redo')
-        else if (action === 'duplicate') g.clone()
+        else if (action === 'duplicate') commands.clone()
         else if (action === 'save') void doc.flush()
         else if (action === 'selectAll') selectAll()
         else if (action === 'remove') g.remove()
-        else if (action === 'fit') fit()
+        else if (action === 'fit') fitVisible()
         else if (action === 'resetZoom') zoomBy(0)
         else if (action === 'zoomIn' || action === 'zoomOut') zoomBy(action === 'zoomIn' ? 1 : -1)
         else if (action === 'picker') togglePicker()
@@ -349,6 +423,15 @@ export function Canvas({ s, shelf, doc, show, blocked, snap }: Props) {
     <div
       ref={surface}
       className={'work-area tool-' + (hand ? 'pan' : tool)}
+      onLoadCapture={(e) => {
+        const image = e.target
+        if (
+          image instanceof HTMLImageElement &&
+          (image.naturalWidth >= 780 || image.naturalHeight >= 620) &&
+          image.classList.contains('remote')
+        )
+          updateImages()
+      }}
       onDragOver={(e) => {
         if (dragKind(e.dataTransfer) !== 'board') return
         e.preventDefault()
@@ -369,8 +452,8 @@ export function Canvas({ s, shelf, doc, show, blocked, snap }: Props) {
           id="polka-canvas"
           tabIndex={0}
           aria-label={tr('Доска')}
-          nodes={g.graph.nodes}
-          edges={g.graph.edges}
+          nodes={view.graph.nodes}
+          edges={view.graph.edges}
           nodeTypes={nodeTypes}
           edgeTypes={edgeTypes}
           onNodesChange={g.onNodesChange}
@@ -387,7 +470,9 @@ export function Canvas({ s, shelf, doc, show, blocked, snap }: Props) {
           }}
           onMove={(_, v) => setZoom(v.zoom)}
           onMoveEnd={(_, v) => {
-            if (doc.file.id) localStorage.setItem(viewportKey + doc.file.id, JSON.stringify(v))
+            updateImages()
+            if (!view.original.current && doc.file.id)
+              localStorage.setItem(viewportKey + doc.file.id, JSON.stringify(v))
           }}
           onConnect={(c) => connectPair(c)}
           onReconnect={(edge, c) => connectPair(c, edge.data?.wire)}
@@ -519,11 +604,12 @@ export function Canvas({ s, shelf, doc, show, blocked, snap }: Props) {
         </div>
       )}
       <Tools
-        {...{ g, tool, choose, tone, weight, penSize, zoom, zoomBy, caption, connecting }}
+        {...{ view, tool, choose, tone, weight, penSize, zoom, zoomBy, caption, connecting }}
+        g={commands}
         color={darkInk ? setPen : setFill}
         insert={!!picker}
         toggle={togglePicker}
-        fit={() => fit()}
+        fit={fitVisible}
       />
       {picker && (
         <ShelfPicker

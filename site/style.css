@@ -898,8 +898,12 @@ kbd {
   letter-spacing: -0.028em;
   line-height: 1.45;
 }
-.prompt-text code {
+.prompt-text code,
+.install-command code span,
+#mcp p code {
   white-space: nowrap;
+}
+.prompt-text code {
   font:
     0.85em ui-monospace,
     Consolas,
@@ -1742,6 +1746,94 @@ kbd {
   color: #d3d9d4;
   font-size: 14px;
   padding-block: 8px 0;
+}
+#mcp {
+  grid-column: 1 / -1;
+  margin-top: 32px;
+  border-color: #3b473f;
+  border-bottom: 0;
+}
+#mcp summary {
+  color: var(--mint);
+  padding: 22px 0 0;
+  font-size: 16px;
+}
+#mcp summary:hover {
+  color: white;
+}
+#mcp > div {
+  color: #d3d9d4;
+  padding: 16px 0 0;
+}
+#mcp label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: fit-content;
+  min-height: 42px;
+  margin-top: 8px;
+  cursor: pointer;
+  color: white;
+}
+#mcp input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  color-scheme: dark;
+  accent-color: var(--mint);
+  cursor: pointer;
+}
+.install-commands {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: 14px;
+  margin: 12px 0 16px;
+}
+.install-command {
+  --sample-pad: clamp(16px, 2vw, 24px);
+  container-type: inline-size;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: var(--sample-pad);
+  border: 1px solid #3b473f;
+  border-radius: 17px;
+  background: #27302b;
+}
+.install-command h3 {
+  display: flex;
+  align-items: center;
+  min-height: 28px;
+  padding-right: 44px;
+  font-size: 15px;
+  font-weight: 560;
+  line-height: 1.3;
+  color: white;
+}
+.install-command code {
+  padding: 0;
+  background: transparent;
+  color: #d2f3dd;
+  font-size: 14px;
+  letter-spacing: normal;
+  overflow-wrap: anywhere;
+}
+.install-command .text-link {
+  margin-top: auto;
+  color: var(--mint);
+  font-size: 14px;
+}
+@media (max-width: 900px) {
+  .install-commands {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 760px) {
+  #mcp {
+    margin-top: 0;
+  }
 }
 .storage-demo {
   position: relative;

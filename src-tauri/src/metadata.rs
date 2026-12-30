@@ -15,7 +15,7 @@ use tokio::{
 };
 use url::Url;
 
-pub fn thumbnail(bytes: &[u8]) -> Result<Vec<u8>> {
+pub(crate) fn scaled_image(bytes: &[u8], width: u32, height: u32) -> Result<image::DynamicImage> {
     ensure!(
         bytes.len() <= 40 * MB,
         "Слишком большое изображение для превью"
@@ -31,9 +31,13 @@ pub fn thumbnail(bytes: &[u8]) -> Result<Vec<u8>> {
     limits.max_alloc = Some(190 * 1024 * 1024);
     reader.limits(limits);
     let mut image = reader.decode()?;
-    if image.width() > 780 || image.height() > 620 {
-        image = image.thumbnail(780, 620)
+    if image.width() > width || image.height() > height {
+        image = image.thumbnail(width, height)
     }
+    Ok(image)
+}
+pub fn thumbnail(bytes: &[u8]) -> Result<Vec<u8>> {
+    let image = scaled_image(bytes, 780, 620)?;
     let mut buf = Cursor::new(Vec::new());
     let format = if image.color().has_alpha() {
         ImageFormat::Png
@@ -90,10 +94,15 @@ pub fn public_ip(ip: IpAddr) -> bool {
         }
     }
 }
-async fn load(mut url: Url, cap: usize) -> Result<(Url, Vec<u8>, String)> {
+async fn load(
+    mut url: Url,
+    cap: usize,
+    allow: impl Fn(&Url) -> bool,
+) -> Result<(Url, Vec<u8>, String)> {
     for _ in 0..5 {
         ensure!(
-            matches!(url.scheme(), "http" | "https")
+            allow(&url)
+                && matches!(url.scheme(), "http" | "https")
                 && url.username().is_empty()
                 && url.password().is_none()
                 && url.port().is_none(),
@@ -115,6 +124,8 @@ async fn load(mut url: Url, cap: usize) -> Result<(Url, Vec<u8>, String)> {
             !addresses.is_empty() && addresses.iter().all(|a| public_ip(a.ip())),
             "Локальный адрес"
         );
+        // Settings can change while the resolver is waiting for DNS.
+        ensure!(allow(&url), "Запрос отменён");
         let client = Client::builder()
             .no_proxy()
             .redirect(redirect::Policy::none())
@@ -288,10 +299,25 @@ fn useful_photo(data: &[u8]) -> bool {
         })
 }
 async fn fetch_meta(u: &str, library: Shared) -> Result<(String, String, String)> {
-    let url = Url::parse(u)?;
+    fetch_preview(
+        Url::parse(u)?,
+        |_| true,
+        move |bytes| library.store(&thumbnail(bytes)?),
+    )
+    .await
+}
+
+// Each destination decides how to store a decoded image. Apply its extra URL
+// checks before rewriting a YouTube link and at every hop of every download.
+pub(crate) async fn fetch_preview(
+    url: Url,
+    allow: impl Fn(&Url) -> bool + Copy,
+    render: impl Fn(&[u8]) -> Result<String> + Clone + Send + 'static,
+) -> Result<(String, String, String)> {
+    ensure!(allow(&url), "Нестандартный адрес");
     let (title, desc, preview, body) = if let Some(id) = youtube_id(&url) {
         let t=Url::parse(&format!("https://www.youtube.com/oembed?url=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3D{}&format=json",id))?;
-        let json = match load(t, 100_000).await {
+        let json = match load(t, 100_000, allow).await {
             Ok((_, b, _)) => serde_json::from_slice::<serde_json::Value>(&b).unwrap_or_default(),
             _ => serde_json::Value::Null,
         };
@@ -305,7 +331,7 @@ async fn fetch_meta(u: &str, library: Shared) -> Result<(String, String, String)
             None,
         )
     } else {
-        let (base, bytes, ct) = load(url, 8 * MB).await?;
+        let (base, bytes, ct) = load(url, 8 * MB, allow).await?;
         if ct.starts_with("image/") {
             (String::new(), String::new(), Vec::new(), Some(bytes))
         } else {
@@ -324,7 +350,7 @@ async fn fetch_meta(u: &str, library: Shared) -> Result<(String, String, String)
             let bytes = if let Some(data) = direct.take() {
                 data
             } else if let Some(src) = sources.next() {
-                let Ok((_, bytes, _)) = load(src, 8 * MB).await else {
+                let Ok((_, bytes, _)) = load(src, 8 * MB, allow).await else {
                     continue;
                 };
                 if !useful_photo(&bytes) {
@@ -334,11 +360,8 @@ async fn fetch_meta(u: &str, library: Shared) -> Result<(String, String, String)
             } else {
                 break String::new();
             };
-            let lib = library.clone();
-            if let Ok(Ok(key)) =
-                tokio::task::spawn_blocking(move || thumbnail(&bytes).and_then(|b| lib.store(&b)))
-                    .await
-            {
+            let render = render.clone();
+            if let Ok(Ok(key)) = tokio::task::spawn_blocking(move || render(&bytes)).await {
                 break key;
             }
         }

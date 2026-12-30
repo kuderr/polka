@@ -67,6 +67,8 @@ Windows 版は未署名で、macOS 版は Apple の公証を受けていませ�
 | ![フォルダと 6 枚の資料カードが並ぶプロジェクト](site/media/ja/cards.png) | ![ライティングのレッスンと今日の 3 ステップ](site/media/ja/study.png) |
 | カードをフォルダにドラッグしたり、手動や日付順で並べ替えたりできます。 | ステップの順序を変え、終わったものにチェックを入れます。 |
 
+**バージョン 1.4** では、サブフォルダーの資料を含めるかどうかをフォルダーごとに選べます。「**ギャラリー**」では画像全体を表示できます。タスクやリンクを含む Markdown メモのプレビューも可能です。ボードの「**フォーカス**」でカードのつながりをたどり、進捗はボードまたは選んだ学習リストに記録できます。
+
 - カードのメニューで「**使用箇所**」を開くと、保存先のフォルダ、学習リストの該当ステップ、ボード上の配置場所に移動できます。
 - フォルダやリストのメニューで「**Markdown でコピー**」を選ぶと、タイトルとリンクをコピーできます。学習リストには進捗を示すチェックボックスも付きます。メモやファイルはタイトルだけが入ります。選択したカードだけをコピーするには `Shift+M` を押します。
 - Polka の起動中は、どのアプリからでも `Ctrl+Shift+Space` で「**クイック入力**」を開けます。リンクをまとめて集めたいときは、クリップボードからの収集を 5 分間有効にし、内容を確認してから保存します。
@@ -91,6 +93,24 @@ Windows 版は未署名で、macOS 版は Apple の公証を受けていませ�
 > 保存した資料から Unreal Engine のライティングに関するものを 3 件探して、各資料につき 1 つずつ実践課題を提案してください。保存する前にプランを見せてください。
 
 初期設定では、エージェントは資料の読み取りと追加ができます。MCP 経由で資料を削除することはできません。対応クライアントでは `today`、`sources`、`study`、`board` のプロンプトを使えます。[接続画面](site/media/ja/preferences.png)と [Codex、Claude Code、Cursor などの設定例](docs/MCP.md)もご覧ください。
+
+### MCP サーバーの単体インストール
+
+ライブラリを保存しているパソコンで、次のコマンドのいずれかを実行します。スクリプトが ZIP ファイルの SHA-256 チェックサムを確認し、サーバーだけをインストールします。クライアントの設定は変わりません。
+
+**Windows x64 · PowerShell 5.1+**
+
+```powershell
+& { $p = "$env:TEMP\polka-$([guid]::NewGuid()).ps1"; try { Invoke-WebRequest -UseBasicParsing https://kuderr.github.io/polka/install.ps1 -OutFile $p -ErrorAction Stop; & $p } finally { [IO.File]::Delete($p) } }
+```
+
+**macOS · Linux x86_64**
+
+```sh
+curl -qfsSL --proto '=https' --proto-redir '=https' https://kuderr.github.io/polka/install.sh | sh
+```
+
+表示されたパスをコマンドに、`--mcp` を引数に指定します。Codex に登録する場合は `-Client codex` または `--client codex` を使います。[初回起動と設定例](docs/MCP.md#standalone-installation)をご覧ください。
 
 ## データの保存と同期
 

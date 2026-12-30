@@ -75,7 +75,7 @@
   width: 14px;
 }
 .shortcut-item button:focus-visible,
-.shortcut-touch select:focus-visible,
+.shortcut-touch button:focus-visible,
 .key-presets button:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: -1px;
@@ -92,7 +92,6 @@
   gap: 6px;
   padding-block: 6px;
 }
-.shortcut-touch select,
 .shortcut-touch button {
   background: var(--background);
   color: var(--foreground);

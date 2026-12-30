@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { RotateCcw, Check } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { native, registerKey } from './api'
 import { cmdKey, prettyKey } from './model'
 import { savedKey, type Store } from './useLibrary'
@@ -40,6 +41,7 @@ export function ShortcutSettings({ s }: { s: Store }) {
     grid: tr('Полка'),
     list: tr('Список'),
     board: tr('Доска'),
+    gallery: tr('Галерея'),
     save: tr('Сохранить ввод'),
     selectAll: tr('Выбрать все'),
     markdown: tr('Скопировать как Markdown'),
@@ -117,7 +119,13 @@ export function ShortcutSettings({ s }: { s: Store }) {
   useEffect(() => {
     if (!listening) return
     function capture(e: KeyboardEvent) {
-      if (!listening) return
+      if (!listening || document.querySelector('[data-touch-keys][data-state=open]')) return
+      if (
+        e.target instanceof Element &&
+        e.target.closest('.shortcut-touch') &&
+        ['Enter', ' ', 'ArrowDown', 'ArrowUp'].includes(e.key)
+      )
+        return
       if (e.key === 'Tab') {
         stop()
         return
@@ -140,7 +148,7 @@ export function ShortcutSettings({ s }: { s: Store }) {
       if (listening) void bind(listening, quick)
     }
     function outside(e: Event) {
-      if (!(e.target instanceof Element) || !e.target.closest('[data-listening]')) stop()
+      if (!(e.target instanceof Element) || !e.target.closest('[data-listening],[data-touch-keys]')) stop()
     }
     window.addEventListener('keydown', capture, true)
     window.addEventListener('pointerdown', outside, true)
@@ -304,31 +312,32 @@ function TouchKeys({ set }: { set: (value: string) => void }) {
           {displayKeys(key)}
         </button>
       ))}
-      <select
-        aria-label={tr('Клавиша')}
+      <Select
         value=""
-        onChange={(e) => {
-          set([...options.filter((v) => mods.includes(v)), e.target.value].join('+'))
+        onValueChange={(code) => {
+          set([...options.filter((v) => mods.includes(v)), code].join('+'))
         }}
       >
-        <option value="" disabled>
-          {tr('Клавиша')}
-        </option>
-        {[
-          ...Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZ', (s) => 'Key' + s),
-          ...Array.from('0123456789', (s) => 'Digit' + s),
-          'Enter',
-          'Space',
-          'Comma',
-          'Minus',
-          'Equal',
-          'Delete',
-        ].map((code) => (
-          <option key={code} value={code}>
-            {displayKeys(code)}
-          </option>
-        ))}
-      </select>
+        <SelectTrigger aria-label={tr('Клавиша')}>
+          <SelectValue placeholder={tr('Клавиша')} />
+        </SelectTrigger>
+        <SelectContent data-touch-keys="">
+          {[
+            ...Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZ', (s) => 'Key' + s),
+            ...Array.from('0123456789', (s) => 'Digit' + s),
+            'Enter',
+            'Space',
+            'Comma',
+            'Minus',
+            'Equal',
+            'Delete',
+          ].map((code) => (
+            <SelectItem key={code} value={code}>
+              {displayKeys(code)}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
       <button type="button" onClick={() => set('')}>
         {tr('Выключить')}
       </button>

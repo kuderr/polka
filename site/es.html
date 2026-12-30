@@ -76,7 +76,7 @@
   <main>
     <section class="hero wrap" aria-labelledby="headline">
       <div class="lead">
-        <a href="https://github.com/kuderr/polka/releases/latest" class="version"><i></i>Polka 1.3.0 <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
+        <a href="https://github.com/kuderr/polka/releases/latest" class="version"><i></i>Polka 1.4.0 <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
         <h1 id="headline">Tus hallazgos<br>en un solo <em>lugar.<svg class="stroke" viewBox="0 0 205 18" preserveAspectRatio="none" aria-hidden="true"><path d="M4 13Q75 -1 199 8" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/></svg></em></h1>
         <p>Guarda enlaces, notas y archivos. Agrúpalos por proyecto, conéctalos en un tablero y crea tus propios planes de estudio.</p>
         <div class="hero-actions">
@@ -234,6 +234,29 @@
           <button type="button" class="copy" data-copied="Copiado" data-selected="Seleccionado · Ctrl/Cmd+C"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8h12v13H8zM15 5V3H4v12h1"/></svg><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 5 5L20 6"/></svg><span aria-live="polite">Copiar prompt</span></button>
         </div>
       </div>
+      <details class="explain" id="mcp">
+    <summary>Instalar MCP sin la aplicación de escritorio<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
+    <div><p>Revisa el script y ejecuta el comando para tu sistema. El instalador comprueba la suma SHA-256 del archivo e instala solo el servidor de Polka.</p>
+    <label hidden><input type="checkbox" autocomplete="off">Conectar también a Codex (requiere Codex CLI)</label>
+    <div class="install-commands">
+      <div class="install-command">
+      <h3>Windows x64 · PowerShell</h3>
+      <button type="button" class="copy" data-copied="Copiado" data-selected="Seleccionado · Ctrl/Cmd+C"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8h12v13H8zM15 5V3H4v12h1"/></svg><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 5 5L20 6"/></svg><span aria-live="polite">Copiar comando · Windows x64 · PowerShell</span></button>
+      <code>&amp; { $p = "$env:TEMP\polka-$([guid]::NewGuid()).ps1"; try { <span>Invoke-WebRequest</span> <span>-UseBasicParsing</span> https://kuderr.github.io/polka/install.ps1 <span>-OutFile</span> $p <span>-ErrorAction</span> Stop; &amp; $p } finally { [IO.File]::Delete($p) } }</code>
+      <code hidden>&amp; { $p = "$env:TEMP\polka-$([guid]::NewGuid()).ps1"; try { <span>Invoke-WebRequest</span> <span>-UseBasicParsing</span> https://kuderr.github.io/polka/install.ps1 <span>-OutFile</span> $p <span>-ErrorAction</span> Stop; &amp; $p <span>-Client</span> codex } finally { [IO.File]::Delete($p) } }</code>
+      <a class="text-link" href="install.ps1">install.ps1 <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
+    </div>
+      <div class="install-command">
+      <h3>macOS · Linux x64</h3>
+      <button type="button" class="copy" data-copied="Copiado" data-selected="Seleccionado · Ctrl/Cmd+C"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8h12v13H8zM15 5V3H4v12h1"/></svg><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 5 5L20 6"/></svg><span aria-live="polite">Copiar comando · macOS · Linux x64</span></button>
+      <code>curl <span>-qfsSL</span> <span>--proto</span> '=https' <span>--proto-redir</span> '=https' https://kuderr.github.io/polka/install.sh | sh</code>
+      <code hidden>curl <span>-qfsSL</span> <span>--proto</span> '=https' <span>--proto-redir</span> '=https' https://kuderr.github.io/polka/install.sh | sh <span>-s</span> <span>--</span> <span>--client</span> codex</code>
+      <a class="text-link" href="install.sh">install.sh <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
+    </div>
+    </div>
+    <p>Para crear una biblioteca nueva, ejecuta el servidor una vez sin argumentos. Pulsa <code>Ctrl+C</code> cuando aparezca la dirección local.</p>
+    <p>Para conectar el cliente manualmente, indica la ruta que muestra el instalador y el argumento <code>--mcp</code>.</p></div>
+  </details>
     </section>
     <section id="speed" class="speed wrap" aria-labelledby="speed-title">
     <div class="speed-heading">
@@ -306,7 +329,7 @@
         <div class="platform" id="source">
           <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m7 6-5 6 5 6m10-12 5 6-5 6M14 3l-4 18"/></svg>
           <div><h3>Código fuente</h3><span>GitHub · ZIP</span></div>
-          <div class="files"><a href="https://github.com/kuderr/polka/releases/latest/download/Polka-Source.zip" aria-label="Código fuente · v1.3.0">v1.3.0 <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-4"/></svg></a><a href="https://github.com/kuderr/polka/archive/refs/heads/main.zip" aria-label="Código fuente · main">main <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-4"/></svg></a></div>
+          <div class="files"><a href="https://github.com/kuderr/polka/releases/latest/download/Polka-Source.zip" aria-label="Código fuente · v1.4.0">v1.4.0 <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-4"/></svg></a><a href="https://github.com/kuderr/polka/archive/refs/heads/main.zip" aria-label="Código fuente · main">main <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-4"/></svg></a></div>
         </div>
         <p class="notice">Haz una copia de seguridad antes de actualizar. Las versiones para Windows no tienen firma digital. Apple no ha certificado la versión de macOS. El sistema podría bloquear el inicio. <a class="text-link" href="#install">Guía de instalación <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5v16M5 13l7 7 7-7"/></svg></a></p>
       </div>

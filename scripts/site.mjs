@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
 import { strict as assert } from 'node:assert'
 import { guide } from './site-guide.mjs'
-import { panels } from './site-panels.mjs'
+import { copyButton, panels } from './site-panels.mjs'
 import { copy, locales, pagePath, picturePath } from './site-languages.mjs'
 
 const site = fileURLToPath(new URL('../site/', import.meta.url))
@@ -97,7 +97,7 @@ const prompts = ['setup', 'today', 'sources', 'study', 'board']
 const highlight = (text) => text.replace(/--mcp/g, '<code>$&</code>')
 function page(lang, entry = false) {
   const language = copy[lang]
-  const sections = panels(lang, guide[lang], language, icon, repo)
+  const sections = panels(lang, guide[lang], language, icon, repo, homepage)
   const { title, description, nav, hero, gallery, tour, shortcuts, agents, downloads, footer, viewer } =
     language
   const share = `${homepage}media/share-${lang.toLowerCase()}.png`
@@ -289,9 +289,10 @@ function page(lang, entry = false) {
           <div class="prompt-text" aria-live="polite">
             ${prompts.map((key, i) => `<p id="prompt-${key}"${i ? ' hidden' : ''}>${highlight(agents[key][1])}</p>`).join('\n            ')}
           </div>
-          <button type="button" class="copy" data-copied="${agents.copied}" data-selected="${agents.selected}">${icon('copy', 18)}${icon('check', 18)}<span aria-live="polite">${agents.copy}</span></button>
+          ${copyButton(icon, agents)}
         </div>
       </div>
+      ${sections.mcp}
     </section>
     ${sections.speed}
     <section id="downloads" class="downloads wrap" aria-labelledby="download-title">

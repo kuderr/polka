@@ -1,18 +1,6 @@
 import { tr } from '../i18n.ts'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import {
-  Check,
-  ChevronDown,
-  CloudAlert,
-  Copy,
-  Download,
-  Grid3X3,
-  LoaderCircle,
-  PenLine,
-  Plus,
-  Presentation,
-  Trash2,
-} from 'lucide-react'
+import { Check, CloudAlert, Copy, Download, Grid3X3, LoaderCircle, PenLine, Trash2 } from 'lucide-react'
 import { ReactFlowProvider } from '@xyflow/react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -30,6 +18,7 @@ import {
   type CopyWarning,
 } from './document'
 import { Canvas } from './Canvas'
+import { BoardSwitcher } from '../BoardDirectory'
 import '@xyflow/react/dist/style.css'
 import './board.css'
 
@@ -96,7 +85,7 @@ export default function Board(props: BoardProps) {
         const file = id ? await s.api.rpc<BoardFile>('board', { id }) : freshBoard(scope)
         if (disposed || file.scope !== scope) return
         const local = new BoardDocument(s.api, s.lib.generation ?? s.lib.identity!, file, (f) => {
-          if (alive.current && local === current.current && f.id !== id) shelf.chooseBoard(f.id)
+          if (alive.current && local === current.current && f.id !== id) shelf.savedBoard(f.id)
           void s.refresh()
         })
         if (local.recover()) toast(tr('Открыт локальный черновик'))
@@ -238,28 +227,14 @@ function Workspace({
   return (
     <div ref={frame} className="board-frame" data-unsaved={state.phase === 'ready' ? undefined : true}>
       <div className="board-name glass-bar">
-        <Menu
-          items={[
-            ...boards.map((b) => ({
-              name: b.name,
-              icon: <Presentation />,
-              checked: b.id === state.id,
-              on: () => shelf.chooseBoard(b.id),
-            })),
-            !!boards.length && 'line',
-            { name: tr('Новая доска'), icon: <Plus />, on: () => modal('create') },
-          ]}
-        >
-          <Button
-            size="sm"
-            variant="ghost"
-            aria-label={tr('Выбрать доску ·') + ' ' + state.name}
-            className="board-chooser"
-          >
-            <span className="truncate">{state.name}</span>
-            <ChevronDown />
-          </Button>
-        </Menu>
+        <BoardSwitcher
+          lib={s.lib}
+          active={state.id}
+          name={state.name}
+          visit={shelf.visit}
+          scope={scope}
+          create={() => modal('create')}
+        />
         <Menu
           label={tr('Действия с доской')}
           className="size-8"

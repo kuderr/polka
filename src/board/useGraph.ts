@@ -3,7 +3,10 @@ import { toast } from 'sonner'
 import type { NodeChangeset, EdgeChangeset } from '@xyflow/react'
 import type { BoardDocument } from './document'
 import { watchLanguage } from '../i18n.ts'
+import { knownRatio } from '../imageMetrics'
+import type { Item } from '../model'
 import { edgeLabel, fromScene, nodeLabel, pack, type Graph, type CardNode, type LinkEdge } from './Flow'
+import { boardCaption, fitImage } from './images'
 import {
   duplicate,
   recolor,
@@ -15,7 +18,7 @@ import {
   type Wire,
 } from './scene'
 
-export function useGraph(doc: BoardDocument) {
+export function useGraph(doc: BoardDocument, items: ReadonlyMap<number, Item>) {
   const [graph, render] = useState(() => fromScene(doc.file.scene))
   const current = useRef(graph)
   const past = useRef<Scene[]>([]),
@@ -65,19 +68,42 @@ export function useGraph(doc: BoardDocument) {
   const onNodesChange = useCallback(
     (changes: NodeChangeset<CardNode>) => {
       const nodes = changes.applyTo(current.current.nodes)
+      const resizing = changes.getByType('dimensions').filter((c) => c.resizing !== undefined)
+      // React Flow scales the whole block. Keep the caption at its original
+      // font size and anchor the opposite corner when dragging a top/left handle.
+      // A regular measurement on load must never resize a saved board.
+      for (const change of resizing) {
+        const index = nodes.findIndex((n) => n.id === change.id)
+        const node = nodes[index]
+        const item = node?.data.block.item && items.get(node.data.block.item)
+        if (!item || item.trashed || !item.cover) continue
+        const ratio = knownRatio(item.cover)
+        if (!ratio || !node.width || !node.height) continue
+        if (change.resizing) {
+          const caption = boardCaption(item).height
+          const fit = fitImage(node.width, Math.max(1, node.height - caption), ratio)
+          const width = Math.max(1, fit.w),
+            height = Math.max(1, fit.h) + caption
+          const old = current.current.nodes[index]
+          const { x, y } = node.position
+          node.position = {
+            x: x === old.position.x ? x : x + node.width - width,
+            y: y === old.position.y ? y : y + node.height - height,
+          }
+          node.width = width
+          node.height = height
+        }
+        node.measured = { width: node.width, height: node.height }
+      }
       const next = { ...current.current, nodes }
       draw(next)
-      const all = changes.toArray()
       if (
-        all.some(
-          (c) =>
-            (c.type === 'position' && !c.dragging && c.position) ||
-            (c.type === 'dimensions' && c.resizing === false)
-        )
+        resizing.some((c) => c.resizing === false) ||
+        (!resizing.length && changes.getByType('position').some((c) => !c.dragging && c.position))
       )
         commit(pack(next))
     },
-    [commit, draw]
+    [commit, draw, items]
   )
   const onEdgesChange = useCallback(
     (changes: EdgeChangeset<LinkEdge>) => {

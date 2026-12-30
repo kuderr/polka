@@ -60,7 +60,9 @@ async function escape() {
 }
 async function blank(label) {
   const pos = page.viewportSize()
-  await page.mouse.click(pos.width - 5, pos.height - 10, { button: 'right' })
+  // A reserved scrollbar gutter is outside the clickable page in Chromium.
+  const right = await page.evaluate(() => document.body.getBoundingClientRect().right)
+  await page.mouse.click(right - 5, pos.height - 10, { button: 'right' })
   await item(label).waitFor()
   const b = await menu.boundingBox()
   assert.ok(

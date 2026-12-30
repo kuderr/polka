@@ -249,6 +249,54 @@
 .view-toggle button[aria-pressed='true'] svg {
   animation: mark-in 0.16s var(--out);
 }
+.view-options .folder-mode {
+  gap: 5px;
+  padding-inline: 8px;
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.view-options .folder-mode[data-grouped='true'] {
+  color: var(--bright);
+  background: color-mix(in srgb, var(--ring) 10%, transparent);
+}
+.view-options .folder-mode:hover,
+.view-options .folder-mode[aria-expanded='true'] {
+  background: var(--accent);
+  color: var(--foreground);
+}
+@container (max-width: 700px) {
+  .view-options:has(.folder-mode) {
+    gap: 5px;
+  }
+  .view-options .folder-mode {
+    padding-inline: 6px;
+  }
+  .view-options .folder-mode svg:last-child {
+    display: none;
+  }
+}
+@container (max-width: 475px) {
+  .page-title:has(.view-toggle) {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+  .page-title:has(.view-toggle) .page-label {
+    flex: 1 1 100%;
+    min-height: 32px;
+  }
+  .view-options {
+    width: 100%;
+    justify-content: flex-end;
+  }
+  .view-options .folder-mode {
+    margin-right: auto;
+    padding-inline: 8px;
+  }
+  .view-options .folder-mode svg:last-child {
+    display: block;
+  }
+}
 .view-options .active-filter {
   color: var(--bright);
   background: var(--muted);

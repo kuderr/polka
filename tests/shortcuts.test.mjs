@@ -108,16 +108,24 @@ test('Preferences validate the final map, including swaps, unbound actions and d
 })
 
 test('Composing, auto-repeat, prevented events and extra modifiers never run a destructive action', () => {
-  assert.equal(resolveShortcut(key('Delete')), 'remove')
-  for (const flags of [
-    { ctrlKey: true },
-    { isComposing: true },
-    { keyCode: 229 },
-    { repeat: true },
-    { defaultPrevented: true },
-    { getModifierState: () => true },
+  for (const event of [
+    key('Delete'),
+    key('Backspace'),
+    key('NumpadDecimal', { key: 'Delete' }),
+    key('Unidentified', { key: 'Backspace' }),
   ]) {
-    assert.equal(resolveShortcut(key('Delete', flags)), undefined)
+    assert.equal(resolveShortcut(event), 'remove')
+    for (const flags of [
+      { ctrlKey: true },
+      { shiftKey: true },
+      { isComposing: true },
+      { keyCode: 229 },
+      { repeat: true },
+      { defaultPrevented: true },
+      { getModifierState: () => true },
+    ]) {
+      assert.equal(resolveShortcut({ ...event, ...flags }), undefined)
+    }
   }
   assert(matchesShortcut(key('KeyM', { shiftKey: true }), 'markdown'))
   assert(!matchesShortcut(key('KeyM', { shiftKey: true, altKey: true }), 'markdown'))

@@ -45,6 +45,8 @@ import {
   type Shape,
   type Wire,
 } from './scene'
+import type { BoardView } from './useBoardView'
+import { ViewOptions, FocusOptions, viewActions } from './ViewOptions'
 import type { GraphActions } from './useGraph'
 import type { Shelf } from '../useShelf'
 import { beginDrag } from '../drag'
@@ -141,6 +143,7 @@ function Palette({ kind, tone, choose }: { kind: Kind | 'wire'; tone?: Tone; cho
   )
 }
 type Props = {
+  view: BoardView
   tool: Tool
   choose: (v: Tool) => void
   insert: boolean
@@ -157,6 +160,7 @@ type Props = {
   connecting: string
 }
 export function Tools({
+  view,
   tool,
   choose,
   insert,
@@ -252,7 +256,10 @@ export function Tools({
         {toolButton('ink')}
         {toolButton('erase')}
       </div>
+      {!insert && <FocusOptions view={view} />}
       <div className="board-history glass-bar">
+        <ViewOptions view={view} />
+        <i />
         <ToolButton
           name={tr('Отменить действие')}
           shortcut={shortcutLabel('undo')}
@@ -329,6 +336,11 @@ export function Tools({
                   <PenLine />
                 </ToolButton>
               )}
+              {viewActions(view, g.selection()).map((action) => (
+                <ToolButton key={action.name} name={action.name} click={action.on}>
+                  {action.icon}
+                </ToolButton>
+              ))}
               {g.canDuplicate(nodes) && (
                 <ToolButton name={tr('Дублировать')} shortcut={shortcutLabel('duplicate')} click={g.clone}>
                   <Copy />

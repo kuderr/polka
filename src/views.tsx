@@ -1,5 +1,13 @@
 import { tr } from './i18n.ts'
-import { useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent } from 'react'
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type DragEvent,
+  type KeyboardEvent,
+} from 'react'
 import {
   ArrowDown,
   ArrowUp,
@@ -45,6 +53,8 @@ import { range, shortDate, fullDate, type Sort } from './shelf'
 import { acceptsMaterials, beginDrag, dragKind, dragIds } from './drag'
 import { MotionGrid } from './Motion'
 import { useCardWindow } from './useCardWindow'
+import { imageOnly } from './imageMetrics'
+import './gallery.css'
 import type { Shelf } from './useShelf'
 function toggle(s: Store, id: number) {
   const n = new Set(s.selected)
@@ -294,8 +304,16 @@ type Controls = {
   over: (event: DragEvent<HTMLElement>, id: number) => void
   drop: (event: DragEvent<HTMLElement>, id: number) => void
 }
-function Card({ i, s, show, list, controls }: Props & { i: Item; list: boolean; controls: Controls }) {
+function Card({
+  i,
+  s,
+  show,
+  list,
+  controls,
+  box,
+}: Props & { i: Item; list: boolean; controls: Controls; box?: CSSProperties }) {
   const { shelf, mark, keyboard, forget, over, drop } = controls
+  const photo = shelf.mode === 'gallery' && imageOnly(i)
   const id = i.id,
     selected = s.selected.has(id),
     ids = selected && s.selected.size > 1 ? controls.group : [id]
@@ -381,6 +399,7 @@ function Card({ i, s, show, list, controls }: Props & { i: Item; list: boolean; 
       )}
       onContextMenu={(e) => offerContext(e, items)}
       data-itemid={id}
+      style={box}
       onDragOver={(e) => over(e, id)}
       onDragLeave={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) forget()
@@ -410,14 +429,16 @@ function Card({ i, s, show, list, controls }: Props & { i: Item; list: boolean; 
         }}
       >
         <Preview api={s.api} it={i} small={list} />
-        <span className="caption">
-          <span className="mat-title" id={'card-title-' + id}>
-            {i.title}
+        {!photo && (
+          <span className="caption">
+            <span className="mat-title" id={'card-title-' + id}>
+              {i.title}
+            </span>
+            <span className="mat-source" id={'card-source-' + id}>
+              {source(i)}
+            </span>
           </span>
-          <span className="mat-source" id={'card-source-' + id}>
-            {source(i)}
-          </span>
-        </span>
+        )}
         {list && (
           <>
             <span className="list-folder">
@@ -437,8 +458,9 @@ function Card({ i, s, show, list, controls }: Props & { i: Item; list: boolean; 
         )}
         <button
           className="material-body"
-          aria-labelledby={'card-title-' + id}
-          aria-describedby={'card-source-' + id}
+          aria-label={photo ? i.title || i.filename || tr('Изображение') : undefined}
+          aria-labelledby={photo ? undefined : 'card-title-' + id}
+          aria-describedby={photo ? undefined : 'card-source-' + id}
           title={i.title}
           onKeyDown={(e) => keyboard(e, id)}
           onClick={(e) => {
@@ -513,7 +535,7 @@ export function Grid({ s, show, shelf, layout }: Props & { shelf: Shelf; layout:
       mark(id, e.ctrlKey || e.metaKey, e.shiftKey)
       return
     }
-    const cols = list ? 1 : getComputedStyle(parent).gridTemplateColumns.split(' ').length
+    const cols = list || gallery ? 1 : getComputedStyle(parent).gridTemplateColumns.split(' ').length
     const offset: Record<string, number> = {
       ArrowUp: -cols,
       ArrowDown: cols,
@@ -525,7 +547,11 @@ export function Grid({ s, show, shelf, layout }: Props & { shelf: Shelf; layout:
     const by = offset[e.key]
     if (!by) return
     e.preventDefault()
-    const index = Math.max(0, Math.min(ids.length - 1, ids.indexOf(id) + by))
+    const current = ids.indexOf(id)
+    const index =
+      gallery && (e.key === 'ArrowUp' || e.key === 'ArrowDown')
+        ? gallery.neighbor(current, by)
+        : Math.max(0, Math.min(ids.length - 1, current + by))
     const target = ids[index]
     if (e.altKey && shelf.canArrange) {
       const moving = s.selected.has(id) ? [...s.selected] : [id]
@@ -592,16 +618,26 @@ export function Grid({ s, show, shelf, layout }: Props & { shelf: Shelf; layout:
       </button>
     )
   }
-  const location = s.place.type + '-' + s.place.id + '-' + s.query + '-' + shelf.kind
-  const { grid, start, end, viewport } = useCardWindow(ids, list, layout, location, s.targetItem, s.target)
+  const location =
+    s.place.type + '-' + s.place.id + '-' + s.query + '-' + shelf.kind + '-' + shelf.showFolders
+  const { grid, start, end, viewport, gallery } = useCardWindow(
+    ids,
+    list,
+    layout,
+    location,
+    s.targetItem,
+    s.target,
+    shelf.mode === 'gallery' ? items : undefined,
+    shelf.density
+  )
   const visible = useMemo(() => (viewport ? items.slice(start, end) : items), [items, start, end, !!viewport])
   useEffect(() => {
     anchor.current = 0
-  }, [location, list])
+  }, [location, shelf.mode])
   const empty = !items.length
   return (
     <>
-      {empty && <Empty s={s} show={show} searching={!!s.query} />}
+      {empty && !shelf.showFolders && <Empty s={s} show={show} searching={!!s.query} />}
       {list && !empty && (
         <div className="list-head">
           <span className="list-title">{heading(tr('Название'), 'title', 'reverse')}</span>
@@ -616,14 +652,16 @@ export function Grid({ s, show, shelf, layout }: Props & { shelf: Shelf; layout:
       )}
       <MotionGrid
         list={list}
+        gallery={shelf.mode === 'gallery'}
+        gap={gallery?.gap}
         ref={grid}
         viewport={viewport}
         layout={layout}
         location={location}
         items={visible}
       >
-        {visible.map((i) => (
-          <Card key={i.id} {...{ i, s, show, list, controls }} />
+        {visible.map((i, k) => (
+          <Card key={i.id} {...{ i, s, show, list, controls }} box={gallery?.box(k + start, start)} />
         ))}
       </MotionGrid>
       {!!s.selected.size && <Selection s={s} show={show} shelf={shelf} />}

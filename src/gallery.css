@@ -1,0 +1,55 @@
+/* Stack the cards for a row in one grid track. The layout supplies each card's
+   horizontal offset; native row heights keep the scroll spacers exact. */
+.mat-gallery {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-anchor: none;
+}
+.mat-gallery .material {
+  grid-column: 1;
+  justify-self: start;
+}
+.mat-gallery .material-surface {
+  height: 100%;
+}
+.mat-gallery .preview {
+  flex: 1 1 0;
+  min-height: 0;
+  aspect-ratio: auto;
+  border-radius: 9px;
+}
+.mat-gallery .material .remote {
+  object-fit: contain;
+  transform: none;
+}
+.mat-gallery .caption {
+  flex: 0 0 48px;
+  padding: 7px 1px 0;
+  gap: 1px;
+}
+.mat-gallery .mat-title {
+  display: block;
+  min-height: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mat-gallery .material[data-drop]::after {
+  inset-block: 0;
+  width: 3px;
+}
+.mat-gallery .material[data-drop='before']::after {
+  left: -6px;
+}
+.mat-gallery .material[data-drop='after']::after {
+  right: -6px;
+}
+@container (max-width: 620px) {
+  .mat-gallery .mat-title {
+    font-size: 13px;
+  }
+  .mat-gallery .item-actions {
+    top: 5px;
+    right: 5px;
+  }
+}

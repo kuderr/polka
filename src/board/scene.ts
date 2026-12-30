@@ -15,6 +15,7 @@ export type Block = Point & {
   w: number
   h: number
   item?: number
+  done?: boolean
   text?: string
   tone?: Tone
   weight?: number
@@ -163,26 +164,38 @@ export function makeBlock(kind: 'note' | 'text' | Shape, p: Point, tone: Tone): 
     kind === 'note' ? [205, 166] : kind === 'text' ? [225, 56] : kind === 'diamond' ? [190, 156] : [218, 122]
   return { id: uid(), kind, x: round(p.x - w / 2), y: round(p.y - h / 2), w, h, tone, text: '' }
 }
-export function makeCards(scene: Scene, ids: number[], point: Point): Block[] {
+export function makeCards(
+  scene: Scene,
+  ids: number[],
+  point: Point,
+  sizes?: ReadonlyMap<number, { w: number; h: number }>
+): Block[] {
   const existing = new Set(scene.nodes.filter((n) => n.kind === 'card').map((n) => n.item))
   const missing = [...new Set(ids)].filter((id) => !existing.has(id))
   if (!missing.length) return []
-  const cols = Math.min(8, Math.ceil(Math.sqrt(missing.length * 1.35))),
+  const cols = Math.min(missing.length, 8, Math.ceil(Math.sqrt(missing.length * 1.35))),
     rows = Math.ceil(missing.length / cols)
-  const w = 236,
-    h = 202,
-    dx = w + 100,
-    dy = h + 77
-  const pack = {
-    x: point.x - (cols * dx - 100) / 2,
-    y: point.y - (rows * dy - 77) / 2,
-    w: cols * dx - 100,
-    h: rows * dy - 77,
+  const widths = Array<number>(cols).fill(0),
+    heights = Array<number>(rows).fill(0)
+  const cells = missing.map((item, k) => {
+    const col = k % cols,
+      row = Math.floor(k / cols)
+    const { w, h } = sizes?.get(item) ?? { w: 236, h: 202 }
+    widths[col] = Math.max(widths[col], w)
+    heights[row] = Math.max(heights[row], h)
+    return { item, w, h, col, row }
+  })
+  function axis(lengths: number[], gap: number) {
+    let end = -gap
+    const centers = lengths.map((length) => {
+      end += length + gap
+      return end - length / 2
+    })
+    return { centers, end }
   }
-  if (missing.length === 1) {
-    pack.x = point.x - w / 2
-    pack.w = w
-  }
+  const x = axis(widths, 100),
+    y = axis(heights, 77)
+  const pack = { x: point.x - x.end / 2, y: point.y - y.end / 2, w: x.end, h: y.end }
   // Find the nearest free area to the right of the visible centre.
   for (let turn = 0; turn < scene.nodes.length + 1; turn++) {
     const hits = scene.nodes.filter(
@@ -196,14 +209,14 @@ export function makeCards(scene: Scene, ids: number[], point: Point): Block[] {
     if (!hits.length) break
     pack.x = Math.max(...hits.map((n) => n.x + n.w)) + 100
   }
-  return missing.map((item, k) => ({
+  return cells.map(({ item, w, h, col, row }) => ({
     id: uid(),
     kind: 'card',
     item,
     w,
     h,
-    x: round(pack.x + (k % cols) * dx),
-    y: round(pack.y + Math.floor(k / cols) * dy),
+    x: round(pack.x + x.centers[col] - w / 2),
+    y: round(pack.y + y.centers[row] - h / 2),
   }))
 }
 export function inkBlock(points: Pair[], tone: Tone, weight: number): Block {

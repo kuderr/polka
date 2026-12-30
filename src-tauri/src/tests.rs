@@ -347,6 +347,155 @@ fn upgrades_v1_without_losing_items_and_rejects_future_db() -> Result<()> {
     Ok(())
 }
 #[test]
+fn recent_index_upgrades_once_and_preserves_scoped_search_pages() -> Result<()> {
+    let (dir, db) = open();
+    call(&db, json!({"op":"previews","done":false}))?;
+    call(&db, json!({"op":"folder","name":"Проект"}))?;
+    call(&db, json!({"op":"folder","name":"Детали","folder":1}))?;
+    call(
+        &db,
+        json!({"op":"add","folder":1,"items":[
+            {"body":"Лёд"}, {"url":"https://example.org/","title":"Лёд"}
+        ]}),
+    )?;
+    call(
+        &db,
+        json!({"op":"add","folder":2,"items":[
+            {"body":"Ледник"}, {"body":"Лёд в корзине"}, {"body":"ЛЁД"}
+        ]}),
+    )?;
+    add(&db, json!([{"body":"Лёд во входящих"}]))?;
+    call(&db, json!({"op":"trash","ids":[4],"trashed":true}))?;
+    db.conn()?.execute_batch(
+        "UPDATE items SET created=100;
+         DROP INDEX by_recent;
+         CREATE INDEX by_created ON items(created) WHERE trashed=0;",
+    )?;
+    let before = contents(&db);
+    let search = |lib: &Shared, folder, offset| {
+        crate::agents::execute(
+            lib,
+            crate::agents::Action::Search(serde_json::from_value(
+                json!({"folder":folder,"query":"лЁд","kind":"note","limit":2,"offset":offset}),
+            )?),
+        )
+    };
+    let first = search(&db, 1, 0)?;
+    let second = search(&db, 1, 2)?;
+    assert_eq!(first["items"][0]["id"], 5);
+    assert_eq!(first["items"][1]["id"], 3);
+    assert_eq!(first["next_offset"], 2);
+    assert_eq!(second["items"][0]["id"], 1);
+    assert!(second["next_offset"].is_null());
+    drop(db);
+
+    let db = Library::open(dir.path().into())?;
+    assert_eq!(contents(&db), before);
+    assert_eq!(search(&db, 1, 0)?, first);
+    assert_eq!(search(&db, 1, 2)?, second);
+    assert_eq!(search(&db, 0, 0)?["items"][0]["id"], 6);
+    let schema = |lib: &Shared| -> Result<i64> {
+        Ok(lib
+            .conn()?
+            .pragma_query_value(None, "schema_version", |r| r.get(0))?)
+    };
+    let version = schema(&db)?;
+    {
+        let conn = db.conn()?;
+        assert_eq!(
+            conn.query_row(
+                "SELECT count(*) FROM sqlite_schema WHERE name='by_created'",
+                [],
+                |r| r.get::<_, i64>(0)
+            )?,
+            0
+        );
+        // The narrow projection isolates the ordered filter keys. Reading a
+        // matched card still requires the table for its title and text.
+        let mut plan = conn.prepare(
+            "EXPLAIN QUERY PLAN SELECT id,coalesce(folder,0),kind FROM items
+             WHERE trashed=0 ORDER BY created DESC,id DESC",
+        )?;
+        let steps = plan
+            .query_map([], |r| r.get::<_, String>(3))?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        assert!(
+            steps.iter().any(|s| s.contains("COVERING INDEX by_recent")),
+            "{steps:?}"
+        );
+        assert!(
+            !steps.iter().any(|s| s.contains("TEMP B-TREE")),
+            "{steps:?}"
+        );
+    }
+    drop(db);
+    let again = Library::open(dir.path().into())?;
+    assert_eq!(schema(&again)?, version);
+    assert_eq!(contents(&again), before);
+    Ok(())
+}
+
+#[test]
+fn failed_recent_index_upgrade_keeps_the_old_index() -> Result<()> {
+    let (dir, db) = open();
+    add(&db, json!([{"body":"Unchanged"}]))?;
+    // Force CREATE INDEX to fail after DROP INDEX has run.
+    db.conn()?.execute_batch(
+        "DROP INDEX by_recent;
+         CREATE INDEX by_created ON items(created) WHERE trashed=0;
+         CREATE TABLE by_recent(conflict);",
+    )?;
+    drop(db);
+    assert!(Library::open(dir.path().into()).is_err());
+    {
+        let conn = rusqlite::Connection::open(dir.path().join("polka.sqlite"))?;
+        assert_eq!(
+            conn.query_row(
+                "SELECT count(*) FROM sqlite_schema WHERE name='by_created'",
+                [],
+                |r| r.get::<_, i64>(0)
+            )?,
+            1
+        );
+        conn.execute_batch("DROP TABLE by_recent;")?;
+    }
+    let recovered = Library::open(dir.path().into())?;
+    assert_eq!(snapshot(&recovered)["items"][0]["body"], "Unchanged");
+    Ok(())
+}
+
+#[test]
+fn editing_a_trashed_link_rolls_back_the_url_change_too() -> Result<()> {
+    let (_dir, db) = open();
+    call(&db, json!({"op":"previews","done":false}))?;
+    add(
+        &db,
+        json!([{"url":"https://example.org/first","title":"First"}]),
+    )?;
+    let version = snapshot(&db)["items"][0]["updated"].as_i64().unwrap();
+    let edit = |version| {
+        call(
+            &db,
+            json!({
+                "op":"edit","id":1,"url":"https://example.org/second","title":"Second","body":"Edited","version":version
+            }),
+        )
+    };
+    call(&db, json!({"op":"trash","ids":[1],"trashed":true}))?;
+    let trashed = snapshot(&db);
+    assert!(edit(version).is_err());
+    assert!(edit(0).is_err());
+    assert_eq!(snapshot(&db), trashed);
+    call(&db, json!({"op":"trash","ids":[1],"trashed":false}))?;
+    edit(version)?;
+    assert_eq!(
+        snapshot(&db)["items"][0]["url"],
+        "https://example.org/second"
+    );
+    Ok(())
+}
+
+#[test]
 fn nested_folders_reparent_and_cannot_cycle() -> Result<()> {
     let (_dir, db) = open();
     for (idx, name) in ["Корень", "Средняя", "Конечная"].iter().enumerate() {
@@ -396,6 +545,36 @@ fn batches_are_atomic_and_quotes_do_not_replace_notes() -> Result<()> {
     assert_eq!(v["items"][0]["manual"], 1);
     Ok(())
 }
+#[test]
+fn board_progress_batches_respect_the_selected_list_and_undo_atomically() -> Result<()> {
+    let (_dir, db) = open();
+    call(
+        &db,
+        json!({"op":"add","plan":1,"items":[{"body":"a"},{"body":"b"},{"body":"c"}]}),
+    )?;
+    let plan = call(&db, json!({"op":"plan","name":"Reading"}))?["id"].clone();
+    call(&db, json!({"op":"addSteps","plan":plan,"ids":[1,2]}))?;
+    let request = |ids: Vec<i64>, done: bool| {
+        call(&db, json!({"op":"done","plan":plan,"ids":ids,"done":done}))
+    };
+    let completed = || -> Result<i64> {
+        Ok(db
+            .conn()?
+            .query_row("SELECT COUNT(*) FROM steps WHERE done=1", [], |r| r.get(0))?)
+    };
+    assert!(request(vec![1, 3], true).is_err());
+    assert!(request(vec![1, 1], true).is_err());
+    assert_eq!(completed()?, 0);
+    request(vec![1, 2], true)?;
+    assert_eq!(completed()?, 2);
+    call(&db, json!({"op":"done","plan":plan,"id":2,"done":false}))?;
+    assert!(request(vec![1, 2], false).is_err());
+    assert_eq!(completed()?, 1);
+    request(vec![1], false)?;
+    assert_eq!(completed()?, 0);
+    Ok(())
+}
+
 #[test]
 fn ordered_plans_persist_and_trash_can_be_undone() -> Result<()> {
     let (dir, db) = open();

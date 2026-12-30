@@ -79,7 +79,7 @@ All clients work with the same database. If you need to alternate between comput
 
 ## Boards and MCP
 
-Back up the library before updating the server and clients. Polka 1.3 uses version 3 of both the SQLite schema and the ZIP format. It can also restore archives in formats 1 and 2.
+Back up the library before updating the server and clients. Polka 1.4 uses version 3 of both the SQLite schema and the ZIP format. It can also restore archives in formats 1 and 2. Upgrade every receiving device before transferring a library. A 1.3 reader skips the optional board completion marks added in 1.4.
 
 If another client saves a different version of a board, choose **Save a copy** to keep your edits or **Open from library** to load the server’s version. Keep the tab open until Polka confirms the save. If space is available, Polka keeps a local draft in your browser profile.
 

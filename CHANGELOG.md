@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.4.0
+
+- Added Markdown formatting and preview to cards. **Tasks** and **Links** update the note itself. With **Tidy up**, you choose which suggested edits to apply.
+- Moved the close button into a fixed card header. On wider screens you can scroll through tasks and links without losing your place in the note.
+- Related links reuse covers from your library. Opening a card looks up saved previews locally. With previews enabled, saving new links or choosing **Refresh preview** can fetch images from their sources.
+- Kept the header in place when opening the sidebar and aligned the folder heading and view controls across all four views.
+- Added **Gallery** for uncropped previews. Each folder remembers whether to show its immediate contents or include items from all subfolders.
+- Open the board title menu to search by board or folder name and star favorites on this device. Uncaptioned images appear without a frame and keep their proportions when resized. Zoom and PNG export can use higher-resolution originals.
+- Added **Focus** to isolate a selection, its neighbors or all connected blocks. Dim or hide the rest without rearranging the board.
+- Mark cards done individually or in groups. Save progress on the board or update matching steps in one selected study list. Other lists keep their own marks.
+- Fixed handling of `Delete` and `Backspace` on the shelf. A background refresh with no new changes now preserves `Ctrl+Z` or `⌘Z` to undo a move to Trash.
+- The Mac disk image shows where to drag Polka to install it. New shell and PowerShell scripts install the standalone MCP server and verify the download against the release checksums.
+
+[Release notes and downloads](docs/releases/v1.4.0.md)
+
 ## 1.3.0
 
 - Large libraries open faster and use less memory. The Rust server writes rows straight to the JSON response and checks attachments without loading every card at startup. CI now runs the same load test with 10,000 and 100,000 cards.

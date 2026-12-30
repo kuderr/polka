@@ -2,9 +2,18 @@ import { tr, language } from './i18n.ts'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { explain } from './api'
-import { descend, filterItems, type Place, type BoardInfo } from './model'
+import { filterItems, type Place, type BoardInfo } from './model'
 import { scopeOf, ordered, sortNames, rearrange, type Sort, type ShelfView } from './shelf'
-import type { Store } from './useLibrary'
+import {
+  canOrderFolder,
+  directFolderOrder,
+  folderContents,
+  folderModeKey,
+  folderView,
+  readFolderMode,
+  type FolderMode,
+} from './folderView'
+import type { Store, DropPoint } from './useLibrary'
 import { saveOrder } from './shelfOrder'
 
 const readSort = (v: string | null): Sort | undefined =>
@@ -17,13 +26,17 @@ export function useShelf(s: Store) {
   const sortKey = 'polka.sort.' + context
   const boardKey = 'polka.board.' + context
   const [sortPref, setSort] = useState<{ key: string; sort: Sort }>()
+  const [folderPref, setFolderPref] = useState<{ key: string; mode: FolderMode }>()
   const [active, setActive] = useState<{ key: string; id: number }>()
-  const [view, setView] = useState<'grid' | 'list'>(() =>
-    localStorage.getItem('polka.view') === 'list' ? 'list' : 'grid'
-  )
+  const [view, setView] = useState<Exclude<ShelfView, 'board'>>(() => {
+    const saved = localStorage.getItem('polka.view')
+    return saved === 'list' || saved === 'gallery' ? saved : 'grid'
+  })
   const [kind, pick] = useState('')
   const [density, setDensity] = useState(() => localStorage.getItem('polka.density') || 'normal')
-  const [pending, placeOnBoard] = useState<{ key: string; ids: number[] }>()
+  const [pending, placeOnBoard] = useState<{ target: { key: string }; ids: number[]; point?: DropPoint }[]>(
+    []
+  )
   const [optimistic, setOptimistic] = useState<{ key: string; ids: number[] }>()
   const inFlight = useRef(false)
   const boardSelection = active?.key === boardKey ? active.id : Number(localStorage.getItem(boardKey) ?? -1)
@@ -33,6 +46,20 @@ export function useShelf(s: Store) {
   const mode: ShelfView = onBoard ? 'board' : view
   const boards = useMemo(() => lib.boards?.filter((b) => b.scope === scope) ?? [], [lib.boards, scope])
   const activeBoard = onBoard ? boards.find((b) => b.id === boardSelection)?.id || boards[0]?.id || 0 : 0
+  const lastBoard = () =>
+    activeBoard || Number(localStorage.getItem(boardKey + '.last')) || boards[0]?.id || 0
+  // File uploads can finish after the user has switched to another board in
+  // the same folder. Bind each batch (and its cursor position) to its target.
+  const insertionKey = (id: number) => [lib.generation ?? lib.identity, scope, id].join(':')
+  const boardTarget = insertionKey(activeBoard)
+  const target = useMemo(() => ({ key: boardTarget }), [boardTarget])
+  const batch = pending.find((b) => b.target.key === boardTarget)
+  function savedBoard(id: number) {
+    // An upload that started on a blank board still refers to this object.
+    // Bind it to the board's first durable ID, including pending batches.
+    if (!activeBoard) target.key = insertionKey(id)
+    chooseBoard(id)
+  }
   const saved = lib.orders?.find((o) => o.scope === scope)
   const order = optimistic?.key === context ? optimistic.ids : saved?.ids
   const preferred =
@@ -42,19 +69,32 @@ export function useShelf(s: Store) {
         (saved ? 'manual' : (readSort(localStorage.getItem('polka.sort')) ?? 'recent')))
   const sort = preferred === 'manual' && (!!query || isTrash) ? 'recent' : preferred
   const folder = lib.folders.find((f) => p.type === 'folder' && f.id === p.id)
+  const contents = useMemo(
+    () => (folder ? folderContents(lib.folders, lib.items, folder.id) : undefined),
+    [lib.folders, lib.items, folder]
+  )
+  const folderKey = folderModeKey(lib.identity, folder?.id ?? 0)
+  const folderMode =
+    folderPref?.key === context
+      ? folderPref.mode
+      : readFolderMode(folderKey ? localStorage.getItem(folderKey) : null)
+  const { childFolders, canGroupFolders, showFolders, source } = folderView(
+    contents,
+    folderMode,
+    query,
+    onBoard
+  )
   const locale = language()
   const grid = useMemo(() => {
-    const ids = folder && !query ? descend(lib.folders, folder.id) : null
-    let items = lib.items.filter(
+    let items = (source ?? lib.items).filter(
       (i) =>
         !!i.trashed === isTrash &&
-        (!kind || i.kind === kind) &&
-        (!ids || ids.has(i.folder)) &&
+        (onBoard || !kind || i.kind === kind) &&
         (query || p.type !== 'inbox' || !i.folder)
     )
     if (query) items = filterItems(items, query, lib.folders)
     return ordered(items, sort, order)
-  }, [lib.items, lib.folders, p, query, kind, sort, order, locale])
+  }, [source, lib.items, lib.folders, p, query, kind, onBoard, sort, order, locale])
   const ids = useMemo(() => grid.map((i) => i.id), [grid])
   useEffect(() => {
     // Selection belongs to visible cards, including those outside the virtual window.
@@ -75,13 +115,21 @@ export function useShelf(s: Store) {
     localStorage.setItem('polka.density', v)
     setDensity(v)
   }
+  function changeFolderMode(next: FolderMode) {
+    if (!canGroupFolders || next === folderMode) return
+    setFolderPref({ key: context, mode: next })
+    if (folderKey) localStorage.setItem(folderKey, next)
+    select(new Set())
+    s.target(0)
+    window.scrollTo({ top: 0 })
+  }
   function boardMode(id: number, key = boardKey) {
     localStorage.setItem(key, String(id))
     setActive({ key, id })
   }
   function changeView(next: ShelfView) {
     if (next === 'board') {
-      boardMode(activeBoard || Number(localStorage.getItem(boardKey + '.last')) || boards[0]?.id || 0)
+      boardMode(lastBoard())
       pick('')
       window.scrollTo({ top: 0 })
     } else {
@@ -93,6 +141,7 @@ export function useShelf(s: Store) {
   }
   function visitShelf(destination: Place, focus = 0) {
     // The tree gives folders and their boards separate destinations.
+    if (focus) pick('')
     if (destination.type !== 'plan' && destination.type !== 'trash') {
       boardMode(-1, 'polka.board.' + lib.identity + '.' + scopeOf(destination))
     }
@@ -115,17 +164,20 @@ export function useShelf(s: Store) {
     boardMode(id)
     localStorage.setItem(boardKey + '.last', String(id))
   }
-  function enqueue(targets: number[]) {
-    placeOnBoard((prev) => ({
-      key: boardKey,
-      ids: Array.from(new Set([...(prev?.key === boardKey ? prev.ids : []), ...targets])),
-    }))
+  function enqueue(targets: number[], point?: DropPoint, board = activeBoard) {
+    const destination = board === activeBoard ? target : { key: insertionKey(board) }
+    placeOnBoard((prev) => [...prev, { target: destination, ids: Array.from(new Set(targets)), point }])
   }
   function toBoard(targets: number[]) {
-    enqueue(targets)
+    const remembered = lastBoard()
+    enqueue(targets, undefined, boards.some((b) => b.id === remembered) ? remembered : (boards[0]?.id ?? 0))
     changeView('board')
   }
-  const canArrange = supported && !isTrash && !query && !kind && p.type !== 'plan'
+  const fits = useMemo(
+    () => !contents || canOrderFolder(contents.cards, showFolders ? saved?.ids : undefined),
+    [contents, showFolders, saved?.ids]
+  )
+  const canArrange = supported && !isTrash && !query && !kind && p.type !== 'plan' && fits
   async function commit(
     values: number[],
     version: number,
@@ -158,6 +210,11 @@ export function useShelf(s: Store) {
     if (!canArrange || inFlight.current) return
     const next = rearrange(ids, moving, target, after)
     if (next === ids) return
+    if (showFolders && contents) {
+      const merged = directFolderOrder(contents.cards, lib.items, next, sort, saved?.ids)
+      if (merged) void commit(merged.ids, saved?.version ?? 0, 'manual', { ids: merged.undo, sort })
+      return
+    }
     void commit(next, saved?.version ?? 0, 'manual', { ids: saved?.ids ?? ids, sort })
   }
   return {
@@ -171,6 +228,11 @@ export function useShelf(s: Store) {
     density,
     changeDensity,
     folder,
+    folderMode,
+    changeFolderMode,
+    childFolders,
+    canGroupFolders,
+    showFolders,
     isTrash,
     canArrange,
     arranging: !!optimistic,
@@ -180,14 +242,16 @@ export function useShelf(s: Store) {
     boards,
     activeBoard,
     chooseBoard,
+    savedBoard,
     mode,
     changeView,
     visit,
     visitShelf,
     enqueue,
     toBoard,
-    queued: pending?.key === boardKey ? pending.ids : undefined,
-    consume: () => placeOnBoard(undefined),
+    queued: onBoard ? batch?.ids : undefined,
+    queuedPoint: batch?.point,
+    consume: () => placeOnBoard((prev) => prev.filter((b) => b !== batch)),
     supported,
   }
 }

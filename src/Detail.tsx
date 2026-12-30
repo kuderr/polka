@@ -1,0 +1,514 @@
+import { useState, useMemo, useRef, useEffect } from 'react'
+import {
+  ArrowLeft,
+  Check,
+  ClipboardList,
+  Copy,
+  Download,
+  ExternalLink,
+  Folder,
+  FolderInput,
+  ImagePlus,
+  Network,
+  PenLine,
+  RefreshCw,
+  Trash2,
+  Undo2,
+  X,
+  ZoomIn,
+} from 'lucide-react'
+import { toast } from 'sonner'
+import { tr } from './i18n'
+import { cn } from './lib/utils'
+import { Button } from '@/components/ui/button'
+import { ScrollArea } from '@/components/ui/scroll-area'
+import { DialogClose } from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Reader, readerType } from './Reader'
+import { ImageViewer, saveImage } from './ImageViewer'
+import { keepActiveFocus } from './MenuItems'
+import { ContextActions } from './ContextActions'
+import { copyLink, openAddress } from './NoteLink'
+import { copyMarkdown } from './share'
+import { source, webURL, type Item } from './model'
+import { fullDate, shortDate } from './shelf'
+import { IconButton, Menu, Modal, Preview, SourceButton, type Actions, type Show } from './ui'
+import { CardMarkdown } from './CardMarkdown'
+import { CardExtras } from './CardExtras'
+import { NoteEditor } from './NoteEditor'
+import { parseCardNotes } from './cardNotes'
+import { additionalLines, freshLinks, type SideDraft } from './relatedNotes'
+import type { LinkPreview } from './api'
+import type { Store } from './useLibrary'
+import './card.css'
+
+type DetailProps = { item: Item; s: Store; show: Show; open: (id: number) => void; back?: () => void }
+export function Detail({ item: i, s, show, open, back }: DetailProps) {
+  const [title, setTitle] = useState(i.title),
+    [body, setBody] = useState(i.body),
+    [url, setUrl] = useState(i.url)
+  const [version, setVersion] = useState(i.updated)
+  const [editing, edit] = useState(false),
+    [saving, busy] = useState(false),
+    [large, zoom] = useState(false)
+  const id = i.id,
+    up = useRef<HTMLInputElement>(null)
+  const [extra, setExtra] = useState<SideDraft>()
+  const [fresh, prefer] = useState(new Map<string, Promise<LinkPreview>>())
+  const [error, problem] = useState('')
+  const [cancel, ask] = useState(false)
+  const [reading, read] = useState(false)
+  const [expanded, expand] = useState(false)
+  const [long, overflow] = useState(false)
+  const description = useRef<HTMLParagraphElement>(null)
+  const editButton = useRef<HTMLButtonElement>(null)
+  const wasEditing = useRef(false)
+  useEffect(() => {
+    if (wasEditing.current && !editing) editButton.current?.focus({ preventScroll: true })
+    wasEditing.current = editing
+  }, [editing])
+  const type = readerType(i)
+  const raw = editing ? body : i.body
+  const { text, links, tasks } = useMemo(() => parseCardNotes(raw), [raw])
+  const pending = !!extra?.value.trim()
+  const dirty = pending || (editing && (title !== i.title || body !== i.body || url !== i.url))
+  const valid = !i.trashed && !!title.trim() && (!i.url || webURL(url.trim()))
+  const compact = !!i.trashed
+    ? !links.length && !tasks.length
+    : !editing && !extra && !links.length && !tasks.length
+
+  useEffect(() => {
+    const node = description.current
+    if (!node || expanded) return
+    const resize = () => overflow(node.scrollHeight > node.clientHeight + 1)
+    resize()
+    const observer = new ResizeObserver(resize)
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [expanded, editing, large, reading, i.description])
+  useEffect(() => {
+    if (!editing) {
+      setTitle(i.title)
+      setBody(i.body)
+      setUrl(i.url)
+      setVersion(i.updated)
+    }
+  }, [i.title, i.body, i.url, i.updated, editing])
+  function draft(next?: SideDraft) {
+    problem('')
+    ask(false)
+    setExtra(next)
+  }
+  function prepared() {
+    const result = additionalLines(raw, extra)
+    if (!result.issue) return result.body
+    problem(
+      result.issue === 'invalid'
+        ? tr('Используй публичную ссылку без пароля и ключей')
+        : result.issue === 'duplicate'
+          ? tr('Такая ссылка уже есть на полке')
+          : tr('Сначала закрой блок кода')
+    )
+  }
+  function thumbnails(value: string) {
+    if (s.lib.previews && value !== i.body) {
+      const lookups = freshLinks(s.api, parseCardNotes(value).links, i.body, s.lib.items, id)
+      if (lookups.size) prefer(new Map([...fresh, ...lookups]))
+    }
+  }
+  async function apply() {
+    if (!valid || saving) return
+    const content = prepared()
+    if (content === undefined) return
+    if (!dirty) {
+      edit(false)
+      draft()
+      return
+    }
+    busy(true)
+    await s.run(
+      () => s.rpc('edit', { id, title, body: content, version, url: url.trim() }),
+      () => {
+        thumbnails(content)
+        edit(false)
+        draft()
+        toast.success(tr('Изменения сохранены'))
+      }
+    )
+    busy(false)
+  }
+  async function mutate(value: string, removed?: 'task' | 'link', submitted = false) {
+    if (saving || i.trashed || value === raw) return
+    if (editing) {
+      setBody(value)
+      if (submitted) draft()
+      return
+    }
+    busy(true)
+    await s.run(
+      () => s.rpc('edit', { id, title: i.title, body: value, version: i.updated }),
+      () => {
+        if (submitted) {
+          thumbnails(value)
+          draft()
+        }
+        if (removed) {
+          const saved = s.latest().items.find((card) => card.id === id)
+          if (!saved || saved.body !== value) return
+          toast.success(removed === 'task' ? tr('Задача удалена') : tr('Ссылка убрана'), {
+            action: {
+              label: tr('Отменить'),
+              onClick: () =>
+                void s.run(() =>
+                  s.rpc('edit', { id, title: saved.title, body: i.body, version: saved.updated })
+                ),
+            },
+          })
+        }
+      }
+    )
+    busy(false)
+  }
+  const close = () => {
+    if (large) zoom(false)
+    else if (!saving) {
+      if (dirty) ask(true)
+      else show(null)
+    }
+  }
+  const download = () =>
+    void s.run(async () => {
+      if (await s.api.download(i.attachment, i.filename)) toast.success(tr('Файл сохранён'))
+    })
+  const inPlan = s.lib.steps.some((st) => st.item === id && st.plan === 1)
+  const flag = s.lib.folders.find((f) => f.id === i.folder)
+  if (reading && type) return <Reader item={i} api={s.api} close={() => read(false)} download={download} />
+  if (large) return <ImageViewer key={i.cover} api={s.api} item={i} close={close} />
+  const editAction = {
+    name: i.body ? tr('Изменить') : tr('Добавить заметку'),
+    icon: <PenLine />,
+    on: () => {
+      ask(false)
+      edit(true)
+    },
+  }
+  const restore = {
+    name: tr('Восстановить'),
+    icon: <Undo2 />,
+    on: () => void s.trash([id], false).then((r) => r && show(null)),
+  }
+  const enlarge = { name: tr('Увеличить изображение'), icon: <ZoomIn />, on: () => zoom(true) }
+  const coverActions: Actions = [
+    { name: tr('Загрузить обложку'), icon: <ImagePlus />, on: () => up.current?.click() },
+    !!i.url && {
+      name: tr('Обновить превью'),
+      icon: <RefreshCw />,
+      on: () =>
+        void s.run(
+          () => s.rpc('retry', { id }),
+          () => toast.success(tr('Загружаю данные'))
+        ),
+    },
+  ]
+  const menu: Actions = [
+    { name: tr('Где используется'), icon: <Network />, on: () => show({ type: 'uses', id, back: true }) },
+    { name: tr('Скопировать как Markdown'), icon: <Copy />, on: () => void copyMarkdown([i]) },
+    !!i.url && copyLink(i.url),
+    'line',
+    {
+      name: tr('В другой список'),
+      icon: <ClipboardList />,
+      on: () => show({ type: 'pickPlan', ids: [id] }),
+    },
+    { name: tr('Переместить'), icon: <FolderInput />, on: () => show({ type: 'move', ids: [id] }) },
+    'line',
+    ...coverActions,
+    'line',
+    {
+      name: tr('В корзину'),
+      warn: true,
+      icon: <Trash2 />,
+      on: () => void s.trash([id]).then((r) => r && show(null)),
+    },
+  ]
+  const cardActions: Actions = i.trashed
+    ? [restore]
+    : [
+        !!i.url && { name: tr('Открыть источник'), icon: <ExternalLink />, on: () => openAddress(i.url) },
+        !!i.attachment && { name: tr('Сохранить файл'), icon: <Download />, on: download },
+        editAction,
+        'line',
+        ...menu,
+      ]
+  const imageActions: Actions = [
+    enlarge,
+    {
+      name: tr('Сохранить изображение'),
+      icon: <Download />,
+      on: () =>
+        void s.run(async () => {
+          if (await saveImage(s.api, i)) toast.success(tr('Файл сохранён'))
+        }),
+    },
+  ]
+  if (!i.trashed) imageActions.push('line', ...coverActions)
+
+  const cover =
+    !!i.cover &&
+    (editing ? (
+      <div className="card-cover">
+        <Preview api={s.api} it={i} large />
+      </div>
+    ) : (
+      <ContextActions items={imageActions}>
+        <button type="button" className="zoomable card-cover" aria-label={enlarge.name} onClick={enlarge.on}>
+          <Preview api={s.api} it={i} large />
+        </button>
+      </ContextActions>
+    ))
+  return (
+    <Modal
+      title={editing ? tr('Изменить материал') : i.title}
+      hideTitle
+      showCloseButton={false}
+      onCloseAutoFocus={(event) => {
+        // An immediately following shortcut may already have focused search.
+        keepActiveFocus(event)
+        if (event.defaultPrevented || document.querySelector('[role=dialog][data-state=open]')) return
+        const trigger = document.querySelector<HTMLElement>(`[data-itemid="${id}"] .material-body`)
+        if (trigger) {
+          event.preventDefault()
+          trigger.focus({ preventScroll: true })
+        }
+      }}
+      close={close}
+      width={cn('card-dialog', compact && 'card-simple', editing && 'is-editing')}
+    >
+      <ContextActions items={editing || pending ? [] : cardActions}>
+        <div className="detail-shell">
+          <div className="detail-meta muted">
+            {back && !editing && !pending && (
+              <Button className="detail-back" variant="ghost" size="sm" onClick={back}>
+                <ArrowLeft />
+                {tr('Назад')}
+              </Button>
+            )}
+            <span className="truncate" title={i.url}>
+              {source(i)}
+            </span>
+            <button
+              disabled={editing || pending || saving}
+              className="flex min-w-0 items-center gap-1 hover:underline"
+              onClick={() => {
+                s.go(flag ? { type: 'folder', id: i.folder } : { type: 'inbox', id: 0 })
+                show(null)
+              }}
+            >
+              <Folder className="size-3.5" />
+              <span className="truncate">{flag?.name ?? tr('Входящие')}</span>
+            </button>
+            <time
+              className="ml-auto"
+              title={tr('Добавлено {date} · Изменено {updated}', {
+                date: fullDate(i.created),
+                updated: fullDate(i.updated),
+              })}
+            >
+              {shortDate(i.created)}
+            </time>
+
+            <DialogClose aria-label={tr('Закрыть')} disabled={saving}>
+              <X />
+            </DialogClose>
+          </div>
+          <ScrollArea viewportTabIndex={0} className="detail-combined">
+            <div className="detail-columns">
+              <ScrollArea viewportTabIndex={0} className="detail-pane">
+                <div className="detail-main">
+                  {cover}
+                  {editing ? (
+                    <>
+                      <label className="card-edit-label">
+                        {tr('Название')}
+                        <Input
+                          disabled={saving}
+                          maxLength={500}
+                          autoFocus
+                          value={title}
+                          onChange={(e) => setTitle(e.target.value)}
+                        />
+                      </label>
+                      {!!i.url && (
+                        <label className="card-edit-label">
+                          {tr('Ссылка')}
+                          <Input
+                            disabled={saving}
+                            type="url"
+                            maxLength={16383}
+                            value={url}
+                            onChange={(e) => setUrl(e.target.value)}
+                            aria-invalid={!webURL(url.trim())}
+                          />
+                        </label>
+                      )}
+                      <NoteEditor body={body} text={text} save={apply} change={setBody} disabled={saving} />
+                    </>
+                  ) : (
+                    <>
+                      <div className="detail-title" aria-hidden="true">
+                        {i.title}
+                      </div>
+                      {i.description && (
+                        <div className="card-summary">
+                          <p ref={description} className={expanded ? '' : 'line-clamp-5'}>
+                            {i.description}
+                          </p>
+                          {long && (
+                            <button aria-expanded={expanded} onClick={() => expand(!expanded)}>
+                              {expanded ? tr('Свернуть описание') : tr('Раскрыть описание')}
+                            </button>
+                          )}
+                        </div>
+                      )}
+                      {text.trim() && <CardMarkdown text={text} />}
+                    </>
+                  )}
+                </div>
+              </ScrollArea>
+              {(!compact || !i.trashed) && (
+                <ScrollArea viewportTabIndex={0} className="detail-pane detail-side">
+                  <CardExtras
+                    s={s}
+                    item={i}
+                    body={raw}
+                    tasks={tasks}
+                    links={links}
+                    fresh={fresh}
+                    disabled={saving}
+                    draft={extra}
+                    issue={error}
+                    setDraft={draft}
+                    commit={() => {
+                      const updated = prepared()
+                      if (updated !== undefined) void mutate(updated, undefined, true)
+                    }}
+                    open={editing || pending ? undefined : open}
+                    mutate={mutate}
+                  />
+                </ScrollArea>
+              )}
+            </div>
+          </ScrollArea>
+          <div className="detail-foot">
+            {cancel && dirty ? (
+              <div className="flex flex-wrap items-center gap-2 text-sm" role="alert">
+                <span className="mr-auto">{tr('Отменить правки?')}</span>
+                <Button variant="ghost" size="sm" onClick={() => ask(false)}>
+                  {tr('Нет')}
+                </Button>
+                <Button variant="destructive" size="sm" onClick={() => show(null)}>
+                  {tr('Да, закрыть')}
+                </Button>
+              </div>
+            ) : editing ? (
+              <div className="flex justify-end gap-2">
+                <Button
+                  disabled={saving}
+                  variant="ghost"
+                  onClick={() => {
+                    edit(false)
+                    draft()
+                  }}
+                >
+                  {tr('Отмена')}
+                </Button>
+                <Button disabled={!valid || saving} onClick={apply}>
+                  {tr('Сохранить')}
+                </Button>
+              </div>
+            ) : pending ? (
+              <div className="flex justify-end gap-2">
+                <Button disabled={saving} variant="ghost" onClick={() => draft()}>
+                  {tr('Отмена')}
+                </Button>
+                <Button
+                  disabled={saving}
+                  onClick={() => {
+                    const result = prepared()
+                    if (result !== undefined) void mutate(result, undefined, true)
+                  }}
+                >
+                  {tr('Сохранить')}
+                </Button>
+              </div>
+            ) : (
+              <>
+                {!i.trashed ? (
+                  <div className="flex justify-between gap-2 flex-wrap items-center">
+                    <div className="flex gap-2 flex-wrap">
+                      <SourceButton item={i} />
+                      {type && (
+                        <Button onClick={() => read(true)}>
+                          {type === 'pdf'
+                            ? tr('Открыть PDF')
+                            : type === 'text'
+                              ? tr('Читать')
+                              : tr('Воспроизвести')}
+                        </Button>
+                      )}
+                      {!!i.attachment && (
+                        <Button variant={type ? 'outline' : 'default'} onClick={download}>
+                          <Download />
+                          {tr('Сохранить файл')}
+                        </Button>
+                      )}
+                      <Button ref={editButton} variant="outline" onClick={editAction.on}>
+                        {editAction.name}
+                      </Button>
+                    </div>
+                    <div className="flex items-center ml-auto">
+                      <IconButton
+                        label={inPlan ? tr('Убрать из «На сегодня»') : tr('На сегодня')}
+                        className={cn(inPlan && 'text-foreground bg-muted')}
+                        onClick={() =>
+                          inPlan
+                            ? void s.run(() => s.rpc('removeSteps', { plan: 1, ids: [id] }))
+                            : void s.addPlan([id])
+                        }
+                      >
+                        {inPlan ? <Check /> : <ClipboardList />}
+                      </IconButton>
+                      <Menu items={menu} />
+                      <input
+                        type="file"
+                        hidden
+                        ref={up}
+                        aria-label={tr('Обложка')}
+                        accept="image/png,image/jpeg,image/webp,image/gif,image/bmp"
+                        onChange={(e) => {
+                          const f = e.target.files?.[0]
+                          e.target.value = ''
+                          if (!f) return
+                          void s.run(async () => {
+                            await s.api.upload(f, { folder: 0, plan: 0 }, id)
+                            await s.refresh(s.api)
+                            toast.success(tr('Обложка изменена'))
+                          })
+                        }}
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  <Button onClick={restore.on}>
+                    {restore.icon}
+                    {restore.name}
+                  </Button>
+                )}
+              </>
+            )}
+          </div>
+        </div>
+      </ContextActions>
+    </Modal>
+  )
+}

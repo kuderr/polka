@@ -1,6 +1,8 @@
 import { tr } from './i18n.ts'
+import { rememberRatio } from './imageMetrics'
 import React, { useEffect, useRef, useState } from 'react'
 import {
+  Check,
   ChevronDown,
   ChevronRight,
   ClipboardList,
@@ -20,6 +22,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -148,6 +151,9 @@ export function Modal({
   children,
   width,
   description,
+  hideTitle = false,
+  showCloseButton = true,
+  onCloseAutoFocus,
   onKeyDownCapture,
 }: {
   title: string
@@ -155,6 +161,9 @@ export function Modal({
   children: Node
   width?: string
   description?: string
+  hideTitle?: boolean
+  showCloseButton?: boolean
+  onCloseAutoFocus?: (event: Event) => void
   onKeyDownCapture?: React.KeyboardEventHandler<HTMLDivElement>
 }) {
   return (
@@ -165,10 +174,14 @@ export function Modal({
       }}
     >
       <DialogContent
+        showCloseButton={showCloseButton}
+        onCloseAutoFocus={onCloseAutoFocus}
         onKeyDownCapture={onKeyDownCapture}
         className={cn('rounded-2xl p-5 sm:p-6 max-h-[92dvh] overflow-y-auto gap-4', width)}
       >
-        <DialogTitle className="pr-7 text-base tracking-[-.02em] wrap-anywhere">{title}</DialogTitle>
+        <DialogTitle className={hideTitle ? 'sr-only' : 'pr-7 text-base tracking-[-.02em] wrap-anywhere'}>
+          {title}
+        </DialogTitle>
         <DialogDescription className={description ? '' : 'sr-only'}>{description ?? title}</DialogDescription>
         {children}
       </DialogContent>
@@ -190,23 +203,97 @@ export function FolderSelect({
   exclude?: Set<number>
   wide?: boolean
 }) {
+  const [open, setOpen] = useState(false)
+  const [search, setSearch] = useState('')
+  const [limit, setLimit] = useState(80)
+  const selected = folders.find((f) => f.id === value)?.name ?? root
+  const choices = React.useMemo(() => {
+    if (!open) return []
+    const names = new Map(folders.map((f) => [f.id, f.name]))
+    return [{ id: 0, parent: 0, name: root, depth: 0 }, ...tree(folders)]
+      .filter((f) => !exclude?.has(f.id))
+      .map((f) => ({ ...f, parentName: names.get(f.parent), match: alias(f.name) }))
+  }, [open, folders, root, exclude])
+  const query = alias(search.trim())
+  const matches = query ? choices.filter((f) => f.match.includes(query)) : choices
+  const visible = matches.slice(0, limit)
+  // Keep the current destination reachable on first open, even deep in a large tree.
+  if (!query && value && !visible.some((f) => f.id === value)) {
+    const current = choices.find((f) => f.id === value)
+    if (current) visible.unshift(current)
+  }
+  function toggle(next: boolean) {
+    setOpen(next)
+    setSearch('')
+    setLimit(80)
+  }
   return (
-    <label className={cn('folder-select', wide && 'wide')}>
-      {value ? <Folder /> : <Inbox />}
-      <select aria-label={tr('Папка')} value={value} onChange={(e) => change(Number(e.target.value))}>
-        <option value="0">{root}</option>
-        {tree(folders)
-          .filter((f) => !exclude?.has(f.id))
-          .map((f) => (
-            <option key={f.id} value={f.id}>
-              {'　'.repeat(Math.min(f.depth, 10))}
-              {f.depth ? '↳ ' : ''}
-              {f.name}
-            </option>
-          ))}
-      </select>
-      <ChevronDown />
-    </label>
+    <Popover open={open} onOpenChange={toggle}>
+      <PopoverTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          role="combobox"
+          aria-label={tr('Папка')}
+          aria-description={selected}
+          title={selected}
+          className={cn('folder-select', wide && 'wide')}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+              e.preventDefault()
+              toggle(true)
+            }
+          }}
+        >
+          {value ? <Folder /> : <Inbox />}
+          <span dir="auto">{selected}</span>
+          <ChevronDown />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="folder-options" align="start" collisionPadding={10} aria-label={tr('Папка')}>
+        <Command label={tr('Папка')} shouldFilter={false} defaultValue={String(value)} loop>
+          <CommandInput
+            placeholder={tr('Поиск')}
+            aria-label={tr('Поиск')}
+            value={search}
+            onValueChange={(q) => {
+              setSearch(q)
+              setLimit(80)
+            }}
+          />
+          <CommandList
+            label={tr('Папки')}
+            onScroll={({ currentTarget: list }) => {
+              if (matches.length > limit && list.scrollTop + list.clientHeight > list.scrollHeight - 200)
+                setLimit(limit + 80)
+            }}
+          >
+            <CommandEmpty>{tr('Ничего не найдено')}</CommandEmpty>
+            {visible.map((f) => (
+              <CommandItem
+                key={f.id}
+                value={String(f.id)}
+                aria-label={f.name}
+                aria-description={f.parentName}
+                title={f.parentName ? f.parentName + ' / ' + f.name : f.name}
+                style={{ paddingInlineStart: 9 + (query ? 0 : Math.min(f.depth, 5) * 14) }}
+                onSelect={() => {
+                  change(f.id)
+                  toggle(false)
+                }}
+              >
+                {f.id ? <Folder /> : <Inbox />}
+                <span className="min-w-0 flex-1" dir="auto">
+                  {f.name}
+                  {query && f.parentName && <small>{f.parentName}</small>}
+                </span>
+                {value === f.id && <Check className="folder-check" />}
+              </CommandItem>
+            ))}
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
   )
 }
 export function Navigator({ s, show }: { s: Store; show: Show }) {
@@ -345,20 +432,26 @@ export function Navigator({ s, show }: { s: Store; show: Show }) {
           </button>
         </PopoverContent>
       </Popover>
-      {path.length > 0 && (
-        <div className="crumbs">
-          <ChevronRight />
-          <button onClick={() => s.go(all)}>{tr('Проекты')}</button>
-          {path.slice(-3, -1).map((f) => (
-            <React.Fragment key={f.id}>
-              <ChevronRight />
-              <button className="truncate" onClick={() => s.go({ type: 'folder', id: f.id })}>
-                {f.name}
-              </button>
-            </React.Fragment>
-          ))}
-        </div>
-      )}
+      <nav className="crumbs" aria-label={tr('Библиотека')}>
+        {path.length > 0 && (
+          <>
+            <ChevronRight />
+            <button onClick={() => s.go(all)}>{tr('Проекты')}</button>
+            {path.slice(-3, -1).map((f) => (
+              <React.Fragment key={f.id}>
+                <ChevronRight />
+                <button className="truncate" onClick={() => s.go({ type: 'folder', id: f.id })}>
+                  {f.name}
+                </button>
+              </React.Fragment>
+            ))}
+          </>
+        )}
+        <ChevronRight />
+        <span aria-current="page" className="truncate">
+          {label(lib, p)}
+        </span>
+      </nav>
     </div>
   )
 }
@@ -418,6 +511,7 @@ export function RemoteImage({
     <img
       ref={img}
       src={src || undefined}
+      onLoad={({ currentTarget: image }) => rememberRatio(hash, image.naturalWidth, image.naturalHeight)}
       alt={alt}
       decoding="async"
       draggable={false}
