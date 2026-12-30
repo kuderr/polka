@@ -198,9 +198,38 @@ try {
   assert.match(await page.evaluate(() => window.writes.at(-1)), /\[x\].*Прямой свет/)
   // A search started in a study list is a shelf. Its keyboard commands
   // should match a search started in the project tree.
-  await press('Control+k')
-  await field.fill('отражений')
+  // Type and navigate before the next paint. Opening search must not
+  // schedule a second focus or select after the first result is active.
+  const focus = await page.evaluate(async () => {
+    const key = (key, code, ctrlKey = false) =>
+      document.activeElement.dispatchEvent(
+        new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key, code, ctrlKey })
+      )
+    key('k', 'KeyK', true)
+    await Promise.resolve()
+    const input = document.querySelector('.quick-search input')
+    if (!input || input !== document.activeElement) return []
+    const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set
+    set.call(input, 'отражений')
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    await Promise.resolve()
+    const active = () => document.activeElement?.closest('[data-itemid]')?.dataset.itemid
+    key('ArrowDown', 'ArrowDown')
+    const before = active()
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+    return [before, active()]
+  })
+  assert.deepEqual(focus, [String(a), String(a)])
   await card(a).waitFor()
+  await press('Control+k')
+  await page.waitForFunction(() => {
+    const input = document.querySelector('.quick-search input')
+    return (
+      document.activeElement === input &&
+      input.selectionStart === 0 &&
+      input.selectionEnd === input.value.length
+    )
+  })
   await press('ArrowDown')
   await page.waitForFunction(() => document.activeElement?.matches('.material-body'))
   await press('Shift+g')

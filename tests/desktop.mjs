@@ -162,7 +162,20 @@ try {
     const nativeMenu = main.locator('[data-slot=context-menu-content][data-state=open]')
     await main.locator('.app-header').click({ button: 'right', position: { x: 6, y: 21 } })
     await nativeMenu.getByRole('menuitem', { name: 'Поиск', exact: true }).click()
-    await main.locator('.quick-search input').waitFor()
+    await main.waitForFunction(() => document.activeElement?.matches('.quick-search input'))
+    await main.keyboard.type('Lumen')
+    await main.keyboard.press('ArrowDown')
+    await main.waitForFunction(() => document.activeElement?.matches('.material-body'))
+    await main.keyboard.press('Control+k')
+    await main.waitForFunction(() => {
+      const field = document.activeElement
+      return (
+        field?.matches('.quick-search input') &&
+        field.value === 'Lumen' &&
+        field.selectionEnd === 5 &&
+        field.selectionStart === 0
+      )
+    })
     await main.keyboard.press('Escape')
     await main.locator('.quick-search').waitFor({ state: 'hidden' })
     const nativeCard = main.locator('.material-body').first()

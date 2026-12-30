@@ -122,11 +122,12 @@ function App() {
     }
   }
   function find() {
-    setSearch(true)
-    requestAnimationFrame(() => {
-      searchField.current?.focus()
-      searchField.current?.select()
-    })
+    // A newly mounted input already has autoFocus. A scheduled focus would
+    // pull the user back from the first result after a fast ArrowDown.
+    const input = searchField.current
+    if (!input) return setSearch(true)
+    input.focus()
+    input.select()
   }
   const clear = () => {
     setSearch(false)

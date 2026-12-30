@@ -1,5 +1,5 @@
 import { tr } from './i18n.ts'
-import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react'
 import {
   ChevronRight,
   ClipboardList,
@@ -140,7 +140,7 @@ function SidebarBody({ s, show, wide, close, open, paste, visit, visitShelf, act
   const [query, search] = useState('')
   const [over, setOver] = useState('')
   const top = useRef<HTMLDivElement>(null)
-  const input = useRef<HTMLInputElement>(null)
+  const returnToFilter = useRef(false)
   const current = useRef<HTMLDivElement>(null)
   const q = alias(query.trim())
   const rows = useMemo(() => tree(lib.folders), [lib.folders])
@@ -227,13 +227,17 @@ function SidebarBody({ s, show, wide, close, open, paste, visit, visitShelf, act
     done()
     visitShelf(p)
   }
+  // On mobile the drawer traps focus. Return it before the trap redirects
+  // it to another control. Navigating away must leave the new view in charge.
+  useLayoutEffect(() => {
+    if (filtering || !returnToFilter.current) return
+    returnToFilter.current = false
+    top.current?.querySelector<HTMLButtonElement>('.tree-find')?.focus()
+  }, [filtering])
   function filter(on: boolean) {
+    returnToFilter.current = !on
     setFiltering(on)
     if (!on) search('')
-    requestAnimationFrame(() => {
-      if (on) input.current?.focus()
-      else top.current?.querySelector<HTMLButtonElement>('.tree-find')?.focus()
-    })
   }
   const newProject = {
     name: tr('Новый проект'),
@@ -485,7 +489,7 @@ function SidebarBody({ s, show, wide, close, open, paste, visit, visitShelf, act
               <Input
                 placeholder={tr('Папка или список')}
                 aria-label={tr('Поиск по папкам и спискам')}
-                ref={input}
+                autoFocus
                 value={query}
                 onChange={(e) => search(e.target.value)}
                 onKeyDown={(e) => {
