@@ -148,6 +148,7 @@ function Workspace({
   const [busy, wait] = useState(false)
   const [snap, setSnap] = useState(() => localStorage.getItem('polka.snap') === '1')
   const [exporting, setExport] = useState(false)
+  const frame = useRef<HTMLDivElement>(null)
   const conflict = state.phase === 'conflict' || state.phase === 'failed'
   function modal(p: Prompt) {
     setWarning(undefined)
@@ -218,7 +219,8 @@ function Workspace({
     await s.run(
       async () => {
         const { savePicture } = await import('./picture')
-        return savePicture(doc.file, s.lib.items, s.api)
+        if (!frame.current) return false
+        return savePicture(doc.file, s.lib.items, s.api, frame.current)
       },
       (ok) => {
         if (ok) toast.success(tr('Доска сохранена в PNG'))
@@ -234,7 +236,7 @@ function Workspace({
         : tr('Сохранится после первого действия')
   const confirm = prompt === 'delete' || prompt === 'reload'
   return (
-    <div className="board-frame" data-unsaved={state.phase === 'ready' ? undefined : true}>
+    <div ref={frame} className="board-frame" data-unsaved={state.phase === 'ready' ? undefined : true}>
       <div className="board-name glass-bar">
         <Menu
           items={[

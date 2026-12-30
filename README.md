@@ -37,7 +37,7 @@ The app, browser extension and [website](https://kuderr.github.io/polka/) suppor
 1. In an empty library, choose **Try the Unreal Engine example**. You’ll get six cards and a three-step plan for **Today**.
 2. Paste a batch of links. Polka detects duplicates and fetches available titles and previews in the background.
 3. Select cards and click **Add to board**. Press `N` for a sticky note, `C` to connect two blocks and `Shift+1` to fit the board.
-4. Drag a card onto **Today**. The next time you open the list, you’ll pick up at the first unfinished step.
+4. Return to the shelf and drag a card onto **Today** in the project sidebar. The next time you open the list, you’ll pick up at the first unfinished step.
 
 Right-click a folder, a card selection, a study step or a board item to see its actions. You can also focus an item and press `Shift+F10`. Right-click a blank area to paste a link on the shelf or place a sticky note on the board.
 

@@ -6,6 +6,7 @@ import { spawn, execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { dir, fresh, wait, exe, freePort, result, start } from './fixture.mjs'
 import path from 'node:path'
+import { release } from 'node:os'
 import fs from 'node:fs/promises'
 import assert from 'node:assert/strict'
 if (process.platform !== 'win32') throw Error('Run the WebView2 test on Windows.')
@@ -378,6 +379,31 @@ try {
       () => JSON.parse(localStorage.getItem('polka.shortcuts') || '{}').save === 'Mod+Shift+Enter'
     )
     await b('Основные').click()
+    const expectScheme = async (page, mode) => {
+      await page.waitForFunction(
+        (expected) =>
+          document.documentElement.classList.contains('dark') === (expected === 'dark') &&
+          document.querySelector('meta[name="color-scheme"]').content === expected &&
+          localStorage.getItem('polka.theme') === expected,
+        mode
+      )
+      // Older Windows builds only support light native frames.
+      if (Number(release().split('.')[2]) >= 17763) {
+        const label = page === main ? 'main' : 'capture'
+        await waitFor(
+          async () =>
+            (await page.evaluate(
+              (label) => window.__TAURI_INTERNALS__.invoke('plugin:window|theme', { label }),
+              label
+            )) === mode
+        )
+      }
+    }
+    await b('Тёмная').click()
+    await expectScheme(main, 'dark')
+    await b('Светлая').click()
+    await expectScheme(main, 'light')
+    await shot(main, 'light')
     const language = main.locator('.language-pref select')
     await language.selectOption('en')
     await b('Shortcuts').waitFor()
@@ -388,6 +414,7 @@ try {
     watch(quick)
     const input = quick.getByLabel('Links or note')
     await input.waitFor()
+    await expectScheme(quick, 'light')
     assert.equal(await invoke(main, 'can_switch'), false)
     await input.fill('Быстрый ввод из Tauri')
     await shot(quick, 'capture')
@@ -395,6 +422,14 @@ try {
     await waitFor(() => quick.isClosed(), 6500)
     await main.keyboard.press('Control+,')
     await language.selectOption('ru')
+    await b('Системная').click()
+    await main.waitForFunction(
+      () =>
+        localStorage.getItem('polka.theme') === 'system' &&
+        document.documentElement.classList.contains('dark') ===
+          matchMedia('(prefers-color-scheme: dark)').matches
+    )
+    console.log('THEME PASS · light, dark, OS preference and quick capture in a second WebView')
     await b('Горячие клавиши').click()
     await main.locator('[data-shortcut="save"] .shortcut-reset').click()
     await main.waitForFunction(() => !localStorage.getItem('polka.shortcuts'))

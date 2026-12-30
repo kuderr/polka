@@ -4,11 +4,12 @@
 
 ### Local checks
 
-On Windows x64 with Node.js 24 and Rust 1.101.0, 30 JavaScript unit tests and 54 Rust tests passed. Formatting and Clippy checks covered the full build and the standalone server. The Windows build produced a portable EXE and an NSIS installer.
+On Windows x64 with Node.js 24 and Rust 1.101.0, 33 JavaScript unit tests and 54 Rust tests passed. Formatting and Clippy checks covered the full build and the standalone server. The Windows build produced a portable EXE and an NSIS installer.
 
 #### Interface and accessibility
 
 - Tests in all eight languages covered automatic language selection on first launch, manual selection, sign-in, the shelf, the editor, settings and quick capture. Switching languages preserved the open draft, user-defined titles and library contents.
+- The theme tests checked the first paint before React loaded, changes to the OS color scheme, a saved preference after reload, updates across two windows and translated labels at 320 pixels. The board test measured text and connector contrast, compared the on-screen colors with an exported PNG in both themes and confirmed that switching themes did not change saved boards.
 - Chromium, Firefox and WebKit tests covered assigning and resetting shortcuts, key conflicts, alternate keyboard layouts, IME input, tab switching, board commands and saving from the editor. A separate test simulated the operating system rejecting a new shortcut.
 - The four scenarios in `npm run test:context` exercise right-click and `Shift+F10` on the shelf, in the navigation tree, on the board and in the card dialog. They cover multi-selection, restoring items from Trash, pasting, focus after closing a menu, editing sticky notes, working with connectors, keyboard controls and link handling. The search field’s spacing and vertical alignment were measured at nine widths from 320 to 1,250 pixels.
 - In all three engines, a regression test types a search and moves to the result before the next browser paint. The first card retains focus. Reopening search selects the query, and clearing the sidebar filter returns focus to the filter button on desktop and mobile.

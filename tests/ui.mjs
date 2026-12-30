@@ -42,8 +42,30 @@ try {
   const state = () => server.rpc('state')
   await B('Создать проект').first().waitFor()
   await shot('welcome')
+  // Hold the fifth cover to expose an intermediate revision. Focus and live
+  // updates must not replace the welcome screen with a half-built example.
+  const gate = Promise.withResolvers()
+  await page.route(
+    '**/examples/hall.jpg',
+    async (route) => {
+      await gate.promise
+      await route.continue()
+    },
+    { times: 1 }
+  )
+  const held = page.waitForRequest('**/examples/hall.jpg')
   await B('Попробовать на примере Unreal Engine').click()
+  await held
+  try {
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+    await wait(180)
+    assert.equal((await state()).items.length, 5)
+    assert.equal(await page.locator('.material').count(), 0, 'Partial example appeared on the shelf')
+  } finally {
+    gate.resolve()
+  }
   await B('Освещение с Lumen').waitFor()
+  assert.equal((await state()).steps.length, 3)
   await page.waitForFunction(
     () =>
       [...document.querySelectorAll('.preview img')].length >= 5 &&

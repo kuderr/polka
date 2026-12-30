@@ -151,8 +151,11 @@ export function useLibrary(
     () => lib.items.some((i) => i.state === 'pending' || i.state === 'fetching'),
     [lib.items]
   )
+  const [openingDemo, setDemo] = useState(false)
   useEffect(() => {
-    if (!api || !lib.rev) return
+    // The sample writes folders, covers and study steps across several requests.
+    // Publish one complete shelf, then resume listening for external changes.
+    if (!api || !lib.rev || openingDemo) return
     if (paused) {
       // Preserve the draft in a connected browser where the desktop cannot
       // inspect the open editor. Resume as soon as the user closes it.
@@ -171,7 +174,7 @@ export function useLibrary(
       () => refresh(api),
       queued ? 1200 : 3800
     )
-  }, [api, queued, !!lib.rev, lib.instance, refresh, paused])
+  }, [api, queued, !!lib.rev, lib.instance, refresh, paused, openingDemo])
   useEffect(() => {
     if (!native || quickMode) return
     void registerKey(savedKey()).catch(() => setHotkeyError('Сочетание занято. Выбери другое в настройках.'))
@@ -328,11 +331,10 @@ export function useLibrary(
       }
     )
   }
-  const [openingDemo, setDemo] = useState(false)
   async function example() {
     if (!api || openingDemo) return
     setDemo(true)
-    await run(async () => {
+    const created = await run(async () => {
       const create = async (name: string, folder = 0) => (await api.rpc('folder', { name, folder })).id
       const parent = await create('Unreal Engine')
       const folder = await create(tr('Свет и атмосфера'), parent)
@@ -391,10 +393,13 @@ export function useLibrary(
         }
       }
       await api.rpc('addSteps', { plan: 1, ids: [ids[4], ids[5], ids[3]] })
-      go({ type: 'folder', id: folder })
+      return folder
+    })
+    await refresh(api, true, (next) => {
+      if (!created || (next.generation ?? next.identity) !== generation) return
+      go({ type: 'folder', id: created })
       toast.success(tr('Пример готов. Три шага в списке «На сегодня».'))
     })
-    await refresh(api, true)
     setDemo(false)
   }
   const locale = language()

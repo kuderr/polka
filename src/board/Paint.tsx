@@ -4,7 +4,7 @@ import {
   inkBlock,
   inkPath,
   makeBlock,
-  tones,
+  paintVariable,
   round,
   type Block,
   type Pair,
@@ -35,7 +35,7 @@ export function Paint({
   const preview = useRef<SVGPathElement>(null)
   const [box, setBox] = useState<Block>()
   const ink = tool === 'ink'
-  const color = tones[tone] || tones.ink
+  const color = 'var(' + paintVariable(tool, tone) + ')'
   const toPoint = (e: PointerEvent) =>
     flow.screenToFlowPosition({ x: e.clientX, y: e.clientY }, { snapToGrid: !ink && snap })
   useEffect(() => () => cancelAnimationFrame(frame.current), [])
@@ -104,17 +104,14 @@ export function Paint({
       onWheel={(e) => e.stopPropagation()}
     >
       <g transform={'translate(' + viewport.x + ' ' + viewport.y + ') scale(' + viewport.zoom + ')'}>
-        <path
-          ref={preview}
-          fill={document.documentElement.classList.contains('dark') ? color[2] : color[1]}
-        />
+        <path ref={preview} fill={color} />
         {box && (
           <rect
             width={box.w}
             height={box.h}
             x={box.x}
             y={box.y}
-            fill={color[1]}
+            fill={color}
             opacity=".54"
             rx={tool === 'ellipse' ? box.w / 2 : 10}
             ry={tool === 'ellipse' ? box.h / 2 : 10}

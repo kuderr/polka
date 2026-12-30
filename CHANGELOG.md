@@ -3,6 +3,7 @@
 ## 1.3.0
 
 - The app, browser extension and website now support eight languages. Switching the app language updates labels in other open windows without a reload. Each language has its own screenshot gallery and README. The default README and technical documentation are in English.
+- Added visible labels and previews for **System**, **Light** and **Dark** in **Settings → General**. Theme changes now carry over to other open windows of the same app on the device.
 - Made shelf, board, save and system-wide capture shortcuts customizable. Polka checks for conflicts and lets you restore the defaults.
 - Added a shared context menu for right-click and `Shift+F10` on the shelf, in the project tree, in study lists, on boards and in open cards. Aligned the icons and spacing in the search field.
 - Added folder sync for library snapshots and attachments through an installed cloud drive client. Polka backs up conflicting versions and lets you choose which one to use. After a ZIP restore, you can look up missing covers.

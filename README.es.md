@@ -37,7 +37,7 @@ La aplicación, la extensión del navegador y el [sitio web](https://kuderr.gith
 1. En una biblioteca vacía, elige **Probar con un ejemplo de Unreal Engine**. Verás seis tarjetas y un plan de tres pasos en **Para hoy**.
 2. Pega varios enlaces a la vez. Polka detecta los duplicados y carga en segundo plano los títulos y las vistas previas disponibles.
 3. Selecciona varias tarjetas y haz clic en **Al tablero**. Pulsa `N` para añadir una nota adhesiva, `C` para conectar dos bloques y `Shift+1` para ver el tablero completo.
-4. Arrastra una tarjeta a **Para hoy**. La próxima vez que abras la lista, continuarás por el primer paso pendiente.
+4. Vuelve al estante y arrastra una tarjeta a la lista **Para hoy** del panel de proyectos. La próxima vez que abras la lista, continuarás por el primer paso pendiente.
 
 Haz clic con el botón derecho en una carpeta, una selección de tarjetas, un paso de la lista o un elemento del tablero para ver las acciones disponibles. También puedes enfocar un elemento con el teclado y pulsar `Shift+F10`. Haz clic con el botón derecho en un espacio vacío para pegar un enlace en el estante o colocar una nota adhesiva en el tablero.
 

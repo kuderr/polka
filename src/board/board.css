@@ -30,6 +30,21 @@
 .board-frame {
   --board-dots: #d6dbd9;
   --canvas: #f8f9f8;
+  --board-wire: #77868c;
+  --board-card: var(--background);
+  --board-card-border: var(--border);
+  --board-label: #262d2b;
+  --paint-ink: #59636a;
+  --paint-paper: #fffefd;
+  --paint-yellow: #ffeca2;
+  --paint-rose: #ffd0d5;
+  --paint-mint: #bcead3;
+  --paint-blue: #c5defe;
+  --paint-lilac: #dfd1fe;
+  --paint-orange: #b3530e;
+  --paint-red: #bf3d49;
+  --paint-green: #147d52;
+  --paint-violet: #7655da;
   --action: #267958;
   --cast: 0 3px 12px #20312b0a, 0 1px 3px #20312b08;
   container-type: size;
@@ -46,6 +61,20 @@
 .dark .board-frame {
   --board-dots: #333739;
   --canvas: #151719;
+  --board-card: #222427;
+  --board-card-border: #383b3c;
+  --board-wire: #95a3a8;
+  --paint-ink: #d7dde0;
+  --paint-paper: #465057;
+  --paint-yellow: #f7dc81;
+  --paint-rose: #ffbdc5;
+  --paint-mint: #a0e3c2;
+  --paint-blue: #a6ccfd;
+  --paint-lilac: #d7bffa;
+  --paint-orange: #f6a855;
+  --paint-red: #ff8381;
+  --paint-green: #57bf90;
+  --paint-violet: #b194ff;
   --cast: 0 5px 16px #0001, 0 1px 4px #0002;
   --action: #87d4af;
 }
@@ -173,13 +202,9 @@
   font-size: 16px;
   line-height: 1.44;
   font-weight: 510;
-  color: #262d2b;
+  color: var(--board-label);
   letter-spacing: -0.02em;
-  --paint: var(--tone);
   animation: mark-in 0.15s ease;
-}
-.dark .board-block {
-  --paint: var(--tone-dark);
 }
 .board-block:is([data-block='rect'], [data-block='ellipse'], [data-block='note']) {
   background: var(--paint);
@@ -230,9 +255,6 @@
   font-weight: 615;
   text-align: left;
   line-height: 1.34;
-}
-.board-block[data-block='text'][data-tone='ink'] {
-  color: var(--foreground);
 }
 .board-block .block-copy,
 .board-block .board-editor {
@@ -305,9 +327,9 @@
   display: block !important;
   border-radius: 12px;
   text-align: left;
-  background: var(--background);
+  background: var(--board-card);
   box-shadow:
-    0 0 0 1px var(--border),
+    0 0 0 1px var(--board-card-border),
     0 4px 12px #182c210b,
     0 2px 4px #182c2108;
   transition: box-shadow 0.16s ease;
@@ -315,9 +337,8 @@
   overflow: hidden;
 }
 .dark .board-block[data-block='card'] {
-  background: #222427;
   box-shadow:
-    0 0 0 1px #383b3c,
+    0 0 0 1px var(--board-card-border),
     0 4px 24px #0002;
 }
 .react-flow__node.dragging .board-block {

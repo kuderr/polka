@@ -38,7 +38,8 @@ import { useShelf } from './useShelf'
 import { type ShelfView } from './shelf'
 import { dragKind } from './drag'
 import { ShelfOptions } from './ShelfOptions'
-import { SignIn, setTheme } from './Settings'
+import { SignIn } from './Settings'
+import { startTheme, watchTheme, isDark } from './theme'
 import { Grid, Study, FolderBar } from './views'
 import { useLibrary, dest } from './useLibrary'
 import { useFolderSync } from './folderSync'
@@ -54,11 +55,8 @@ import './shelf.css'
 
 const Board = lazy(() => import('./board/Board'))
 
-setTheme(localStorage.getItem('polka.theme') || 'system')
+startTheme()
 document.documentElement.classList.toggle('reduce', localStorage.getItem('polka.reduce') === '1')
-matchMedia('(prefers-color-scheme:dark)').addEventListener('change', () =>
-  setTheme(localStorage.getItem('polka.theme') || 'system')
-)
 function App() {
   const languageKey = useSyncExternalStore(watchLanguage, languageState)
   useEffect(() => {
@@ -664,12 +662,7 @@ function App() {
   )
 }
 function Notifications() {
-  const [dark, setDark] = useState(document.documentElement.classList.contains('dark'))
-  useEffect(() => {
-    const observer = new MutationObserver(() => setDark(document.documentElement.classList.contains('dark')))
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
-    return () => observer.disconnect()
-  }, [])
+  const dark = useSyncExternalStore(watchTheme, isDark)
   return (
     <Toaster position="bottom-center" theme={dark ? 'dark' : 'light'} duration={3600} visibleToasts={2} />
   )

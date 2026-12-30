@@ -17,17 +17,14 @@ import {
   FolderOpen,
   Key,
   LogOut,
-  Monitor,
-  Moon,
   Plug,
-  Sun,
   Upload,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { Input } from '@/components/ui/input'
-import { cn } from './lib/utils'
+import { ThemePicker } from './ThemePicker'
 import { ModalVisible, IconButton } from './ui'
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { AgentConnection } from './AgentConnection'
@@ -39,13 +36,6 @@ import { copy, native, login, switchServer, client, readRemote, openLink, explai
 import type { Store } from './useLibrary'
 import { missingCovers } from './model'
 
-export function setTheme(t: string) {
-  localStorage.setItem('polka.theme', t)
-  document.documentElement.classList.toggle(
-    'dark',
-    t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme:dark)').matches)
-  )
-}
 export function SignIn({ error }: { error: string }) {
   const [value, setValue] = useState('')
   return (
@@ -101,7 +91,6 @@ export function SignIn({ error }: { error: string }) {
   )
 }
 export function Settings({ s, close }: { s: Store; close: () => void }) {
-  const [theme, update] = useState(localStorage.getItem('polka.theme') || 'system')
   const [busy, setBusy] = useState(''),
     [server, setServer] = useState(''),
     [pass, setPass] = useState('')
@@ -247,28 +236,7 @@ export function Settings({ s, close }: { s: Store; close: () => void }) {
                 <>
                   <section>
                     <LanguageSelect />
-                    <div className="pref">
-                      <span>{tr('Тема')}</span>
-                      <div className="flex gap-0.5 p-1 bg-muted rounded-lg">
-                        {(['system', 'light', 'dark'] as const).map((v, i) => (
-                          <Button
-                            key={v}
-                            aria-pressed={v === theme}
-                            title={[tr('Системная'), tr('Светлая'), tr('Тёмная')][i]}
-                            aria-label={[tr('Системная'), tr('Светлая'), tr('Тёмная')][i]}
-                            variant="ghost"
-                            size="icon-sm"
-                            className={cn(v === theme && 'bg-background shadow-xs')}
-                            onClick={() => {
-                              update(v)
-                              setTheme(v)
-                            }}
-                          >
-                            {[<Monitor />, <Sun />, <Moon />][i]}
-                          </Button>
-                        ))}
-                      </div>
-                    </div>
+                    <ThemePicker />
                     <label className="pref">
                       {tr('Загружать превью ссылок')}
                       <Switch

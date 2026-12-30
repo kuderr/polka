@@ -37,7 +37,7 @@ O aplicativo, a extensão do navegador e o [site](https://kuderr.github.io/polka
 1. Em uma biblioteca vazia, escolha **Testar com um exemplo do Unreal Engine**. Você verá seis cartões e um plano de três etapas na lista **Para hoje**.
 2. Cole vários links de uma vez. O Polka identifica as duplicatas e carrega os títulos e as prévias disponíveis em segundo plano.
 3. Selecione os cartões e clique em **Para o quadro**. Pressione `N` para adicionar uma nota adesiva, `C` para conectar dois blocos e `Shift+1` para ver o quadro inteiro.
-4. Arraste um cartão para a lista **Para hoje**. Quando abrir a lista de novo, você vai retomar os estudos na primeira etapa pendente.
+4. Volte à estante e arraste um cartão para a lista **Para hoje** no painel de projetos. Quando abrir a lista de novo, você vai retomar os estudos na primeira etapa pendente.
 
 Clique com o botão direito em uma pasta, em um grupo de cartões selecionados, em uma etapa de estudo ou em um item do quadro para ver as ações disponíveis. Você também pode usar o teclado para dar foco a um item e pressionar `Shift+F10`. Clique com o botão direito em uma área vazia para colar um link na estante ou inserir uma nota adesiva no quadro.
 

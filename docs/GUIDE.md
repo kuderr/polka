@@ -1,6 +1,6 @@
 # Polka user guide
 
-**Polka 1.3** · [Get started and choose a language](#first-five-minutes) · [Keyboard shortcuts](#keyboard-shortcuts) · [Clipboard capture](#clipboard-capture) · [Chrome, Edge and video timestamps](#chrome-and-edge-extension) · [Card references and Markdown](#card-references-and-markdown) · [Connect an agent](#settings-and-agents)
+**Polka 1.3** · [Get started and choose a language](#first-five-minutes) · [Keyboard shortcuts](#keyboard-shortcuts) · [Clipboard capture](#clipboard-capture) · [Chrome, Edge and video timestamps](#chrome-and-edge-extension) · [Card references and Markdown](#card-references-and-markdown) · [Theme](#choose-a-theme) · [Connect an agent](#connect-an-agent)
 
 [Project overview](../README.md) · [MCP guide](MCP.md) · [Folder sync](FOLDERS.md) · [Server](SERVER.md) · [Test results](STATUS.md) · [Releases](PUBLISHING.md)
 
@@ -31,7 +31,7 @@ Open a card to add a note or cover, visit its source or view an image at full si
 
 Use the controls to the right of the project name to switch views, sort items, resize cards or filter by type. In List view, click a column heading to sort. Drag one or more cards onto a folder in the sidebar to move them, or onto a study list to add steps. To arrange cards by hand, clear the search and type filter. Your first move switches the sort order to **Custom order**.
 
-For a free-form layout, select cards and click **Add to board**, or open **Board** and start with a blank canvas. A project can have several boards. Their names appear under the folder in the sidebar. Click the folder to return to its items.
+To arrange cards on a board, clear the search, select cards on the shelf and click **Add to board**. **Board** reopens the last board you used in that folder or starts with a blank canvas if there are no boards yet. To start another one, click the board name and choose **New board**. Boards appear under their folder in the sidebar. Click the folder to return to its items.
 
 - Press `A` to choose cards from your shelf. Double-click a card to open it or a sticky note to edit it. Changes to cards on the shelf also appear on the board.
 - Choose a tool and click where you want to place an element. Press `N` for a sticky note, `T` for text, `P` for the pencil and `E` for the eraser. Use `R` for a rectangle, `O` for an ellipse and `D` for a diamond. Press `V` to return to the selection tool.
@@ -132,12 +132,20 @@ The extension uses your browser’s language and works on regular HTTP and HTTPS
 
 Open **Settings** from the **…** menu, the icon at the bottom of the project sidebar or `Ctrl+,`. Under **General**, you can change the language, theme, link previews and motion preferences.
 
+### Choose a theme
+
+Open **Settings → General → Theme** and select a labeled preview. Choose **System** to switch automatically when your device changes between light and dark mode. Choose **Light** or **Dark** for a fixed theme.
+
+Polka remembers your choice on this device and updates other open windows of the same app. In the web app, the change applies to tabs using the same server address and browser profile.
+
+### Connect an agent
+
 1. Open **Agents · MCP** and choose your client from the list of icons.
 2. Copy the first block and run the command in a terminal. If you see JSON or TOML, merge the `polka` entry into your existing settings. To have a trusted agent set up the connection, send it the **Agent prompt** from the second block instead.
 3. Start a new chat and ask the agent to call `library_overview`. New libraries allow agents to read and add items. If access was restricted previously, Polka shows **Allow reading and adding**. This changes access for the entire library.
 4. Try asking “Find three sources about Lumen in Polka. Suggest a plan for this evening with one exercise.” In Claude Code, you can also use `/polka:today`, `/polka:sources Lumen`, `/polka:study Blueprints` or `/polka:board Lighting`. Ask separately to save the plan when you’re ready.
 
-MCP is built into both the desktop app and the standalone Rust server. Connect the agent on the computer that stores the library. If you copy a command from the web app, replace `polka-server` with the executable path on that computer. The agent may send retrieved text to its model provider. It does not need your library keys. See the [connection walkthrough](https://kuderr.github.io/polka/en.html#connect) and [MCP guide](MCP.md) for examples and access limits.
+MCP is built into both the desktop app and the standalone Rust server. Connect the agent on the computer that stores the library. If you use the web app or connect the desktop app to a remote library, replace `polka-server` in the copied command or configuration with the executable path on that computer. The agent may send retrieved text to its model provider. It does not need your library keys. See the [connection walkthrough](https://kuderr.github.io/polka/en.html#connect) and [MCP guide](MCP.md) for examples and access limits.
 
 ## Data and privacy
 

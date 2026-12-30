@@ -37,7 +37,7 @@ Die App, die Browsererweiterung und die [Website](https://kuderr.github.io/polka
 1. Wähle in einer leeren Bibliothek **Beispiel mit Unreal Engine ausprobieren**. Du erhältst sechs Karten und einen Lernplan mit drei Schritten für **Heute**.
 2. Füge mehrere Links auf einmal ein. Polka erkennt Duplikate und lädt verfügbare Titel und Vorschaubilder im Hintergrund.
 3. Wähle Karten aus und klicke auf **Aufs Board**. Mit `N` erstellst du eine Haftnotiz, mit `C` verbindest du zwei Blöcke und mit `Shift+1` zeigst du das ganze Board im Fenster an.
-4. Ziehe eine Karte auf **Heute**. Wenn du die Liste wieder öffnest, machst du beim ersten offenen Schritt weiter.
+4. Kehre zum Regal zurück und ziehe eine Karte auf **Heute** in der Projektleiste. Wenn du die Liste wieder öffnest, machst du beim ersten offenen Schritt weiter.
 
 Klicke mit der rechten Maustaste auf einen Ordner, eine Auswahl von Karten, einen Lernschritt oder ein Element auf dem Board, um die verfügbaren Aktionen zu sehen. Du kannst das Element auch mit der Tastatur ansteuern und `Shift+F10` drücken. Per Rechtsklick auf eine freie Stelle kannst du im Regal einen Link einfügen oder auf dem Board eine Haftnotiz platzieren.
 

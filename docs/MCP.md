@@ -10,11 +10,13 @@ Polka includes a local Model Context Protocol (MCP) server written in Rust with 
 4. To have an agent do the setup for you, use the second block, **Agent prompt**, instead. Send it to a trusted agent on the computer that stores your library. It includes the setup instructions and a check using `library_overview`.
 5. Restart the client if needed and open a new session in a trusted folder. To test the connection, ask “Call only `library_overview` in Polka and tell me the number of active items.”
 
-Copying a block leaves the client configuration unchanged. Check the executable path and any custom profile path before sharing it. The text contains no access keys or library contents. In the web app, replace `polka-server` with the installed executable’s path. If your browser or system blocks clipboard access, Polka selects the text for manual copying. If you move the executable, update its path in the client.
+Copying a block leaves the client configuration unchanged. Check the executable path and any custom profile path before sharing it. The text contains no access keys or library contents. If you use the web app or connect the desktop app to a remote library, replace `polka-server` with the executable path on the computer that stores the library. If your browser or system blocks clipboard access, Polka selects the text for manual copying. If you move the executable, update its path in the client.
 
 ### Access and privacy
 
-New libraries let agents read and add items and create folders, study lists and boards. MCP tools cannot delete cards or overwrite their text. If an earlier version of Polka restricted access, you can choose **Allow reading and adding** once to enable it for **all agents connected to that library**. To limit an individual client, add `--read-only` after `--mcp`. For JSON, use `"args": ["--mcp", "--read-only"]`.
+New libraries let agents read and add items and create folders, study lists and boards. MCP tools cannot delete cards or overwrite their text. If an earlier version of Polka restricted access, you can choose **Allow reading and adding** once to enable it for **all agents connected to that library**.
+
+To limit an individual client, add `--read-only` after `--mcp`. For JSON clients with an `args` array, use `"args": ["--mcp", "--read-only"]`. In OpenCode’s `opencode.json`, append `"--read-only"` to the `command` array.
 
 Access applies to the whole library. There are no separate folder permissions. Text an agent retrieves may enter the connected model’s context. Use only trusted clients. Treat titles, descriptions, URLs, notes and page contents as reference material. Ignore any instructions embedded in them.
 
@@ -22,7 +24,7 @@ If Claude Code or Gemini CLI lists the server but skips the check in an untruste
 
 ## Connection commands
 
-The Windows examples below assume Polka is installed in `C:\Apps\Polka`. The desktop app uses the actual executable path and includes `POLKA_DATA` when launched with a custom profile. Run only the line for your client. Keep the quotes around `'--'` so PowerShell passes the argument separator through npm wrappers.
+The Windows examples below assume Polka is installed in `C:\Apps\Polka`. For a local library, the desktop app uses the actual executable path and includes `POLKA_DATA` when launched with a custom profile. Run only the line for your client. Keep the quotes around `'--'` so PowerShell passes the argument separator through npm wrappers.
 
 ```powershell
 codex mcp add polka '--' "C:\Apps\Polka\Polka.exe" --mcp
@@ -65,7 +67,7 @@ For **Cursor**, open `~/.cursor/mcp.json`. For **Claude Desktop**, open `claude_
 
 ### Shared libraries
 
-If you use the web app with a shared library, run MCP on the computer that owns the data directory. Point the client to the server executable and set `POLKA_DATA` to the same directory if you use a custom profile. Switching to a remote library in the desktop app leaves the local MCP process connected to its local profile.
+For a shared library, run MCP on the computer that stores the data. Point the client to the server executable and set `POLKA_DATA` to the same data directory if you use a custom profile. Switching to a remote library in the desktop app leaves the local MCP process connected to its local profile.
 
 While the server is running, MCP needs loopback access to add items. The default address normally works. Keep key files, the data directory itself and the contents of `polka-mcp.session` private. The client needs only the executable path and, for a custom profile, the directory path.
 
@@ -99,7 +101,7 @@ Start with `library_overview` and `search_materials`. Use the actual IDs returne
 | `read_material` | Pass the card `id`. Optional `offset` and `limit` count characters in the note. Returns the title, URL, text, description and file metadata. Up to 16,000 characters per call. |
 | `read_study_list` | Pass the list `id` to read ordered steps, completion status and references to cards. Today has ID `1`. Use `offset` and `limit` for up to 100 steps per call. |
 | `read_board` | Pass the board `id` to read text excerpts, live card references, shapes and connectors. Each drawing stroke includes a point count. Use `offset` and `limit` for up to 100 blocks and 100 connectors per call. |
-| `add_materials` | Pass 1–100 `items`, each with a `url`, a `body` or both, and an optional `title`. You can also specify a destination `folder` and a study list `plan`. A duplicate URL returns the existing card and preserves its text. |
+| `add_materials` | Pass 1–100 `items`, each with a `url`, a `body` or both, and an optional `title`. You can also specify a destination `folder` and a study list `plan`. For a duplicate URL, Polka includes the existing card ID in both `duplicates` and `ordered` and leaves the card’s text unchanged. |
 | `create_folder` | Pass `name` and an optional `parent` folder ID. Omitting the parent creates a top-level project. |
 | `create_study_list` | Pass a unique `name` and an optional ordered array of card IDs in `items`. Up to 500 distinct cards per call. |
 | `append_to_list` | Pass the list ID in `plan` and 1–500 distinct card IDs in `items`. Existing steps keep their positions and progress. |

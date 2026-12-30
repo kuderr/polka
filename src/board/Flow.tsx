@@ -18,7 +18,7 @@ import type { Api } from '../api'
 import { source, type Item } from '../model'
 import { matchesShortcut } from '../shortcuts.ts'
 import { Preview } from '../ui'
-import { inkPath, round, strokeColor, tones, type Block, type Scene, type Wire, type Tool } from './scene'
+import { inkPath, round, paintVariable, toneFor, type Block, type Scene, type Wire, type Tool } from './scene'
 
 export type CardNode = Node<{ block: Block }, 'polka'>
 export type LinkEdge = Edge<{ wire: Wire }>
@@ -58,7 +58,7 @@ export function nodeFor(block: Block, selected = false): CardNode {
   }
 }
 export function edgeFor(wire: Wire, selected = false): LinkEdge {
-  const stroke = strokeColor(wire.tone)
+  const stroke = 'var(' + paintVariable('wire', wire.tone) + ')'
   return {
     id: wire.id,
     type: 'polka',
@@ -185,9 +185,8 @@ const PolkaBlock = memo(function PolkaBlock({ id, data, selected }: NodeProps<Ca
     card = b.kind === 'card',
     typing = ctx.editing === id
   const item = card ? ctx.items.get(b.item!) : undefined
-  const tone = b.tone || 'ink'
-  const color = tones[tone] || tones.ink
-  const style = { '--tone': color[1], '--tone-dark': color[2] } as CSSProperties
+  const tone = toneFor(b.kind, b.tone)
+  const style = { '--paint': 'var(' + paintVariable(b.kind, tone) + ')' } as CSSProperties
   return (
     <>
       <NodeResizer

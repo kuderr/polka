@@ -31,7 +31,20 @@ import { Hint, IconButton, Preview } from '../ui'
 import { filterItems, source, type Item } from '../model'
 import { shortcutLabel, withShortcut } from '../shortcuts.ts'
 import type { Store } from '../useLibrary'
-import { fills, pens, tones, isShape, type Tone, type Tool, type Shape, type Wire } from './scene'
+import {
+  fills,
+  pens,
+  toneNames,
+  paintVariable,
+  selectionPaint,
+  usesPen,
+  isShape,
+  type Kind,
+  type Tone,
+  type Tool,
+  type Shape,
+  type Wire,
+} from './scene'
 import type { GraphActions } from './useGraph'
 import type { Shelf } from '../useShelf'
 import { beginDrag } from '../drag'
@@ -110,14 +123,15 @@ function ToolButton({
     </Hint>
   )
 }
-function Palette({ colors, tone, choose }: { colors: Tone[]; tone: Tone; choose: (v: Tone) => void }) {
+function Palette({ kind, tone, choose }: { kind: Kind | 'wire'; tone?: Tone; choose: (v: Tone) => void }) {
+  const colors = usesPen(kind) ? pens : fills
   return (
     <div className="palette">
       {colors.map((key) => (
-        <Hint key={key} label={tones[key][0]}>
+        <Hint key={key} label={toneNames[key]}>
           <button
-            style={{ backgroundColor: tones[key][1] }}
-            aria-label={tones[key][0]}
+            style={{ backgroundColor: 'var(' + paintVariable(kind, key) + ')' }}
+            aria-label={toneNames[key]}
             aria-pressed={tone === key}
             onClick={() => choose(key)}
           />
@@ -166,18 +180,19 @@ export function Tools({
   const block = nodes.find((n) => n.data.block.kind !== 'card')?.data.block
   const none = !nodes.length && !edges.length
   const editable = tool === 'select' && !g.editing && !none
-  const canPaint = !!block || !!wire
-  const current = editable ? block?.tone || wire?.tone || 'ink' : tone
+  let appearance: { kind: Kind | 'wire'; tone?: Tone } | undefined
+  if (editable) {
+    appearance = selectionPaint(
+      nodes.map((n) => n.data.block),
+      edges.map((e) => e.data!.wire)
+    )
+  } else if (tool !== 'select' && tool !== 'pan' && tool !== 'erase') {
+    appearance = { kind: tool === 'connect' ? 'wire' : tool, tone }
+  }
   const setTone = (t: Tone) => {
-    if (editable) g.update({ tone: t }, { tone: t })
+    if (editable) g.paint(t)
     else color(t)
   }
-  const pen =
-    tool === 'ink' ||
-    tool === 'text' ||
-    tool === 'connect' ||
-    (editable && (!!wire || block?.kind === 'ink' || block?.kind === 'text'))
-  const appearance = editable ? canPaint : pen || isShape(tool) || tool === 'note'
   const toolButton = (v: Tool) => (
     <ToolButton
       key={v}
@@ -277,7 +292,7 @@ export function Tools({
       </div>
       {(appearance || editable) && !insert && (
         <div className="board-options glass-bar">
-          {appearance && <Palette colors={pen ? pens : fills} tone={current} choose={setTone} />}
+          {appearance && <Palette {...appearance} choose={setTone} />}
           {tool === 'ink' && (
             <>
               <i />

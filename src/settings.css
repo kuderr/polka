@@ -512,6 +512,101 @@
   transition: none !important;
   scroll-behavior: auto !important;
 }
+.theme-pref {
+  min-width: 0;
+  margin-block: 4px 8px;
+}
+.theme-pref legend {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 14px;
+  font-weight: 495;
+  margin-bottom: 10px;
+}
+.theme-pref legend svg {
+  width: 16px;
+  height: 16px;
+  color: var(--muted-foreground);
+}
+.theme-picker {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.theme-picker button {
+  min-width: 0;
+  height: auto;
+  padding: 0 0 2px;
+  flex-direction: column;
+  gap: 7px;
+  border-radius: 9px;
+  background: transparent;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  color: var(--muted-foreground);
+  transition: color 0.14s;
+}
+.theme-picker button:hover {
+  background: transparent;
+  color: var(--foreground);
+}
+.theme-picker button[aria-pressed='true'] {
+  color: var(--bright);
+  font-weight: 600;
+}
+.theme-sample {
+  display: block;
+  width: 100%;
+  aspect-ratio: 120/58;
+  position: relative;
+  overflow: hidden;
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px var(--input);
+  transition: box-shadow 0.14s;
+}
+.theme-picker button:hover .theme-sample {
+  box-shadow: 0 0 0 1px var(--ring);
+}
+.theme-picker button[aria-pressed='true'] .theme-sample {
+  box-shadow: 0 0 0 2px var(--bright);
+}
+.theme-sample > svg + svg {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(0 0 0 50%);
+}
+.theme-check {
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  color: var(--background);
+  background: var(--bright);
+  box-shadow: 0 0 0 2px var(--background);
+}
+.theme-picker .theme-check svg {
+  width: 12px;
+  height: 12px;
+}
+@media (max-width: 410px) {
+  .theme-picker {
+    gap: 8px;
+  }
+  .preferences .settings .theme-picker button {
+    font-size: 12px;
+  }
+  .theme-check {
+    height: 15px;
+    width: 15px;
+    right: 4px;
+    bottom: 4px;
+  }
+}
 .language-pref,
 .language-pref > span {
   display: flex;

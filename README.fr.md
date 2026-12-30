@@ -37,7 +37,7 @@ L’application, l’extension de navigateur et le [site web](https://kuderr.git
 1. Dans une bibliothèque vide, choisissez **Essayer avec un exemple Unreal Engine**. Vous obtenez six fiches et un plan en trois étapes dans la liste **Aujourd’hui**.
 2. Collez plusieurs liens à la fois. Polka repère les doublons et récupère en arrière-plan les titres et les aperçus disponibles.
 3. Sélectionnez des fiches et cliquez sur **Au tableau**. Appuyez sur `N` pour ajouter un pense-bête, sur `C` pour relier deux blocs et sur `Shift+1` pour afficher tout le tableau.
-4. Faites glisser une fiche sur **Aujourd’hui**. À la prochaine ouverture de la liste, vous reprendrez à la première étape encore à faire.
+4. Revenez à l’étagère et faites glisser une fiche sur **Aujourd’hui** dans le volet des projets. À la prochaine ouverture de la liste, vous reprendrez à la première étape encore à faire.
 
 Faites un clic droit sur un dossier, une sélection de fiches, une étape ou un élément du tableau pour voir les actions disponibles. Vous pouvez aussi atteindre l’élément au clavier et appuyer sur `Shift+F10`. Un clic droit dans un espace vide permet de coller un lien sur l’étagère ou de placer un pense-bête sur le tableau.
 

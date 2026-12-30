@@ -4,7 +4,16 @@ import type { NodeChangeset, EdgeChangeset } from '@xyflow/react'
 import type { BoardDocument } from './document'
 import { watchLanguage } from '../i18n.ts'
 import { edgeLabel, fromScene, nodeLabel, pack, type Graph, type CardNode, type LinkEdge } from './Flow'
-import { duplicate, sceneLimit, without, type Block, type Scene, type Wire } from './scene'
+import {
+  duplicate,
+  recolor,
+  sceneLimit,
+  without,
+  type Block,
+  type Scene,
+  type Tone,
+  type Wire,
+} from './scene'
 
 export function useGraph(doc: BoardDocument) {
   const [graph, render] = useState(() => fromScene(doc.file.scene))
@@ -141,6 +150,10 @@ export function useGraph(doc: BoardDocument) {
     const { scene, created } = duplicate(pack(current.current), selection())
     if (created.size) commit(scene, created)
   }
+  function paint(tone: Tone) {
+    const ids = selection()
+    commit(recolor(pack(current.current), ids, tone), ids)
+  }
   function update(block: Partial<Block>, wire: Partial<Wire>) {
     const ids = selection(),
       scene = pack(current.current)
@@ -178,6 +191,7 @@ export function useGraph(doc: BoardDocument) {
     clone,
     select,
     selection,
+    paint,
     update,
     changeWire,
     commit,

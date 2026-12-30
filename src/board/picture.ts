@@ -3,9 +3,29 @@ import { getBezierPath, Position } from '@xyflow/react'
 import { save, type Api } from '../api'
 import { source, type Item } from '../model'
 import type { BoardFile } from './document'
-import { bounds, inkPath, ports, strokeColor, tones, type Side, type Block } from './scene'
+import { bounds, inkPath, ports, paintVariable, toneFor, toneNames, type Side, type Block } from './scene'
 
 type Paint = CanvasRenderingContext2D
+// Computed styles are live. Snapshot them before awaiting fonts or cover images
+// so a theme change during export cannot mix two palettes in the same picture.
+function snapshotColors(frame: HTMLElement) {
+  const css = getComputedStyle(frame)
+  const variables = [
+    '--canvas',
+    '--background',
+    '--foreground',
+    '--muted',
+    '--muted-foreground',
+    '--post',
+    '--pencil',
+    '--board-card',
+    '--board-card-border',
+    '--board-label',
+    '--board-wire',
+    ...Object.keys(toneNames).map((tone) => '--paint-' + tone),
+  ]
+  return Object.fromEntries(variables.map((key) => [key, css.getPropertyValue(key).trim()]))
+}
 const side: Record<Side, Position> = {
   l: Position.Left,
   r: Position.Right,
@@ -44,13 +64,13 @@ function words(
     ctx.fillText(t, x, top + (k + 0.78) * line, width)
   }
 }
-async function preview(ctx: Paint, it: Item, api: Api, n: Block) {
+async function preview(ctx: Paint, it: Item, api: Api, n: Block, colors: ReturnType<typeof snapshotColors>) {
   const w = n.w,
     h = Math.max(15, n.h - 66)
   ctx.save()
   rounded(ctx, 0, 0, w, h, 0)
   ctx.clip()
-  ctx.fillStyle = it.kind === 'note' ? '#ffefbf' : '#dae5e8'
+  ctx.fillStyle = colors[it.kind === 'note' ? '--post' : '--muted']
   ctx.fillRect(0, 0, w, h)
   let painted = false
   if (it.cover)
@@ -73,7 +93,7 @@ async function preview(ctx: Paint, it: Item, api: Api, n: Block) {
       /* A text preview is still useful if an attachment is unavailable. */
     }
   if (!painted) {
-    ctx.fillStyle = '#484a43'
+    ctx.fillStyle = colors[it.kind === 'note' ? '--pencil' : '--foreground']
     ctx.font = '500 14px "Inter Variable", sans-serif'
     words(
       ctx,
@@ -86,14 +106,14 @@ async function preview(ctx: Paint, it: Item, api: Api, n: Block) {
     )
   }
   ctx.restore()
-  ctx.fillStyle = '#242627'
+  ctx.fillStyle = colors['--foreground']
   ctx.font = '620 14px "Inter Variable", sans-serif'
   words(ctx, it.title, 12, h + 7, w - 24, 17, 2)
   ctx.font = '12px "Inter Variable", sans-serif'
-  ctx.fillStyle = '#636d73'
+  ctx.fillStyle = colors['--muted-foreground']
   words(ctx, source(it), 12, n.h - 22, w - 24, 15, 1)
 }
-export async function savePicture(file: BoardFile, items: Item[], api: Api) {
+export async function savePicture(file: BoardFile, items: Item[], api: Api, frame: HTMLElement) {
   const { nodes, edges } = file.scene
   if (!nodes.length) throw Error(tr('На доске пока ничего нет'))
   const box = bounds(nodes, 72)
@@ -103,7 +123,8 @@ export async function savePicture(file: BoardFile, items: Item[], api: Api) {
   canvas.height = Math.ceil(box.height * scale)
   const ctx = canvas.getContext('2d')
   if (!ctx) throw Error(tr('Не удалось подготовить изображение'))
-  ctx.fillStyle = '#f8f9f8'
+  const colors = snapshotColors(frame)
+  ctx.fillStyle = colors['--canvas']
   ctx.fillRect(0, 0, canvas.width, canvas.height)
   ctx.scale(scale, scale)
   ctx.translate(-box.x, -box.y)
@@ -126,7 +147,7 @@ export async function savePicture(file: BoardFile, items: Item[], api: Api) {
     })
     ctx.save()
     ctx.lineWidth = 2
-    ctx.strokeStyle = ctx.fillStyle = strokeColor(e.tone)
+    ctx.strokeStyle = ctx.fillStyle = colors[paintVariable('wire', e.tone)]
     if (e.dashed) ctx.setLineDash([6, 5])
     ctx.stroke(new Path2D(curve))
     if (!e.plain) {
@@ -139,11 +160,11 @@ export async function savePicture(file: BoardFile, items: Item[], api: Api) {
     if (e.text) {
       ctx.font = '500 13px "Inter Variable", sans-serif'
       const w = ctx.measureText(e.text).width + 14
-      ctx.fillStyle = 'white'
+      ctx.fillStyle = colors['--background']
       rounded(ctx, x - w / 2, y - 13, w, 25, 5)
       ctx.fill()
       ctx.textAlign = 'center'
-      ctx.fillStyle = '#333'
+      ctx.fillStyle = colors['--foreground']
       ctx.fillText(e.text, x, y + 4)
     }
     ctx.restore()
@@ -152,23 +173,23 @@ export async function savePicture(file: BoardFile, items: Item[], api: Api) {
     ctx.save()
     ctx.translate(n.x, n.y)
     const { w, h } = n,
-      ink = tones[n.tone || 'ink'][1]
+      ink = colors[paintVariable(n.kind, n.tone)]
     ctx.fillStyle = ink
     if (n.kind === 'card') {
       rounded(ctx, 0, 0, w, h, 12)
-      ctx.fillStyle = '#fff'
+      ctx.fillStyle = colors['--board-card']
       ctx.shadowColor = '#252f3720'
       ctx.shadowBlur = 15
       ctx.shadowOffsetY = 3
       ctx.fill()
       ctx.shadowColor = 'transparent'
-      ctx.strokeStyle = '#d9dcde'
+      ctx.strokeStyle = colors['--board-card-border']
       ctx.stroke()
       ctx.clip()
       const it = library.get(n.item!)
-      if (it && !it.trashed) await preview(ctx, it, api, n)
+      if (it && !it.trashed) await preview(ctx, it, api, n, colors)
       else {
-        ctx.fillStyle = '#65696a'
+        ctx.fillStyle = colors['--muted-foreground']
         ctx.font = '14px sans-serif'
         words(ctx, tr('В корзине'), w / 2, h / 2, w - 15, 18, 1, true)
       }
@@ -195,7 +216,9 @@ export async function savePicture(file: BoardFile, items: Item[], api: Api) {
       }
       const line = simple ? 29 : 22,
         align = !simple && !note
-      ctx.fillStyle = simple ? ink : '#252727'
+      ctx.fillStyle = simple
+        ? ink
+        : colors[toneFor(n.kind, n.tone) === 'paper' ? '--foreground' : '--board-label']
       ctx.font = simple ? '600 22px "Inter Variable", sans-serif' : '500 16px "Inter Variable", sans-serif'
       words(
         ctx,

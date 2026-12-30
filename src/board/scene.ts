@@ -39,44 +39,94 @@ export const uid = () => {
   return 'p' + Array.from(data, (n) => n.toString(36)).join('-')
 }
 export const round = (n: number) => Math.round(n * 10) / 10
-export const tones: Record<Tone, [string, string, string]> = {
-  get ink(): [string, string, string] {
-    return [tr('Графит'), '#59636a', '#d7dde0']
+export const toneNames: Record<Tone, string> = {
+  get ink() {
+    return tr('Графит')
   },
-  get paper(): [string, string, string] {
-    return [tr('Бумага'), '#fffefd', '#465057']
+  get paper() {
+    return tr('Бумага')
   },
-  get yellow(): [string, string, string] {
-    return [tr('Лимон'), '#ffeca2', '#f7dc81']
+  get yellow() {
+    return tr('Лимон')
   },
-  get rose(): [string, string, string] {
-    return [tr('Розовый'), '#ffd0d5', '#ffbdc5']
+  get rose() {
+    return tr('Розовый')
   },
-  get mint(): [string, string, string] {
-    return [tr('Мята'), '#bcead3', '#a0e3c2']
+  get mint() {
+    return tr('Мята')
   },
-  get blue(): [string, string, string] {
-    return [tr('Небо'), '#c5defe', '#a6ccfd']
+  get blue() {
+    return tr('Небо')
   },
-  get lilac(): [string, string, string] {
-    return [tr('Сирень'), '#dfd1fe', '#d7bffa']
+  get lilac() {
+    return tr('Сирень')
   },
-  get orange(): [string, string, string] {
-    return [tr('Оранжевый'), '#da7525', '#f6a855']
+  get orange() {
+    return tr('Оранжевый')
   },
-  get red(): [string, string, string] {
-    return [tr('Коралловый'), '#dc5858', '#ff8381']
+  get red() {
+    return tr('Коралловый')
   },
-  get green(): [string, string, string] {
-    return [tr('Зелёный'), '#289666', '#57bf90']
+  get green() {
+    return tr('Зелёный')
   },
-  get violet(): [string, string, string] {
-    return [tr('Фиолетовый'), '#8160df', '#b194ff']
+  get violet() {
+    return tr('Фиолетовый')
   },
 }
 export const fills: Tone[] = ['yellow', 'mint', 'blue', 'lilac', 'rose', 'paper']
 export const pens: Tone[] = ['ink', 'green', 'orange', 'red', 'violet']
-export const strokeColor = (tone?: Tone) => (!tone || tone === 'ink' ? '#879398' : tones[tone][1])
+// Older boards could apply a fill to a pen stroke or a pen color to a sticky note.
+// Resolve those pairs for display without rewriting the saved scene.
+const counterpart: Record<Tone, Tone> = {
+  ink: 'paper',
+  paper: 'ink',
+  blue: 'ink',
+  green: 'mint',
+  mint: 'green',
+  orange: 'yellow',
+  yellow: 'orange',
+  red: 'rose',
+  rose: 'red',
+  violet: 'lilac',
+  lilac: 'violet',
+}
+export const usesPen = (kind: Kind | 'wire') => kind === 'ink' || kind === 'text' || kind === 'wire'
+export function toneFor(kind: Kind | 'wire', tone?: Tone): Tone {
+  const pen = usesPen(kind)
+  if (!tone || !Object.hasOwn(counterpart, tone)) return pen ? 'ink' : 'paper'
+  return pen === pens.includes(tone) ? tone : counterpart[tone]
+}
+export function paintVariable(kind: Kind | 'wire', tone?: Tone) {
+  const key = toneFor(kind, tone)
+  if (kind === 'wire' && key === 'ink') return '--board-wire'
+  if (kind === 'text' && key === 'ink') return '--foreground'
+  return '--paint-' + key
+}
+export function selectionPaint(blocks: Block[], wires: Wire[]) {
+  // Mixed selections use the pen palette regardless of selection order.
+  const first =
+    wires.at(0) ??
+    blocks.find((b) => b.kind === 'text') ??
+    blocks.find((b) => b.kind === 'ink') ??
+    blocks.find((b) => b.kind !== 'card')
+  if (!first) return
+  const kind: Kind | 'wire' = 'kind' in first ? first.kind : 'wire'
+  const tone = toneFor(kind, first.tone)
+  // Highlight a swatch only when applying it preserves every visible color.
+  const same =
+    blocks.every((b) => b.kind === 'card' || toneFor(b.kind, tone) === toneFor(b.kind, b.tone)) &&
+    wires.every((w) => toneFor('wire', w.tone) === tone)
+  return { kind, tone: same ? tone : undefined }
+}
+export function recolor(scene: Scene, selection: Set<string>, tone: Tone): Scene {
+  return {
+    nodes: scene.nodes.map((n) =>
+      selection.has(n.id) && n.kind !== 'card' ? { ...n, tone: toneFor(n.kind, tone) } : n
+    ),
+    edges: scene.edges.map((w) => (selection.has(w.id) ? { ...w, tone: toneFor('wire', tone) } : w)),
+  }
+}
 export const isShape = (kind: Tool | Kind): kind is Shape =>
   kind === 'rect' || kind === 'ellipse' || kind === 'diamond'
 export function bounds(nodes: Block[], pad = 0): Frame {

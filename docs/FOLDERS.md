@@ -23,7 +23,7 @@ Polka checks for changes automatically while the desktop app is running with the
 
 If you edit both copies before the transfer finishes, Polka may ask you to choose a version. Pause editing on both computers.
 
-1. In **Settings → Library → Library folder**, compare the item counts, timestamps and seven-character version codes.
+1. In **Settings → Library → Library folder**, compare the item counts (including Trash) and seven-character version codes. The local timestamp shows when Polka detected the conflict. Folder timestamps show when each version was published. These times can’t tell you which edits came last.
 2. Select **On this computer** or **In folder**, then click **Use selected version**. **Your choice applies to the whole library on all devices.** Polka cannot automatically merge individual edits. If the versions change before you confirm, refresh the list and choose again.
 3. Wait for the selected version to reach your other devices before resuming work.
 
