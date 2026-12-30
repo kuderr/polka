@@ -1,0 +1,220 @@
+import { invoke, isTauri } from '@tauri-apps/api/core'
+import type { Destination, Library, Outcome } from './model'
+import { webURL } from './model'
+
+export const native = isTauri()
+export const quickMode = native && new URLSearchParams(location.search).has('capture')
+type Connection = { base: string; key: string; root?: string; launcher?: string; profile?: string }
+export type Api = ReturnType<typeof client>
+const keyName = 'polka.key.1'
+export function readRemote(): Connection | null {
+  if (!native) return null
+  try {
+    return JSON.parse(localStorage.getItem('polka.remote') || 'null')
+  } catch {
+    return null
+  }
+}
+export function safeEndpoint(raw: string) {
+  const u = new URL(raw)
+  if (
+    !webURL(raw) ||
+    !(u.protocol === 'https:' || ['127.0.0.1', 'localhost', '[::1]'].includes(u.hostname)) ||
+    u.pathname !== '/' ||
+    u.search ||
+    u.hash
+  )
+    throw new Error('Для сервера укажи адрес HTTPS без пути')
+  return u.origin
+}
+export async function switchServer(conn: Connection | null) {
+  if (native && !(await invoke<boolean>('can_switch')))
+    throw Error('Заверши быстрый ввод, затем смени библиотеку.')
+  if (conn) localStorage.setItem('polka.remote', JSON.stringify(conn))
+  else localStorage.removeItem('polka.remote')
+  localStorage.removeItem('polka.place')
+  localStorage.removeItem('polka.quick')
+  location.reload()
+}
+export async function connect() {
+  if (native) {
+    const remote = readRemote()
+    return client(remote ?? (await invoke<Connection>('bootstrap')))
+  }
+  const fragment = new URLSearchParams(location.hash.slice(1))
+  const pass = fragment.get('pass')
+  if (pass) {
+    history.replaceState(null, '', location.pathname + location.search)
+    const r = await fetch('/api/unlock', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pass }),
+      cache: 'no-store',
+      redirect: 'error',
+    })
+    if (!r.ok) throw Error('Ссылка устарела. Открой сайт заново из настроек Polka.')
+    const { key } = await r.json()
+    localStorage.setItem(keyName, key)
+  }
+  return client({ base: location.origin, key: localStorage.getItem(keyName) || '' })
+}
+export function login(key: string) {
+  localStorage.setItem(keyName, key.trim())
+  location.reload()
+}
+export function client(conn: Connection) {
+  async function request(path: string, options: RequestInit = {}) {
+    const controller = new AbortController()
+    const cancel = () => controller.abort()
+    if (options.signal?.aborted) cancel()
+    options.signal?.addEventListener('abort', cancel, { once: true })
+    const timer = setTimeout(() => controller.abort(), path === '/api/rpc' ? 25000 : 600000)
+    try {
+      const r = await fetch(conn.base + path, {
+        ...options,
+        signal: controller.signal,
+        cache: 'no-store',
+        redirect: 'error',
+        headers: { Authorization: 'Bearer ' + conn.key, ...options.headers },
+      })
+      if (!r.ok) {
+        const j = await r.json().catch(() => ({}))
+        throw Error(j.error || (r.status === 413 ? 'Слишком большой файл' : 'Ошибка сервера ' + r.status))
+      }
+      return r
+    } catch (e) {
+      if (e instanceof TypeError || controller.signal.aborted)
+        throw Error('Не удалось связаться с Polka. Проверь подключение.')
+      throw e
+    } finally {
+      clearTimeout(timer)
+      options.signal?.removeEventListener('abort', cancel)
+    }
+  }
+  const rpc = async <T = Outcome>(op: string, args: Record<string, unknown> = {}): Promise<T> =>
+    (
+      await request('/api/rpc', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ op, ...args }),
+      })
+    ).json()
+  return {
+    conn,
+    rpc,
+    state: (since = 0, instance = '') =>
+      rpc<Library>(quickMode ? 'navigation' : 'state', { since, instance, incremental: true }),
+    info: async (): Promise<{ clip: string; app: string; v: number }> =>
+      (await request('/api/connection')).json(),
+    async upload(file: File, d: Destination, cover = 0): Promise<Outcome> {
+      const q = new URLSearchParams({
+        name: file.name,
+        folder: String(d.folder),
+        plan: String(d.plan),
+        cover: String(cover),
+      })
+      return (
+        await request('/api/file?' + q, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/octet-stream' },
+          body: file,
+        })
+      ).json()
+    },
+    async media(hash: string, signal?: AbortSignal) {
+      if (!/^[a-f0-9]{64}$/.test(hash)) throw Error('Нет файла')
+      const r = await request('/api/media/' + hash, { signal })
+      if (signal?.aborted) throw new Error('Прервано')
+      return r.blob()
+    },
+    async download(hash: string, name: string) {
+      if (native && conn.root) return invoke<boolean>('export_local', { hash, name })
+      return save(await this.media(hash), name)
+    },
+    async backup() {
+      const name = 'Polka-' + new Date().toISOString().slice(0, 10) + '.zip'
+      if (native && conn.root) return invoke<boolean>('export_local', { hash: '', name })
+      const r = await request('/api/backup')
+      return save(await r.blob(), name)
+    },
+    async restore(file: File) {
+      return (
+        await request('/api/restore', {
+          method: 'POST',
+          body: file,
+          headers: { 'Content-Type': 'application/octet-stream' },
+        })
+      ).json()
+    },
+    async webLink() {
+      const { pass } = await rpc<{ pass: string }>('openWeb')
+      return conn.base + '/#pass=' + pass
+    },
+  }
+}
+export async function save(blob: Blob, name: string) {
+  if (native) {
+    const header = btoa(Array.from(new TextEncoder().encode(name), (b) => String.fromCharCode(b)).join(''))
+    return invoke<boolean>('download', await blob.arrayBuffer(), { headers: { 'x-name': header } })
+  }
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = name
+  a.rel = 'noopener'
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 20000)
+  return true
+}
+export async function openLink(url: string) {
+  if (!webURL(url)) throw Error('Неверная ссылка')
+  if (native) {
+    const { openUrl } = await import('@tauri-apps/plugin-opener')
+    await openUrl(url)
+  } else window.open(url, '_blank', 'noopener,noreferrer')
+}
+export async function copy(s: string) {
+  if (native) await (await import('@tauri-apps/plugin-clipboard-manager')).writeText(s)
+  else await navigator.clipboard.writeText(s)
+}
+export function explain(err: unknown) {
+  return err instanceof Error ? err.message : String(err)
+}
+export async function registerKey(key: string) {
+  if (!native || quickMode) return
+  const g = await import('@tauri-apps/plugin-global-shortcut')
+  await g.unregisterAll()
+  if (key)
+    await g.register(key, (e) => {
+      if (e.state === 'Pressed') void invoke('quick')
+    })
+}
+export async function readClipboard(includeImage: boolean): Promise<string | File> {
+  const { readImage, readText } = await import('@tauri-apps/plugin-clipboard-manager')
+  const t = await readText().catch(() => '')
+  if (t.trim() || !includeImage) return t
+  const im = await readImage().catch(() => null)
+  if (!im) return ''
+  try {
+    const { width, height } = await im.size()
+    if (!width || !height || width * height > 16000000) return ''
+    const pixels = await im.rgba(),
+      canvas = document.createElement('canvas')
+    canvas.width = width
+    canvas.height = height
+    canvas.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(pixels), width, height), 0, 0)
+    const png = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
+    return png
+      ? new File([png], 'Снимок ' + new Date().toISOString().replaceAll(':', '-') + '.png', {
+          type: 'image/png',
+        })
+      : ''
+  } finally {
+    await im.close()
+  }
+}
+export async function closeQuick() {
+  if (native) await (await import('@tauri-apps/api/window')).getCurrentWindow().close()
+}

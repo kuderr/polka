@@ -1,0 +1,412 @@
+[data-slot='dialog-content'].preferences {
+  --settings-panel: color-mix(in srgb, var(--muted) 55%, var(--background));
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  position: fixed;
+  inset: 0 0 0 auto;
+  translate: none;
+  width: min(680px, 100%);
+  max-width: 100%;
+  height: 100dvh;
+  border: none;
+  border-left: 1px solid var(--border);
+  border-radius: 0;
+  padding: 0;
+  box-shadow: -16px 0 55px #131c2314;
+}
+[data-slot='dialog-content'].preferences[data-state='open'] {
+  animation: prefs-in 0.22s var(--out);
+}
+[data-slot='dialog-content'].preferences[data-state='closed'] {
+  animation: prefs-in 0.14s ease-in reverse;
+}
+@keyframes prefs-in {
+  from {
+    transform: translateX(65px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes page-in {
+  from {
+    transform: translateX(6px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+.preferences > [data-slot='dialog-close'] {
+  right: 19px;
+  top: 17px;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+}
+.preferences > [data-slot='dialog-close']:hover {
+  background: var(--muted);
+}
+.settings-heading {
+  min-height: 67px;
+  display: flex;
+  align-items: center;
+  padding: 0 24px;
+  gap: 8px;
+  border-bottom: 1px solid var(--border);
+}
+.settings-heading h2 {
+  font-size: 19px;
+  letter-spacing: -0.03em;
+}
+.settings-content {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 205px minmax(0, 1fr);
+}
+.settings-side {
+  display: flex;
+  flex-direction: column;
+  padding: 17px 11px 12px;
+  justify-content: space-between;
+  border-right: 1px solid var(--border);
+  background: var(--settings-panel);
+  overflow: auto;
+  gap: 32px;
+}
+.settings-side .pref {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  border-top: 1px solid var(--border);
+  padding-top: 14px;
+}
+.settings-side .pref span {
+  font-size: 12px;
+  padding-left: 11px;
+}
+.settings-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.settings-nav button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  padding: 10px 11px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 475;
+  letter-spacing: -0.01em;
+  transition: background 0.12s;
+}
+.settings-nav button:hover {
+  background: var(--accent);
+}
+.settings-nav button[aria-current='page'] {
+  background: color-mix(in srgb, var(--foreground) 7%, transparent);
+  font-weight: 550;
+}
+.settings-nav button svg {
+  width: 16px;
+  height: 16px;
+  color: var(--muted-foreground);
+}
+.settings-nav button[aria-current='page'] svg {
+  color: var(--bright);
+}
+.settings-nav button span {
+  flex: 1;
+}
+.preferences .settings {
+  display: block;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.preferences .settings-page {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding: 26px 26px 38px;
+  animation: page-in 0.17s var(--out);
+}
+.preferences .settings-page > h2 {
+  font-size: 19px;
+  letter-spacing: -0.03em;
+  font-weight: 625;
+  margin: 0;
+}
+.preferences .settings-page section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0 0 22px;
+}
+.preferences .settings-page section:last-child {
+  border: 0;
+}
+.preferences .settings h3 {
+  margin: 0;
+  letter-spacing: -0.014em;
+}
+.preferences .pref {
+  padding: 0;
+  font-size: 14px;
+  font-weight: 495;
+}
+.preferences p.muted {
+  font-size: 13px;
+  line-height: 1.55;
+  white-space: normal;
+}
+.preferences .settings button {
+  font-size: 13px;
+}
+.preferences .keys {
+  font-size: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.preferences .keys div {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  justify-content: space-between;
+}
+.preferences kbd {
+  font-family: inherit;
+  font-size: 12px;
+  white-space: nowrap;
+  padding: 3px 7px;
+  background: var(--muted);
+  border-radius: 5px;
+  border-bottom: 1px solid var(--border);
+  display: inline-flex;
+}
+.connection-code {
+  display: block;
+  line-height: 1.55;
+  max-height: 164px;
+  overflow: auto;
+  padding: 0 12px 12px;
+  scrollbar-width: thin;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+  font-size: 12px;
+}
+.client-snippet {
+  border-radius: 10px;
+  background: var(--muted);
+  overflow-wrap: anywhere;
+}
+.client-target {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 10px 12px 6px;
+}
+.client-target svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+.client-choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.client-choices button {
+  min-height: 36px;
+  padding: 5px 3px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  letter-spacing: -0.02em;
+  font-weight: 475;
+  transition:
+    background 0.12s,
+    border-color 0.12s;
+}
+.client-choices button:hover {
+  background: var(--muted);
+}
+.client-choices button[aria-pressed='true'] {
+  border-color: var(--ring);
+  background: color-mix(in srgb, var(--ring) 12%, transparent);
+}
+.client-choices button:focus-visible,
+.agent-choice button:focus-visible,
+.connection-code:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+.client-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.preferences .agent-connect .pref {
+  font-size: 13px;
+  gap: 12px;
+}
+.agent-connect .pref [role='switch'] {
+  flex-shrink: 0;
+}
+@media (max-width: 416px) {
+  .client-choices {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .client-choices button:last-child {
+    grid-column: span 2;
+  }
+  .client-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.preferences .library-summary > div {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.library-summary strong {
+  display: block;
+  font-size: 22px;
+  font-weight: 560;
+  letter-spacing: -0.04em;
+  color: var(--foreground);
+}
+.key-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.agent-choice {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  gap: 6px;
+}
+.agent-choice button,
+.key-presets button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 11px;
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  transition:
+    background 0.14s,
+    border-color 0.14s;
+}
+.agent-choice button {
+  padding: 9px 10px;
+  justify-content: center;
+  letter-spacing: -0.025em;
+}
+.agent-choice button svg {
+  flex-shrink: 0;
+}
+@media (max-width: 455px) {
+  .agent-choice {
+    grid-template-columns: 1fr 1fr;
+  }
+  .agent-choice button:last-child {
+    grid-column: span 2;
+  }
+  .agent-choice button {
+    padding: 9px 4px;
+  }
+}
+.agent-choice button:hover,
+.key-presets button:hover {
+  background: var(--muted);
+}
+.agent-choice button[aria-pressed='true'],
+.key-presets button[aria-pressed='true'] {
+  border-color: var(--ring);
+  background: color-mix(in srgb, var(--ring) 9%, transparent);
+}
+.agent-choice button svg,
+.key-presets button svg {
+  width: 15px;
+  height: 15px;
+  color: var(--bright);
+}
+@media (max-width: 680px) {
+  .settings-content {
+    display: block;
+    overflow-y: hidden;
+  }
+  .settings-heading {
+    padding-inline: 19px;
+    min-height: 61px;
+  }
+  .settings-heading [data-slot='button'] {
+    margin-left: -9px;
+  }
+  .preferences .settings {
+    height: 100%;
+  }
+  .preferences .settings-page {
+    padding: 20px;
+    gap: 18px;
+  }
+  .settings-nav button {
+    padding-inline: 0;
+    padding-block: 12px;
+  }
+  .preferences .settings .settings-nav button {
+    font-size: 14px;
+  }
+  .preferences .settings .settings-nav {
+    margin-top: -10px;
+    padding-bottom: 11px;
+    border-bottom: 1px solid var(--border);
+  }
+  .preferences .settings .settings-nav button svg {
+    width: 17px;
+    height: 17px;
+  }
+  .preferences .library-summary > div {
+    font-size: 11px;
+  }
+  .preferences .keys {
+    font-size: 12px;
+  }
+  .preferences kbd {
+    font-size: 11px;
+  }
+  .settings-page > .pref {
+    border-top: 1px solid var(--border);
+    padding-top: 15px;
+  }
+}
+.reduce *,
+.reduce *:before,
+.reduce *:after {
+  animation-duration: 0s !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}

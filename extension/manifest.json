@@ -1,0 +1,43 @@
+{
+  "manifest_version": 3,
+  "name": "Polka — сохранить на полку",
+  "version": "1.1.0",
+  "description": "Сохраняет страницы, цитаты, снимки и выбранные вкладки в личную библиотеку Polka.",
+  "permissions": ["activeTab", "storage", "contextMenus"],
+  "optional_permissions": ["tabs"],
+  "host_permissions": ["http://127.0.0.1/*", "http://localhost/*"],
+  "optional_host_permissions": ["https://*/*"],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "Добавить в Polka",
+    "default_icon": {
+      "32": "32.png",
+      "128": "128.png"
+    }
+  },
+  "icons": {
+    "32": "32.png",
+    "128": "128.png"
+  },
+  "options_page": "options.html",
+  "commands": {
+    "_execute_action": {
+      "suggested_key": {
+        "default": "Alt+Shift+L",
+        "mac": "Alt+Shift+L"
+      }
+    },
+    "screenshot": {
+      "suggested_key": {
+        "default": "Alt+Shift+U"
+      },
+      "description": "Сохранить со снимком видимой части страницы"
+    },
+    "collection": {
+      "description": "Выбрать несколько вкладок"
+    }
+  }
+}

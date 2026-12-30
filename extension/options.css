@@ -1,0 +1,161 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  font:
+    15px/1.58 system-ui,
+    sans-serif;
+  background: #fafafa;
+  color: #222;
+  margin: 0;
+}
+main {
+  width: min(590px, 90%);
+  margin: 65px auto;
+}
+h1,
+form,
+label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+h1 {
+  font-size: 25px;
+}
+h2 {
+  font-size: 18px;
+  margin: 0;
+}
+section {
+  border-top: 1px solid #ddd;
+  padding: 24px 0 16px;
+}
+p {
+  color: #62686b;
+  margin: 10px 0 14px;
+}
+button,
+input {
+  font: inherit;
+  border: 1px solid #dedfe0;
+  padding: 8px 13px;
+  border-radius: 9px;
+}
+button {
+  background: #202224;
+  color: white;
+  font-weight: 550;
+  cursor: pointer;
+  border-color: transparent;
+}
+.sub {
+  color: #232627;
+  background: #e8ebea;
+}
+button:disabled {
+  opacity: 0.5;
+}
+#key {
+  flex: 1;
+  min-width: 0;
+}
+label {
+  padding: 9px 0;
+  overflow-wrap: anywhere;
+  border-bottom: 1px solid #ddd;
+}
+#tabs {
+  margin: 12px 0;
+  max-height: 45vh;
+  overflow: auto;
+}
+#search {
+  width: 100%;
+  margin-top: 16px;
+}
+.scope {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+  gap: 12px;
+}
+.scope label {
+  border: 0;
+}
+label {
+  cursor: pointer;
+}
+[hidden] {
+  display: none !important;
+}
+#tabs label {
+  padding-right: 7px;
+}
+#tabs label span {
+  min-width: 0;
+}
+#tabs small {
+  display: block;
+  color: inherit;
+  opacity: 0.65;
+  font-size: 12px;
+  line-height: 1.55;
+}
+#counter {
+  font-variant-numeric: tabular-nums;
+}
+#status,
+#connection {
+  font-weight: 550;
+  color: #246548;
+}
+.bad {
+  color: #be3d40 !important;
+}
+kbd {
+  white-space: nowrap;
+  font-size: 13px;
+  border: 1px solid #ddd;
+  border-radius: 5px;
+  padding: 2px 6px;
+  background: white;
+}
+input[type='checkbox'] {
+  accent-color: #287553;
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+}
+@media (prefers-color-scheme: dark) {
+  body {
+    color: #eee;
+    background: #16181b;
+  }
+  p {
+    color: #bcc0c3;
+  }
+  section,
+  label {
+    border-color: #333;
+  }
+  #status,
+  #connection {
+    color: #a7ddb8;
+  }
+  input,
+  kbd {
+    background: #242729;
+    color: #fff;
+    border-color: #404044;
+  }
+  button {
+    background: #e2eee5;
+    color: #191b1d;
+  }
+  .sub {
+    background: #2b3031;
+    color: #eee;
+  }
+}

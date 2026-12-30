@@ -1,0 +1,4 @@
+interface:
+  display_name: "Данные Polka"
+  short_description: "Поддерживай общий API и хранилище"
+  default_prompt: "$polka-library Проверь перенос библиотеки Polka и целостность вложений."

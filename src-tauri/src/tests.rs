@@ -1,0 +1,447 @@
+#[test]
+fn deltas_include_updates_deletes_and_restart_boundaries() -> Result<()> {
+    let (dir, db) = open();
+    call(&db, json!({"op":"folder","name":"Root"}))?;
+    call(
+        &db,
+        json!({"op":"add","folder":1,"items":[{"body":"Red"},{"body":"Green"},{"body":"Blue"}]}),
+    )?;
+    let first = call(&db, json!({"op":"state","incremental":true}))?;
+    let request =
+        json!({"op":"state","instance":first["instance"],"since":first["rev"],"incremental":true});
+    assert_eq!(call(&db, request.clone())?, json!({"rev":first["rev"]}));
+    assert!(add(&db, json!([{"body":"Rollback"},{"url":"file:///x"}])).is_err());
+    call(&db, json!({"op":"trash","ids":[3],"trashed":true}))?;
+    call(&db, json!({"op":"purge","ids":[3]}))?;
+    call(
+        &db,
+        json!({"op":"edit","id":2,"title":"Edited","body":"Green"}),
+    )?;
+    let partial = call(&db, request.clone())?;
+    assert_eq!(partial["delta"], true);
+    assert_eq!(partial["removed"], json!([3]));
+    assert_eq!(partial["items"].as_array().unwrap().len(), 1);
+    assert_eq!(partial["items"][0]["title"], "Edited");
+    call(&db, json!({"op":"deleteFolder","id":1}))?;
+    let cascade = call(&db, request.clone())?;
+    assert_eq!(cascade["items"].as_array().unwrap().len(), 2);
+    assert_eq!(cascade["items"][0]["folder"], 0);
+    let nav = call(&db, json!({"op":"navigation","incremental":true}))?;
+    assert_eq!(nav["items"], json!([]));
+    drop(db);
+    let other = Library::open(dir.path().into())?;
+    let after = call(&other, request)?;
+    assert_ne!(after["instance"], first["instance"]);
+    assert!(after.get("delta").is_none());
+    assert_eq!(after["items"].as_array().unwrap().len(), 2);
+    Ok(())
+}
+
+use crate::{
+    backup,
+    store::{canonical, hash, Library, Request, Shared},
+};
+use anyhow::Result;
+use serde_json::{json, Value};
+use std::io::{Cursor, Read, Write};
+use tempfile::{tempdir, TempDir};
+use zip::{write::SimpleFileOptions, ZipWriter};
+
+fn open() -> (TempDir, Shared) {
+    let dir = tempdir().unwrap();
+    let lib = Library::open(dir.path().into()).unwrap();
+    (dir, lib)
+}
+fn call(db: &Shared, v: Value) -> Result<Value> {
+    db.execute(serde_json::from_value::<Request>(v)?)
+}
+fn snapshot(db: &Shared) -> Value {
+    call(db, json!({"op":"state"})).unwrap()
+}
+fn contents(db: &Shared) -> Value {
+    let mut value = snapshot(db);
+    value.as_object_mut().unwrap().remove("rev");
+    value.as_object_mut().unwrap().remove("identity");
+    value
+}
+fn add(db: &Shared, entries: Value) -> Result<Value> {
+    call(db, json!({"op":"add","items":entries}))
+}
+fn archive(v: &Value, files: &[(&str, &[u8])]) -> Cursor<Vec<u8>> {
+    let mut zip = ZipWriter::new(Cursor::new(Vec::new()));
+    let opt = SimpleFileOptions::default();
+    zip.start_file("library.json", opt).unwrap();
+    zip.write_all(&serde_json::to_vec(v).unwrap()).unwrap();
+    for (name, data) in files {
+        zip.start_file(format!("files/{name}"), opt).unwrap();
+        zip.write_all(data).unwrap()
+    }
+    let mut buf = zip.finish().unwrap();
+    buf.set_position(0);
+    buf
+}
+#[test]
+fn urls_keep_meaning_and_omit_trackers_only_for_matching() -> Result<()> {
+    let raw = "https://example.com/doc?utm_source=abc&chapter=1#show";
+    let (stored, c) = canonical(raw)?;
+    assert_eq!(stored, raw);
+    assert_eq!(c, "https://example.com/doc?chapter=1#show");
+    assert_ne!(c, canonical("https://example.com/doc?chapter=1#notes")?.1);
+    let short = canonical("https://youtu.be/AbCde123_45?t=90")?.1;
+    assert_eq!(
+        short,
+        canonical("https://www.youtube.com/watch?v=AbCde123_45&start=90&feature=share")?.1
+    );
+    assert_ne!(short, canonical("https://youtu.be/AbCde123_45?t=92")?.1);
+    for raw in [
+        "file:///tmp/test",
+        "javascript:alert(1)",
+        "https://user:name@example.org/",
+        "",
+    ] {
+        assert!(canonical(raw).is_err())
+    }
+    Ok(())
+}
+#[test]
+fn storage_is_exclusive_and_keys_survive_restart() -> Result<()> {
+    let (dir, db) = open();
+    assert!(Library::open(dir.path().into()).is_err());
+    assert_ne!(&db.clip, &db.key);
+    let key = db.key.clone();
+    let clip = db.clip.clone();
+    let state = snapshot(&db);
+    assert_eq!(
+        call(&db, json!({"op":"state","since":state["rev"]}))?,
+        json!({"rev":state["rev"]})
+    );
+    call(&db, json!({"op":"previews","done":false}))?;
+    add(&db, json!([{"url":"https://example.org"}]))?;
+    assert_eq!(snapshot(&db)["items"][0]["state"], "ready");
+    let expected = contents(&db);
+    drop(db);
+    let new = Library::open(dir.path().into())?;
+    assert_eq!(new.key, key);
+    assert_eq!(new.clip, clip);
+    assert_eq!(expected, contents(&new));
+    Ok(())
+}
+#[test]
+fn upgrades_v1_without_losing_items_and_rejects_future_db() -> Result<()> {
+    let (dir, db) = open();
+    add(&db, json!([{"body":"Архивная заметка"}]))?;
+    db.conn()?
+        .execute_batch("ALTER TABLE items DROP COLUMN original_cover; PRAGMA user_version=1;")?;
+    drop(db);
+    let upgraded = Library::open(dir.path().into())?;
+    assert_eq!(snapshot(&upgraded)["items"][0]["body"], "Архивная заметка");
+    assert_eq!(snapshot(&upgraded)["items"][0]["originalCover"], "");
+    upgraded.conn()?.execute_batch("PRAGMA user_version=15;")?;
+    drop(upgraded);
+    assert!(Library::open(dir.path().into()).is_err());
+    Ok(())
+}
+#[test]
+fn nested_folders_reparent_and_cannot_cycle() -> Result<()> {
+    let (_dir, db) = open();
+    for (idx, name) in ["Корень", "Средняя", "Конечная"].iter().enumerate() {
+        call(&db, json!({"op":"folder","name":name,"folder":idx}))?;
+    }
+    assert!(call(&db, json!({"op":"folder","id":1,"folder":3,"name":"Цикл"})).is_err());
+    assert!(call(&db, json!({"op":"folder","folder":1,"name":"Средняя"})).is_err());
+    call(
+        &db,
+        json!({"op":"add","items":[{"body":"Место"}],"folder":2}),
+    )?;
+    call(&db, json!({"op":"deleteFolder","id":2}))?;
+    let v = snapshot(&db);
+    assert_eq!(v["folders"][1]["parent"], 1);
+    assert_eq!(v["items"][0]["folder"], 1);
+    call(&db, json!({"op":"deleteFolder","id":1}))?;
+    assert_eq!(snapshot(&db)["items"][0]["folder"], 0);
+    assert_eq!(snapshot(&db)["folders"][0]["parent"], 0);
+    Ok(())
+}
+#[test]
+fn batches_are_atomic_and_quotes_do_not_replace_notes() -> Result<()> {
+    let (_dir, db) = open();
+    let mut links = vec![];
+    for i in 0..12 {
+        links.push(json!({"url":format!("https://example.org/{}?utm_medium={i}",i%10)}))
+    }
+    let r = add(&db, json!(links))?;
+    assert_eq!(r["count"], 10);
+    assert_eq!(r["duplicates"], json!([1, 2]));
+    let before = snapshot(&db);
+    assert!(add(&db, json!([{"body":"No commit"},{"url":"file:///bad"}])).is_err());
+    assert_eq!(snapshot(&db), before);
+    let url = "https://example.org/9";
+    call(
+        &db,
+        json!({"op":"edit","id":10,"title":"Моя подпись","body":"Ручная заметка","version":before["items"][0]["updated"]}),
+    )?;
+    assert!(call(&db,json!({"op":"edit","id":10,"title":"Из другого окна","version":before["items"][0]["updated"]})).is_err());
+    add(
+        &db,
+        json!([{"url":url,"body":"Новая цитата"},{"url":url,"body":"Новая цитата"}]),
+    )?;
+    let v = snapshot(&db);
+    assert_eq!(v["items"][0]["title"], "Моя подпись");
+    assert_eq!(v["items"][0]["body"], "Ручная заметка\n\nНовая цитата");
+    assert_eq!(v["items"][0]["manual"], 1);
+    Ok(())
+}
+#[test]
+fn ordered_plans_persist_and_trash_can_be_undone() -> Result<()> {
+    let (dir, db) = open();
+    add(&db, json!([{"url":"https://example.org/1"}]))?;
+    call(
+        &db,
+        json!({"op":"add","plan":1,"items":[{"body":"А"},{"url":"https://example.org/1"},{"body":"Б"}]}),
+    )?;
+    let steps = |lib: &Shared| {
+        snapshot(lib)["steps"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|s| s["item"].as_i64().unwrap())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(steps(&db), vec![2, 1, 3]);
+    call(&db, json!({"op":"order","plan":1,"ids":[3,2,1]}))?;
+    assert!(call(&db, json!({"op":"order","plan":1,"ids":[3,2,2]})).is_err());
+    assert_eq!(steps(&db), vec![3, 2, 1]);
+    call(&db, json!({"op":"done","plan":1,"id":2,"done":true}))?;
+    let pid = call(&db, json!({"op":"plan","name":"Маршрут"}))?["id"].clone();
+    call(&db, json!({"op":"addSteps","plan":pid,"ids":[3,2,1,1]}))?;
+    assert!(call(&db, json!({"op":"deletePlan","id":1})).is_err());
+    call(&db, json!({"op":"trash","ids":[3],"trashed":true}))?;
+    drop(db);
+    let db = Library::open(dir.path().into())?;
+    assert_eq!(steps(&db), vec![3, 2, 1, 3, 2, 1]);
+    assert_eq!(snapshot(&db)["steps"][1]["done"], 1);
+    assert_eq!(snapshot(&db)["steps"][4]["done"], 0);
+    call(&db, json!({"op":"trash","ids":[3],"trashed":false}))?;
+    call(&db, json!({"op":"purge","ids":[3]}))?;
+    assert_eq!(snapshot(&db)["items"].as_array().unwrap().len(), 3);
+    call(&db, json!({"op":"trash","ids":[2],"trashed":true}))?;
+    call(&db, json!({"op":"purge","ids":[2]}))?;
+    assert_eq!(steps(&db), vec![3, 1, 3, 1]);
+    Ok(())
+}
+#[test]
+fn copy_preserves_originals_and_excludes_keys() -> Result<()> {
+    use base64::Engine;
+    let (_dir, db) = open();
+    let image = include_bytes!("../icons/128x128.png");
+    let pdf = b"%PDF-1.6\n%%EOF";
+    let shot = base64::engine::general_purpose::STANDARD.encode(image);
+    call(&db, json!({"op":"folder","name":"Лекции"}))?;
+    add(
+        &db,
+        json!([{"url":"https://example.org/page","screenshot":shot,"body":"Блокнот"}]),
+    )?;
+    let id = db.upload(1, "../рисунок.png", 0, image, 1)?;
+    assert_eq!(id["count"], 1);
+    assert_eq!(db.upload(0, "копия.png", 0, image, 0)?["count"], 0);
+    db.upload(1, "План.pdf", 0, pdf, 1)?;
+    let state = contents(&db);
+    assert_eq!(state["items"][1]["filename"], "рисунок.png");
+    assert_eq!(state["items"][2]["originalCover"], hash(image));
+    let mut zip = backup::backup(db.clone())?;
+    let mut bytes = Vec::new();
+    zip.read_to_end(&mut bytes)?;
+    for secret in [&db.key, &db.clip] {
+        assert!(!bytes.windows(secret.len()).any(|v| v == secret.as_bytes()))
+    }
+    let (_other, new) = open();
+    assert_eq!(backup::restore(new.clone(), Cursor::new(&bytes))?, 3);
+    assert_eq!(contents(&new), state);
+    assert_eq!(std::fs::read(new.file(&hash(image))?)?, image);
+    assert_eq!(std::fs::read(new.file(&hash(pdf))?)?, pdf);
+    assert!(backup::restore(new.clone(), Cursor::new(&bytes)).is_err());
+    assert_ne!(new.key, db.key);
+    assert!(!new.file("../access.key").is_ok());
+    Ok(())
+}
+#[test]
+fn invalid_archives_rollback_including_damaged_files() -> Result<()> {
+    let (_dir, db) = open();
+    let empty = contents(&db);
+    let mut v = empty.clone();
+    v["format"] = json!(900);
+    assert!(backup::restore(db.clone(), archive(&v, &[])).is_err());
+    v["format"] = json!(2);
+    v["folders"] = json!([{"id":1,"name":"a","parent":2},{"id":2,"name":"b","parent":1}]);
+    assert!(backup::restore(db.clone(), archive(&v, &[])).is_err());
+    assert_eq!(empty, contents(&db));
+    let (_second, other) = open();
+    other.upload(0, "a.bin", 0, b"first", 0)?;
+    other.upload(0, "b.bin", 0, b"second", 0)?;
+    let (a, b) = (hash(b"first"), hash(b"second"));
+    assert!(backup::restore(
+        db.clone(),
+        archive(&contents(&other), &[(&a, b"first"), (&b, b"broken")])
+    )
+    .is_err());
+    assert_eq!(empty, contents(&db));
+    assert_eq!(std::fs::read_dir(db.root.join("files"))?.count(), 0);
+    let mut legacy = contents(&other);
+    legacy["format"] = json!(1);
+    for item in legacy["items"].as_array_mut().unwrap() {
+        item.as_object_mut().unwrap().remove("originalCover");
+    }
+    assert_eq!(
+        backup::restore(
+            db.clone(),
+            archive(&legacy, &[(&a, b"first"), (&b, b"second")])
+        )?,
+        2
+    );
+    assert_eq!(contents(&db), contents(&other));
+    Ok(())
+}
+
+#[test]
+fn does_not_take_ownership_of_other_files() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let files = dir.path().join("files");
+    std::fs::create_dir_all(&files)?;
+    let unrelated = files.join("c".repeat(64));
+    std::fs::write(&unrelated, b"unrelated data")?;
+    assert!(Library::open(dir.path().to_path_buf()).is_err());
+    assert_eq!(std::fs::read(unrelated)?, b"unrelated data");
+    assert!(!dir.path().join("polka.sqlite").exists());
+    Ok(())
+}
+
+#[test]
+fn shelf_and_boards_survive_upgrade_backup_and_concurrent_writes() -> Result<()> {
+    let (dir, db) = open();
+    call(&db, json!({"op":"folder","name":"Root"}))?;
+    call(
+        &db,
+        json!({"op":"add","folder":1,"items":[{"body":"Red"},{"body":"Green"}]}),
+    )?;
+    let mut legacy = contents(&db);
+    legacy["format"] = json!(2);
+    for k in ["boards", "orders"] {
+        legacy.as_object_mut().unwrap().remove(k);
+    }
+    let (_copy, copy) = open();
+    assert_eq!(backup::restore(copy.clone(), archive(&legacy, &[]))?, 2);
+    assert_eq!(contents(&copy), contents(&db));
+    drop(db);
+    {
+        let sql = rusqlite::Connection::open(dir.path().join("polka.sqlite"))?;
+        sql.execute_batch("DROP TABLE boards; DROP TABLE shelf_order; DROP TABLE library_info; PRAGMA user_version=2;")?;
+    }
+    let db = Library::open(dir.path().into())?;
+    assert_eq!(contents(&db), contents(&copy));
+    let before = call(&db, json!({"op":"state","incremental":true}))?;
+    let ord = json!({"op":"arrange","scope":1,"ids":[2,1]});
+    call(&db, ord.clone())?;
+    assert!(call(&db, ord).is_err());
+    let scene = json!({"nodes":[
+        {"id":"a","kind":"card","x":12,"y":0,"w":240,"h":180,"item":1},
+        {"id":"b","kind":"note","x":320,"y":80,"w":160,"h":150,"tone":"mint","text":"Готово"},
+        {"id":"c","kind":"ink","w":120,"h":100,"points":[[2,2],[4,5]],"weight":3}
+    ],"edges":[{"id":"d","from":"a","to":"b","text":"начать","start":"r","end":"l"}]});
+    let create = json!({"op":"saveBoard","name":"План","scope":1,"scene":scene});
+    let board = call(&db, create.clone())?;
+    assert!(call(&db, create.clone()).is_err());
+    let rename =
+        json!({"op":"renameBoard","id":board["id"],"name":"Схема","version":board["version"]});
+    let updated = call(&db, rename.clone())?;
+    assert!(call(&db, rename).is_err());
+    let mut edit = create.clone();
+    edit["version"] = updated["version"].clone();
+    edit["id"] = board["id"].clone();
+    call(&db, edit.clone())?;
+    assert!(call(&db, edit).is_err());
+    let view = call(
+        &db,
+        json!({"op":"state","since":before["rev"],"instance":before["instance"],"incremental":true}),
+    )?;
+    assert_eq!(view["orders"][0]["ids"], json!([2, 1]));
+    assert_eq!(view["boards"][0]["name"], "Схема");
+    assert!(view["boards"][0].get("scene").is_none());
+    let read = json!({"op":"board","id":1});
+    let content = call(&db, read.clone())?;
+    assert_eq!(content["scene"]["nodes"][0]["item"], 1);
+    let mut bytes = Vec::new();
+    backup::backup(db.clone())?.read_to_end(&mut bytes)?;
+    let (_backup, restored) = open();
+    assert_eq!(backup::restore(restored.clone(), Cursor::new(bytes))?, 2);
+    assert_eq!(contents(&db), contents(&restored));
+    assert_ne!(snapshot(&db)["identity"], snapshot(&restored)["identity"]);
+    assert_eq!(content, call(&restored, read.clone())?);
+    call(&db, json!({"op":"trash","ids":[1],"trashed":true}))?;
+    assert_eq!(content, call(&db, read.clone())?);
+    call(&db, json!({"op":"purge","ids":[1]}))?;
+    let purged = call(&db, read.clone())?;
+    assert_eq!(purged["scene"]["nodes"].as_array().unwrap().len(), 2);
+    assert_eq!(purged["scene"]["edges"], json!([]));
+    assert_eq!(contents(&db)["orders"][0]["ids"], json!([2]));
+    call(
+        &db,
+        json!({"op":"saveBoard","name":"Схема","scope":0,"scene":{"nodes":[],"edges":[]}}),
+    )?;
+    call(&db, json!({"op":"deleteFolder","id":1}))?;
+    assert_eq!(call(&db, read.clone())?["scope"], 0);
+    assert_ne!(call(&db, read.clone())?["name"], "Схема");
+    assert_eq!(contents(&db)["orders"], json!([]));
+    assert!(call(
+        &db,
+        json!({"op":"deleteBoard","id":1,"version":purged["version"]})
+    )
+    .is_err());
+    call(
+        &db,
+        json!({"op":"deleteBoard","id":1,"version":call(&db,read.clone())?["version"]}),
+    )?;
+    assert!(call(&db, read).is_err());
+    assert_eq!(contents(&db)["items"].as_array().unwrap().len(), 1);
+    Ok(())
+}
+
+#[test]
+fn invalid_board_and_order_are_atomic() -> Result<()> {
+    let (_dir, db) = open();
+    add(&db, json!([{"body":"Card"}]))?;
+    let before = snapshot(&db);
+    for ids in [json!([1, 1]), json!([99])] {
+        assert!(call(&db, json!({"op":"arrange","ids":ids})).is_err());
+    }
+    for bad in [
+        json!({"nodes":[{"id":"a","kind":"card","w":1,"h":1,"item":2}],"edges":[]}),
+        json!({"nodes":[{"id":"a","kind":"note","w":1,"h":1,"tone":"url(x)"}],"edges":[]}),
+        json!({"nodes":[{"id":"b","kind":"ink","w":10,"h":2}],"edges":[]}),
+        json!({"nodes":[],"edges":[{"id":"e","from":"a","to":"b"}]}),
+        json!({"nodes":[{"id":"a","kind":"rect","w":1,"h":1,"html":"unknown"}],"edges":[]}),
+    ] {
+        assert!(call(&db, json!({"op":"saveBoard","name":"Тест","scene":bad})).is_err());
+    }
+    assert_eq!(before, snapshot(&db));
+    Ok(())
+}
+#[test]
+fn cancel_move_group_is_atomic() -> Result<()> {
+    let (_dir, db) = open();
+    call(&db, json!({"op":"folder","name":"Root"}))?;
+    call(&db, json!({"op":"folder","name":"Next"}))?;
+    add(&db, json!([{"body":"First"}]))?;
+    call(
+        &db,
+        json!({"op":"add","folder":1,"items":[{"body":"Second"}]}),
+    )?;
+    let before = contents(&db);
+    let response = call(&db, json!({"op":"move","folder":2,"ids":[1,2]}))?;
+    let cancel = json!({"op":"moveBack","folder":2,"origins":response["origins"]});
+    call(&db, cancel.clone())?;
+    assert_eq!(contents(&db), before);
+    call(&db, json!({"op":"move","folder":2,"ids":[1]}))?;
+    assert!(call(&db, cancel).is_err());
+    assert_eq!(contents(&db)["items"][1]["folder"], 2);
+    Ok(())
+}

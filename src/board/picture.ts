@@ -1,0 +1,217 @@
+import { getBezierPath, Position } from '@xyflow/react'
+import { save, type Api } from '../api'
+import { source, type Item } from '../model'
+import type { BoardFile } from './document'
+import { bounds, inkPath, ports, strokeColor, tones, type Side, type Block } from './scene'
+
+type Paint = CanvasRenderingContext2D
+const side: Record<Side, Position> = {
+  l: Position.Left,
+  r: Position.Right,
+  b: Position.Bottom,
+  t: Position.Top,
+}
+function rounded(ctx: Paint, x: number, y: number, w: number, h: number, r: number) {
+  ctx.beginPath()
+  if (ctx.roundRect) ctx.roundRect(x, y, w, h, Math.min(w / 2, h / 2, r))
+  else ctx.rect(x, y, w, h)
+}
+function words(
+  ctx: Paint,
+  text: string,
+  x: number,
+  y: number,
+  width: number,
+  line: number,
+  limit: number,
+  center = false
+) {
+  const lines: string[] = []
+  let part = ''
+  for (const char of Array.from(text)) {
+    if (char === '\n' || ctx.measureText(part + char).width > width) {
+      lines.push(part)
+      part = char === '\n' ? '' : char
+      if (lines.length >= limit) break
+    } else part += char
+  }
+  if (part) lines.push(part)
+  ctx.textAlign = center ? 'center' : 'left'
+  const top = center ? y - (line * Math.min(limit, lines.length)) / 2 : y
+  for (let k = 0; k < Math.min(lines.length, limit); k++) {
+    const t = lines.length > limit && k === limit - 1 ? lines[k].slice(0, -2) + '…' : lines[k]
+    ctx.fillText(t, x, top + (k + 0.78) * line, width)
+  }
+}
+async function preview(ctx: Paint, it: Item, api: Api, n: Block) {
+  const w = n.w,
+    h = Math.max(15, n.h - 66)
+  ctx.save()
+  rounded(ctx, 0, 0, w, h, 0)
+  ctx.clip()
+  ctx.fillStyle = it.kind === 'note' ? '#ffefbf' : '#dae5e8'
+  ctx.fillRect(0, 0, w, h)
+  let painted = false
+  if (it.cover)
+    try {
+      const blob = await api.media(it.cover)
+      const src = URL.createObjectURL(blob)
+      try {
+        const image = new Image()
+        image.src = src
+        await image.decode()
+        const scale = Math.max(w / image.naturalWidth, h / image.naturalHeight)
+        const width = image.naturalWidth * scale,
+          height = image.naturalHeight * scale
+        ctx.drawImage(image, (w - width) / 2, (h - height) / 2, width, height)
+        painted = true
+      } finally {
+        URL.revokeObjectURL(src)
+      }
+    } catch {
+      /* A text preview is still useful if an attachment is unavailable. */
+    }
+  if (!painted) {
+    ctx.fillStyle = '#484a43'
+    ctx.font = '500 14px "Inter Variable", sans-serif'
+    words(
+      ctx,
+      it.body || it.description || source(it),
+      15,
+      14,
+      w - 30,
+      20,
+      Math.max(1, Math.floor((h - 23) / 20))
+    )
+  }
+  ctx.restore()
+  ctx.fillStyle = '#242627'
+  ctx.font = '620 14px "Inter Variable", sans-serif'
+  words(ctx, it.title, 12, h + 7, w - 24, 17, 2)
+  ctx.font = '12px "Inter Variable", sans-serif'
+  ctx.fillStyle = '#636d73'
+  words(ctx, source(it), 12, n.h - 22, w - 24, 15, 1)
+}
+export async function savePicture(file: BoardFile, items: Item[], api: Api) {
+  const { nodes, edges } = file.scene
+  if (!nodes.length) throw Error('На доске пока ничего нет')
+  const box = bounds(nodes, 72)
+  const scale = Math.min(2, 8192 / box.width, 8192 / box.height, Math.sqrt(16e6 / (box.width * box.height)))
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.ceil(box.width * scale)
+  canvas.height = Math.ceil(box.height * scale)
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw Error('Не удалось подготовить изображение')
+  ctx.fillStyle = '#f8f9f8'
+  ctx.fillRect(0, 0, canvas.width, canvas.height)
+  ctx.scale(scale, scale)
+  ctx.translate(-box.x, -box.y)
+  const byId = new Map(nodes.map((n) => [n.id, n])),
+    library = new Map(items.map((i) => [i.id, i]))
+  await document.fonts.ready
+  for (const e of edges) {
+    const from = byId.get(e.from),
+      to = byId.get(e.to)
+    if (!from || !to) continue
+    const a = ports(from, e.start || 'r'),
+      b = ports(to, e.end || 'l')
+    const [curve, x, y] = getBezierPath({
+      sourceX: a.x,
+      sourceY: a.y,
+      sourcePosition: side[e.start || 'r'],
+      targetX: b.x,
+      targetY: b.y,
+      targetPosition: side[e.end || 'l'],
+    })
+    ctx.save()
+    ctx.lineWidth = 2
+    ctx.strokeStyle = ctx.fillStyle = strokeColor(e.tone)
+    if (e.dashed) ctx.setLineDash([6, 5])
+    ctx.stroke(new Path2D(curve))
+    if (!e.plain) {
+      ctx.save()
+      ctx.translate(b.x, b.y)
+      ctx.rotate({ l: 0, r: Math.PI, b: -Math.PI / 2, t: Math.PI / 2 }[e.end || 'l'])
+      ctx.fill(new Path2D('M0 0 L-12 -6 L-12 6 Z'))
+      ctx.restore()
+    }
+    if (e.text) {
+      ctx.font = '500 13px "Inter Variable", sans-serif'
+      const w = ctx.measureText(e.text).width + 14
+      ctx.fillStyle = 'white'
+      rounded(ctx, x - w / 2, y - 13, w, 25, 5)
+      ctx.fill()
+      ctx.textAlign = 'center'
+      ctx.fillStyle = '#333'
+      ctx.fillText(e.text, x, y + 4)
+    }
+    ctx.restore()
+  }
+  for (const n of nodes) {
+    ctx.save()
+    ctx.translate(n.x, n.y)
+    const { w, h } = n,
+      ink = tones[n.tone || 'ink'][1]
+    ctx.fillStyle = ink
+    if (n.kind === 'card') {
+      rounded(ctx, 0, 0, w, h, 12)
+      ctx.fillStyle = '#fff'
+      ctx.shadowColor = '#252f3720'
+      ctx.shadowBlur = 15
+      ctx.shadowOffsetY = 3
+      ctx.fill()
+      ctx.shadowColor = 'transparent'
+      ctx.strokeStyle = '#d9dcde'
+      ctx.stroke()
+      ctx.clip()
+      const it = library.get(n.item!)
+      if (it && !it.trashed) await preview(ctx, it, api, n)
+      else {
+        ctx.fillStyle = '#65696a'
+        ctx.font = '14px sans-serif'
+        words(ctx, 'В корзине', w / 2, h / 2, w - 15, 18, 1, true)
+      }
+    } else if (n.kind === 'ink') {
+      ctx.fill(new Path2D(inkPath(n.points || [], n.weight || 4)))
+    } else {
+      const simple = n.kind === 'text',
+        note = n.kind === 'note',
+        diamond = n.kind === 'diamond'
+      if (!simple) {
+        ctx.beginPath()
+        if (diamond) {
+          ctx.moveTo(w / 2, 0)
+          ctx.lineTo(w, h / 2)
+          ctx.lineTo(w / 2, h)
+          ctx.lineTo(0, h / 2)
+          ctx.closePath()
+        } else if (n.kind === 'ellipse') ctx.ellipse(w / 2, h / 2, w / 2, h / 2, 0, 0, Math.PI * 2)
+        else rounded(ctx, 0, 0, w, h, note ? 6 : 14)
+        ctx.fill()
+        ctx.strokeStyle = '#171d2520'
+        ctx.stroke()
+        ctx.clip()
+      }
+      const line = simple ? 29 : 22,
+        align = !simple && !note
+      ctx.fillStyle = simple ? ink : '#252727'
+      ctx.font = simple ? '600 22px "Inter Variable", sans-serif' : '500 16px "Inter Variable", sans-serif'
+      words(
+        ctx,
+        n.text || '',
+        align ? w / 2 : 15,
+        align ? h / 2 : simple ? 8 : 15,
+        diamond ? w * 0.63 : w - 28,
+        line,
+        Math.max(1, Math.floor((h - 16) / line)),
+        align
+      )
+    }
+    ctx.restore()
+  }
+  const blob = await new Promise<Blob>((resolve, reject) =>
+    canvas.toBlob((b) => (b ? resolve(b) : reject(Error('Не удалось создать PNG'))), 'image/png')
+  )
+  canvas.width = canvas.height = 0
+  return save(blob, 'Polka - ' + file.name.replace(/[^\p{L}\p{N} _.-]/gu, '_') + '.png')
+}

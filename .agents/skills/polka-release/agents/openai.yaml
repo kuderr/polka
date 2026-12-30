@@ -1,0 +1,4 @@
+interface:
+  display_name: "Выпуск Polka"
+  short_description: "Проверь пакеты для трёх платформ и веб"
+  default_prompt: "$polka-release Проверь Polka и подготовь отчёт о готовности сборки."

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Polka · Браузер</title>
+    <link rel="stylesheet" href="options.css" />
+  </head>
+  <body>
+    <main>
+      <h1><img src="32.png" alt="" />Polka</h1>
+      <section>
+        <h2>Подключение</h2>
+        <p>В Polka открой настройки, разверни «Расширение браузера» и нажми «Скопировать подключение».</p>
+        <form id="link">
+          <input
+            id="key"
+            type="password"
+            placeholder="Вставь подключение"
+            autocomplete="off"
+            aria-label="Подключение"
+            required
+          /><button>Подключить</button>
+        </form>
+        <p id="server"></p>
+        <button class="sub" hidden id="unlink">Отключить</button>
+        <p id="connection" role="status"></p>
+      </section>
+      <section>
+        <h2>Сохранение</h2>
+        <p>
+          Нажми значок Polka или <kbd>Alt ⇧ L</kbd>, чтобы добавить страницу во «Входящие». Для снимка видимой
+          части страницы нажми <kbd>Alt ⇧ U</kbd>. На Mac вместо Alt используй Option.
+        </p>
+        <p>
+          Выделенную цитату или ссылку можно сохранить через контекстное меню. Сочетания меняются в настройках
+          расширений браузера.
+        </p>
+      </section>
+      <section>
+        <h2>Вкладки этого окна</h2>
+        <p>Получи список, отметь нужные страницы и сохрани их вместе.</p>
+        <button id="list" class="sub">Выбрать вкладки</button>
+        <div id="filters" hidden>
+          <input
+            type="search"
+            id="search"
+            placeholder="Поиск по названию или адресу"
+            aria-label="Поиск вкладок"
+          />
+          <div class="scope">
+            <label><input id="toggle" type="checkbox" />Выбрать все</label>
+            <span id="counter" role="status"></span>
+          </div>
+        </div>
+        <div id="tabs"></div>
+        <button hidden id="send">Добавить выбранные</button>
+        <p role="status" id="status"></p>
+      </section>
+    </main>
+    <script type="module" src="options.js"></script>
+  </body>
+</html>

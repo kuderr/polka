@@ -1,0 +1,72 @@
+import assert from 'node:assert/strict'
+import { wait, result } from './fixture.mjs'
+import path from 'node:path'
+export function twoPages() {
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>',
+    ...[5, 6].map(
+      (n) =>
+        '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 400 300] /Resources << >> /Contents ' + n + ' 0 R >>'
+    ),
+    ...['0.12 0.6 0.4 rg 50 50 300 200 re f', '0.9 0.4 0.2 rg 50 50 300 200 re f'].map(
+      (v) => '<< /Length ' + v.length + ' >>\nstream\n' + v + '\nendstream'
+    ),
+  ]
+  let text = '%PDF-1.6\n'
+  const offsets = []
+  for (let i = 0; i < objects.length; i++) {
+    offsets.push(text.length)
+    text += i + 1 + ' 0 obj\n' + objects[i] + '\nendobj\n'
+  }
+  const cursor = text.length
+  text += 'xref\n0 ' + (objects.length + 1) + '\n0000000000 65535 f \n'
+  for (const n of offsets) text += String(n).padStart(10, '0') + ' 00000 n \n'
+  text += 'trailer\n<< /Size ' + (objects.length + 1) + ' /Root 1 0 R >>\nstartxref\n' + cursor + '\n%%EOF\n'
+  return Buffer.from(text)
+}
+export async function inspectFiles(page, name) {
+  const b = (s) => page.getByRole('button', { name: s, exact: true })
+  const diag = page.getByRole('dialog')
+  await b('Добавить').click()
+  const note = 'Кириллица — работает\n<script>throw Error("never")</script>'
+  await diag.locator('input[type=file]').setInputFiles([
+    { name: 'Полка.pdf', mimeType: 'application/pdf', buffer: twoPages() },
+    { name: 'Задача.txt', mimeType: 'text/plain', buffer: Buffer.from(note) },
+  ])
+  await diag.getByRole('button', { name: 'Добавить · 2' }).click()
+  await b('Полка.pdf').click()
+  await b('Открыть PDF').click()
+  const color = () =>
+    page
+      .locator('.pdf-page canvas')
+      .evaluate((c) =>
+        Array.from(c.getContext('2d').getImageData((c.width / 2) | 0, (c.height / 2) | 0, 1, 1).data)
+      )
+  const painted = async () => page.locator('.pdf-page[aria-busy=false]').waitFor({ timeout: 11000 })
+  await painted()
+  let [r, g] = await color()
+  assert.ok(g > r)
+  await b('Следующая страница').click()
+  await diag.getByText('2 / 2', { exact: true }).waitFor()
+  await painted()
+  await wait(150)
+  ;[r, g] = await color()
+  assert.ok(r > g)
+  await b('Увеличить').click()
+  await diag.getByText('125%').waitFor()
+  await painted()
+  await page.screenshot({ path: path.join(result, name + '-pdf.png') })
+  await b('К карточке').click()
+  await page.keyboard.press('Escape')
+  await b('Задача.txt').click()
+  await b('Читать').click()
+  await diag.locator('pre').waitFor()
+  assert.equal(await diag.locator('pre').textContent(), note)
+  assert.equal(await diag.locator('script').count(), 0)
+  await page.keyboard.press('Escape')
+  await b('Читать').waitFor()
+  await page.keyboard.press('Escape')
+  await diag.waitFor({ state: 'hidden' })
+  console.log('READER PASS', name, '· original bytes, two PDF pages, zoom, Cyrillic text as inert content')
+}

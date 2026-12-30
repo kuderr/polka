@@ -1,0 +1,106 @@
+// Run npm exec -- playwright-core install chromium --no-shell first.
+import { chromium } from 'playwright-core'
+import { start, fresh, wait, result, dir } from './fixture.mjs'
+import fs from 'node:fs/promises'
+import path from 'node:path'
+import assert from 'node:assert/strict'
+const server = await start(await fresh()),
+  ext = path.join(dir, 'extension')
+let ctx
+try {
+  await server.rpc('previews', { done: false })
+  ctx = await chromium.launchPersistentContext(path.join(server.root, 'chromium'), {
+    channel: 'chromium',
+    headless: true,
+    args: [
+      '--disable-extensions-except=' + ext,
+      '--load-extension=' + ext,
+      '--disable-background-networking',
+      '--no-default-browser-check',
+    ],
+  })
+  ctx.setDefaultTimeout(6000)
+  const worker = ctx.serviceWorkers()[0] || (await ctx.waitForEvent('serviceworker'))
+  const id = new URL(worker.url()).hostname
+  const options = 'chrome-extension://' + id + '/options.html'
+  await wait(300)
+  const page = ctx.pages().find((p) => p.url() === options) || (await ctx.newPage())
+  if (page.url() !== options) await page.goto(options)
+  const messages = []
+  page.on('pageerror', (e) => messages.push(e.message))
+  const use = async (v) => {
+    await page.locator('#key').fill(v)
+    await page.locator('#link button').click()
+  }
+  await use(server.base + '/#clip=' + server.key)
+  await page.locator('#connection.bad').waitFor()
+  await use(server.base + '/#clip=' + server.clip)
+  await page.getByText('Polka подключена').waitFor()
+  await page.screenshot({ path: path.join(result, 'extension.png') })
+  assert.equal(await page.locator('#key').inputValue(), '')
+  assert.equal(await worker.evaluate(async () => !!(await chrome.storage.local.get('cfg')).cfg), true)
+  const tab = await ctx.newPage()
+  await tab.goto(server.base + '/?example=1')
+  await tab.evaluate(() => {
+    document.title = 'Урок для проверки'
+    document.body.innerText = 'Проверочная вкладка'
+  })
+  const tab2 = await ctx.newPage()
+  await tab2.goto(server.base + '/?example=2')
+  await tab2.evaluate(() => {
+    document.title = 'Вторая вкладка'
+  })
+  // Grant only in this throwaway profile, without interaction with any host browser.
+  const perms = await worker.evaluate(() => chrome.permissions.getAll())
+  console.log('installed permissions', perms.permissions.join(', '))
+  assert.ok(!perms.permissions.includes('tabs') && !perms.permissions.includes('history'))
+  // Exercise the real options page's picker with the existing localhost host permission.
+  // Simulate only the browser's optional approval prompt in this isolated test.
+  await page.evaluate(() => {
+    chrome.permissions.request = async ({ permissions }) => permissions.join(',') === 'tabs'
+  })
+  await page.bringToFront()
+  await page.locator('#list').click()
+  const boxes = page.locator('#tabs input')
+  await boxes.first().waitFor()
+  assert.equal(await boxes.count(), 2)
+  await page.getByLabel('Поиск вкладок').fill('пример=нет')
+  assert.equal(await page.locator('#tabs input:visible').count(), 0)
+  await page.getByLabel('Поиск вкладок').fill('example=2')
+  await page.locator('#toggle').check()
+  assert.equal(await boxes.first().isChecked(), false)
+  assert.equal(await boxes.nth(1).isChecked(), true)
+  await page.getByLabel('Поиск вкладок').fill('')
+  await page.locator('#toggle').check()
+  assert.equal(await page.locator('#counter').innerText(), 'Выбрано 2 из 2')
+  await page.screenshot({ path: path.join(result, 'extension-tabs.png') })
+  await page.locator('#send').click()
+  await page.locator('#status').getByText('Добавлено · 2').waitFor()
+  const r = await server.rpc('state')
+  assert.equal(r.items.length, 2)
+  assert.ok(r.items.every((i) => i.kind === 'link' && !i.folder))
+  const shot =
+    'data:image/png;base64,' + (await fs.readFile(path.join(dir, 'assets/polka.png'))).toString('base64')
+  const response = await page.evaluate(
+    async ({ url, shot }) => {
+      const { send } = await import('./bridge.js')
+      return send([{ url, body: 'Цитата для проверки', screenshot: shot }])
+    },
+    { url: r.items[0].url, shot }
+  )
+  assert.deepEqual(response, { count: 0, repeated: 1 })
+  const update = (await server.rpc('state')).items
+  assert.equal(update.length, 2)
+  assert.ok(update[0].cover)
+  assert.equal(update[0].body, 'Цитата для проверки')
+  await page.locator('#unlink').click()
+  await page.getByText('Подключение удалено').waitFor()
+  assert.equal(await worker.evaluate(async () => !!(await chrome.storage.local.get('cfg')).cfg), false)
+  assert.deepEqual(messages, [])
+  console.log(
+    'EXTENSION PASS · real MV3 worker, wrong/full vs scoped key, selected tabs, duplicate with quote and screenshot payload, unlink. Optional tabs grant simulated.'
+  )
+} finally {
+  await ctx?.close()
+  await server.stop()
+}

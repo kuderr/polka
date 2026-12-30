@@ -1,0 +1,82 @@
+# Optional integration test. Scope all UIA queries to our own test app's Save dialog.
+param([int]$TestProcess, [string]$Destination)
+$ErrorActionPreference = 'Stop'
+[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot 'results')).Path
+$folder = (Resolve-Path -LiteralPath (Split-Path -Parent $Destination)).Path
+if ((Split-Path -Parent $folder) -ne $root -or (Split-Path -Leaf $folder) -notmatch '^run-[A-Za-z0-9]{6}$') {
+    throw 'Test save path must be in a disposable profile.'
+}
+if ((Split-Path -Leaf $Destination) -ne 'native-backup.zip' -or (Test-Path -LiteralPath $Destination)) {
+    throw 'Unexpected backup name or file exists.'
+}
+$proc = Get-Process -Id $TestProcess
+if ($proc.ProcessName -ne 'polka') { throw 'Expected Polka.' }
+# Windows common dialogs expose the filename box as a native Edit control.
+# Address controls only inside this process. No user keystrokes or clipboard access.
+Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Text.RegularExpressions;
+
+public class PolkaSaveDialog {
+  private delegate bool Inspect(IntPtr handle,IntPtr parameter);
+
+  [DllImport("user32.dll")] private static extern bool EnumWindows(Inspect f, IntPtr param);
+  [DllImport("user32.dll")] private static extern bool EnumChildWindows(IntPtr parent, Inspect f, IntPtr param);
+  [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr hwnd);
+  [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hwnd,out uint pid);
+  [DllImport("user32.dll",CharSet=CharSet.Unicode)] private static extern int GetClassName(IntPtr hwnd,StringBuilder buffer,int length);
+  [DllImport("user32.dll")] private static extern IntPtr GetDlgItem(IntPtr hwnd,int id);
+  [DllImport("user32.dll",CharSet=CharSet.Unicode,EntryPoint="SendMessageW")] private static extern IntPtr Read(IntPtr hwnd,uint code,IntPtr length,StringBuilder buffer);
+  [DllImport("user32.dll",CharSet=CharSet.Unicode,EntryPoint="SendMessageW")] private static extern IntPtr Set(IntPtr hwnd,uint code,IntPtr zero,string value);
+  [DllImport("user32.dll",CharSet=CharSet.Unicode)] private static extern bool PostMessage(IntPtr hwnd,uint code,IntPtr state,IntPtr value);
+
+  private static string Kind(IntPtr hwnd){
+    var name=new StringBuilder(128);
+    GetClassName(hwnd,name,128);
+    return name.ToString();
+  }
+  private static bool Target(IntPtr handle,uint expected) {
+    uint pid;
+    GetWindowThreadProcessId(handle,out pid);
+    return pid==expected && IsWindowVisible(handle);
+  }
+  private static string Value(IntPtr handle) {
+    var text = new StringBuilder(1024);
+    Read(handle, 0x000D, (IntPtr)1024, text);
+    return text.ToString();
+  }
+  public static string TrySave(uint process,string output) {
+    IntPtr field=IntPtr.Zero, confirm=IntPtr.Zero;
+    string status="no dialog";
+    EnumWindows(delegate(IntPtr dialog,IntPtr unused){
+      if(!Target(dialog,process)||Kind(dialog)!="#32770")return true;
+      status="no filename";
+      EnumChildWindows(dialog,delegate(IntPtr box,IntPtr arg){
+        if(!Target(box,process)||Kind(box)!="Edit")return true;
+        if(!Regex.IsMatch(Value(box),@"^Polka-\d{4}-\d\d-\d\d(\.zip)?$"))return true;
+        field=box;
+        return false;
+      },IntPtr.Zero);
+      if(field==IntPtr.Zero)return true;
+      confirm=GetDlgItem(dialog,1);
+      return false;
+    },IntPtr.Zero);
+    if(field==IntPtr.Zero)return status;
+    if(!Target(confirm,process)||Kind(confirm)!="Button")return "no confirmation button";
+    Set(field,0x000C,IntPtr.Zero,output);
+    if(Value(field)!=output)return "path not accepted";
+    if(!PostMessage(confirm,0x00F5,IntPtr.Zero,IntPtr.Zero))return "confirmation failed";
+    return "saved";
+  }
+}
+'@
+$deadline = (Get-Date).AddSeconds(10)
+do {
+    Start-Sleep -Milliseconds 250
+    $state = [PolkaSaveDialog]::TrySave($TestProcess,$Destination)
+    if ($state -eq 'saved') {exit 0}
+} while ((Get-Date) -lt $deadline)
+throw "Save dialog not ready ($state)."

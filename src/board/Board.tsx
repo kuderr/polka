@@ -1,0 +1,327 @@
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import {
+  Check,
+  ChevronDown,
+  CloudAlert,
+  Copy,
+  Download,
+  Grid3X3,
+  LoaderCircle,
+  PenLine,
+  Plus,
+  Presentation,
+  Trash2,
+} from 'lucide-react'
+import { ReactFlowProvider } from '@xyflow/react'
+import { toast } from 'sonner'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { explain } from '../api'
+import { Hint, Menu, Modal, type Show } from '../ui'
+import type { Store } from '../useLibrary'
+import type { Shelf } from '../useShelf'
+import { BoardDocument, freshBoard, uniqueName, type BoardFile } from './document'
+import { Canvas } from './Canvas'
+import '@xyflow/react/dist/style.css'
+import './board.css'
+
+export type BoardProps = { s: Store; shelf: Shelf; show: Show; blocked: boolean }
+type Prompt = 'create' | 'rename' | 'copy' | 'delete' | 'reload'
+const titles = {
+  create: 'Новая доска',
+  rename: 'Переименовать доску',
+  copy: 'Сохранить копию',
+  delete: 'Удалить доску?',
+  reload: 'Открыть версию из библиотеки?',
+}
+export default function Board(props: BoardProps) {
+  const { s, shelf } = props
+  const { activeBoard: id, scope, boards } = shelf
+  const [doc, load] = useState<BoardDocument>()
+  const [error, setError] = useState('')
+  const [request, retry] = useState(0)
+  const [busy, wait] = useState(true)
+  const newest = boards.find((b) => b.id === id)?.version ?? 0
+  const current = useRef<BoardDocument | null>(null)
+  const loaded = useRef(-1)
+  const alive = useRef(true)
+  useEffect(() => {
+    alive.current = true
+    const save = () => current.current?.leave()
+    const hide = () => {
+      if (document.hidden) save()
+    }
+    document.addEventListener('visibilitychange', hide)
+    window.addEventListener('pagehide', save)
+    return () => {
+      alive.current = false
+      window.removeEventListener('pagehide', save)
+      document.removeEventListener('visibilitychange', hide)
+      save()
+    }
+  }, [])
+  useEffect(() => {
+    const last = current.current
+    if (
+      last &&
+      request === loaded.current &&
+      last.file.id === id &&
+      (last.file.version >= newest || last.dirty)
+    )
+      return
+    let disposed = false
+    async function read() {
+      if (last?.dirty) last.leave()
+      try {
+        wait(true)
+        setError('')
+        const file = id ? await s.api.rpc<BoardFile>('board', { id }) : freshBoard(scope)
+        if (disposed || file.scope !== scope) return
+        const local = new BoardDocument(s.api, s.lib.identity!, file, (f) => {
+          if (alive.current && local === current.current && f.id !== id) shelf.chooseBoard(f.id)
+          void s.refresh()
+        })
+        if (local.recover()) toast('Открыт локальный черновик')
+        current.current = local
+        loaded.current = request
+        load(local)
+      } catch (e) {
+        if (!disposed) setError(explain(e))
+      } finally {
+        if (!disposed) wait(false)
+      }
+    }
+    void read()
+    return () => {
+      disposed = true
+    }
+  }, [id, newest, scope, request, s.api])
+  if (error)
+    return (
+      <div className="loading-board">
+        <p>{error}</p>
+        <Button variant="outline" onClick={() => retry((n) => n + 1)}>
+          Повторить
+        </Button>
+      </div>
+    )
+  if (!doc || busy)
+    return (
+      <div className="loading-board">
+        <LoaderCircle className="animate-spin" />
+      </div>
+    )
+  return <Workspace key={doc.key} {...props} doc={doc} reload={() => retry((n) => n + 1)} />
+}
+
+function Workspace({
+  doc,
+  s,
+  shelf,
+  show,
+  blocked,
+  reload,
+}: BoardProps & { doc: BoardDocument; reload: () => void }) {
+  const state = useSyncExternalStore(doc.subscribe, doc.getSnapshot)
+  const { boards, scope } = shelf
+  const [prompt, ask] = useState<Prompt>()
+  const [name, setName] = useState('')
+  const [busy, wait] = useState(false)
+  const [snap, setSnap] = useState(() => localStorage.getItem('polka.snap') === '1')
+  const [exporting, setExport] = useState(false)
+  const conflict = state.phase === 'conflict' || state.phase === 'failed'
+  function modal(p: Prompt) {
+    setName(
+      p === 'rename'
+        ? state.name
+        : uniqueName(p === 'copy' ? state.name.slice(0, 77) + ' · копия' : 'Доска', boards)
+    )
+    ask(p)
+  }
+  async function submit() {
+    if (!prompt || busy) return
+    wait(true)
+    try {
+      const title = name.trim()
+      if (prompt === 'reload') {
+        doc.discard()
+        await s.refresh()
+        reload()
+      } else if (prompt === 'delete') {
+        if (!(await doc.flush())) return
+        await s.api.rpc('deleteBoard', { id: doc.file.id, version: doc.file.version })
+        doc.discard()
+        await s.refresh()
+        shelf.chooseBoard(boards.find((b) => b.id !== doc.file.id)?.id ?? 0)
+        toast.success('Доска удалена. Материалы остались на полке.')
+      } else if (prompt === 'rename') {
+        if (!(await doc.rename(title))) return
+      } else {
+        if (!title) return
+        if (prompt === 'create' && !(await doc.flush())) return
+        const saved =
+          prompt === 'copy'
+            ? await doc.copy(title, new Set(s.lib.items.map((i) => i.id)))
+            : await s.api.rpc<{ id: number }>('saveBoard', freshBoard(scope, title))
+        await s.refresh()
+        shelf.chooseBoard(saved.id)
+      }
+      ask(undefined)
+    } catch (error) {
+      toast.error(explain(error))
+      await s.refresh()
+    } finally {
+      wait(false)
+    }
+  }
+  async function picture() {
+    if (exporting) return
+    setExport(true)
+    await s.run(
+      async () => {
+        const { savePicture } = await import('./picture')
+        return savePicture(doc.file, s.lib.items, s.api)
+      },
+      (ok) => {
+        if (ok) toast.success('Доска сохранена в PNG')
+      }
+    )
+    setExport(false)
+  }
+  const status =
+    state.phase === 'pending' || state.phase === 'saving'
+      ? 'Сохранение…'
+      : state.id
+        ? 'Все изменения сохранены'
+        : 'Сохранится после первого действия'
+  const confirm = prompt === 'delete' || prompt === 'reload'
+  return (
+    <div className="board-frame">
+      <div className="board-name glass-bar">
+        <Menu
+          items={[
+            ...boards.map((b) => ({
+              name: b.name,
+              icon: <Presentation />,
+              checked: b.id === state.id,
+              on: () => shelf.chooseBoard(b.id),
+            })),
+            !!boards.length && 'line',
+            { name: 'Новая доска', icon: <Plus />, on: () => modal('create') },
+          ]}
+        >
+          <Button size="sm" variant="ghost" aria-label="Выбрать доску" className="board-chooser">
+            <span className="truncate">{state.name}</span>
+            <ChevronDown />
+          </Button>
+        </Menu>
+        <Menu
+          label="Действия с доской"
+          className="size-8"
+          items={[
+            { name: 'Переименовать', icon: <PenLine />, on: () => modal('rename') },
+            { name: 'Создать копию', icon: <Copy />, on: () => modal('copy') },
+            { name: 'Сохранить в PNG', icon: <Download />, on: () => void picture(), disabled: exporting },
+            'line',
+            {
+              name: 'Привязка к сетке',
+              checked: snap,
+              icon: <Grid3X3 />,
+              on: () => {
+                setSnap(!snap)
+                localStorage.setItem('polka.snap', snap ? '0' : '1')
+              },
+            },
+            !!state.id && 'line',
+            !!state.id && { name: 'Удалить доску', icon: <Trash2 />, warn: true, on: () => modal('delete') },
+          ]}
+        />
+        <Hint label={conflict ? state.reason : status}>
+          <span role="status" className="save-badge" aria-label={conflict ? state.reason : status}>
+            {conflict ? (
+              <CloudAlert />
+            ) : state.phase !== 'ready' || exporting ? (
+              <LoaderCircle className="animate-spin" />
+            ) : (
+              <Check />
+            )}
+          </span>
+        </Hint>
+      </div>
+      {conflict && (
+        <div role="alert" className="board-conflict glass-bar">
+          <span>{state.reason}</span>
+          {state.phase === 'failed' && (
+            <Button size="sm" variant="outline" onClick={() => void doc.flush()}>
+              Повторить
+            </Button>
+          )}
+          <Button size="sm" onClick={() => modal('copy')}>
+            Сохранить копию
+          </Button>
+          <Button size="sm" variant="ghost" onClick={() => modal('reload')}>
+            Открыть из библиотеки
+          </Button>
+        </div>
+      )}
+      <ReactFlowProvider>
+        <Canvas doc={doc} shelf={shelf} s={s} show={show} snap={snap} blocked={!!prompt || blocked} />
+      </ReactFlowProvider>
+      {prompt && (
+        <Modal
+          title={titles[prompt]}
+          close={() => {
+            if (!busy) ask(undefined)
+          }}
+          width="sm:max-w-sm"
+        >
+          <form
+            className="grid gap-5"
+            onSubmit={(e) => {
+              e.preventDefault()
+              void submit()
+            }}
+          >
+            {confirm ? (
+              <p className="muted">
+                {prompt === 'delete'
+                  ? 'Рисунки, связи и заметки на доске «' +
+                    state.name +
+                    '» будут удалены. Карточки останутся в библиотеке.'
+                  : 'Местные изменения на этой доске будут потеряны. Сначала можно сохранить копию.'}
+              </p>
+            ) : (
+              <Input
+                autoFocus
+                required
+                aria-label="Название доски"
+                maxLength={96}
+                value={name}
+                onFocus={(e) => e.target.select()}
+                onChange={(e) => setName(e.target.value)}
+              />
+            )}
+            <div className="flex justify-end gap-2">
+              <Button type="button" disabled={busy} onClick={() => ask(undefined)} variant="outline">
+                Отмена
+              </Button>
+              <Button
+                type="submit"
+                variant={confirm ? 'destructive' : 'default'}
+                disabled={busy || (!confirm && !name.trim())}
+              >
+                {prompt === 'delete'
+                  ? 'Удалить'
+                  : prompt === 'reload'
+                    ? 'Открыть'
+                    : prompt === 'create'
+                      ? 'Создать'
+                      : 'Сохранить'}
+              </Button>
+            </div>
+          </form>
+        </Modal>
+      )}
+    </div>
+  )
+}

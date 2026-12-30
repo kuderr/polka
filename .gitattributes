@@ -1,0 +1,13 @@
+* text=auto eol=lf
+*.rs text eol=lf
+*.tsx text eol=lf
+*.ts text eol=lf
+*.md text eol=lf
+*.yml text eol=lf
+*.sh text eol=lf
+*.png binary
+*.ico binary
+*.icns binary
+*.jpg binary
+*.webp binary
+docs/THIRD_PARTY.txt -whitespace

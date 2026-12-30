@@ -1,0 +1,126 @@
+import { useEffect, useRef, useState } from 'react'
+import { ChevronLeft, ChevronRight, Minus, Plus } from 'lucide-react'
+import {
+  getDocument,
+  GlobalWorkerOptions,
+  type PDFDocumentProxy,
+  type RenderTask,
+} from 'pdfjs-dist/legacy/build/pdf.mjs'
+import worker from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url'
+import { IconButton } from './ui'
+GlobalWorkerOptions.workerSrc = worker
+
+// Render a single page in a canvas. No PDF scripting, forms or external navigation.
+export default function Pdf({ file, error }: { file: Blob; error: (msg: string) => void }) {
+  const screen = useRef<HTMLCanvasElement>(null)
+  const box = useRef<HTMLDivElement>(null)
+  const [doc, ready] = useState<PDFDocumentProxy>()
+  const [page, go] = useState(1)
+  const [size, zoom] = useState(1)
+  const [working, setWorking] = useState(true)
+  useEffect(() => {
+    let active = true
+    let task: ReturnType<typeof getDocument> | undefined
+    void file
+      .arrayBuffer()
+      .then((buffer) => {
+        if (!active) return
+        task = getDocument({
+          data: buffer,
+          useWorkerFetch: false,
+          useWasm: false,
+          useSystemFonts: true,
+          maxImageSize: 24000000,
+          canvasMaxAreaInBytes: 48 * 1024 * 1024,
+          verbosity: 0,
+        })
+        return task.promise
+      })
+      .then((pdf) => {
+        if (active && pdf) ready(pdf)
+      })
+      .catch((e) => {
+        if (active)
+          error(
+            e?.name === 'PasswordException'
+              ? 'Файл защищён паролем. Открой его в своей программе для PDF.'
+              : 'Этот PDF не удалось показать. Можно сохранить оригинал.'
+          )
+      })
+    return () => {
+      active = false
+      void task?.destroy().catch(() => {})
+    }
+  }, [file, error])
+  useEffect(() => {
+    if (!doc || !screen.current) return
+    const canvas = screen.current
+    let cancelled = false,
+      render: RenderTask | undefined
+    setWorking(true)
+    void doc
+      .getPage(page)
+      .then((p) => {
+        if (cancelled) return
+        const natural = p.getViewport({ scale: 1 })
+        const scale = Math.min(1450 / natural.width, 2100 / natural.height) * size
+        const viewport = p.getViewport({ scale })
+        canvas.width = Math.ceil(viewport.width)
+        canvas.height = Math.ceil(viewport.height)
+        render = p.render({ canvas, viewport, annotationMode: 0 })
+        return render.promise
+      })
+      .then(() => {
+        if (!cancelled) {
+          setWorking(false)
+          box.current?.scrollTo(0, 0)
+        }
+      })
+      .catch(() => {
+        if (!cancelled) error('Не удалось показать страницу. Можно сохранить исходный файл.')
+      })
+    return () => {
+      cancelled = true
+      render?.cancel()
+    }
+  }, [doc, page, size, error])
+  const move = (n: number) => {
+    if (doc) go(Math.min(doc.numPages, Math.max(1, n)))
+  }
+  return (
+    <div
+      onKeyDown={(e) => {
+        if (e.key === 'ArrowRight') move(page + 1)
+        if (e.key === 'ArrowLeft') move(page - 1)
+      }}
+      className="min-w-0"
+    >
+      <div className="flex items-center justify-center flex-wrap gap-2 pb-3">
+        <IconButton label="Предыдущая страница" onClick={() => move(page - 1)} disabled={page <= 1}>
+          <ChevronLeft />
+        </IconButton>
+        <span className="text-sm tabular-nums" aria-live="polite">
+          {page} / {doc?.numPages || '…'}
+        </span>
+        <IconButton
+          label="Следующая страница"
+          onClick={() => move(page + 1)}
+          disabled={!doc || page >= doc.numPages}
+        >
+          <ChevronRight />
+        </IconButton>
+        <span className="border-l h-5 mx-2" />
+        <IconButton label="Уменьшить" onClick={() => zoom(size - 0.25)} disabled={size <= 0.75}>
+          <Minus />
+        </IconButton>
+        <span className="muted tabular-nums">{Math.round(size * 100)}%</span>
+        <IconButton label="Увеличить" onClick={() => zoom(size + 0.25)} disabled={size >= 1.75}>
+          <Plus />
+        </IconButton>
+      </div>
+      <div ref={box} className="pdf-page" tabIndex={0} aria-label="Страница PDF" aria-busy={working}>
+        <canvas ref={screen} style={{ width: size * 100 + '%' }} />
+      </div>
+    </div>
+  )
+}

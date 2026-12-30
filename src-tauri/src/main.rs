@@ -1,0 +1,307 @@
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+use polka_core::{
+    listener, serve,
+    store::{default_dir, Library},
+    PORT,
+};
+use serde::Serialize;
+use tauri::{
+    menu::{Menu, MenuItem},
+    tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
+    Emitter, Manager, WebviewUrl, WebviewWindowBuilder,
+};
+use tauri_plugin_dialog::DialogExt;
+
+#[derive(Clone, Serialize)]
+struct Local {
+    base: String,
+    key: String,
+    root: String,
+    launcher: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    profile: Option<String>,
+}
+
+#[tauri::command]
+fn bootstrap(state: tauri::State<'_, Local>) -> Local {
+    state.inner().clone()
+}
+
+fn reveal(app: &tauri::AppHandle) {
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.unminimize();
+        let _ = w.show();
+        let _ = w.set_focus();
+        let _ = w.emit("polka-refresh", ());
+    }
+}
+#[tauri::command]
+async fn quick(app: tauri::AppHandle) -> Result<(), String> {
+    if let Some(w) = app.get_webview_window("capture") {
+        let _ = w.show();
+        let _ = w.unminimize();
+        let _ = w.set_focus();
+        let _ = w.emit("polka-focus", ());
+        return Ok(());
+    }
+    WebviewWindowBuilder::new(
+        &app,
+        "capture",
+        WebviewUrl::App("index.html?capture=1".into()),
+    )
+    .title("Добавить в Polka")
+    .inner_size(530., 292.)
+    .min_inner_size(370., 240.)
+    .always_on_top(true)
+    .skip_taskbar(true)
+    .center()
+    .focused(true)
+    .disable_drag_drop_handler()
+    .build()
+    .map_err(|e| e.to_string())?;
+    Ok(())
+}
+#[tauri::command]
+fn show_library(app: tauri::AppHandle) {
+    reveal(&app)
+}
+#[tauri::command]
+fn extension_folder(
+    app: tauri::AppHandle,
+    library: tauri::State<'_, polka_core::store::Shared>,
+    reveal: bool,
+) -> Result<String, String> {
+    use tauri_plugin_opener::OpenerExt;
+    let path = polka_core::extension::unpack(&library.root).map_err(|e| e.to_string())?;
+    let path = path.canonicalize().map_err(|e| e.to_string())?;
+    let path = path.to_string_lossy().to_string();
+    #[cfg(target_os = "windows")]
+    let path = path.trim_start_matches(r"\\?\").to_owned();
+    if reveal {
+        app.opener()
+            .open_path(path.clone(), None::<String>)
+            .map_err(|e| e.to_string())?;
+    }
+    Ok(path)
+}
+#[tauri::command]
+fn can_switch(app: tauri::AppHandle) -> bool {
+    app.get_webview_window("capture").is_none()
+}
+#[tauri::command]
+fn quit(app: tauri::AppHandle) {
+    app.exit(0)
+}
+
+// Large local exports never pass through the WebView's ArrayBuffer bridge.
+#[tauri::command]
+async fn export_local(
+    app: tauri::AppHandle,
+    library: tauri::State<'_, polka_core::store::Shared>,
+    hash: String,
+    name: String,
+) -> Result<bool, String> {
+    let db = library.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let suggested: String = name
+            .chars()
+            .filter(|c| !c.is_control() && !r#"<>:"/\|?*"#.contains(*c))
+            .take(220)
+            .collect();
+        let Some(dest) = app
+            .dialog()
+            .file()
+            .set_file_name(suggested)
+            .blocking_save_file()
+        else {
+            return Ok(false);
+        };
+        let path = dest.into_path().map_err(|e| e.to_string())?;
+        let parent = path.parent().ok_or("Нет папки назначения")?;
+        if parent
+            .canonicalize()
+            .map_err(|e| e.to_string())?
+            .starts_with(db.root.canonicalize().map_err(|e| e.to_string())?)
+        {
+            return Err("Для копии выберите папку вне рабочей библиотеки".into());
+        }
+        let mut output = tempfile::NamedTempFile::new_in(parent).map_err(|e| e.to_string())?;
+        if hash.is_empty() {
+            let mut archive = polka_core::backup::backup(db).map_err(|e| e.to_string())?;
+            std::io::copy(archive.as_file_mut(), output.as_file_mut())
+                .map_err(|e| e.to_string())?;
+        } else {
+            let file = db.file(&hash).map_err(|e| e.to_string())?;
+            let mut src = std::fs::File::open(file).map_err(|e| e.to_string())?;
+            std::io::copy(&mut src, output.as_file_mut()).map_err(|e| e.to_string())?;
+        }
+        output.as_file_mut().sync_all().map_err(|e| e.to_string())?;
+        output.persist(path).map_err(|e| e.to_string())?;
+        Ok(true)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn download(app: tauri::AppHandle, request: tauri::ipc::Request<'_>) -> Result<bool, String> {
+    use base64::Engine;
+    use tauri::ipc::InvokeBody;
+    let fname = request
+        .headers()
+        .get("x-name")
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| base64::engine::general_purpose::STANDARD.decode(v).ok())
+        .and_then(|b| String::from_utf8(b).ok())
+        .unwrap_or("Polka.zip".to_owned());
+    let fname: String = fname
+        .chars()
+        .filter(|c| !c.is_control() && !r#"<>:"/\|?*"#.contains(*c))
+        .take(220)
+        .collect();
+    let data = match request.body() {
+        InvokeBody::Raw(bytes) => bytes.clone(),
+        _ => return Err("Ожидался файл".into()),
+    };
+    tauri::async_runtime::spawn_blocking(move || {
+        if let Some(dest) = app
+            .dialog()
+            .file()
+            .set_file_name(fname)
+            .blocking_save_file()
+        {
+            let p = dest.into_path().map_err(|e| e.to_string())?;
+            std::fs::write(p, data).map_err(|e| e.to_string())?;
+            Ok(true)
+        } else {
+            Ok(false)
+        }
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+fn main() {
+    if std::env::args_os().nth(1).is_some_and(|s| s == "--mcp") {
+        let runtime = tokio::runtime::Builder::new_multi_thread()
+            .worker_threads(2)
+            .enable_all()
+            .build()
+            .expect("MCP runtime");
+        let result = runtime.block_on(polka_core::agents::serve_stdio());
+        runtime.shutdown_timeout(std::time::Duration::from_secs(1));
+        if let Err(e) = result {
+            eprintln!("Polka MCP · {e}");
+            std::process::exit(1);
+        }
+        return;
+    }
+    let result = tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            reveal(app)
+        }))
+        .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
+        .plugin(tauri_plugin_clipboard_manager::init())
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(
+            tauri_plugin_window_state::Builder::default()
+                .with_state_flags(
+                    tauri_plugin_window_state::StateFlags::SIZE
+                        | tauri_plugin_window_state::StateFlags::POSITION
+                        | tauri_plugin_window_state::StateFlags::MAXIMIZED,
+                )
+                .with_denylist(&["capture"])
+                .build(),
+        )
+        .invoke_handler(tauri::generate_handler![
+            bootstrap,
+            quick,
+            show_library,
+            can_switch,
+            extension_folder,
+            quit,
+            export_local,
+            download
+        ])
+        .setup(|app| {
+            let lib = Library::open(default_dir())?;
+            app.manage(lib.clone());
+            let socket =
+                tauri::async_runtime::block_on(listener(&format!("127.0.0.1:{PORT}"), true))?;
+            app.manage(Local {
+                base: format!("http://{}", socket.local_addr()?),
+                key: lib.key.clone(),
+                root: lib.root.display().to_string(),
+                launcher: std::env::current_exe()?.display().to_string(),
+                profile: if std::env::var_os("POLKA_DATA").is_some() {
+                    Some(std::path::absolute(&lib.root)?.display().to_string())
+                } else {
+                    None
+                },
+            });
+            tauri::async_runtime::spawn(async move {
+                let _ = serve(socket, lib).await;
+            });
+            let show = MenuItem::with_id(app, "show", "Открыть Polka", true, None::<&str>)?;
+            let insert = MenuItem::with_id(app, "quick", "Быстро добавить", true, None::<&str>)?;
+            let exit = MenuItem::with_id(app, "exit", "Выйти", true, None::<&str>)?;
+            let menu = Menu::with_items(app, &[&show, &insert, &exit])?;
+            let tray = TrayIconBuilder::new()
+                .tooltip("Polka")
+                .icon(app.default_window_icon().unwrap().clone())
+                .menu(&menu)
+                .show_menu_on_left_click(false)
+                .on_menu_event(|app, event| match event.id.as_ref() {
+                    "show" => reveal(app),
+                    "quick" => {
+                        let a = app.clone();
+                        tauri::async_runtime::spawn(async move {
+                            let _ = quick(a).await;
+                        });
+                    }
+                    "exit" => app.exit(0),
+                    _ => {}
+                })
+                .on_tray_icon_event(|tray, event| {
+                    if let TrayIconEvent::Click {
+                        button: MouseButton::Left,
+                        button_state: MouseButtonState::Up,
+                        ..
+                    } = event
+                    {
+                        reveal(tray.app_handle())
+                    }
+                })
+                .build(app);
+            if let Some(w) = app.get_webview_window("main") {
+                if tray.is_ok() {
+                    let win = w.clone();
+                    w.on_window_event(move |event| {
+                        if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                            api.prevent_close();
+                            let _ = win.emit("polka-pause", ());
+                            let _ = win.hide();
+                        }
+                    });
+                }
+                w.show()?;
+            }
+            Ok(())
+        })
+        .run(tauri::generate_context!());
+    if let Err(err) = result {
+        eprintln!("Не удалось открыть Polka: {err}");
+        #[cfg(target_os = "windows")]
+        unsafe {
+            #[link(name = "user32")]
+            extern "system" {
+                fn MessageBoxW(hwnd: usize, text: *const u16, title: *const u16, flags: u32)
+                    -> i32;
+            }
+            let text:Vec<u16>=format!("Не удалось открыть Polka.\n{err}\nЗакройте другой экземпляр сервера или откройте его сайт.").encode_utf16().chain([0]).collect();
+            let title: Vec<u16> = "Polka".encode_utf16().chain([0]).collect();
+            MessageBoxW(0, text.as_ptr(), title.as_ptr(), 0x10);
+        }
+    }
+}

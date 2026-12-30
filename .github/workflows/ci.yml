@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'site/**'
+      - '**.md'
+      - 'docs/images/**'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Rust, React, MCP and Chromium
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      CARGO_TERM_COLOR: always
+      CARGO_INCREMENTAL: 0
+      CARGO_PROFILE_RELEASE_OPT_LEVEL: 1
+      CHROME_CHANNEL: chromium
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - name: Set up Rust
+        run: |
+          rustup toolchain install 1.101.0 --profile minimal --component rustfmt,clippy
+          rustup default 1.101.0
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            src-tauri/target
+          key: polka-ci-${{ runner.os }}-1.101.0-${{ hashFiles('src-tauri/Cargo.lock') }}
+      - name: Build the shared client
+        run: |
+          npm ci --no-fund --no-audit
+          npm run build
+          npm run test:core
+      - name: Check and test Rust
+        run: |
+          cargo fmt --manifest-path src-tauri/Cargo.toml --check
+          cargo clippy --locked --release --no-default-features --lib --bins --tests --manifest-path src-tauri/Cargo.toml -- -D warnings
+          npm run test:rust
+          cargo build --locked --release --no-default-features --bin polka-server --manifest-path src-tauri/Cargo.toml
+      - name: Run the app and MV3 extension in clean browser profiles
+        run: |
+          npm exec -- playwright-core install --with-deps chromium --no-shell
+          npm run test:browser
+          npm run test:extension

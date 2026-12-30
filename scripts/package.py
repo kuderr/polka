@@ -1,0 +1,148 @@
+"""Build native release files or assemble an allowlisted GitHub release.
+
+Run from a clean checkout after npm ci. No data folders, personal configuration
+or local test assets are read by this script.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import platform
+import shutil
+import stat
+import subprocess
+import sys
+import tomllib
+import zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+APP = ROOT / 'src-tauri'
+TARGET = Path(os.environ.get('CARGO_TARGET_DIR', APP / 'target')).resolve()
+STAGE = ROOT / 'build' / 'packages'
+OUTPUT = ROOT / 'build' / 'release'
+VERSION = json.loads((ROOT / 'package.json').read_text('utf-8'))['version']
+MANIFEST = ['--manifest-path', str(APP / 'Cargo.toml')]
+NPM = 'npm.cmd' if os.name == 'nt' else 'npm'
+SERVERS = {
+    'windows-x64/Polka-Server.exe': 'server-windows.exe',
+    'linux-amd64/polka-server': 'server-linux',
+    'macos-universal/polka-server': 'server-macos',
+}
+DESKTOP = ['Polka.exe', 'Polka-Setup.exe', 'Polka-linux-amd64.deb', 'Polka-macOS-universal.dmg']
+EXTENSION = ['manifest.json', '32.png', '128.png', 'background.js', 'bridge.js',
+             'options.css', 'options.html', 'options.js']
+
+
+def check_version() -> None:
+    with open(APP / 'Cargo.toml', 'rb') as f:
+        rust = tomllib.load(f)['package']['version']
+    app = json.loads((APP / 'tauri.conf.json').read_text('utf-8'))['version']
+    lock = json.loads((ROOT / 'package-lock.json').read_text('utf-8'))['version']
+    if not VERSION == rust == app == lock:
+        raise ValueError(f'Version mismatch: {VERSION}, {rust}, {app}, {lock}')
+    if os.environ.get('GITHUB_REF_TYPE') == 'tag' and os.environ.get('GITHUB_REF_NAME') != 'v' + VERSION:
+        raise ValueError(f'Expected tag v{VERSION}')
+    print(f'Building Polka {VERSION}', flush=True)
+
+
+def run(*args: str | Path, **kw) -> None:
+    subprocess.run([str(x) for x in args], check=True, cwd=ROOT, **kw)
+
+
+def one(folder: Path, pattern: str) -> Path:
+    hits = list(folder.glob(pattern))
+    if len(hits) != 1 or not hits[0].is_file():
+        raise ValueError(f'Expected one {pattern} in {folder}, got {hits}')
+    return hits[0]
+
+
+def native(system: str) -> None:
+    if system != {'Windows': 'windows', 'Darwin': 'macos', 'Linux': 'linux'}.get(platform.system()):
+        raise ValueError('Run the build on its target platform')
+    STAGE.mkdir(exist_ok=True, parents=True)
+    universal = system == 'macos'
+    desktop = TARGET / 'universal-apple-darwin' / 'release' if universal else TARGET / 'release'
+    bundle = {'windows': 'nsis', 'linux': 'deb', 'macos': 'dmg'}[system]
+    extra = ['--target', 'universal-apple-darwin'] if universal else []
+    # The Tauri beforeBuildCommand generates dist before rust-embed runs.
+    run(NPM, 'run', 'desktop', '--', '--ci', '--bundles', bundle, *extra)
+    parts = ['aarch64-apple-darwin', 'x86_64-apple-darwin'] if universal else []
+    for arch in parts or ['']:
+        run('cargo', 'build', *MANIFEST, '--locked', '--release', '--no-default-features',
+            '--bin', 'polka-server', *(['--target', arch] if arch else []))
+    if universal:
+        server = STAGE / 'server-macos'
+        run('lipo', '-create', *[TARGET / arch / 'release' / 'polka-server' for arch in parts],
+            '-output', server)
+        run('codesign', '--force', '--sign', '-', server)
+        run('codesign', '--verify', '--strict', server)
+        app = one(desktop / 'bundle' / 'macos', '*.app/Contents/MacOS/polka')
+        for binary in [server, app]:
+            run('lipo', '-verify_arch', 'x86_64', 'arm64', binary)
+        dmg = one(desktop / 'bundle' / bundle, '*.dmg')
+        run('hdiutil', 'verify', dmg)
+        shutil.copyfile(dmg, STAGE / 'Polka-macOS-universal.dmg')
+    elif system == 'linux':
+        deb = one(desktop / 'bundle' / bundle, '*amd64.deb')
+        run('dpkg-deb', '--info', deb)
+        shutil.copyfile(deb, STAGE / 'Polka-linux-amd64.deb')
+        shutil.copyfile(desktop / 'polka-server', STAGE / 'server-linux')
+    else:
+        installer = one(desktop / 'bundle' / bundle, '*x64-setup.exe')
+        shutil.copyfile(installer, STAGE / 'Polka-Setup.exe')
+        shutil.copyfile(desktop / 'polka.exe', STAGE / 'Polka.exe')
+        shutil.copyfile(desktop / 'polka-server.exe', STAGE / 'server-windows.exe')
+    run('node', 'tests/mcp.mjs', env={**os.environ,
+        'POLKA_MCP_EXE': str(app if universal else desktop / ('polka.exe' if system == 'windows' else 'polka'))})
+    run('git', 'diff', '--exit-code', '--', 'src-tauri/Cargo.lock', 'package-lock.json')
+
+
+def archive(name: str, files: dict[str, Path]) -> None:
+    with zipfile.ZipFile(OUTPUT / name, 'w') as z:
+        for dest, path in files.items():
+            info = zipfile.ZipInfo.from_file(path, dest)
+            info.create_system = 3
+            info.external_attr = (stat.S_IFREG | (0o755 if dest in SERVERS else 0o644)) << 16
+            z.writestr(info, path.read_bytes(), compress_type=zipfile.ZIP_DEFLATED, compresslevel=8)
+    with zipfile.ZipFile(OUTPUT / name) as z:
+        if set(z.namelist()) != set(files) or z.testzip() is not None:
+            raise ValueError(f'Damaged ZIP {name}')
+
+
+def assemble() -> None:
+    OUTPUT.mkdir(exist_ok=True, parents=True)
+    for name in DESKTOP:
+        shutil.copyfile(STAGE / name, OUTPUT / name)
+    archive('Polka-Extension.zip', {name: ROOT / 'extension' / name for name in EXTENSION})
+    archive('Polka-Server.zip', {
+        **{dest: STAGE / name for dest, name in SERVERS.items()},
+        'README.md': ROOT / 'docs/SERVER.md',
+        'MCP.md': ROOT / 'docs/MCP.md',
+        'THIRD_PARTY.txt': ROOT / 'docs/THIRD_PARTY.txt',
+    })
+    shutil.copyfile(ROOT / 'docs/THIRD_PARTY.txt', OUTPUT / 'THIRD_PARTY.txt')
+    run('git', 'archive', '--format=zip', '--prefix=Polka/', '-o', OUTPUT / 'Polka-Source.zip', 'HEAD')
+    assets = sorted([*DESKTOP,'Polka-Server.zip','Polka-Extension.zip','Polka-Source.zip','THIRD_PARTY.txt'])
+    manifest = OUTPUT / 'SHA256SUMS.txt'
+    if set(p.name for p in OUTPUT.iterdir()) - {manifest.name} != set(assets):
+        raise ValueError('Unexpected files in the release directory')
+    lines = []
+    for name in assets:
+        path = OUTPUT / name
+        if not path.is_file() or path.stat().st_size < 4096:
+            raise ValueError(f'Empty release file: {name}')
+        with path.open('rb') as f:
+            lines.append(f'{hashlib.file_digest(f, "sha256").hexdigest()}  {name}\n')
+    manifest.write_text(''.join(lines), encoding='utf-8', newline='\n')
+    print(manifest.read_text('utf-8'))
+
+
+if __name__ == '__main__':
+    check_version()
+    mode = sys.argv[1]
+    if mode == 'assemble':
+        assemble()
+    elif mode != 'check':
+        native(mode)

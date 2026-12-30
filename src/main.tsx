@@ -1,0 +1,531 @@
+import { useEffect, lazy, Suspense, useRef, useState } from 'react'
+import { createRoot } from 'react-dom/client'
+import { toast, Toaster } from 'sonner'
+import {
+  ArrowLeft,
+  ChevronDown,
+  ClipboardList,
+  FileUp,
+  FolderPlus,
+  Inbox,
+  Layers,
+  LayoutGrid,
+  List,
+  LoaderCircle,
+  PenLine,
+  PanelLeft,
+  Presentation,
+  Plus,
+  Search,
+  Settings2,
+  Trash2,
+  X,
+} from 'lucide-react'
+import { TooltipProvider } from '@/components/ui/tooltip'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { IconButton, Hint, Navigator, Menu, type Panel } from './ui'
+import { Capture } from './Capture'
+import { PanelStack } from './Panels'
+import { Sidebar, useWide } from './Sidebar'
+import { useShelf } from './useShelf'
+import { type ShelfView } from './shelf'
+import { ShelfOptions } from './ShelfOptions'
+import { SignIn, setTheme } from './Settings'
+import { Grid, Study, FolderBar } from './views'
+import { useLibrary, dest } from './useLibrary'
+import { explain, native, quickMode, openLink } from './api'
+import { all, label, isEditable, cmdKey, parseInput, dropped, type Destination } from './model'
+import type { Draft } from './collect'
+import './style.css'
+import './sidebar.css'
+import './shelf.css'
+
+const Board = lazy(() => import('./board/Board'))
+
+setTheme(localStorage.getItem('polka.theme') || 'system')
+document.documentElement.classList.toggle('reduce', localStorage.getItem('polka.reduce') === '1')
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change', () =>
+  setTheme(localStorage.getItem('polka.theme') || 'system')
+)
+function App() {
+  const [panel, show] = useState<Panel>(null),
+    [drag, setDrag] = useState(false),
+    [searching, setSearch] = useState(false)
+  const s = useLibrary(
+    (id) => show({ type: 'detail', id }),
+    (ids) => show({ type: 'move', ids }),
+    (ids, d) => {
+      if (shelf.onBoard && !d.plan && d.folder === dest(p).folder) shelf.enqueue(ids)
+    }
+  )
+  const { lib, place: p, go, selected, select, query, search, session } = s
+  const shelf = useShelf(s)
+  const { kind, pick, grid, isTrash, folder, onBoard } = shelf
+  const wide = useWide()
+  const [sidebar, setSidebar] = useState<boolean | undefined>(() =>
+    localStorage.getItem('polka.sidebar') === null ? undefined : localStorage.getItem('polka.sidebar') === '1'
+  )
+  const [mobile, setMobile] = useState(false)
+  const pinned = wide && (sidebar ?? (lib.folders.length > 0 && innerWidth >= 1120))
+  const opened = wide ? pinned : mobile
+  const toggleSidebar = (next = !opened) => {
+    if (!wide) {
+      setMobile(next)
+      return
+    }
+    localStorage.setItem('polka.sidebar', next ? '1' : '0')
+    setSidebar(next)
+  }
+  useEffect(() => setMobile(false), [wide])
+  const searchField = useRef<HTMLInputElement>(null)
+  const plan = lib.plans.find((f) => p.type === 'plan' && p.id === f.id)
+  const paste = async (data: Draft[], d: Destination = dest(p)) => {
+    try {
+      const r = await s.submit(data, d)
+      if (r.failed.length)
+        toast.error(r.reason + ' · Не сохранено ' + r.failed.length, {
+          action: { label: 'Повторить', onClick: () => void paste(r.failed, d) },
+          duration: 12000,
+        })
+    } catch (e) {
+      toast.error(explain(e))
+    }
+  }
+  function find() {
+    setSearch(true)
+    requestAnimationFrame(() => {
+      searchField.current?.focus()
+      searchField.current?.select()
+    })
+  }
+  const clear = () => {
+    setSearch(false)
+    search('')
+    select(new Set())
+  }
+  useEffect(() => {
+    setSearch(false)
+    setDrag(false)
+  }, [p])
+  useEffect(() => {
+    function key(e: KeyboardEvent) {
+      if (
+        panel ||
+        !lib.rev ||
+        quickMode ||
+        document.querySelector(
+          '[data-state="open"][role="menu"],[data-state="open"][data-slot="popover-content"]'
+        )
+      )
+        return
+      const cmd = e.ctrlKey || e.metaKey
+      if (cmd && e.code === 'KeyB' && !isEditable(e.target)) {
+        e.preventDefault()
+        toggleSidebar()
+        return
+      }
+      if ((!wide && mobile) || document.querySelector('[role=dialog][data-state=open]')) return
+      if (e.key === 'Escape') {
+        if (selected.size) select(new Set())
+        else if (searching) clear()
+        return
+      }
+      if (cmd && e.code === 'KeyK') {
+        e.preventDefault()
+        find()
+        return
+      }
+      if (isEditable(e.target)) return
+      if (cmd && !e.altKey && !e.shiftKey && e.code === 'Comma') {
+        e.preventDefault()
+        show({ type: 'settings' })
+        return
+      }
+      if (cmd && e.code === 'KeyN') {
+        e.preventDefault()
+        show({ type: 'add' })
+      }
+      if (cmd && !e.altKey && !e.shiftKey && ['Digit1', 'Digit2', 'Digit3'].includes(e.code) && !plan) {
+        if (e.code === 'Digit3' && !shelf.canBoard) return
+        e.preventDefault()
+        shelf.changeView((['grid', 'list', 'board'] as const)[Number(e.code.slice(-1)) - 1])
+        return
+      }
+      if (onBoard) return
+      if (cmd && e.code === 'KeyA' && !plan && grid.length) {
+        e.preventDefault()
+        select(new Set(grid.map((i) => i.id)))
+      }
+      if (e.key === 'Delete' && selected.size && !isTrash) {
+        e.preventDefault()
+        void s.trash([...selected])
+      }
+    }
+    function onPaste(e: ClipboardEvent) {
+      if (
+        panel ||
+        quickMode ||
+        isEditable(e.target) ||
+        !lib.rev ||
+        !e.clipboardData ||
+        e.defaultPrevented ||
+        mobile ||
+        document.querySelector('[role=dialog][data-state=open]')
+      )
+        return
+      const files = Array.from(e.clipboardData.files),
+        t = e.clipboardData.getData('text/plain')
+      const data = files.length ? files : parseInput(t)
+      if (!data.length) return
+      e.preventDefault()
+      void paste(data)
+    }
+    document.addEventListener('keydown', key)
+    document.addEventListener('paste', onPaste)
+    return () => {
+      document.removeEventListener('keydown', key)
+      document.removeEventListener('paste', onPaste)
+    }
+  })
+  if (!lib.rev && s.error) return <SignIn error={s.error} />
+  if (!lib.rev)
+    return (
+      <main className="waiting">
+        <LoaderCircle className="animate-spin" />
+      </main>
+    )
+  if (quickMode) return <Capture s={s} close={() => {}} />
+  const inPlan = !!plan && !query
+  const active = !!session.until || !!session.drafts.length
+  const more = [
+    { name: 'Создать проект', icon: <FolderPlus />, on: () => show({ type: 'folder', parent: 0 }) },
+    { name: 'Новый список', icon: <ClipboardList />, on: () => show({ type: 'plan' }) },
+    {
+      name: native ? 'Сбор из буфера' : 'Пакетный ввод',
+      icon: <Layers />,
+      on: () => show({ type: 'collect' }),
+    },
+    'line',
+    { name: 'Входящие', icon: <Inbox />, on: () => go({ type: 'inbox', id: 0 }) },
+    { name: 'Корзина', icon: <Trash2 />, on: () => go({ type: 'trash', id: 0 }) },
+    { name: 'Настройки', icon: <Settings2 />, on: () => show({ type: 'settings' }) },
+  ] as const
+  const page = label(lib, p)
+  const back = folder?.parent ? { type: 'folder' as const, id: folder.parent } : all
+  return (
+    <div
+      className={[
+        'app-shell',
+        pinned && 'sidebar-space',
+        onBoard && 'board-space',
+        'density-' + shelf.density,
+      ]
+        .filter(Boolean)
+        .join(' ')}
+      onDragOver={(e) => {
+        e.preventDefault()
+        if (panel || e.dataTransfer.types.some((t) => t.startsWith('application/x-polka-'))) return
+        if (!drag) setDrag(true)
+      }}
+      onDragLeave={(e) => {
+        if (!e.relatedTarget) setDrag(false)
+      }}
+      onDrop={(e) => {
+        e.preventDefault()
+        setDrag(false)
+        if (panel || e.dataTransfer.types.some((t) => t.startsWith('application/x-polka-'))) return
+        const data = dropped(e.dataTransfer)
+        if (data.length) void paste(data)
+      }}
+    >
+      <header className="app-header">
+        <div className="top-inner">
+          <Hint label={(opened ? 'Скрыть панель' : 'Показать панель') + ' · ' + cmdKey() + ' B'}>
+            <Button
+              className="drawer-toggle text-muted-foreground"
+              size="icon"
+              variant="ghost"
+              aria-label={opened ? 'Скрыть панель' : 'Показать панель'}
+              aria-expanded={opened}
+              onClick={() => toggleSidebar()}
+            >
+              <PanelLeft />
+            </Button>
+          </Hint>
+          {searching ? (
+            <div className="quick-search">
+              <Search />
+              <Input
+                placeholder={isTrash ? 'Поиск в корзине' : 'Поиск по всей библиотеке'}
+                aria-label="Поиск по всей библиотеке"
+                ref={searchField}
+                value={query}
+                onKeyDown={(e) => {
+                  if (e.nativeEvent.isComposing || !grid.length) return
+                  if (e.key === 'ArrowDown') {
+                    e.preventDefault()
+                    document.querySelector<HTMLButtonElement>('.material-body')?.focus()
+                    return
+                  }
+                  if (e.key !== 'Enter' || !query.trim()) return
+                  e.preventDefault()
+                  if ((e.ctrlKey || e.metaKey) && grid[0].url) void s.run(() => openLink(grid[0].url))
+                  else show({ type: 'detail', id: grid[0].id })
+                }}
+                onChange={(e) => {
+                  search(e.target.value)
+                  select(new Set())
+                }}
+                autoFocus
+              />
+              <IconButton label="Закрыть поиск" onClick={clear}>
+                <X />
+              </IconButton>
+            </div>
+          ) : (
+            <Navigator s={s} show={show} />
+          )}
+          <div className="top-actions">
+            {!searching && (
+              <Hint label={'Поиск · ' + cmdKey() + ' K'}>
+                <Button
+                  variant="ghost"
+                  aria-label="Поиск"
+                  onClick={find}
+                  size="icon"
+                  className="text-muted-foreground"
+                >
+                  <Search />
+                </Button>
+              </Hint>
+            )}
+            {active && (
+              <Button
+                size="sm"
+                variant="secondary"
+                className="text-emerald-700 dark:text-emerald-300"
+                onClick={() => show({ type: 'collect' })}
+              >
+                <Layers />
+                {session.until ? 'Сбор' : 'Черновики'} · {session.drafts.length}
+              </Button>
+            )}
+            {!searching && !active && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="today-btn"
+                onClick={() => go({ type: 'plan', id: 1 })}
+              >
+                <ClipboardList />
+                На сегодня
+              </Button>
+            )}
+            <Button onClick={() => show({ type: 'add' })} className="add-btn" aria-label="Добавить">
+              <Plus />
+              <span>Добавить</span>
+            </Button>
+            <Menu label="Главное меню" items={[...more]} />
+          </div>
+        </div>
+      </header>
+      <Sidebar
+        wide={wide}
+        open={opened}
+        close={() => toggleSidebar(false)}
+        s={s}
+        show={show}
+        activeBoard={shelf.activeBoard}
+        visit={shelf.visit}
+        visitShelf={shelf.visitShelf}
+        paste={(data, d) => void paste(data, d)}
+        stopDrag={() => setDrag(false)}
+      />
+      <div className="main-region">
+        <main className="content">
+          {s.offline && (
+            <div className="warning" role="alert">
+              {s.offline}{' '}
+              <button className="underline" onClick={() => s.refresh()}>
+                Повторить
+              </button>
+            </div>
+          )}
+          {s.hotkeyError && (
+            <button className="warning" onClick={() => show({ type: 'settings' })}>
+              {s.hotkeyError}
+            </button>
+          )}
+          {s.uploading && (
+            <div className="warning" role="status">
+              {s.uploading}
+            </div>
+          )}
+          <div className="page-title">
+            <div className="page-label">
+              {p.type !== 'all' && !query && (
+                <IconButton label="Назад" onClick={() => go(back)}>
+                  <ArrowLeft />
+                </IconButton>
+              )}
+              <h1>{query ? 'Поиск' : page}</h1>
+              {!query && folder && (
+                <Menu
+                  label="Изменить папку"
+                  items={[
+                    {
+                      name: 'Переименовать или перенести',
+                      icon: <PenLine />,
+                      on: () => show({ type: 'folder', folder, parent: folder.parent }),
+                    },
+                    {
+                      name: 'Создать подпапку',
+                      icon: <FolderPlus />,
+                      on: () => show({ type: 'folder', parent: folder.id }),
+                    },
+                    {
+                      name: 'Удалить папку',
+                      warn: true,
+                      icon: <Trash2 />,
+                      on: () => show({ type: 'deleteFolder', id: folder.id }),
+                    },
+                  ]}
+                >
+                  <Button size="icon-sm" variant="ghost" aria-label="Действия с папкой">
+                    <ChevronDown className="text-muted-foreground" />
+                  </Button>
+                </Menu>
+              )}
+              {inPlan && (
+                <Menu
+                  label="Списки"
+                  items={[
+                    ...lib.plans.map((pl) => ({
+                      name: pl.name,
+                      checked: plan.id === pl.id,
+                      on: () => go({ type: 'plan', id: pl.id }),
+                    })),
+                    'line',
+                    { name: 'Новый список', icon: <Plus />, on: () => show({ type: 'plan' }) },
+                    plan.id !== 1 && {
+                      name: 'Переименовать',
+                      icon: <PenLine />,
+                      on: () => show({ type: 'plan', plan }),
+                    },
+                    plan.id !== 1 && {
+                      name: 'Удалить список',
+                      icon: <Trash2 />,
+                      warn: true,
+                      on: () => show({ type: 'deletePlan', id: plan.id }),
+                    },
+                  ]}
+                >
+                  <Button variant="ghost" size="icon-sm" aria-label="Выбрать список">
+                    <ChevronDown />
+                  </Button>
+                </Menu>
+              )}
+            </div>
+            {!inPlan && (!!lib.items.length || shelf.canBoard) && (
+              <div className="view-options">
+                {!onBoard && !!lib.items.length && <ShelfOptions s={s} shelf={shelf} />}
+                <div className="view-toggle" role="group" aria-label="Вид материалов">
+                  {(['grid', 'list', 'board'] as ShelfView[])
+                    .filter((mode) => mode !== 'board' || shelf.canBoard)
+                    .map((mode, i) => {
+                      const title = ['Полка', 'Список', 'Доска'][i]
+                      return (
+                        <Hint key={mode} label={title + ' · ' + cmdKey() + ' ' + (i + 1)}>
+                          <button
+                            aria-label={title}
+                            aria-pressed={shelf.mode === mode}
+                            onClick={() => {
+                              if (mode === 'board' && selected.size)
+                                shelf.toBoard(shelf.ids.filter((id) => selected.has(id)))
+                              else shelf.changeView(mode)
+                            }}
+                          >
+                            {mode === 'board' ? (
+                              <Presentation />
+                            ) : mode === 'list' ? (
+                              <List />
+                            ) : (
+                              <LayoutGrid />
+                            )}
+                          </button>
+                        </Hint>
+                      )
+                    })}
+                </div>
+              </div>
+            )}
+          </div>
+          {!pinned && !onBoard && (
+            <FolderBar
+              s={s}
+              show={show}
+              folders={lib.folders}
+              addDrafts={(files, id) => {
+                setDrag(false)
+                void paste(files, { folder: id, plan: 0 })
+              }}
+            />
+          )}
+          {onBoard ? (
+            <Suspense
+              fallback={
+                <div className="loading-board">
+                  <LoaderCircle className="animate-spin" />
+                </div>
+              }
+            >
+              <Board
+                key={lib.identity + '-' + shelf.scope}
+                s={s}
+                shelf={shelf}
+                show={show}
+                blocked={!!panel || mobile || searching}
+              />
+            </Suspense>
+          ) : inPlan ? (
+            <Study key={plan.id} s={s} show={show} />
+          ) : kind && !grid.length ? (
+            <div className="empty small-empty">
+              <h2>Здесь нет таких материалов</h2>
+              <Button variant="outline" onClick={() => pick('')}>
+                Показать все типы
+              </Button>
+            </div>
+          ) : (
+            <Grid s={s} show={show} shelf={shelf} layout={String(pinned) + shelf.density} />
+          )}
+        </main>
+      </div>
+      <PanelStack panel={panel} s={s} show={show} />
+      {drag && (
+        <div className="file-drop">
+          <FileUp />
+          Добавить в «{isTrash ? 'Входящие' : page}»
+        </div>
+      )}
+    </div>
+  )
+}
+function Notifications() {
+  const [dark, setDark] = useState(document.documentElement.classList.contains('dark'))
+  useEffect(() => {
+    const observer = new MutationObserver(() => setDark(document.documentElement.classList.contains('dark')))
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
+    return () => observer.disconnect()
+  }, [])
+  return (
+    <Toaster position="bottom-center" theme={dark ? 'dark' : 'light'} duration={3600} visibleToasts={2} />
+  )
+}
+createRoot(document.getElementById('root')!).render(
+  <TooltipProvider delayDuration={420}>
+    <App />
+    <Notifications />
+  </TooltipProvider>
+)

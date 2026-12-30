@@ -1,0 +1,335 @@
+// Run only with Polka closed, on Windows with WebView2 installed.
+import { chromium } from 'playwright-core'
+import { inspectFiles } from './reader.mjs'
+import { connectionFor } from '../src/mcp.ts'
+import { spawn, execFile } from 'node:child_process'
+import { promisify } from 'node:util'
+import { dir, fresh, wait, exe, freePort, result, start } from './fixture.mjs'
+import path from 'node:path'
+import fs from 'node:fs/promises'
+import assert from 'node:assert/strict'
+const root = await fresh(),
+  debug = await freePort(),
+  cdp = 'http://127.0.0.1:' + debug
+const proc = spawn(process.env.POLKA_TEST_EXE || exe('polka'), [], {
+  cwd: dir,
+  windowsHide: true,
+  env: {
+    ...process.env,
+    POLKA_DATA: path.join(root, 'store'),
+    WEBVIEW2_USER_DATA_FOLDER: path.join(root, 'webview'),
+    WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:
+      '--remote-debugging-address=127.0.0.1 --remote-debugging-port=' + debug,
+  },
+  stdio: 'ignore',
+})
+let browser, main, quick
+const errors = []
+async function shot(page, name) {
+  await wait(260)
+  await page.screenshot({ path: path.join(result, 'native-' + name + '.png'), timeout: 4000 })
+}
+function watch(page) {
+  page.setDefaultTimeout(6500)
+  page.on('pageerror', (e) => {
+    errors.push(e.message)
+    console.log('Page error', e.message.slice(0, 200))
+  })
+  page.on('console', (m) => {
+    if (m.type() === 'error') console.log(m.text().slice(0, 250))
+  })
+}
+async function waitFor(f, ms = 12000) {
+  const end = Date.now() + ms
+  do {
+    if (proc.exitCode !== null) throw Error('Polka closed. Close other running instances before testing.')
+    const r = await f()
+    if (r) return r
+    await wait(150)
+  } while (Date.now() < end)
+  throw Error('Waiting for ' + f + ' timed out')
+}
+const invoke = (page, cmd) => page.evaluate((name) => window.__TAURI_INTERNALS__.invoke(name), cmd)
+try {
+  await waitFor(async () => {
+    try {
+      return (await fetch(cdp + '/json/version')).ok
+    } catch {
+      return false
+    }
+  })
+  browser = await chromium.connectOverCDP(cdp)
+  const ctx = browser.contexts()[0]
+  main = await waitFor(() =>
+    ctx.pages().find((p) => p.url().includes('tauri.localhost') && !p.url().includes('capture='))
+  )
+  watch(main)
+  const b = (name, page = main) => page.getByRole('button', { name, exact: true })
+  await b('Попробовать на примере Unreal Engine').waitFor()
+  const init = await main.evaluate(async () => {
+    const c = await window.__TAURI_INTERNALS__.invoke('bootstrap')
+    const r = await fetch(c.base + '/api/rpc', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + c.key, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ op: 'previews', done: false }),
+    })
+    return { ok: r.ok, dir: c.root }
+  })
+  assert.equal(path.resolve(init.dir), path.resolve(root, 'store'))
+  assert.equal(init.ok, true)
+  const archive = process.env.POLKA_TEST_LIBRARY
+  if (archive) {
+    const prefs = async () => {
+      await b('Главное меню').click()
+      await main.getByRole('menuitem', { name: 'Настройки', exact: true }).click()
+      await b('Резервная копия').click()
+    }
+    await prefs()
+    const field = main.getByRole('dialog').locator('input[type=file]')
+    const time = performance.now()
+    await field.setInputFiles(path.resolve(archive))
+    await main.getByRole('dialog').waitFor({ state: 'hidden', timeout: 45000 })
+    await main.locator('.material').first().waitFor()
+    const elapsed = Math.round(performance.now() - time)
+    const summary = await main.evaluate(async () => {
+      const c = await window.__TAURI_INTERNALS__.invoke('bootstrap')
+      const { items, folders, steps, plans } = await (
+        await fetch(c.base + '/api/rpc', {
+          method: 'POST',
+          headers: { Authorization: 'Bearer ' + c.key, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ op: 'state' }),
+        })
+      ).json()
+      return { items: items.length, folders: folders.length, steps: steps.length, plans: plans.length }
+    })
+    assert.ok(summary.items > 0)
+    if (process.env.POLKA_EXPECT_COUNT) assert.equal(summary.items, Number(process.env.POLKA_EXPECT_COUNT))
+    await prefs()
+    assert.ok(await b('Восстановить').isDisabled())
+    await main.keyboard.press('Escape')
+    await main.getByRole('dialog').waitFor({ state: 'hidden' })
+    await main.reload()
+    await main.locator('.material').first().waitFor()
+    const first = main.locator('.material-body').first()
+    await first.click()
+    await main.getByRole('dialog').waitFor()
+    await main.keyboard.press('Escape')
+    if (summary.steps > 0) {
+      await b('На сегодня').first().click()
+      await main.locator('.study-main, .empty').first().waitFor()
+    }
+    assert.deepEqual(errors, [])
+    console.log(
+      'NATIVE RESTORE PASS',
+      JSON.stringify(summary),
+      'restore to first card',
+      elapsed,
+      'ms, overwrite blocked, reopen and read'
+    )
+  } else {
+    await b('Попробовать на примере Unreal Engine').click()
+    await b('Освещение с Lumen').waitFor()
+    await main.waitForFunction(
+      () => [...document.querySelectorAll('.preview img')].filter((i) => i.naturalWidth > 0).length === 5
+    )
+    await shot(main, 'main')
+    await main.keyboard.press('Control+3')
+    await b('Разложить 6 карточек').click()
+    await main.waitForFunction(() => document.querySelectorAll('.node-card').length === 6)
+    await main.locator('.tree-board .tree-target').first().waitFor()
+    await shot(main, 'board')
+    await main.keyboard.press('Control+1')
+    await b('Освещение с Lumen').waitFor()
+    await main.keyboard.press('Control+b')
+    await b('Показать панель').waitFor()
+    await main.keyboard.press('Control+b')
+    await b('Скрыть панель').waitFor()
+    await main.keyboard.press('Control+,')
+    await b('Агенты · MCP').click()
+    const snippet = main.getByRole('dialog').locator('.connection-code')
+    const launch = {
+      windows: true,
+      command: path.resolve(process.env.POLKA_TEST_EXE || exe('polka')),
+      profile: path.resolve(root, 'store'),
+      readOnly: false,
+    }
+    assert.equal(
+      (await snippet.textContent()).toLowerCase(),
+      connectionFor('codex', launch).text.toLowerCase()
+    )
+    await b('Claude Code').click()
+    await main.getByRole('switch', { name: 'Подключить только для чтения' }).click()
+    assert.equal(
+      (await snippet.textContent()).toLowerCase(),
+      connectionFor('claude', { ...launch, readOnly: true }).text.toLowerCase()
+    )
+    await shot(main, 'agents')
+    await b('Cursor').click()
+    const { polka } = JSON.parse(await snippet.textContent()).mcpServers
+    assert.deepEqual(polka.args, ['--mcp', '--read-only'])
+    assert.equal(path.resolve(polka.env.POLKA_DATA), launch.profile)
+    assert.equal(polka.command.toLowerCase(), launch.command.toLowerCase())
+    console.log(
+      'BOARD PASS · Windows WebView2, Ctrl+3, six live cards, Ctrl+1, Ctrl+B, Ctrl+, and MCP configuration'
+    )
+    await main.getByRole('dialog').getByRole('button', { name: 'Библиотека', exact: true }).click()
+    await b('Открыть сайт').waitFor()
+    await shot(main, 'preferences')
+    const folder = await main.evaluate(() =>
+      window.__TAURI_INTERNALS__.invoke('extension_folder', { reveal: false })
+    )
+    assert.equal(path.dirname(folder), path.join(root, 'store'))
+    for (const name of await fs.readdir(path.join(dir, 'extension'))) {
+      assert.deepEqual(
+        await fs.readFile(path.join(folder, name)),
+        await fs.readFile(path.join(dir, 'extension', name))
+      )
+    }
+    const saveMode = process.env.POLKA_TEST_WINDOWS_SAVE
+    if (saveMode === '1' || saveMode === 'manual') {
+      const output = path.join(root, 'native-backup.zip')
+      await b('Резервная копия').click()
+      await b('Сохранить ZIP').click()
+      if (saveMode === 'manual') console.log('Save the demo archive in the open dialog:', output)
+      else
+        await promisify(execFile)(
+          'powershell.exe',
+          [
+            '-NoProfile',
+            '-NonInteractive',
+            '-File',
+            path.join(dir, 'tests', 'windows-save.ps1'),
+            '-TestProcess',
+            String(proc.pid),
+            '-Destination',
+            output,
+          ],
+          { windowsHide: true, timeout: 18000 }
+        )
+      await waitFor(
+        async () => !!(await fs.stat(output).catch(() => null))?.size,
+        saveMode === 'manual' ? 180000 : 12000
+      )
+      const saved = await fs.readFile(output)
+      const isolated = await start(await fresh())
+      try {
+        const reply = await fetch(isolated.base + '/api/restore', {
+          method: 'POST',
+          headers: { Authorization: 'Bearer ' + isolated.key },
+          body: saved,
+        })
+        assert.equal(reply.status, 200)
+        const view = await isolated.rpc('state')
+        assert.equal(view.items.length, 6)
+        assert.equal(view.steps.length, 3)
+        assert.equal(view.boards.length, 1)
+        assert.equal((await isolated.rpc('board', { id: view.boards[0].id })).scene.nodes.length, 6)
+        assert.equal(view.items.filter((i) => i.cover).length, 5)
+        console.log('SAVE PASS · native file picker, streamed ZIP, successful restore in a fresh server')
+      } finally {
+        await isolated.stop()
+      }
+    }
+    await b('Горячие клавиши').click()
+    await main.getByText('Вставить на полку', { exact: true }).waitFor()
+    await b('Выключен').click()
+    await main.waitForFunction(() => localStorage.getItem('polka.shortcut') === '')
+    await main.locator('.key-presets button').first().click()
+    await main.waitForFunction(
+      () => localStorage.getItem('polka.shortcut') === 'CommandOrControl+Shift+Space'
+    )
+    await main.keyboard.press('Escape')
+    await main.getByRole('dialog').waitFor({ state: 'hidden' })
+    await invoke(main, 'quick')
+    quick = await waitFor(() => ctx.pages().find((p) => p.url().includes('capture=1')))
+    watch(quick)
+    const input = quick.getByLabel('Ссылки или заметка')
+    await input.waitFor()
+    assert.equal(await invoke(main, 'can_switch'), false)
+    await input.fill('Быстрый ввод из Tauri')
+    await shot(quick, 'capture')
+    await quick.keyboard.press('Control+Enter')
+    await waitFor(() => quick.isClosed(), 4000)
+    await b('Главное меню').click()
+    await main.getByRole('menuitem', { name: 'Входящие', exact: true }).click()
+    await b('Быстрый ввод из Tauri').waitFor({ timeout: 8500 })
+    // The same close request as the title bar. Verify the tray keeps the process alive.
+    await main.evaluate(() => window.__TAURI_INTERNALS__.invoke('plugin:window|close', { label: 'main' }))
+    await waitFor(
+      async () =>
+        !(await main.evaluate(() =>
+          window.__TAURI_INTERNALS__.invoke('plugin:window|is_visible', { label: 'main' })
+        ))
+    )
+    await invoke(main, 'show_library')
+    await waitFor(async () =>
+      main.evaluate(() => window.__TAURI_INTERNALS__.invoke('plugin:window|is_visible', { label: 'main' }))
+    )
+    await b('Быстрый ввод из Tauri').click()
+    await main.getByRole('dialog').getByText('Быстрый ввод из Tauri').first().waitFor()
+    await main.keyboard.press('Escape')
+    await main.getByRole('dialog').waitFor({ state: 'hidden' })
+    await inspectFiles(main, 'native')
+    assert.equal(await invoke(main, 'can_switch'), true)
+    const secondary = await start(await fresh())
+    const connections = async () => {
+      await b('Главное меню').click()
+      await main.getByRole('menuitem', { name: 'Настройки', exact: true }).click()
+      await b('Сервер').click()
+    }
+    try {
+      await secondary.rpc('add', { items: [{ body: 'Запись на общем сервере' }] })
+      await connections()
+      await main.getByLabel('Адрес сервера').fill(secondary.base)
+      await main.getByPlaceholder('Ключ входа').fill(secondary.key)
+      await b('Подключить').click()
+      await b('Запись на общем сервере').waitFor()
+      assert.equal(await b('Быстрый ввод из Tauri').count(), 0)
+      await invoke(main, 'quick')
+      quick = await waitFor(() => ctx.pages().find((p) => p.url().includes('capture=1')))
+      watch(quick)
+      await quick.getByLabel('Ссылки или заметка').fill('Новая общая заметка')
+      await quick.keyboard.press('Control+Enter')
+      await waitFor(() => quick.isClosed(), 4000)
+      await b('Новая общая заметка').waitFor({ timeout: 8000 })
+      assert.equal((await secondary.rpc('state')).items.length, 2)
+      await connections()
+      await b('На этом компьютере').click()
+      await b('Быстрый ввод из Tauri').waitFor()
+      assert.equal(await b('Новая общая заметка').count(), 0)
+      console.log('REMOTE PASS · local → shared → local, isolated IDs, quick input follows selected library')
+    } finally {
+      await secondary.stop()
+    }
+    assert.deepEqual(errors, [])
+    console.log(
+      'NATIVE PASS · Windows WebView2, isolated storage, bundled assets, settings, quick capture, cross-window refresh, close to tray and restore'
+    )
+  }
+} catch (err) {
+  if (!process.env.POLKA_TEST_LIBRARY)
+    for (const [name, p] of [
+      ['quick', quick],
+      ['main', main],
+    ])
+      if (p && !p.isClosed()) {
+        console.log(
+          name,
+          (
+            await p
+              .locator('body')
+              .innerText({ timeout: 3000 })
+              .catch(() => '')
+          ).slice(0, 630)
+        )
+        await shot(p, 'failure-' + name).catch(() => {})
+      }
+  throw err
+} finally {
+  if (main && !main.isClosed()) await invoke(main, 'quit').catch(() => {})
+  if (browser) await browser.close().catch(() => {})
+  for (let n = 0; n < 12 && proc.exitCode === null; n++) await wait(100)
+  if (proc.exitCode === null) proc.kill()
+  // WebView2 flushes its cache just after the parent process has exited.
+  await wait(1400)
+}

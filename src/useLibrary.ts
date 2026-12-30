@@ -1,0 +1,376 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { toast } from 'sonner'
+import { type Api, connect, explain, native, quickMode, readClipboard, registerKey } from './api'
+import {
+  empty,
+  all,
+  label,
+  applyChanges,
+  type Destination,
+  type Place,
+  type Library,
+  type Entry,
+  type Outcome,
+} from './model'
+import { Collector, initialSession, type Draft, isFile } from './collect'
+
+export const HOTKEY = 'CommandOrControl+Shift+Space'
+export const savedKey = () => localStorage.getItem('polka.shortcut') ?? HOTKEY
+export const loadPlace = (): Place => {
+  if (quickMode) {
+    const id = Number(localStorage.getItem('polka.quick'))
+    return { id, type: id ? 'folder' : 'inbox' }
+  }
+  try {
+    return JSON.parse(localStorage.getItem('polka.place') || 'null') || all
+  } catch {
+    return all
+  }
+}
+export const dest = (p: Place): Destination => ({
+  folder: p.type === 'folder' ? p.id : 0,
+  plan: p.type === 'plan' ? p.id : 0,
+})
+export function useLibrary(
+  reveal: (id: number) => void,
+  relocate: (ids: number[]) => void,
+  added?: (ids: number[], d: Destination) => void
+) {
+  const [api, setApi] = useState<Api>()
+  const [error, setError] = useState('')
+  const [offline, setOffline] = useState('')
+  const [lib, setLib] = useState<Library>(empty)
+  const [place, setPlace] = useState<Place>(loadPlace)
+  const [selected, select] = useState<Set<number>>(new Set())
+  const [query, search] = useState('')
+  const [session, setSession] = useState(initialSession)
+  const [collector] = useState(() => new Collector(readClipboard, setSession))
+  const [hotkeyError, setHotkeyError] = useState('')
+  const [uploading, setUploading] = useState('')
+  const current = useRef(empty)
+  const go = useCallback((p: Place) => {
+    setPlace(p)
+    search('')
+    select(new Set())
+    if (!quickMode) {
+      localStorage.setItem('polka.place', JSON.stringify(p))
+      window.scrollTo({ top: 0 })
+    }
+  }, [])
+  const refresh = useCallback(
+    async (a = api, full = false) => {
+      if (!a) return
+      const ticket = current.current
+      try {
+        const next = await a.state(full ? 0 : ticket.rev, ticket.instance)
+        if (
+          next.items &&
+          (next.instance === current.current.instance
+            ? next.rev >= current.current.rev
+            : current.current === ticket)
+        ) {
+          const merged = applyChanges(current.current, next)
+          current.current = merged
+          setLib(merged)
+          if (next.removed?.length || next.items.some((i) => i.trashed) || !next.delta) {
+            select((prev) => {
+              if (!prev.size) return prev
+              const keep = new Set(merged.items.filter((i) => prev.has(i.id)).map((i) => i.id))
+              return keep.size === prev.size ? prev : keep
+            })
+          }
+          setPlace((p) =>
+            (p.type === 'folder' && !next.folders.some((f) => f.id === p.id)) ||
+            (p.type === 'plan' && !next.plans.some((f) => f.id === p.id))
+              ? all
+              : p
+          )
+        }
+        setOffline('')
+      } catch (e) {
+        if (!current.current.rev) setError(explain(e))
+        else setOffline(explain(e))
+      }
+    },
+    [api]
+  )
+  useEffect(() => {
+    let active = true
+    connect()
+      .then((a) => {
+        if (!active) return
+        setApi(a)
+        if (a.conn.key) void refresh(a, true)
+        else setError('Введи ключ из приложения или файла access.key')
+      })
+      .catch((e) => setError(explain(e)))
+    return () => {
+      active = false
+    }
+  }, [])
+  const queued = lib.items.some((i) => i.state === 'pending' || i.state === 'fetching')
+  useEffect(() => {
+    if (!api || !lib.rev) return
+    let busy = false
+    const check = async () => {
+      if (busy) return
+      busy = true
+      await refresh(api)
+      busy = false
+    }
+    const timer = setInterval(
+      () => {
+        if (!document.hidden) void check()
+      },
+      queued ? 1200 : 3800
+    )
+    window.addEventListener('focus', check)
+    return () => {
+      clearInterval(timer)
+      window.removeEventListener('focus', check)
+    }
+  }, [api, queued, !!lib.rev, refresh])
+  useEffect(() => {
+    if (!native || quickMode) return
+    void registerKey(savedKey()).catch(() => setHotkeyError('Сочетание занято. Выбери другое в настройках.'))
+    const listeners = import('@tauri-apps/api/event').then(({ listen }) =>
+      Promise.all([
+        listen('polka-pause', () => {
+          if (collector.value.until) collector.stop('Сбор приостановлен при закрытии окна')
+        }),
+        listen('polka-refresh', () => {
+          window.dispatchEvent(new Event('focus'))
+        }),
+      ])
+    )
+    return () => {
+      collector.stop()
+      void listeners.then((a) => a.forEach((f) => f()))
+    }
+  }, [])
+  const rpc = async (op: string, args: Record<string, unknown> = {}) => {
+    if (!api) throw Error('Соединение не установлено')
+    const result = await api.rpc(op, args)
+    await refresh(api)
+    return result
+  }
+  async function run<T>(task: () => Promise<T>, after?: (d: T) => void) {
+    try {
+      const d = await task()
+      after?.(d)
+      return d
+    } catch (e) {
+      toast.error(explain(e))
+      return undefined
+    }
+  }
+  const savedToast = useRef<string | number | undefined>(undefined)
+  function undo(ids: number[], message: string, destination: Destination) {
+    const discard = { label: 'Отменить', onClick: () => void run(() => rpc('trash', { ids, trashed: true })) }
+    const organize = ids.length > 0 && !destination.folder && !destination.plan && lib.folders.length > 0
+    savedToast.current = toast.success(message, {
+      cancel: organize ? discard : undefined,
+      action: organize
+        ? { label: 'В папку', onClick: () => relocate(ids) }
+        : ids.length
+          ? discard
+          : undefined,
+    })
+  }
+  async function submit(data: Draft[], d = dest(place), silent = false) {
+    if (!api || !data.length) throw Error('Добавь ссылку, текст или файл')
+    const links = data.filter((it): it is Entry => !isFile(it))
+    const files = data.filter(isFile)
+    const saved: number[] = [],
+      duplicates: number[] = []
+    const collect = (r: Outcome) => {
+      saved.push(...r.ids)
+      duplicates.push(...r.duplicates)
+    }
+    const queue = (v: Entry[]) => api.rpc('add', { ...d, items: v })
+    const failed: Draft[] = []
+    let reason = ''
+    try {
+      for (let i = 0; i < links.length; i += 500) {
+        const batch = links.slice(i, i + 500)
+        try {
+          collect(await queue(batch))
+        } catch (e) {
+          failed.push(...batch)
+          reason = explain(e)
+        }
+      }
+      let n = 0
+      for (const f of files) {
+        setUploading('Загрузка ' + ++n + ' из ' + files.length)
+        try {
+          collect(await api.upload(f, d))
+        } catch (e) {
+          failed.push(f)
+          reason = explain(e)
+        }
+      }
+      if (!quickMode) await refresh(api)
+    } finally {
+      setUploading('')
+    }
+    if (!silent && !quickMode && (saved.length || duplicates.length)) {
+      // The newest paste goes in front, with a fresh timer and its own actions.
+      if (savedToast.current !== undefined) toast.dismiss(savedToast.current)
+      let msg = saved.length ? 'Добавлено · ' + saved.length : 'Уже на полке'
+      if (duplicates.length && saved.length) msg += '  ·  Повторов ' + duplicates.length
+      if (d.plan && !saved.length) msg = 'В списке · ' + duplicates.length
+      if (!d.plan && saved.length && d.folder)
+        msg += '  /  ' + (lib.folders.find((f) => f.id === d.folder)?.name || '')
+      if (!saved.length && duplicates.length === 1)
+        savedToast.current = toast.success(msg, {
+          action: { label: 'Открыть', onClick: () => reveal(duplicates[0]) },
+        })
+      else undo(saved, msg, d)
+    }
+    if (!quickMode && (saved.length || duplicates.length)) added?.([...new Set([...saved, ...duplicates])], d)
+    return { saved, duplicates, failed, reason }
+  }
+  function move(ids: number[], folder: number) {
+    return run(
+      async () => {
+        const { origins } = await api!.rpc<{ origins?: number[][] }>('move', { ids, folder })
+        await refresh(api)
+        return origins
+      },
+      (origins) => {
+        select(new Set())
+        if (!origins?.length && origins) return
+        toast.success(
+          'Перемещено в «' + (lib.folders.find((f) => f.id === folder)?.name || 'Входящие') + '»',
+          {
+            action: origins
+              ? { label: 'Отменить', onClick: () => void run(() => rpc('moveBack', { folder, origins })) }
+              : undefined,
+          }
+        )
+      }
+    )
+  }
+  function trash(ids: number[], trashed = true) {
+    return run(
+      () => rpc('trash', { ids, trashed }),
+      () => {
+        select(new Set())
+        toast.success(trashed ? 'В корзине' : 'Восстановлено', {
+          action: {
+            label: 'Отменить',
+            onClick: () => void run(() => rpc('trash', { ids, trashed: !trashed })),
+          },
+        })
+      }
+    )
+  }
+  function addPlan(ids: number[], plan = 1) {
+    return run(
+      () => rpc('addSteps', { ids, plan }),
+      (r) => {
+        select(new Set())
+        toast.success(
+          r.count ? 'Добавлено в «' + label(lib, { type: 'plan', id: plan }) + '»' : 'Уже в этом списке',
+          { action: { label: 'Перейти', onClick: () => go({ type: 'plan', id: plan }) } }
+        )
+      }
+    )
+  }
+  const [openingDemo, setDemo] = useState(false)
+  async function example() {
+    if (!api || openingDemo) return
+    setDemo(true)
+    await run(async () => {
+      const create = async (name: string, folder = 0) => (await api.rpc('folder', { name, folder })).id
+      const parent = await create('Unreal Engine')
+      const folder = await create('Свет и атмосфера', parent)
+      const [light, fog, refs] = await Promise.all(
+        ['Lumen', 'Туман', 'Референсы'].map((n) => create(n, folder))
+      )
+      const root = 'https://dev.epicgames.com/documentation/en-us/unreal-engine/'
+      const sample = [
+        {
+          title: 'Графы и события в Blueprints',
+          url: root + 'blueprints-visual-scripting-in-unreal-engine',
+          folder: refs,
+          cover: 'nodes',
+        },
+        {
+          title: 'Холодный рассвет',
+          body: 'Оставить холодный дальний план и более тёплый передний. Проверить силуэт деревьев.',
+          folder: refs,
+          cover: 'morning',
+        },
+        {
+          title: 'Материалы в Unreal Engine',
+          url: root + 'unreal-engine-materials',
+          folder: light,
+          cover: 'spheres',
+        },
+        {
+          title: 'Проверить в сцене',
+          body: 'Сравнить свет до и после включения Lumen с одной камеры.',
+          folder: light,
+          cover: '',
+        },
+        {
+          title: 'Освещение с Lumen',
+          url: root + 'lumen-global-illumination-and-reflections-in-unreal-engine',
+          folder: light,
+          cover: 'hall',
+        },
+        {
+          title: 'Туман в хвойном лесу',
+          url: root + 'volumetric-fog-in-unreal-engine',
+          folder: fog,
+          cover: 'forest',
+        },
+      ]
+      const ids: number[] = []
+      for (const { cover, folder, ...item } of sample) {
+        const r = await api.rpc('add', { items: [item], folder })
+        const id = r.ids[0] ?? r.duplicates[0]
+        ids.push(id)
+        if (cover && r.ids[0]) {
+          const b = await (await fetch('/examples/' + cover + '.jpg')).blob()
+          if (b.type.startsWith('image/'))
+            await api.upload(new File([b], cover + '.jpg'), { folder, plan: 0 }, id)
+        }
+      }
+      await api.rpc('addSteps', { plan: 1, ids: [ids[4], ids[5], ids[3]] })
+      go({ type: 'folder', id: folder })
+      toast.success('Пример готов. Три шага в списке «На сегодня».')
+    })
+    await refresh(api, true)
+    setDemo(false)
+  }
+  return {
+    api: api!,
+    error,
+    offline,
+    lib,
+    place,
+    go,
+    selected,
+    select,
+    query,
+    search,
+    session,
+    collector,
+    hotkeyError,
+    setHotkeyError,
+    uploading,
+    refresh,
+    rpc,
+    run,
+    submit,
+    move,
+    trash,
+    addPlan,
+    example,
+    openingDemo,
+  }
+}
+export type Store = ReturnType<typeof useLibrary>

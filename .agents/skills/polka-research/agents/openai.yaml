@@ -1,0 +1,4 @@
+interface:
+  display_name: "Подборки Polka"
+  short_description: "Находи источники и собирай списки и доски Polka"
+  default_prompt: "$polka-research Найди в Polka материалы по освещению Unreal Engine и предложи порядок изучения."

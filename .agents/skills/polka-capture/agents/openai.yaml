@@ -1,0 +1,4 @@
+interface:
+  display_name: "Сбор в Polka"
+  short_description: "Проверь вставку, буфер и расширение"
+  default_prompt: "$polka-capture Проверь пакетный ввод и временный сбор в Polka."
