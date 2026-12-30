@@ -45,6 +45,54 @@ fn copy_folder(from: &Path, to: &Path) -> Result<()> {
     Ok(())
 }
 
+// Frozen output from a synthetic Windows profile. A read/write round trip
+// alone would miss incompatible changes to both the reader and the writer.
+#[test]
+fn imports_windows_v1_folder_and_replies_from_the_packaging_host() -> Result<()> {
+    let dir = tempdir()?;
+    let cloud = tempdir()?;
+    let parent = cloud.path().join("Обмен · 資料");
+    let root = parent.join("Polka");
+    fs::create_dir_all(root.join("heads"))?;
+    fs::create_dir(root.join("objects"))?;
+    let collection = "e4c366ea9eb8408aaec4843e29c76ea7";
+    let writer = "3c1d5c09b113421c8526b8d472f0d15f";
+    fs::write(
+        root.join(format!("collection-{collection}.polka")),
+        format!("Polka folder 1\n{collection}\n"),
+    )?;
+    let head = root.join("heads").join(format!("{writer}.polka"));
+    let data = include_str!("windows-v1.jsonl").trim_end();
+    fs::write(&head, data)?;
+    let file = "# Polka\r\nПример • 資料\r\n".as_bytes();
+    let name = hash(file);
+    fs::write(root.join("objects").join(&name), file)?;
+
+    let host = Library::open(dir.path().join("receiver"))?;
+    assert_eq!(connect(&host, &parent)?["state"], "changed");
+    let v = content(&host)?;
+    assert_eq!(v["folders"][0]["name"], "Пробная полка");
+    assert_eq!(v["items"][0]["filename"], "План · 資料.md");
+    assert_eq!(v["items"][1]["url"], "https://example.test/lesson#t=23");
+    assert_eq!(v["steps"][1]["done"], 1);
+    let board = &v["boards"][0]["scene"];
+    assert_eq!(board["edges"][0]["text"], "Практика");
+    assert_eq!(board["nodes"][0]["x"], -123.25);
+    assert_eq!(fs::read(host.file(&name)?)?, file);
+
+    add(&host, "Reply")?;
+    assert_eq!(tick(&host)?["state"], "ready");
+    assert_eq!(fs::read_to_string(head)?, data);
+    let heads = inspect(&host, &parent)?;
+    assert_eq!(heads.len(), 2);
+    assert_eq!(frontier(&heads).len(), 1);
+    assert_eq!(frontier(&heads)[0].clock[writer], 1);
+    let other = Library::open(dir.path().join("other"))?;
+    assert_eq!(connect(&other, &parent)?["state"], "changed");
+    assert_eq!(content(&other)?, content(&host)?);
+    Ok(())
+}
+
 #[test]
 fn round_trip_preserves_device_settings_and_does_not_echo() -> Result<()> {
     let dir = tempdir()?;

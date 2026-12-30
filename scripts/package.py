@@ -89,6 +89,13 @@ def native(system: str) -> None:
     for arch in parts or ['']:
         run('cargo', 'build', *MANIFEST, '--locked', '--release', '--no-default-features', '--features', 'server',
             '--bin', 'polka-server', *(['--target', arch] if arch else []))
+    # Exercise the shared storage code on the actual packaging filesystem.
+    # A universal DMG contains both architectures. Run tests for the host CPU.
+    host = []
+    if universal:
+        host = ['--target', 'aarch64-apple-darwin' if platform.machine() == 'arm64' else 'x86_64-apple-darwin']
+    run('cargo', 'test', *MANIFEST, '--locked', '--release', '--lib', '--no-default-features',
+        '--features', 'server', *host, 'folder_sync::')
     if universal:
         # The test harness starts the packaged peer from <target>/release.
         server = desktop / 'polka-server'
