@@ -1,0 +1,87 @@
+"""Exercise the browser client served by a newly launched desktop package."""
+from __future__ import annotations
+
+import http.client
+import json
+import os
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+PORT = 37841
+
+
+def fetch(route: str, key: str = '', op: str = 'state') -> bytes:
+    conn = http.client.HTTPConnection('127.0.0.1', PORT, timeout=4)
+    try:
+        if key:
+            conn.request('POST', '/api/rpc', json.dumps({'op': op}).encode(),
+                         {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key})
+        else:
+            conn.request('GET', route)
+        response = conn.getresponse()
+        if response.status != 200:
+            raise RuntimeError(f'{route} returned {response.status}')
+        return response.read()
+    finally:
+        conn.close()
+
+
+def check_window(binary: Path, temp: Path) -> None:
+    with socket.socket() as test:
+        test.bind(('127.0.0.1', PORT))  # Avoid touching any existing app.
+    profile = temp / 'Polka smoke test'
+    windows = sys.platform == 'win32'
+    env = {**os.environ, 'POLKA_DATA': str(profile)}
+    if windows:
+        env['WEBVIEW2_USER_DATA_FOLDER'] = str(temp / 'webview')
+    engine = 'chromium' if windows else 'webkit'
+    proc = subprocess.Popen([binary], cwd=temp, env=env, stderr=sys.stderr)
+    try:
+        for _ in range(200):
+            if proc.poll() is not None:
+                raise RuntimeError(f'Native app closed during startup with {proc.returncode}')
+            try:
+                key = (profile / 'access.key').read_text('utf8')
+                if key and fetch('/') == (ROOT / 'dist/index.html').read_bytes():
+                    break
+            except (FileNotFoundError, ConnectionRefusedError):
+                pass
+            time.sleep(.2)
+        else:
+            raise RuntimeError(f'No matching embedded site in 40 seconds. '
+                               f'Profile created: {profile.exists()}. '
+                               f'WebView2 started: {(temp / "webview").exists()}.')
+        state = json.loads(fetch('/api/rpc', key))
+        assert not state['items'] and state['format'] == 3
+        assert fetch('/Polka-Extension.zip')[:4] == b'PK\x03\x04'
+        login = json.loads(fetch('/api/rpc', key, 'openWeb'))['pass']
+        subprocess.run(['node', 'tests/packaged-web.mjs', '--mounted'], cwd=ROOT, check=True,
+                       input=login.encode(), timeout=100, env={
+                           **os.environ, 'POLKA_TEST_BROWSER': engine, 'CHROME_CHANNEL': 'chromium',
+                       })
+        for _ in range(50):
+            state = json.loads(fetch('/api/rpc', key))
+            if state['boards']:
+                break
+            time.sleep(.2)
+        assert len(state['items']) == 2 and len(state['boards']) == 1
+        assert proc.poll() is None
+        print(f'{binary.name} PASS · native launch, new profile, {engine} client, library API and extension')
+    finally:
+        if proc.poll() is None:
+            proc.terminate()
+            proc.wait(timeout=15)
+
+
+if __name__ == '__main__':
+    if (sys.platform != 'win32' or os.environ.get('GITHUB_ACTIONS') != 'true'
+            or os.environ.get('POLKA_TEST_RUNNER') != 'github-hosted'):
+        sys.exit('Run on a clean Windows Actions runner')
+    # WebView2 can briefly retain handles to its private cache during shutdown.
+    with tempfile.TemporaryDirectory(prefix='polka-windows-', ignore_cleanup_errors=True) as name:
+        check_window(Path(os.environ['POLKA_TEST_EXE']).resolve(strict=True), Path(name))

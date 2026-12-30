@@ -248,8 +248,8 @@ export function Tools({
         </ToolButton>
         <button
           className="zoom-value"
-          title="Масштаб 100%"
-          aria-label="Масштаб 100%"
+          title="Вернуть масштаб 100%"
+          aria-label={'Масштаб ' + Math.round(zoom * 100) + '%. Вернуть 100%'}
           onClick={() => zoomBy(0)}
         >
           {Math.round(zoom * 100)}%

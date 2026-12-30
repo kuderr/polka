@@ -32,7 +32,7 @@ try {
   await folder(projects[0].name).click()
   await wait(250)
   await shot('first')
-  await B('Библиотека и проекты').click()
+  await B('Polka · Библиотека и проекты').click()
   await shot('menu')
   await wait(25)
   await page.keyboard.press('Escape')

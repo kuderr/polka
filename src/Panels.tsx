@@ -302,7 +302,6 @@ function PickItems({ s, close }: { s: Store; close: () => void }) {
               type="button"
               className="picker-row"
               aria-pressed={index !== -1}
-              aria-label={i.title}
               disabled={busy}
               onClick={() => choose(index !== -1 ? choice.filter((id) => id !== i.id) : [...choice, i.id])}
             >

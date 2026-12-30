@@ -1,4 +1,4 @@
-// The DMG check supplies a single-use login for a new, empty profile on stdin.
+// The desktop package check supplies a single-use login for a new, empty profile on stdin.
 // No file from a user profile is needed. A local run starts an isolated test server.
 import { strict as assert } from 'node:assert'
 import { text } from 'node:stream/consumers'
@@ -6,7 +6,8 @@ import { launchBrowser, pasteText, dragTo } from './browser.mjs'
 import { fresh, start } from './fixture.mjs'
 
 const mounted = process.argv.includes('--mounted')
-if (mounted) assert.ok(process.platform === 'darwin' && process.env.GITHUB_ACTIONS === 'true')
+if (mounted)
+  assert.ok(['darwin', 'win32'].includes(process.platform) && process.env.GITHUB_ACTIONS === 'true')
 const server = mounted ? null : await start(await fresh())
 const url =
   server?.url ?? 'http://127.0.0.1:37841/#pass=' + encodeURIComponent((await text(process.stdin)).trim())
@@ -25,8 +26,7 @@ try {
   await card('Свет').waitFor()
   await pasteText(page, 'Камера')
   await card('Камера').waitFor()
-  const names = () =>
-    page.locator('.material-body').evaluateAll((buttons) => buttons.map((b) => b.getAttribute('aria-label')))
+  const names = () => page.locator('.material .mat-title').allTextContents()
   assert.deepEqual(await names(), ['Камера', 'Свет'])
   const box = await card('Свет').boundingBox()
   assert.ok(box)

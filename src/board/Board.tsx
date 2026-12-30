@@ -210,7 +210,12 @@ function Workspace({
             { name: 'Новая доска', icon: <Plus />, on: () => modal('create') },
           ]}
         >
-          <Button size="sm" variant="ghost" aria-label="Выбрать доску" className="board-chooser">
+          <Button
+            size="sm"
+            variant="ghost"
+            aria-label={'Выбрать доску · ' + state.name}
+            className="board-chooser"
+          >
             <span className="truncate">{state.name}</span>
             <ChevronDown />
           </Button>

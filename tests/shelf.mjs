@@ -27,7 +27,7 @@ const query = async (check, message, timeout = 4200) => {
   throw Error(message + ' ' + JSON.stringify(await order()))
 }
 async function sort(name) {
-  await B('Сортировка и фильтр').click()
+  await page.getByRole('button', { name: /^Сортировка и фильтр · / }).click()
   await menu(name).click()
   await wait(290)
 }

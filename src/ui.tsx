@@ -263,7 +263,7 @@ export function Navigator({ s, show }: { s: Store; show: Show }) {
         }}
       >
         <PopoverTrigger asChild>
-          <Button variant="ghost" className="brand min-w-0" aria-label="Библиотека и проекты">
+          <Button variant="ghost" className="brand min-w-0" aria-label="Polka · Библиотека и проекты">
             <img width="27" height="27" alt="" src="/mark.svg" />
             <span>Polka</span>
             <ChevronDown className="text-muted-foreground size-3.5" />

@@ -82,15 +82,15 @@ try {
   assert.equal((await state()).steps.at(-1).item, 6)
   await B('Выбрать с полки').click()
   await dialog.getByLabel('Поиск материалов').fill('рассвет')
-  await dialog.getByRole('button', { name: 'Холодный рассвет', exact: true }).click()
+  await dialog.getByRole('button', { name: /^Холодный рассвет\s+Заметка/ }).click()
   await dialog.getByLabel('Поиск материалов').fill('blueprints')
-  await dialog.getByRole('button', { name: 'Графы и события в Blueprints', exact: true }).click()
+  await dialog.getByRole('button', { name: /^Графы и события в Blueprints\s+dev\.epicgames\.com/ }).click()
   await submit('Добавить · 2')
   assert.deepEqual(
     (await state()).steps.slice(-2).map((s) => s.item),
     [2, 1]
   )
-  await B('Библиотека и проекты').click()
+  await B('Polka · Библиотека и проекты').click()
   await page.locator('.nav-row').filter({ hasText: 'Все материалы' }).click()
   if (await B('Скрыть панель').count()) await B('Скрыть панель').click()
   await page.locator('.folder-bar').getByRole('button', { name: 'Новый проект', exact: true }).click()

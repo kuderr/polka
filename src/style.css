@@ -380,6 +380,14 @@
   break-inside: avoid;
 }
 .material-body {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+.material-surface {
+  position: relative;
   width: 100%;
   display: flex;
   flex-direction: column;
@@ -618,7 +626,7 @@
   border-radius: 0;
   border-bottom: 1px solid var(--border);
 }
-.mat-list .material-body {
+.mat-list .material-surface {
   flex-direction: row;
   align-items: center;
   gap: 16px;
@@ -1324,7 +1332,7 @@
   .mat-source {
     font-size: 12px;
   }
-  .mat-list .material-body {
+  .mat-list .material-surface {
     padding-right: 34px;
     gap: 11px;
   }

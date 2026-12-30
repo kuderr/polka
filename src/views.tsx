@@ -320,9 +320,8 @@ function Card({ i, s, show, list, controls }: Props & { i: Item; list: boolean; 
       onDrop={(e) => drop(e, id)}
       onDragEnd={forget}
     >
-      <button
-        className="material-body"
-        aria-label={i.title}
+      <div
+        className="material-surface"
         draggable={!i.trashed}
         onDragStart={(e) => {
           const root = e.currentTarget.closest('article')
@@ -336,19 +335,13 @@ function Card({ i, s, show, list, controls }: Props & { i: Item; list: boolean; 
           beginDrag(e.dataTransfer, 'items', ids)
           e.dataTransfer.setData('text/plain', i.url || i.body || i.title)
         }}
-        onKeyDown={(e) => keyboard(e, id)}
-        onClick={(e) => {
-          if (e.ctrlKey || e.metaKey || e.shiftKey || s.selected.size)
-            mark(id, e.ctrlKey || e.metaKey, e.shiftKey)
-          else details()
-        }}
       >
         <Preview api={s.api} it={i} small={list} />
         <span className="caption">
-          <span className="mat-title" title={i.title}>
+          <span className="mat-title" id={'card-title-' + id}>
             {i.title}
           </span>
-          <span className="mat-source" title={i.url}>
+          <span className="mat-source" id={'card-source-' + id}>
             {source(i)}
           </span>
         </span>
@@ -366,7 +359,19 @@ function Card({ i, s, show, list, controls }: Props & { i: Item; list: boolean; 
             </time>
           </>
         )}
-      </button>
+        <button
+          className="material-body"
+          aria-labelledby={'card-title-' + id}
+          aria-describedby={'card-source-' + id}
+          title={i.title}
+          onKeyDown={(e) => keyboard(e, id)}
+          onClick={(e) => {
+            if (e.ctrlKey || e.metaKey || e.shiftKey || s.selected.size)
+              mark(id, e.ctrlKey || e.metaKey, e.shiftKey)
+            else details()
+          }}
+        />
+      </div>
       <div className="item-actions">
         {i.url && !i.trashed && !s.selected.size && (
           <IconButton

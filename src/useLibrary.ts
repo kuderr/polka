@@ -286,9 +286,10 @@ export function useLibrary(
       const create = async (name: string, folder = 0) => (await api.rpc('folder', { name, folder })).id
       const parent = await create('Unreal Engine')
       const folder = await create('Свет и атмосфера', parent)
-      const [light, fog, refs] = await Promise.all(
-        ['Lumen', 'Туман', 'Референсы'].map((n) => create(n, folder))
-      )
+      // Keep the sample folders in the same order on every platform.
+      const light = await create('Lumen', folder)
+      const fog = await create('Туман', folder)
+      const refs = await create('Референсы', folder)
       const root = 'https://dev.epicgames.com/documentation/en-us/unreal-engine/'
       const sample = [
         {

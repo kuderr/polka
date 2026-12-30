@@ -30,9 +30,8 @@ if (!(Test-Path -LiteralPath $installed)) { throw 'No executable in the installa
 $version = Get-PolkaWebViewVersion
 if (!$version) { throw 'WebView2 not found after setup.' }
 Write-Host "Windows setup installed Polka. WebView2 $version"
-$env:POLKA_TEST_WINDOWS_SAVE = '0'
 foreach ($app in $installed, $portable) {
     $env:POLKA_TEST_EXE = $app
     Write-Host "Verifying $app"
-    node tests/desktop.mjs
+    python tests/packaged.py
 }

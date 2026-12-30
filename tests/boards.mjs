@@ -153,7 +153,7 @@ try {
   await B('Разместить · 1').click()
   await count('.node-card', 6)
   await inspect((scene) => scene.nodes.length === 9)
-  await B('Выбрать доску').click()
+  await B('Выбрать доску · Свет и композиция').click()
   await menu('Новая доска').click()
   await dialog.getByLabel('Название доски').waitFor()
   await wait(230)
@@ -181,7 +181,7 @@ try {
       s.items.length === 7 && (await server.rpc('board', { id: s.boards[1].id })).scene.nodes.length === 3,
     'drag from board picker'
   )
-  await B('Выбрать доску').click()
+  await B('Выбрать доску · Вторая схема').click()
   await menu('Свет и композиция').click()
   await count('.node-card', 6)
   await page.setViewportSize({ width: 390, height: 810 })

@@ -51,17 +51,18 @@ const orderIcons = {
 export function ShelfOptions({ s, shelf }: { s: Store; shelf: Shelf }) {
   const { kind, pick, sort, canArrange, density, mode } = shelf
   const grid = mode === 'grid'
+  const label = kind ? kindNames[types.indexOf(kind)] : sortNames[sort]
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button
           variant="ghost"
           size="sm"
-          aria-label="Сортировка и фильтр"
+          aria-label={'Сортировка и фильтр · ' + label}
           className={'sort-btn text-muted-foreground' + (kind ? ' active-filter' : '')}
         >
           <SlidersHorizontal className="mobile-filter" />
-          {kind ? kindNames[types.indexOf(kind)] : sortNames[sort]}
+          {label}
           <ChevronDown className="size-3.5 sort-chevron" />
         </Button>
       </DropdownMenuTrigger>
