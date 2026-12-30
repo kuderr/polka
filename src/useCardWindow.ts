@@ -1,57 +1,29 @@
 import { useLayoutEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
+import { cardWindow, initialSpan, type Span } from './cardWindow'
 import type { MotionGrid } from './Motion'
 
-type Span = { start: number; end: number; before: number; after: number }
-const initial: Span = { start: 0, end: 60, before: 0, after: 0 }
-const same = (a: Span, b: Span) =>
-  a.start === b.start && a.end === b.end && a.before === b.before && a.after === b.after
+type Layout = ReturnType<typeof cardWindow> & { gap: number }
+type Anchor = { location: string; index: number; columns: number; stride: number }
 
-// The responsive grid owns the column count and row height. Read them from
-// the rendered cards instead of duplicating CSS breakpoints in JavaScript.
+// Read the responsive grid instead of duplicating CSS breakpoints in JavaScript.
 function measure(root: HTMLElement, count: number, list: boolean) {
+  if (!root.firstElementChild) return
   const grid = getComputedStyle(root)
   const columns = list ? 1 : Math.max(1, grid.gridTemplateColumns.split(' ').length)
   const gap = parseFloat(grid.rowGap) || 0
-  const stride = parseFloat(getComputedStyle(root.firstElementChild!).height) + gap
-  if (!stride) return
-  const total = Math.ceil(count / columns)
-  const height = Math.ceil(window.innerHeight / stride) + 1
-  const margin = Math.max(height, Math.ceil(24 / columns))
-  const rows = Math.min(total, height + 2 * margin)
-  return (position: number, index?: number) =>
-    (previous: Span): Span => {
-      const row =
-        index === undefined ? Math.max(0, Math.floor(position / stride)) : Math.floor(index / columns)
-      const first = Math.max(0, Math.min(total - rows, row - margin))
-      const last = first + rows
-      // Keep an extra viewport above and below. Most scroll events do not need
-      // React work, a new preview request, or a new set of keyboard targets.
-      if (
-        index === undefined &&
-        previous.start % columns === 0 &&
-        previous.before === (previous.start / columns) * stride &&
-        previous.after === Math.max(0, total - Math.ceil(previous.end / columns)) * stride &&
-        previous.end === Math.min(count, previous.start + rows * columns) &&
-        (previous.start === 0 || row - previous.start / columns > margin / 2) &&
-        (previous.end === count || previous.end / columns - row - height > margin / 2)
-      )
-        return previous
-      const next = {
-        start: first * columns,
-        end: Math.min(count, last * columns),
-        before: first * stride,
-        after: (total - last) * stride,
-      }
-      return same(previous, next) ? previous : next
-    }
+  const stride = parseFloat(getComputedStyle(root.firstElementChild).height) + gap
+  if (stride) return { ...cardWindow(count, columns, stride, window.innerHeight), gap }
 }
 
-function reveal(button: HTMLButtonElement) {
-  const { top, bottom } = button.getBoundingClientRect()
-  const header = document.querySelector('.app-header')?.getBoundingClientRect().bottom ?? 0
-  const actions = document.querySelector('.shelf-selection')?.getBoundingClientRect().top ?? innerHeight
-  if (top < header + 2 || bottom > actions - 12)
-    button.scrollIntoView({ block: 'center', behavior: 'instant' })
+function logicalPosition(root: HTMLElement, layout: Layout, position: number) {
+  const offset = layout.offset(position)
+  if (layout.overflow) root.style.setProperty('--shelf-shift', offset + 'px')
+  return position + offset
+}
+
+function headerBottom() {
+  return document.querySelector('.app-header')?.getBoundingClientRect().bottom ?? 0
 }
 
 export function useCardWindow(
@@ -63,13 +35,25 @@ export function useCardWindow(
   clear: (id: number) => void
 ) {
   const grid = useRef<MotionGrid>(null)
-  const [span, set] = useState(initial)
+  const [span, set] = useState<Span & { jump?: number }>(initialSpan)
+  const rendered = useRef<Span>(span)
+  const anchor = useRef<Anchor | null>(null)
   const count = ids.length
   const windowed = count > 120
-  const view = windowed && span.start < count ? span : initial
+  const view = windowed && span.start < count ? span : initialSpan
   const start = windowed ? view.start : 0
   const end = windowed ? view.end : count
   const previousPlace = useRef(location)
+
+  // A new view may be taller than the old scroll area. Move only once its
+  // spacers exist, before the next paint.
+  useLayoutEffect(() => {
+    rendered.current = span
+    const root = grid.current?.root.current
+    if (root && span.jump !== undefined)
+      window.scrollBy({ top: root.getBoundingClientRect().top + span.jump, behavior: 'instant' })
+  }, [span])
+
   useLayoutEffect(() => {
     if (previousPlace.current !== location) {
       previousPlace.current = location
@@ -77,30 +61,56 @@ export function useCardWindow(
     }
     const root = grid.current?.root.current
     if (!windowed || !root?.firstElementChild) {
-      set(initial)
+      set(initialSpan)
+      anchor.current = null
       return
     }
-    let calculate = measure(root, count, list)
-    let frame = 0
-    const update = () => {
-      frame = 0
-      if (calculate) set(calculate(-root!.getBoundingClientRect().top))
+    let size: Layout | undefined
+    let inset = headerBottom()
+    const update = (scroll: boolean, jump?: number) => {
+      if (!size) return
+      const { columns, stride } = size
+      const position = jump ?? -root.getBoundingClientRect().top
+      const logical = logicalPosition(root, size, position)
+      // A restored row starts a few pixels below the header. If its gap
+      // crosses the header, keep that row instead of creeping upward on
+      // every view switch. Preserve the same item within a multi-card row.
+      const row = Math.max(0, Math.floor((logical + inset + Math.max(8, size.gap)) / stride))
+      const prior = anchor.current
+      const index =
+        prior && prior.location === location && Math.floor(prior.index / columns) === row
+          ? prior.index
+          : row * columns
+      anchor.current = { location, index, columns, stride }
+      const next = size.range(logical, jump === undefined ? rendered.current : undefined)
+      if (jump !== undefined) set({ ...next, jump })
+      else if (next !== rendered.current) {
+        // A thumb jump can cross thousands of rows before the next animation
+        // frame. Commit the new window during that scroll event.
+        if (scroll) flushSync(() => set(next))
+        else set(next)
+      }
     }
     const resize = () => {
-      if (!root.firstElementChild) return
-      calculate = measure(root, count, list)
-      update()
+      size = measure(root, count, list)
+      if (!size) return
+      inset = headerBottom()
+      const a = anchor.current
+      const reflow =
+        a &&
+        a.location === location &&
+        a.index > 0 &&
+        a.index < count &&
+        (a.columns !== size.columns || a.stride !== size.stride)
+      update(false, reflow ? size.positionFor(a.index, inset + 4) : undefined)
     }
-    const scroll = () => {
-      if (!frame) frame = requestAnimationFrame(update)
-    }
-    update()
+    const scroll = () => update(true)
+    resize()
     const observer = new ResizeObserver(resize)
     observer.observe(root)
     window.addEventListener('resize', resize)
     window.addEventListener('scroll', scroll, { passive: true })
     return () => {
-      cancelAnimationFrame(frame)
       observer.disconnect()
       window.removeEventListener('resize', resize)
       window.removeEventListener('scroll', scroll)
@@ -111,23 +121,36 @@ export function useCardWindow(
     const root = grid.current?.root.current
     const index = ids.indexOf(target)
     if (root?.firstElementChild && index >= 0) {
+      const center = (size: Layout) => {
+        const bottom = document.querySelector('.shelf-selection')?.getBoundingClientRect().top ?? innerHeight
+        const jump = size.positionFor(index, (headerBottom() + bottom - size.stride) / 2)
+        set({ ...size.range(logicalPosition(root, size, jump)), jump })
+      }
       if (windowed && (index < start || index >= end)) {
-        const around = measure(root, count, list)
-        if (around) {
-          set(around(0, index))
+        const size = measure(root, count, list)
+        if (size) {
+          center(size)
           return
         }
       }
       const button = root.querySelector<HTMLButtonElement>('[data-itemid="' + target + '"] .material-body')
       if (button) {
+        const reveal = () => {
+          const { top, bottom } = button.getBoundingClientRect()
+          const actions =
+            document.querySelector('.shelf-selection')?.getBoundingClientRect().top ?? innerHeight
+          if (top >= headerBottom() + 2 && bottom <= actions - 12) return
+          const size = windowed && measure(root, count, list)
+          if (size && size.overflow) center(size)
+          else button.scrollIntoView({ block: 'center', behavior: 'instant' })
+        }
         button.focus({ preventScroll: true })
-        reveal(button)
-        // During a keyboard reorder the card still has its previous transform.
-        // Recheck the resting position unless focus has already moved elsewhere.
+        reveal()
+        // A keyboard reorder may still be animating the previous transform.
         const motion = button.closest('article')?.getAnimations()
         if (motion?.length)
           void Promise.allSettled(motion.map((a) => a.finished)).then(() => {
-            if (document.activeElement === button) reveal(button)
+            if (document.activeElement === button) reveal()
           })
       }
     }

@@ -39,7 +39,7 @@
     "test:collection": "node tests/collection.mjs",
     "test:shortcuts": "node tests/shortcuts.mjs",
     "test:sharing": "node tests/sharing.mjs",
-    "test:scroll": "node tests/scroll.mjs",
+    "test:scroll": "node tests/scroll.mjs && node tests/scroll-large.mjs",
     "test:languages": "node tests/languages.mjs && node tests/languages-dev.mjs",
     "test:theme": "node tests/theme.mjs",
     "test:load": "node tests/benchmark.mjs --load",

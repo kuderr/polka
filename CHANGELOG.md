@@ -3,6 +3,7 @@
 ## 1.3.0
 
 - Large libraries open faster and use less memory. The Rust server writes rows straight to the JSON response and checks attachments without loading every card at startup. CI now runs the same load test with 10,000 and 100,000 cards.
+- Very tall grids now reach the last card even in a single column. Switching between grid and list or resizing the shelf keeps the current row in view.
 - The app, browser extension and website now support eight languages. Switching the app language updates labels in other open windows without a reload. Each language has its own screenshot gallery and README. The default README and technical documentation are in English.
 - Added visible labels and previews for **System**, **Light** and **Dark** in **Settings → General**. Theme changes now carry over to other open windows of the same app on the device.
 - Made shelf, board, save and system-wide capture shortcuts customizable. Polka checks for conflicts and lets you restore the defaults.

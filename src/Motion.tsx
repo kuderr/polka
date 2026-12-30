@@ -1,5 +1,6 @@
 import { Component, createRef, type ReactNode } from 'react'
 import type { Item } from './model'
+import type { Span } from './cardWindow'
 
 export const reduced = () =>
   document.documentElement.classList.contains('reduce') ||
@@ -18,7 +19,7 @@ type GridProps = {
   list: boolean
   layout: string
   location: string
-  viewport?: { start: number; before: number; after: number }
+  viewport?: Span
 }
 type Snapshot = Map<number, { box: DOMRect; ghost?: HTMLElement; changed: boolean }>
 const visible = (box: DOMRect) => box.top < window.innerHeight + 120 && box.bottom > -120
@@ -136,6 +137,7 @@ export class MotionGrid extends Component<GridProps, object, Snapshot | null> {
     }
   }
   render() {
+    const { viewport } = this.props
     return (
       <div
         key={this.props.location + this.props.list}
@@ -143,10 +145,13 @@ export class MotionGrid extends Component<GridProps, object, Snapshot | null> {
         className={this.props.list ? 'mat-list' : 'mat-grid'}
         data-windowed={this.props.viewport ? '' : undefined}
         style={
-          this.props.viewport && {
-            paddingTop: this.props.viewport.before,
-            paddingBottom: this.props.viewport.after,
-          }
+          viewport &&
+          (viewport.overflow
+            ? {
+                paddingTop: `calc(${viewport.before}px - var(--shelf-shift, 0px))`,
+                paddingBottom: `calc(${viewport.after - viewport.overflow}px + var(--shelf-shift, 0px))`,
+              }
+            : { paddingTop: viewport.before, paddingBottom: viewport.after })
         }
       >
         {this.props.children}

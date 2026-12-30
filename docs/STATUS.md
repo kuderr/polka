@@ -4,7 +4,7 @@
 
 ### Local checks
 
-On Windows x64 with Node.js 24 and Rust 1.101.0, 34 JavaScript unit tests and 59 Rust tests passed. Formatting and Clippy checks covered the full build and the standalone server. The Windows build produced a portable EXE and an NSIS installer.
+On Windows x64 with Node.js 24 and Rust 1.101.0, 36 JavaScript unit tests and 59 Rust tests passed. Formatting and Clippy checks covered the full build and the standalone server. The Windows build produced a portable EXE and an NSIS installer.
 
 A local `npm audit` and `cargo audit` reported no known vulnerabilities in the locked dependencies. RustSec flagged three unmaintained transitive crates (`zbus_names`, `zvariant` and `zvariant_derive`) in the Linux desktop plugins’ zbus 5 dependency tree. Polka does not override those plugins’ version requirements.
 
@@ -17,6 +17,7 @@ A local `npm audit` and `cargo audit` reported no known vulnerabilities in the l
 - The four scenarios in `npm run test:context` exercise right-click and `Shift+F10` on the shelf, in the navigation tree, on the board and in the card dialog. They cover multi-selection, restoring items from Trash, pasting, focus after closing a menu, editing sticky notes, working with connectors, keyboard controls and link handling. The search field’s spacing and vertical alignment were measured at nine widths from 320 to 1,250 pixels.
 - In all three engines, a regression test types a search and moves to the result before the next browser paint. The first card retains focus. Reopening search selects the query, and clearing the sidebar filter returns focus to the filter button on desktop and mobile.
 - In the same three browser engines, tests checked the order of items copied as Markdown, study list progress and navigation to a source card, its list step and its position on a board. With a folder of 2,003 cards, tests covered scrolling to both ends at four window sizes, switching between grid and list, undoing an off-screen move, selecting a range, reordering by keyboard and reopening the folder. Scroll position restoration after a Firefox reload was improved.
+- A [100,000-card scroll test](../tests/scroll-large.mjs) checked the visible card at the start, middle and end of a single column of large cards, using hit testing at 480 and 620 pixels wide. It also checked keyboard focus after Home and End and the visible item when switching between grid and list. The shelf renders a small window of cards and keeps the full catalog available to search. Above the safe layout height, only the space between the first and last windows is scaled.
 - Rapid zoom changes on a board exposed a timing issue in Chrome on Windows. A hidden card could become visible before the browser delivered a batch of `IntersectionObserver` entries. After the fix, every board image loaded on 30 consecutive opens. The board test reproduces the same notification order.
 - Automated axe-core scans found no violations across 49 app states and 32 website variants. The checks did not include a full screen reader review.
 
