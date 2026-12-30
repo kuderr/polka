@@ -17,11 +17,11 @@ DMG = ROOT / 'build/packages/Polka-macOS-universal.dmg'
 PORT = 37841
 
 
-def fetch(route: str, key: str = '') -> bytes:
+def fetch(route: str, key: str = '', op: str = 'state') -> bytes:
     conn = http.client.HTTPConnection('127.0.0.1', PORT, timeout=4)
     try:
         if key:
-            conn.request('POST', '/api/rpc', b'{"op":"state"}',
+            conn.request('POST', '/api/rpc', json.dumps({'op': op}).encode(),
                          {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key})
         else:
             conn.request('GET', route)
@@ -68,9 +68,17 @@ def check_app(app: Path, temp: Path) -> None:
         state = json.loads(fetch('/api/rpc', key))
         assert not state['items'] and state['format'] == 3
         assert fetch('/Polka-Extension.zip')[:4] == b'PK\x03\x04'
-        time.sleep(3)
+        login = json.loads(fetch('/api/rpc', key, 'openWeb'))['pass']
+        subprocess.run(['node', 'tests/packaged-web.mjs', '--mounted'], cwd=ROOT, check=True,
+                       input=login.encode(), timeout=100, env={**os.environ, 'POLKA_TEST_BROWSER': 'webkit'})
+        for _ in range(50):
+            state = json.loads(fetch('/api/rpc', key))
+            if state['boards']:
+                break
+            time.sleep(.2)
+        assert len(state['items']) == 2 and len(state['boards']) == 1
         assert proc.poll() is None
-        print('DMG PASS · native launch, new profile, embedded site, library API and extension')
+        print('DMG PASS · native launch, new profile, WebKit client, library API and extension')
     finally:
         if proc.poll() is None:
             proc.terminate()

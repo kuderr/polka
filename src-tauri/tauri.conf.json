@@ -33,6 +33,7 @@
     "targets": "all",
     "category": "Productivity",
     "shortDescription": "Ссылки, заметки и файлы для учёбы",
+    "longDescription": "Личная библиотека с папками, досками и планами занятий. Хранит материалы на устройстве, поддерживает быстрый ввод, импорт и экспорт ZIP.",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -43,10 +44,7 @@
     "windows": {
       "nsis": {
         "installMode": "currentUser",
-        "languages": [
-          "Russian",
-          "English"
-        ],
+        "languages": ["Russian", "English"],
         "displayLanguageSelector": false
       }
     },

@@ -435,7 +435,7 @@ export function Canvas({ s, shelf, doc, show, blocked, snap }: Props) {
             )}
             {shelf.grid.length > 1 ? (
               <Button variant="outline" onClick={() => insert(shelf.ids.slice(0, 6))}>
-                Разложить {Math.min(6, shelf.grid.length)} карточек
+                Разложить {Math.min(6, shelf.grid.length)} {shelf.grid.length < 5 ? 'карточки' : 'карточек'}
               </Button>
             ) : (
               <Button variant="outline" onClick={() => add(makeBlock('note', center(), fill))}>

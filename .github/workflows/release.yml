@@ -9,6 +9,9 @@ on:
       - '.github/workflows/release.yml'
       - 'scripts/package.py'
       - 'tests/macos.py'
+      - 'tests/linux.py'
+      - 'tests/packaged-web.mjs'
+      - 'tests/desktop.mjs'
   workflow_dispatch:
 
 permissions:
@@ -84,9 +87,19 @@ jobs:
         run: |
           npm ci --no-fund --no-audit
           python3 scripts/package.py "${{ matrix.platform }}"
-      - name: Verify the signature and launch the app from the DMG
+      - name: Verify the signature, launch the DMG and test its WebKit client
         if: matrix.platform == 'macos'
-        run: python3 tests/macos.py
+        run: |
+          npm exec -- playwright-core install webkit
+          python3 tests/macos.py
+      - name: Test the packaged Windows app in WebView2
+        if: matrix.platform == 'windows'
+        timeout-minutes: 5
+        env:
+          POLKA_TEST_WINDOWS_SAVE: '0'
+        run: |
+          export POLKA_TEST_EXE="$(node -p "require('node:path').resolve('build/packages/Polka.exe')")"
+          node tests/desktop.mjs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: native-${{ matrix.platform }}
@@ -95,9 +108,28 @@ jobs:
           retention-days: 5
           compression-level: 1
 
+  installed:
+    name: Install the DEB and save a note in WebKitGTK
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: native-linux
+          path: build/packages/
+      - name: Verify the installed application under X11
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb xauth xdotool dbus-daemon ./build/packages/Polka-linux-amd64.deb
+          xvfb-run -a -s '-screen 0 1440x960x24' dbus-run-session -- python3 tests/linux.py
+
   bundle:
     name: Verify and assemble downloads
-    needs: [test, build]
+    needs: [test, build, installed]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
