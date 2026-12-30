@@ -21,7 +21,7 @@ concurrency:
 
 jobs:
   checks:
-    name: Rust, React, MCP and Chromium
+    name: Rust, React, MCP and three browsers
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     env:
@@ -59,8 +59,15 @@ jobs:
           cargo clippy --locked --release --no-default-features --features server --lib --bins --tests --manifest-path src-tauri/Cargo.toml -- -D warnings
           npm run test:rust
           cargo build --locked --release --no-default-features --features server --bin polka-server --manifest-path src-tauri/Cargo.toml
-      - name: Run the app and MV3 extension in clean browser profiles
+      - name: Run the server and MV3 extension in clean profiles
         run: |
-          npm exec -- playwright-core install --with-deps chromium --no-shell
-          npm run test:browser
+          npm exec -- playwright-core install --with-deps chromium firefox webkit --no-shell
+          npm run test:server
           npm run test:extension
+      - name: Test the app in Chromium, Firefox and WebKit
+        run: |
+          for engine in chromium firefox webkit; do
+            echo "::group::App in $engine"
+            POLKA_TEST_BROWSER="$engine" npm run test:client
+            echo "::endgroup::"
+          done

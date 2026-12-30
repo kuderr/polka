@@ -1,6 +1,5 @@
 import type { Item, Place } from './model'
 
-export const dragKey = 'application/x-polka-items'
 export const sortNames = {
   manual: 'Вручную',
   recent: 'Сначала новые',
@@ -58,10 +57,6 @@ export function range(ids: number[], anchor: number, focus: number, include: Ite
   if (a < 0 || b < 0) next.add(focus)
   else for (let i = Math.min(a, b); i <= Math.max(a, b); i++) next.add(ids[i])
   return next
-}
-export function dragIds(data: DataTransfer) {
-  const raw = data.getData(dragKey)
-  return /^\d+(,\d+)*$/.test(raw) ? raw.split(',').map(Number) : []
 }
 const dates = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'short', year: 'numeric' })
 export const shortDate = (time: number) =>

@@ -35,7 +35,8 @@ import { source, size, moveOrder, cmdKey, dropped, type Item, type Folder, type 
 import type { Store } from './useLibrary'
 import { toast } from 'sonner'
 export type Props = { s: Store; show: Show }
-import { dragKey, dragIds, range, shortDate, fullDate, type Sort } from './shelf'
+import { range, shortDate, fullDate, type Sort } from './shelf'
+import { acceptsMaterials, beginDrag, dragKind, dragIds } from './drag'
 import { MotionGrid } from './Motion'
 import type { Shelf } from './useShelf'
 function toggle(s: Store, id: number) {
@@ -71,9 +72,7 @@ export function FolderBar({
           key={f.id}
           onClick={() => s.go({ type: 'folder', id: f.id })}
           onDragOver={(e) => {
-            if (
-              e.dataTransfer.types.some((t) => [dragKey, 'Files', 'text/uri-list', 'text/plain'].includes(t))
-            ) {
+            if (acceptsMaterials(e.dataTransfer)) {
               e.preventDefault()
               e.stopPropagation()
               setOver(f.id)
@@ -84,13 +83,12 @@ export function FolderBar({
             e.preventDefault()
             e.stopPropagation()
             setOver(0)
-            const raw = e.dataTransfer.getData(dragKey)
-            if (!raw) {
+            const ids = dragIds(e.dataTransfer)
+            if (ids.length) void s.move(ids, f.id)
+            else if (!dragKind(e.dataTransfer)) {
               const data = dropped(e.dataTransfer)
               if (data.length) addDrafts(data, f.id)
-              return
             }
-            if (raw && /^\d+(,\d+)*$/.test(raw)) void s.move(raw.split(',').map(Number), f.id)
           }}
         >
           <FolderIcon />
@@ -327,7 +325,6 @@ function Card({ i, s, show, list, controls }: Props & { i: Item; list: boolean; 
         aria-label={i.title}
         draggable={!i.trashed}
         onDragStart={(e) => {
-          const a = ids
           const root = e.currentTarget.closest('article')
           if (root)
             requestAnimationFrame(() => {
@@ -336,7 +333,7 @@ function Card({ i, s, show, list, controls }: Props & { i: Item; list: boolean; 
             })
           document.body.classList.add('item-dragging')
           e.dataTransfer.effectAllowed = 'copyMove'
-          e.dataTransfer.setData(dragKey, a.join(','))
+          beginDrag(e.dataTransfer, 'items', ids)
           e.dataTransfer.setData('text/plain', i.url || i.body || i.title)
         }}
         onKeyDown={(e) => keyboard(e, id)}
@@ -475,7 +472,7 @@ export function Grid({ s, show, shelf, layout }: Props & { shelf: Shelf; layout:
     return list ? e.clientY >= rect.top + rect.height / 2 : e.clientX >= rect.left + rect.width / 2
   }
   function over(e: DragEvent<HTMLElement>, _id: number) {
-    if (!e.dataTransfer.types.includes(dragKey)) return
+    if (dragKind(e.dataTransfer) !== 'items') return
     e.stopPropagation()
     if (!shelf.canArrange || e.currentTarget.classList.contains('carrying')) return
     e.preventDefault()
@@ -488,7 +485,7 @@ export function Grid({ s, show, shelf, layout }: Props & { shelf: Shelf; layout:
     if (last.current.dataset.drop !== pos) last.current.dataset.drop = pos
   }
   function drop(e: DragEvent<HTMLElement>, id: number) {
-    if (!e.dataTransfer.types.includes(dragKey)) return
+    if (dragKind(e.dataTransfer) !== 'items') return
     e.preventDefault()
     e.stopPropagation()
     forget()
@@ -679,11 +676,11 @@ export function Study({ s, show }: Props) {
               key={i.id}
               draggable
               onDragOver={(e) => e.preventDefault()}
-              onDragStart={(e) => e.dataTransfer.setData('application/x-polka-step', String(i.id))}
+              onDragStart={(e) => beginDrag(e.dataTransfer, 'step', [i.id])}
               onDrop={(e) => {
                 e.stopPropagation()
                 e.preventDefault()
-                const n = Number(e.dataTransfer.getData('application/x-polka-step'))
+                const [n] = dragIds(e.dataTransfer, 'step')
                 if (n) reorder(n, i.id)
               }}
             >

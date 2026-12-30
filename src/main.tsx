@@ -30,6 +30,7 @@ import { PanelStack } from './Panels'
 import { Sidebar, useWide } from './Sidebar'
 import { useShelf } from './useShelf'
 import { type ShelfView } from './shelf'
+import { dragKind } from './drag'
 import { ShelfOptions } from './ShelfOptions'
 import { SignIn, setTheme } from './Settings'
 import { Grid, Study, FolderBar } from './views'
@@ -225,7 +226,7 @@ function App() {
         .join(' ')}
       onDragOver={(e) => {
         e.preventDefault()
-        if (panel || e.dataTransfer.types.some((t) => t.startsWith('application/x-polka-'))) return
+        if (panel || dragKind(e.dataTransfer)) return
         if (!drag) setDrag(true)
       }}
       onDragLeave={(e) => {
@@ -234,7 +235,7 @@ function App() {
       onDrop={(e) => {
         e.preventDefault()
         setDrag(false)
-        if (panel || e.dataTransfer.types.some((t) => t.startsWith('application/x-polka-'))) return
+        if (panel || dragKind(e.dataTransfer)) return
         const data = dropped(e.dataTransfer)
         if (data.length) void paste(data)
       }}

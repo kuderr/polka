@@ -1,11 +1,11 @@
-import { chromium } from 'playwright-core'
+import { dragTo, launchBrowser } from './browser.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { start, fresh, wait, result } from './fixture.mjs'
 
 const server = await start(await fresh())
-const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL || 'chrome', headless: true })
+const browser = await launchBrowser()
 const page = await browser.newPage({
   viewport: { width: 1380, height: 910 },
   reducedMotion: 'no-preference',
@@ -170,6 +170,17 @@ try {
       s.boards.length === 2 && (await server.rpc('board', { id: s.boards[1].id })).scene.nodes.length === 1,
     'new shelf item failed'
   )
+  await B('Добавить с полки').click()
+  const matches = page.locator('.board-match').filter({ hasNotText: 'На доске' })
+  await matches.nth(1).click()
+  await matches.first().click()
+  await dragTo(matches.first(), surface, { targetPosition: { x: 255, y: 380 } })
+  await count('.node-card', 3)
+  await query(
+    async (s) =>
+      s.items.length === 7 && (await server.rpc('board', { id: s.boards[1].id })).scene.nodes.length === 3,
+    'drag from board picker'
+  )
   await B('Выбрать доску').click()
   await menu('Свет и композиция').click()
   await count('.node-card', 6)
@@ -187,7 +198,7 @@ try {
   await shot('dark')
   assert.deepEqual(errors, [])
   console.log(
-    'BOARD PASS · 2 boards, free drag, linked card references, labels, palette, shapes, pen, undo/redo, persistence, PNG, picker, mobile drawer'
+    'BOARD PASS · 2 boards, free drag, linked card references, labels, palette, shapes, pen, undo/redo, persistence, PNG, picker, drag from shelf, mobile drawer'
   )
 } catch (err) {
   await shot('issue')

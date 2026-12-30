@@ -1,11 +1,11 @@
 // Renders the real sample project in an isolated profile, including both themes and the settings drawer.
-import { chromium } from 'playwright-core'
+import { launchBrowser } from './browser.mjs'
 import assert from 'node:assert/strict'
 import path from 'node:path'
 import { start, fresh, wait, result } from './fixture.mjs'
 
 const db = await start(await fresh())
-const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL || 'chrome', headless: true })
+const browser = await launchBrowser()
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, colorScheme: 'light' })
 const B = (name, parent = page) => parent.getByRole('button', { name, exact: true })
 const errors = []

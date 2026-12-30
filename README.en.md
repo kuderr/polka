@@ -2,7 +2,7 @@
 
 A local library for links, notes and files. Save a source while you work, arrange references on a board and turn a collection into a study plan. The app interface is in Russian.
 
-[Website](https://kuderr.github.io/polka/en.html) · [Download](https://github.com/kuderr/polka/releases/latest) · [Source ZIP](https://github.com/kuderr/polka/archive/refs/heads/main.zip) · [Русский](README.md)
+[Website](https://kuderr.github.io/polka/en.html) · [Download](https://github.com/kuderr/polka/releases/latest) · [Release source](https://github.com/kuderr/polka/releases/latest/download/Polka-Source.zip) · [Main ZIP](https://github.com/kuderr/polka/archive/refs/heads/main.zip) · [Русский](README.md)
 
 ![A board linking lighting references and sticky notes](site/media/board.png)
 

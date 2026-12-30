@@ -1,11 +1,11 @@
-import { chromium } from 'playwright-core'
+import { dragTo, launchBrowser, pasteText } from './browser.mjs'
 import { start, fresh, wait, result, dir } from './fixture.mjs'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import assert from 'node:assert/strict'
 const profile = await fresh()
 let app = await start(profile)
-const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL || 'chrome', headless: true })
+const browser = await launchBrowser()
 const page = await browser.newPage({ viewport: { width: 1090, height: 770 }, reducedMotion: 'reduce' })
 page.setDefaultTimeout(5800)
 const B = (name) => page.getByRole('button', { name, exact: true })
@@ -28,14 +28,7 @@ const save = async () => {
   await dialog.getByRole('button', { name: 'Добавить', exact: true }).click()
   await dialog.waitFor({ state: 'hidden' })
 }
-const paste = (text) =>
-  page.evaluate((t) => {
-    const x = new DataTransfer()
-    x.setData('text/plain', t)
-    document.body.dispatchEvent(
-      new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: x })
-    )
-  }, text)
+const paste = (text) => pasteText(page, text)
 const err = []
 page.on('pageerror', (e) => err.push(e.message))
 try {
@@ -131,6 +124,18 @@ try {
   await dialog.getByRole('button', { name: 'Заметка раз' }).click()
   await dialog.getByRole('button', { name: 'Добавить · 2' }).click()
   await page.locator('.study-main h2').getByText('Сцена и свет').waitFor()
+  const step = (title) => page.locator('.study-row').filter({ hasText: title })
+  const order = (await state()).steps.map((s) => s.item)
+  await dragTo(step('Заметка раз'), step('Сцена и свет'))
+  await seen((s) => s.steps[0]?.item === order[1])
+  await page.locator('.study-main h2').getByText('Заметка раз').waitFor()
+  await dragTo(step('Сцена и свет'), step('Заметка раз'))
+  await seen((s) => s.steps[0]?.item === order[0])
+  await page.locator('.study-main h2').getByText('Сцена и свет').waitFor()
+  assert.deepEqual(
+    (await state()).steps.map((s) => s.item),
+    order
+  )
   await B('Изучено').click()
   await page.locator('.study-main h2').getByText('Заметка раз').waitFor()
   const port = app.port
@@ -141,7 +146,7 @@ try {
   assert.equal((await state()).steps[0].done, 1)
   assert.deepEqual(err, [])
   console.log(
-    'FLOWS PASS · URL drop, corrected link, duplicate reveal, cover, keyboard selection, batch move, folder removal, failed write and retry, custom plan resumes after restart'
+    'FLOWS PASS · URL drop, corrected link, duplicate reveal, cover, keyboard selection, batch move, folder removal, failed write and retry, drag steps, custom plan resumes after restart'
   )
 } catch (e) {
   await page.screenshot({ path: path.join(result, 'flow-error.png') })

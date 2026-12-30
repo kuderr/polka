@@ -1,12 +1,12 @@
 // Relative performance smoke test. Never touches the normal profile or public network.
-import { chromium } from 'playwright-core'
+import { launchBrowser, pasteText } from './browser.mjs'
 import { start, fresh, wait, result } from './fixture.mjs'
 import { filterItems } from '../src/model.ts'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import assert from 'node:assert/strict'
 const server = await start(await fresh())
-const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL || 'chrome', headless: true })
+const browser = await launchBrowser()
 const page = await browser.newPage({ viewport: { width: 1250, height: 840 }, reducedMotion: 'reduce' })
 page.setDefaultTimeout(15000)
 const total = 10000
@@ -86,13 +86,7 @@ try {
   for (let i = 0; i < 3; i++) {
     updates.push(
       await measure(async () => {
-        await page.evaluate((n) => {
-          const data = new DataTransfer()
-          data.setData('text/plain', 'Быстрая заметка ' + n)
-          document.body.dispatchEvent(
-            new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true })
-          )
-        }, i)
+        await pasteText(page, 'Быстрая заметка ' + i)
         await page.getByRole('button', { name: 'Быстрая заметка ' + i, exact: true }).waitFor()
         await paint()
       })

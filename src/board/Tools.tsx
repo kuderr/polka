@@ -34,8 +34,8 @@ import type { Store } from '../useLibrary'
 import { fills, pens, tones, isShape, type Tone, type Tool, type Shape, type Wire } from './scene'
 import type { GraphActions } from './useGraph'
 import type { Shelf } from '../useShelf'
+import { beginDrag } from '../drag'
 
-export const boardKey = 'application/x-polka-on-board'
 export const tools: Partial<Record<string, Tool>> = {
   KeyV: 'select',
   KeyH: 'pan',
@@ -427,7 +427,7 @@ export function ShelfPicker({
             draggable
             onDragStart={(e) => {
               e.dataTransfer.effectAllowed = 'copy'
-              e.dataTransfer.setData(boardKey, checked.has(i.id) ? [...checked].join(',') : String(i.id))
+              beginDrag(e.dataTransfer, 'board', checked.has(i.id) ? [...checked] : [i.id])
             }}
           >
             <Preview it={i} api={s.api} small />

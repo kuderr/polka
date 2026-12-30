@@ -18,7 +18,8 @@ import { Modal, Preview } from '../ui'
 import { reduced } from '../Motion'
 import { Context, nodeTypes, edgeTypes, type CardNode, type LinkEdge, pack } from './Flow'
 import { useGraph } from './useGraph'
-import { Tools, ShelfPicker, boardKey, tools } from './Tools'
+import { Tools, ShelfPicker, tools } from './Tools'
+import { dragKind, dragIds } from '../drag'
 import { Paint } from './Paint'
 import type { BoardProps } from './Board'
 import type { BoardDocument } from './document'
@@ -291,18 +292,18 @@ export function Canvas({ s, shelf, doc, show, blocked, snap }: Props) {
       ref={surface}
       className={'work-area tool-' + (hand ? 'pan' : tool)}
       onDragOver={(e) => {
-        if (!e.dataTransfer.types.includes(boardKey)) return
+        if (dragKind(e.dataTransfer) !== 'board') return
         e.preventDefault()
         e.stopPropagation()
         e.dataTransfer.dropEffect = 'copy'
       }}
       onDrop={(e) => {
-        const raw = e.dataTransfer.getData(boardKey)
-        if (!raw) return
+        const ids = dragIds(e.dataTransfer, 'board')
+        if (!ids.length) return
         e.preventDefault()
         e.stopPropagation()
         const pt = flow.screenToFlowPosition({ x: e.clientX, y: e.clientY })
-        insert(raw.split(',').map(Number), pt)
+        insert(ids, pt)
       }}
     >
       <Context.Provider value={ctx}>

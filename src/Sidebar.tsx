@@ -32,7 +32,7 @@ import {
   type BoardInfo,
   type Destination,
 } from './model'
-import { dragKey, dragIds } from './shelf'
+import { acceptsMaterials, dragKind, dragIds } from './drag'
 import type { Store } from './useLibrary'
 import type { Draft } from './collect'
 
@@ -206,16 +206,12 @@ function SidebarBody({ s, show, wide, close, open, paste, visit, visitShelf, act
     if (!['folder', 'plan', 'inbox'].includes(p.type)) return {}
     return {
       onDragOver: (e: DragEvent) => {
-        if (
-          e.dataTransfer.types.includes('application/x-polka-step') ||
-          !e.dataTransfer.types.some((t) => [dragKey, 'Files', 'text/uri-list', 'text/plain'].includes(t))
-        )
-          return
+        if (!acceptsMaterials(e.dataTransfer)) return
         e.preventDefault()
         e.stopPropagation()
         stopDrag()
         e.dataTransfer.dropEffect =
-          p.type === 'plan' || !e.dataTransfer.types.includes(dragKey) ? 'copy' : 'move'
+          p.type === 'plan' || dragKind(e.dataTransfer) !== 'items' ? 'copy' : 'move'
         setOver(key)
       },
       onDragLeave: (e: DragEvent) => {
@@ -230,7 +226,7 @@ function SidebarBody({ s, show, wide, close, open, paste, visit, visitShelf, act
         if (ids.length) {
           if (p.type === 'plan') void s.addPlan(ids, p.id)
           else void s.move(ids, p.id)
-        } else {
+        } else if (!dragKind(e.dataTransfer)) {
           const data = dropped(e.dataTransfer)
           if (data.length)
             paste(data, { folder: p.type === 'folder' ? p.id : 0, plan: p.type === 'plan' ? p.id : 0 })

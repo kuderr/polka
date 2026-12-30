@@ -1,12 +1,12 @@
 // Optional visual and integrity check in a disposable profile. No archive is shipped with source.
-import { chromium } from 'playwright-core'
+import { launchBrowser } from './browser.mjs'
 import { start, fresh, wait, result } from './fixture.mjs'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import assert from 'node:assert/strict'
 const archive = await fs.readFile(process.argv[2])
 const server = await start(await fresh())
-const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL || 'chrome', headless: true })
+const browser = await launchBrowser()
 const page = await browser.newPage({ viewport: { width: 1160, height: 800 }, reducedMotion: 'reduce' })
 page.setDefaultTimeout(5000)
 async function shot(name) {

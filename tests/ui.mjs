@@ -1,11 +1,11 @@
-import { chromium } from 'playwright-core'
+import { launchBrowser, pasteText } from './browser.mjs'
 import { inspectFiles } from './reader.mjs'
 import { start, fresh, wait, result, dir } from './fixture.mjs'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import assert from 'node:assert/strict'
 const server = await start(await fresh())
-const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL || 'chrome', headless: true })
+const browser = await launchBrowser()
 let page
 const errors = []
 async function shot(name) {
@@ -34,14 +34,7 @@ try {
     await dialog.getByRole('button', { name, exact: true }).click()
     await dialog.waitFor({ state: 'hidden' })
   }
-  const paste = async (text) =>
-    page.evaluate((t) => {
-      const data = new DataTransfer()
-      data.setData('text/plain', t)
-      document.body.dispatchEvent(
-        new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true })
-      )
-    }, text)
+  const paste = (text) => pasteText(page, text)
   const state = () => server.rpc('state')
   await B('Создать проект').first().waitFor()
   await shot('welcome')

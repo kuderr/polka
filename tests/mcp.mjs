@@ -11,8 +11,8 @@ const clientInfo = { name: 'polka-integration', version: '1' }
 const children = []
 let ui
 async function watchUI() {
-  const { chromium } = await import('playwright-core')
-  const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL || 'chrome', headless: true })
+  const { launchBrowser } = await import('./browser.mjs')
+  const browser = await launchBrowser()
   const page = await browser.newPage({ viewport: { width: 1370, height: 840 }, reducedMotion: 'reduce' })
   page.setDefaultTimeout(10500)
   const errors = []

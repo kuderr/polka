@@ -36,7 +36,7 @@
 | Linux · Debian 12 x64 | [Пакет DEB](https://github.com/kuderr/polka/releases/latest/download/Polka-linux-amd64.deb) |
 | Chrome и Edge | [Расширение](https://github.com/kuderr/polka/releases/latest/download/Polka-Extension.zip) · [Как подключить](docs/GUIDE.md#расширение-chrome-и-edge) |
 | Веб | [Сервер для трёх платформ](https://github.com/kuderr/polka/releases/latest/download/Polka-Server.zip) · [Настройка](docs/SERVER.md) |
-| Код | [ZIP исходников](https://github.com/kuderr/polka/archive/refs/heads/main.zip) · [Контрольные суммы релиза](https://github.com/kuderr/polka/releases/latest/download/SHA256SUMS.txt) |
+| Код | [Исходники релиза](https://github.com/kuderr/polka/releases/latest/download/Polka-Source.zip) · [Ветка main](https://github.com/kuderr/polka/archive/refs/heads/main.zip) · [Контрольные суммы релиза](https://github.com/kuderr/polka/releases/latest/download/SHA256SUMS.txt) |
 
 Сборки Windows без сертификата издателя. Для macOS нет нотариального заверения Apple. Система может запросить подтверждение или заблокировать запуск. Подробности и зависимости есть в [руководстве](docs/GUIDE.md).
 

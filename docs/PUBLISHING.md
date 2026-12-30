@@ -6,7 +6,7 @@
 
 | Процесс | Когда работает | Результат |
 | --- | --- | --- |
-| [CI](../.github/workflows/ci.yml) | Запросы на слияние, изменения кода в `main`, ручной запуск | Проверки TypeScript, тесты Node и Rust, Clippy, Chromium, расширение и MCP |
+| [CI](../.github/workflows/ci.yml) | Запросы на слияние, изменения кода в `main`, ручной запуск | Проверки TypeScript, тесты Node и Rust, Clippy, Chromium, Firefox, WebKit, расширение и MCP |
 | [Release](../.github/workflows/release.yml) | Изменение сценария упаковки, ручной запуск, тег версии | Сборки на Windows, Debian и macOS, тест MCP в настольной сборке, архивы и SHA-256 |
 | [Pages](../.github/workflows/pages.yml) | Изменения сайта, успешная сборка Release, ручной запуск | Проверка двух языков, клавиатуры, ссылок, адаптивности и публикация `site/` |
 
@@ -16,7 +16,7 @@
 
 1. Согласуй версии в `package.json`, `package-lock.json`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock` и `src-tauri/tauri.conf.json`. У расширения собственная версия. Обнови [историю](../CHANGELOG.md) и создай `docs/releases/vX.Y.Z.md`.
 2. Выполни `npm ci`, `npm run site` и `python scripts/package.py check`. Нужен Python 3.11 или новее. Если изменились зависимости, обнови [уведомления](THIRD_PARTY.txt) через `python scripts/notices.py` после `cargo fetch --manifest-path src-tauri/Cargo.toml --locked`.
-3. Проверь [приложение](GUIDE.md#проверки) и сайт. Для проверок на машине с Chrome используй `npm run test:site`. Для Chromium, установленного Playwright, задай `CHROME_CHANNEL=chromium`. Переменная `POLKA_SITE_BROWSER` выбирает движок лендинга. В Pages проходят все три варианта — `chromium`, `firefox` и `webkit`. Для установки используй `npm exec -- playwright-core install chromium firefox webkit --no-shell`.
+3. Проверь [приложение](GUIDE.md#проверки) и сайт. Для проверок на машине с Chrome используй `npm run test:site`. Для Chromium, установленного Playwright, задай `CHROME_CHANNEL=chromium`. Переменная `POLKA_SITE_BROWSER` выбирает движок лендинга, `POLKA_TEST_BROWSER` задаёт движок приложения. В Pages и CI проходят все три варианта — `chromium`, `firefox` и `webkit`. Для установки используй `npm exec -- playwright-core install chromium firefox webkit --no-shell`.
 4. После отправки изменений в `main` проверь CI, Pages и пробный Release. Убедись, что в исходниках и снимках нет реальных данных пользователя. Для выпуска отправь аннотированный тег из проверенного коммита.
 
 ```sh

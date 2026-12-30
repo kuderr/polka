@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
-import { chromium } from 'playwright-core'
+import { launchBrowser } from './browser.mjs'
 import path from 'node:path'
 import { checkPrompt, clients, connectionFor } from '../src/mcp.ts'
 import { fresh, result, start } from './fixture.mjs'
 
 const db = await start(await fresh())
-const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL || 'chrome', headless: true })
+const browser = await launchBrowser()
 const page = await browser.newPage({ viewport: { width: 1280, height: 806 }, reducedMotion: 'reduce' })
 page.setDefaultTimeout(7500)
 const errors = []
