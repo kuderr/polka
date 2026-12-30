@@ -19,7 +19,7 @@ const timings = metrics.map((metric) =>
 
 const inline = (s) =>
   s.replace(
-    /Polka(?:-Setup)?\.exe|Polka\.app|manifest\.json|(?:chrome|edge):\/\/extensions|sudo apt install \.\/Polka-linux-amd64\.deb/g,
+    /access\.key|Polka(?:-Setup)?\.exe|Polka\.app|manifest\.json|(?:chrome|edge):\/\/extensions|sudo apt install \.\/Polka-linux-amd64\.deb/g,
     '<code>$&</code>'
   )
 const steps = (list) => `<ol>${list.map((s) => `<li>${inline(s)}</li>`).join('')}</ol>`
@@ -107,7 +107,7 @@ function speed({ speed: s }, lang, icon, repo) {
   </section>`
 }
 
-function guide({ guide: g }, download, icon) {
+function guide({ guide: g }, { downloads: download, pages }, lang, icon) {
   const systems = ['Windows', 'macOS', 'Linux · Debian 12']
   const platforms = g.install.map((s, i) => `<dt>${systems[i]}</dt><dd>${inline(s)}</dd>`).join('\n')
   return `<section id="guide" class="guide wrap" aria-labelledby="guide-title">
@@ -116,7 +116,7 @@ function guide({ guide: g }, download, icon) {
        ${context('install', download.install, `<dl>${platforms}</dl>`, icon)}
        ${context('begin', g.start, `<p>${g.begin}</p>`, icon)}
        ${context('clipper', g.extension, steps(g.steps), icon)}
-       ${context('web', g.server, `<p>${g.web}</p>`, icon)}
+       ${context('web', g.server, `<p>${inline(g.web)}</p><a class="text-link" href="server-${lang.toLowerCase()}.html">${pages.server} ${icon('arrow', 14)}</a>`, icon)}
     </div>
   </section>`
 }
@@ -125,38 +125,12 @@ export function copyButton(icon, agents, label = agents.copy) {
   return `<button type="button" class="copy" data-copied="${agents.copied}" data-selected="${agents.selected}">${icon('copy', 18)}${icon('check', 18)}<span aria-live="polite">${label}</span></button>`
 }
 
-function mcp(s, agents, icon, homepage) {
-  const windows = (args) =>
-    String.raw`& { $p = "$env:TEMP\polka-$([guid]::NewGuid()).ps1"; try { Invoke-WebRequest -UseBasicParsing ${homepage}install.ps1 -OutFile $p -ErrorAction Stop; & $p${args} } finally { [IO.File]::Delete($p) } }`
-  const unix = `curl -qfsSL --proto '=https' --proto-redir '=https' ${homepage}install.sh | sh`
-  // Keep the flag and its hyphens on one line without changing the copied characters.
-  const shell = (text) =>
-    text.replaceAll('&', '&amp;').replace(/Invoke-WebRequest|-[A-Za-z-]+/g, '<span>$&</span>')
-  const command = (system, script, plain, codex) => `<div class="install-command">
-      <h3>${system}</h3>
-      ${copyButton(icon, agents, s.copy + ' · ' + system)}
-      <code>${shell(plain)}</code>
-      <code hidden>${shell(codex)}</code>
-      <a class="text-link" href="${script}">${script} ${icon('arrow', 15)}</a>
-    </div>`
-  const body = `<p>${s.lead}</p>
-    <label hidden><input type="checkbox" autocomplete="off">${s.codex}</label>
-    <div class="install-commands">
-      ${command('Windows x64 · PowerShell', 'install.ps1', windows(''), windows(' -Client codex'))}
-      ${command('macOS · Linux x64', 'install.sh', unix, unix + ' -s -- --client codex')}
-    </div>
-    <p>${s.first.replace(/(?:Ctrl|Strg)\+C/, '<code>$&</code>')}</p>
-    <p>${s.manual.replace('--mcp', '<code>--mcp</code>')}</p>`
-  return context('mcp', s.title, body, icon)
-}
-
-export function panels(lang, data, copy, icon, repo, homepage) {
+export function panels(lang, data, copy, icon, repo) {
   const screen = `<a class="text-link" data-screen href="${picturePath(lang, 'preferences')}">${icon('expand', 15)} ${copy.agents.screen}</a>`
   return {
     storage: storage(data, icon),
     speed: speed(data, lang, icon, repo),
     connect: context('connect', copy.agents.docs, steps(data.connect) + screen, icon),
-    mcp: mcp(data.mcp, copy.agents, icon, homepage),
-    guide: guide(data, copy.downloads, icon),
+    guide: guide(data, copy, lang, icon),
   }
 }

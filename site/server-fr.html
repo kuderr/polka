@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Héberger Polka sur votre serveur · Polka</title>
+  <meta name="description" content="Pour travailler sur un seul ordinateur, l’application de bureau suffit. Pour ouvrir la même bibliothèque sur plusieurs appareils, installez Polka sur votre propre serveur Linux.">
+  <link rel="canonical" href="https://kuderr.github.io/polka/server-fr.html">
+  <link rel="alternate" hreflang="ru" href="https://kuderr.github.io/polka/server-ru.html">
+  <link rel="alternate" hreflang="en" href="https://kuderr.github.io/polka/server-en.html">
+  <link rel="alternate" hreflang="es" href="https://kuderr.github.io/polka/server-es.html">
+  <link rel="alternate" hreflang="pt-BR" href="https://kuderr.github.io/polka/server-pt-br.html">
+  <link rel="alternate" hreflang="de" href="https://kuderr.github.io/polka/server-de.html">
+  <link rel="alternate" hreflang="fr" href="https://kuderr.github.io/polka/server-fr.html">
+  <link rel="alternate" hreflang="ja" href="https://kuderr.github.io/polka/server-ja.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://kuderr.github.io/polka/server-zh-cn.html">
+  <link rel="alternate" hreflang="x-default" href="https://kuderr.github.io/polka/server.html">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="fr_FR">
+  <meta property="og:locale:alternate" content="ru_RU">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:locale:alternate" content="es_ES">
+  <meta property="og:locale:alternate" content="pt_BR">
+  <meta property="og:locale:alternate" content="de_DE">
+  <meta property="og:locale:alternate" content="ja_JP">
+  <meta property="og:locale:alternate" content="zh_CN">
+  <meta property="og:title" content="Héberger Polka sur votre serveur · Polka">
+  <meta property="og:description" content="Pour travailler sur un seul ordinateur, l’application de bureau suffit. Pour ouvrir la même bibliothèque sur plusieurs appareils, installez Polka sur votre propre serveur Linux.">
+  <meta property="og:url" content="https://kuderr.github.io/polka/server-fr.html">
+  <meta property="og:image" content="https://kuderr.github.io/polka/media/share-fr.png">
+  <meta property="og:image:alt" content="Vos trouvailles au même endroit.">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#f8f8f4">
+  <link rel="icon" type="image/svg+xml" href="mark.svg">
+  <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="articles.css"><script defer src="articles.js"></script>
+  <link rel="stylesheet" href="style.css">
+  <noscript><style>.menu,.chooser,.prompts,.copy{display:none}.prompt-text p::before{display:none}.showcase noscript{display:block;text-align:center;padding:1em}.showcase noscript a{text-decoration:underline}</style></noscript>
+  <script src="site.js" defer></script>
+  <link rel="stylesheet" href="server.css">
+  <script src="disclosures.js" defer></script>
+</head>
+<body id="top" data-entry="server.html">
+  <a class="skip" href="fr.html#downloads">Aller aux téléchargements</a>
+  <header class="header wrap">
+    <a class="brand" href="fr.html" aria-label="Polka · Haut de page"><img src="mark.svg" width="37" height="37" alt="">Polka</a>
+    <nav id="nav" aria-label="Navigation">
+      <a href="fr.html#demo">Découvrir</a>
+      <a href="features-fr.html">Fonctions</a>
+      <a href="server-fr.html" aria-current="page">Lancer sur un serveur</a>
+      <a href="fr.html#downloads">Télécharger</a>
+    </nav>
+    <div class="top-tools">
+      <details class="language">
+        <summary class="lang" aria-label="FR · Langue · Français" title="Langue"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM2 12h20M12 2c5.4 5.7 5.4 14.3 0 20M12 2c-5.4 5.7-5.4 14.3 0 20"/></svg>FR<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <div class="languages" role="group" aria-label="Langue">
+          <button type="button" class="system-lang" hidden>Langue du système <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v12H4zM8 20h8M12 17v3"/></svg></button>
+          <a href="server-ru.html" hreflang="ru" lang="ru">Русский</a>
+          <a href="server-en.html" hreflang="en" lang="en">English</a>
+          <a href="server-es.html" hreflang="es" lang="es">Español</a>
+          <a href="server-pt-br.html" hreflang="pt-BR" lang="pt-BR">Português (Brasil)</a>
+          <a href="server-de.html" hreflang="de" lang="de">Deutsch</a>
+          <a href="server-fr.html" hreflang="fr" lang="fr" aria-current="page">Français<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 5 5L20 6"/></svg></a>
+          <a href="server-ja.html" hreflang="ja" lang="ja">日本語</a>
+          <a href="server-zh-cn.html" hreflang="zh-CN" lang="zh-CN">简体中文</a>
+        </div>
+      </details>
+      <a class="github" href="https://github.com/kuderr/polka" aria-label="GitHub">
+        <img src="media/github.svg" width="21" height="21" alt=""><span>GitHub</span><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg>
+      </a>
+      <button class="menu" type="button" aria-expanded="false" aria-label="Menu" aria-controls="nav"><svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8h17m-17 8h17"/></svg><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <div class="article-shell wrap server-article">
+   <div class="article-intro">
+     <a class="article-return" href="fr.html"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg> Polka</a>
+     <h1>Héberger Polka sur votre serveur</h1>
+     <p>Pour travailler sur un seul ordinateur, l’application de bureau suffit. Pour ouvrir la même bibliothèque sur plusieurs appareils, installez Polka sur votre propre serveur Linux.</p>
+   </div>
+   <div class="reader">
+    <nav class="contents" aria-label="Héberger Polka sur votre serveur"><a href="#server"><span>01</span>Installer Polka sous Linux</a>
+<a href="#service"><span>02</span>Gérer le service</a>
+<a href="#remote"><span>03</span>Ouvrir un tunnel SSH</a>
+<a href="#login"><span>04</span>Se connecter à la bibliothèque</a>
+<a href="#revoke"><span>05</span>Remplacer la clé</a>
+<a href="#trouble"><span>06</span>En cas de problème de connexion</a></nav>
+    <div class="topics">
+    <section id="server" class="topic" aria-labelledby="heading-server">
+       <div class="topic-head"><span>01</span><h2 id="heading-server">Installer Polka sous Linux</h2></div>
+       <p>Il vous faut Linux x64 avec glibc 2.36 ou une version ultérieure, systemd --user, curl, unzip et sha256sum.</p>
+       <div class="topic-content">
+        <div>
+         <ol><li>Connectez-vous au serveur avec le compte qui sera propriétaire de la bibliothèque. Exécutez la commande d’installation sans sudo.</li>
+<li>Le programme d’installation télécharge le serveur, vérifie la somme de contrôle SHA-256 et démarre Polka en arrière-plan. Il affiche ensuite le chemin du fichier de clé.</li>
+<li>Par défaut, Polka stocke la bibliothèque dans ~/.local/share/Polka/Library. Un seul processus Polka à la fois peut ouvrir ce dossier. Plusieurs appareils peuvent se connecter à ce processus.</li></ol>
+
+        </div>
+        <div class="topic-media"><dl class="server-commands"><div class="server-command">
+      <dt id="command-install">Installer et démarrer</dt>
+      <dd><code dir="ltr">curl -fsSL https:/<wbr>/<wbr>kuderr.github.io/<wbr>polka/<wbr>install.sh | sh -s -- --service</code><button type="button" class="copy" data-copied="Copié" data-selected="Sélectionné · Ctrl/Cmd+C"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8h12v13H8zM15 5V3H4v12h1"/></svg><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 5 5L20 6"/></svg><span aria-live="polite">Copier</span></button></dd>
+    </div>
+<div class="server-command">
+      <dt id="command-key">Chemin du fichier de clé</dt>
+      <dd><code dir="ltr">${XDG_DATA_HOME:-$HOME/<wbr>.local/<wbr>share}/<wbr>Polka/<wbr>Library/<wbr>access.key</code><button type="button" class="copy" data-copied="Copié" data-selected="Sélectionné · Ctrl/Cmd+C"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8h12v13H8zM15 5V3H4v12h1"/></svg><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 5 5L20 6"/></svg><span aria-live="polite">Copier</span></button></dd>
+    </div></dl></div>
+       </div>
+     </section>
+<section id="service" class="topic" aria-labelledby="heading-service">
+       <div class="topic-head"><span>02</span><h2 id="heading-service">Gérer le service</h2></div>
+       <p>Polka démarre quand vous ouvrez une session Linux. Exécutez ces commandes sur le serveur avec le même compte.</p>
+       <div class="topic-content">
+        <div>
+         <ol><li>Vérifiez l’état du service avec systemctl --user. L’état active (running) indique que le serveur fonctionne.</li>
+<li>Pour suspendre le serveur, arrêtez le service. Exécutez la commande de démarrage quand vous en avez de nouveau besoin.</li>
+<li>Avec loginctl enable-linger, Polka reste actif après la déconnexion SSH. Si le serveur redémarre, Polka se lance avant votre première connexion. Ce réglage s’applique à tous les services de votre compte.</li>
+<li>La suppression du service désactive le démarrage automatique. Le programme et la bibliothèque restent sur le disque.</li></ol>
+
+        </div>
+        <div class="topic-media"><dl class="server-commands"><div class="server-command">
+      <dt id="command-check">Vérifier l’état</dt>
+      <dd><code dir="ltr">systemctl --user status polka-server.service</code><button type="button" class="copy" data-copied="Copié" data-selected="Sélectionné · Ctrl/Cmd+C"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8h12v13H8zM15 5V3H4v12h1"/></svg><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 5 5L20 6"/></svg><span aria-live="polite">Copier</span></button></dd>
+    </div>
+<div class="server-command">
+      <dt id="command-stop">Arrêter</dt>
+      <dd><code dir="ltr">systemctl --user stop polka-server.service</code><button type="button" class="copy" data-copied="Copié" data-selected="Sélectionné · Ctrl/Cmd+C"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8h12v13H8zM15 5V3H4v12h1"/></svg><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 5 5L20 6"/></svg><span aria-live="polite">Copier</span></button></dd>
+    </div>
+<div class="server-command">
+      <dt id="command-start">Démarrer</dt>
+      <dd><code dir="ltr">systemctl --user start polka-server.service</code><button type="button" class="copy" data-copied="Copié" data-selected="Sélectionné · Ctrl/Cmd+C"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8h12v13H8zM15 5V3H4v12h1"/></svg><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 5 5L20 6"/></svg><span aria-live="polite">Copier</span></button></dd>
+    </div>
+<div class="server-command">
+      <dt id="command-linger">Rester actif après la déconnexion<a href="https://manpages.debian.org/bookworm/systemd/loginctl.1.en.html">loginctl(1) <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a></dt>
+      <dd><code dir="ltr">loginctl enable-linger "$(id -un)"</code><button type="button" class="copy" data-copied="Copié" data-selected="Sélectionné · Ctrl/Cmd+C"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8h12v13H8zM15 5V3H4v12h1"/></svg><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 5 5L20 6"/></svg><span aria-live="polite">Copier</span></button></dd>
+    </div>
+<div class="server-command">
+      <dt id="command-remove">Supprimer le service</dt>
+      <dd><code dir="ltr">curl -fsSL https:/<wbr>/<wbr>kuderr.github.io/<wbr>polka/<wbr>install.sh | sh -s -- --remove-service</code><button type="button" class="copy" data-copied="Copié" data-selected="Sélectionné · Ctrl/Cmd+C"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8h12v13H8zM15 5V3H4v12h1"/></svg><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 5 5L20 6"/></svg><span aria-live="polite">Copier</span></button></dd>
+    </div></dl></div>
+       </div>
+     </section>
+<section id="remote" class="topic" aria-labelledby="heading-remote">
+       <div class="topic-head"><span>03</span><h2 id="heading-remote">Ouvrir un tunnel SSH</h2></div>
+       <p>Si vous accédez déjà à votre serveur par SSH, utilisez cette connexion pour accéder à Polka. N’exposez pas le port du serveur à Internet.</p>
+       <div class="topic-content">
+        <div>
+         <ol><li>Remplacez user@host par votre nom d’utilisateur Linux et l’adresse du serveur, en gardant le signe @ entre les deux. Exécutez la commande sur l’ordinateur depuis lequel vous souhaitez travailler.</li>
+<li>Tant que le tunnel est actif, le port 37842 de votre ordinateur redirige les connexions vers le port 37841 du serveur. Pour vous connecter, utilisez l’adresse locale indiquée dans cette section.</li>
+<li>Si le serveur dispose déjà d’un proxy inverse HTTPS privé, vous pouvez le configurer pour transmettre les requêtes à l’adresse <code>127.0.0.1</code> sur le port 37841. Utilisez alors l’adresse du proxy.</li></ol>
+
+        </div>
+        <div class="topic-media"><dl class="server-commands"><div class="server-command">
+      <dt id="command-tunnel">Ouvrir un tunnel SSH<a href="https://man.openbsd.org/ssh#L">ssh(1) <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a></dt>
+      <dd><code dir="ltr">ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:37842:127.0.0.1:37841 user@host</code><button type="button" class="copy" data-copied="Copié" data-selected="Sélectionné · Ctrl/Cmd+C"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8h12v13H8zM15 5V3H4v12h1"/></svg><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 5 5L20 6"/></svg><span aria-live="polite">Copier</span></button></dd>
+    </div>
+<div class="server-command">
+      <dt id="command-address">Adresse sur votre ordinateur</dt>
+      <dd><code dir="ltr">http:/<wbr>/<wbr>127.0.0.1:37842/<wbr></code><button type="button" class="copy" data-copied="Copié" data-selected="Sélectionné · Ctrl/Cmd+C"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8h12v13H8zM15 5V3H4v12h1"/></svg><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 5 5L20 6"/></svg><span aria-live="polite">Copier</span></button></dd>
+    </div></dl><a class="zoom shot-connect" href="media/fr/connect.png" aria-label="Agrandir · Se connecter à une autre bibliothèque">
+   <img width="1440" height="900" src="media/fr/connect.png" alt="Se connecter à une autre bibliothèque" loading="lazy">
+   <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
+ </a></div>
+       </div>
+     </section>
+<section id="login" class="topic" aria-labelledby="heading-login">
+       <div class="topic-head"><span>04</span><h2 id="heading-login">Se connecter à la bibliothèque</h2></div>
+       <p>Tous les appareils utilisent la même clé. Toute personne qui peut joindre le serveur et possède cette clé peut lire, modifier et supprimer l’ensemble de vos ressources. Il n’y a ni comptes individuels ni mots de passe.</p>
+       <div class="topic-content">
+        <div>
+         <ol><li>Sur le serveur, ouvrez <code>access.key</code> à l’emplacement indiqué par le programme d’installation et copiez tout son contenu. Gardez cette clé pour vous. L’extension dispose d’une clé distincte, <code>capture.key</code>, qui autorise uniquement l’ajout de ressources.</li>
+<li>Dans votre navigateur, ouvrez l’adresse du tunnel, collez la clé dans « Clé d’accès » et cliquez sur « Se connecter ». Le navigateur mémorise la clé dans votre profil. Sur un ordinateur partagé, choisissez « Réglages → Se déconnecter » et fermez tous les onglets Polka.</li>
+<li>Dans l’application de bureau, choisissez « Réglages → Bibliothèque → Se connecter à une autre bibliothèque ». Saisissez la même adresse et la même clé, puis cliquez sur « Se connecter ». Votre bibliothèque locale reste sur cet ordinateur.</li></ol>
+
+        </div>
+        <div class="topic-media"><a class="zoom shot-login" href="media/fr/login.png" aria-label="Agrandir · Ouvrir la bibliothèque">
+   <img width="1440" height="900" src="media/fr/login.png" alt="Ouvrir la bibliothèque" loading="lazy">
+   <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
+ </a></div>
+       </div>
+     </section>
+<section id="revoke" class="topic text-only" aria-labelledby="heading-revoke">
+       <div class="topic-head"><span>05</span><h2 id="heading-revoke">Remplacer la clé</h2></div>
+       <p>Quand vous remplacez la clé commune, l’ancienne clé cesse de fonctionner sur tous les appareils.</p>
+       <div class="topic-content">
+        <div>
+         <ol><li>Enregistrez vos modifications et arrêtez le service Polka sur le serveur.</li>
+<li>Déplacez <code>access.key</code> dans un dossier privé en dehors de la bibliothèque. Si quelqu’un a pu voir la clé, déplacez aussi <code>capture.key</code>. Laissez polka.sqlite et le dossier files à leur place.</li>
+<li>Démarrez le service. Polka crée de nouvelles clés pour remplacer les fichiers déplacés. Vos fiches et pièces jointes restent intactes.</li>
+<li>Reconnectez-vous dans vos navigateurs et rétablissez la connexion dans vos applications de bureau. Si vous avez remplacé <code>capture.key</code>, copiez à nouveau les infos de connexion de l’extension.</li></ol>
+
+        </div>
+
+       </div>
+     </section>
+<section id="trouble" class="topic text-only" aria-labelledby="heading-trouble">
+       <div class="topic-head"><span>06</span><h2 id="heading-trouble">En cas de problème de connexion</h2></div>
+       <p>Vérifiez d’abord le service, puis le tunnel et enfin la clé.</p>
+       <div class="topic-content">
+        <div>
+         <ol><li>Si systemctl --user est indisponible, connectez-vous directement au serveur avec le compte qui a servi à installer Polka. Vérifiez que systemd est en cours d’exécution pour ce compte.</li>
+<li>Si le service ne démarre pas, vérifiez si le port 37841 est occupé ou si un autre processus Polka a déjà ouvert le dossier de la bibliothèque.</li>
+<li>Si la page ne se charge pas, vérifiez la connexion SSH et le port 37842 sur votre ordinateur. En cas de coupure, ouvrez à nouveau le tunnel.</li>
+<li>Si la clé est refusée, copiez le contenu du fichier <code>access.key</code> actuel sur le serveur. Ni le chemin du fichier ni la clé de l’extension ne permettent de se connecter.</li></ol>
+         <a class="article-link" href="fr.html#guide">Guide <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
+        </div>
+
+       </div>
+     </section>
+    <div class="article-end"><a class="primary" href="fr.html#downloads"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-4"/></svg>Télécharger Polka</a><a href="#top" class="article-link">Haut de page ↑</a></div>
+    </div>
+   </div>
+ </div>
+  </main>
+  <footer class="footer wrap">
+    <a class="brand" href="fr.html" aria-label="Polka · Haut de page"><img src="mark.svg" width="37" height="37" alt="">Polka</a>
+    <nav aria-label="Ressources">
+      <a href="fr.html#storage">Données</a>
+      <a href="fr.html#agents">Agents</a>
+      <a href="fr.html#guide">Guide</a>
+      <a href="https://github.com/kuderr/polka/releases">Nouveautés</a>
+      <a href="https://github.com/kuderr/polka/issues">Signaler un problème</a>
+      <a href="https://github.com/kuderr/polka/blob/main/LICENSE">Licence MIT</a>
+      <a class="text-link" href="https://github.com/kuderr/polka">GitHub <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
+    </nav>
+  </footer>
+  <dialog aria-label="Aperçu de l’application"><button type="button" class="close" aria-label="Fermer"><svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14M19 5 5 19"/></svg></button><div class="viewer"></div></dialog>
+</body>
+</html>

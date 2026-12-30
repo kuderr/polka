@@ -2,7 +2,6 @@
 import assert from 'node:assert/strict'
 import { chromium, firefox, webkit } from 'playwright-core'
 import fs from 'node:fs/promises'
-import { createServer } from 'node:http'
 import path from 'node:path'
 import { dir, freePort, result } from './fixture.mjs'
 
@@ -17,8 +16,7 @@ const types = {
   '.html': 'text/html; charset=utf-8',
   '.png': 'image/png',
   '.webp': 'image/webp',
-  '.mp4': 'video/mp4',
-  '.webm': 'video/webm',
+  '.gif': 'image/gif',
   '.svg': 'image/svg+xml',
   '.js': 'text/javascript',
   '.json': 'application/json',
@@ -34,37 +32,7 @@ const browser = await engine.launch({
 })
 console.log(engineName, browser.version())
 const publicBase = 'https://kuderr.github.io/polka/'
-// WebKit can load media outside Playwright's request interception. Use real
-// byte ranges on a loopback-only origin under the same prefix as Pages.
-const local = live
-  ? null
-  : createServer(async (req, res) => {
-      const pathname = (req.url || '').split('?')[0]
-      if (![prefix + 'media/guide.mp4', prefix + 'media/guide.webm'].includes(pathname))
-        return res.writeHead(404).end()
-      const name = pathname.slice(prefix.length)
-      const body = await fs.readFile(path.join(root, name)).catch(() => null)
-      if (!body) return res.writeHead(404).end()
-      res.setHeader('content-type', types[path.extname(name)])
-      res.setHeader('accept-ranges', 'bytes')
-      const range = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range || '')
-      if (range) {
-        const first = Number(range[1])
-        const last = range[2] ? Math.min(Number(range[2]), body.length - 1) : body.length - 1
-        if (first > last) return res.writeHead(416, { 'content-range': 'bytes */' + body.length }).end()
-        res.statusCode = 206
-        res.setHeader('content-range', `bytes ${first}-${last}/${body.length}`)
-        res.setHeader('content-length', last - first + 1)
-        return res.end(body.subarray(first, last + 1))
-      }
-      res.setHeader('content-length', body.length)
-      res.end(body)
-    })
-if (local) {
-  const port = await freePort()
-  await new Promise((resolve, reject) => local.once('error', reject).listen(port, '127.0.0.1', resolve))
-}
-const url = live ? publicBase : 'http://127.0.0.1:' + local.address().port + prefix
+const url = live ? publicBase : 'http://127.0.0.1:' + (await freePort()) + prefix
 const route = (lang) => (lang ? pagePath(lang) : '')
 await fs.mkdir(result, { recursive: true })
 const failures = []
@@ -76,10 +44,10 @@ async function tab(width, height, lang = 'ru', options = {}) {
       Object.defineProperty(navigator, 'platform', { value: platform })
       Object.defineProperty(navigator, 'userAgentData', { value: { platform } })
     }, platform)
-  // Fulfill static documents from the checkout. The native video decoders
-  // request byte ranges from the local server, just as on GitHub Pages.
+  // Fulfill the local run entirely from disk. No HTTP request may leave the test origin.
   if (!live) {
-    await page.route(url + '**', async (route) => {
+    await page.route('**/*', async (route) => {
+      if (!route.request().url().startsWith(url)) return route.abort('blockedbyclient')
       const pathname = new URL(route.request().url()).pathname
       const name = pathname.slice(prefix.length) || 'index.html'
       const type = types[path.extname(name)]
@@ -87,7 +55,6 @@ async function tab(width, height, lang = 'ru', options = {}) {
         await route.fulfill({ status: 404 })
         return
       }
-      if (type.startsWith('video/')) return route.continue()
       const body = await fs.readFile(path.join(root, name)).catch(() => null)
       if (!body) return route.fulfill({ status: 404 })
       await route.fulfill({ status: 200, contentType: type, body })
@@ -122,88 +89,265 @@ async function tab(width, height, lang = 'ru', options = {}) {
   return page
 }
 
-const windowsCommand = String.raw`& { $p = "$env:TEMP\polka-$([guid]::NewGuid()).ps1"; try { Invoke-WebRequest -UseBasicParsing https://kuderr.github.io/polka/install.ps1 -OutFile $p -ErrorAction Stop; & $p } finally { [IO.File]::Delete($p) } }`
-const unixCommand =
-  "curl -qfsSL --proto '=https' --proto-redir '=https' https://kuderr.github.io/polka/install.sh | sh"
-async function checkMcp(page, lang) {
-  const section = page.locator('#mcp')
-  const checkbox = section.getByRole('checkbox', { name: guide[lang].mcp.codex })
-  const commands = section.locator('.install-command')
-  const scripts = ['install.ps1', 'install.sh']
-  assert.equal(await section.locator('summary').textContent(), guide[lang].mcp.title)
-  assert.equal(await commands.count(), 2)
-  assert.equal(await checkbox.isChecked(), false)
-  for (const [i, file] of scripts.entries()) {
-    assert.equal(await commands.nth(i).locator('a').getAttribute('href'), file)
-    await fs.access(path.join(root, file))
-  }
-  for (const register of [false, true]) {
-    if (register) await checkbox.press('Space')
-    assert.equal(await checkbox.isChecked(), register)
-    const expected = register
-      ? [windowsCommand.replace('& $p }', '& $p -Client codex }'), unixCommand + ' -s -- --client codex']
-      : [windowsCommand, unixCommand]
-    for (const [i, text] of expected.entries()) {
-      const command = commands.nth(i)
-      const button = command.getByRole('button')
-      assert.equal(await command.locator('code:visible').innerText(), text)
-      assert((await button.textContent()).startsWith(guide[lang].mcp.copy))
-      await button.press('Enter')
-      await command.locator('.copy.done').waitFor()
-      assert.equal(await page.evaluate(() => window.copiedText), text)
-      assert.equal(await button.textContent(), copy[lang].agents.copied)
+// Selection.toString() can turn NBSP into spaces in Firefox. Keep the actual clipboard checks exact.
+async function checkSelection(page, expected) {
+  const selected = await page.evaluate(() => getSelection().toString())
+  const normalize = (s) => (engine === firefox ? s.replaceAll('\u00a0', ' ') : s)
+  assert.equal(normalize(selected), normalize(expected))
+}
+
+// Collect actual destinations while visiting all three pages so cross-page fragments are checked too.
+const documents = new Map()
+async function rememberLinks(page) {
+  const { ids, links } = await page.evaluate(() => ({
+    ids: [...document.querySelectorAll('[id]')].map((node) => node.id),
+    links: [...document.querySelectorAll('a[href]')]
+      .filter((a) => a.origin === location.origin && a.pathname.endsWith('.html'))
+      .map((a) => a.href),
+  }))
+  const file = new URL(page.url()).pathname
+  documents.set(file, { ids: new Set(ids), links })
+}
+
+function checkLinks() {
+  for (const [source, { links }] of documents) {
+    for (const href of links) {
+      const { pathname, hash } = new URL(href)
+      const page = documents.get(pathname)
+      assert.ok(page && (!hash || page.ids.has(decodeURIComponent(hash.slice(1)))), source + ' → ' + href)
     }
   }
-  await checkbox.uncheck()
-  await page.evaluate(() => {
-    window.denyClipboard = true
-  })
-  for (const [i, text] of [windowsCommand, unixCommand].entries()) {
-    const command = commands.nth(i)
-    await command.locator('.copy').click()
-    await command.locator('.copy.manual').waitFor()
-    assert.equal(await command.locator('.copy').textContent(), copy[lang].agents.selected)
-    assert.equal(await page.evaluate(() => window.getSelection().toString()), text)
+}
+
+const galleryTours = ['shelf', 'board', 'study']
+const featureTours = ['capture', 'shelf', 'gallery', 'detail', 'board', 'focus', 'study', 'storage', 'agents']
+const gifPath = (lang, id) => 'tours/' + id + '-' + lang.toLowerCase() + '.gif'
+const poster = (lang, id) =>
+  picturePath(lang, { capture: 'cards', shelf: 'cards', storage: 'library', agents: 'preferences' }[id] || id)
+
+async function checkPosters(page, lang, parent, ids, scripted = true) {
+  const tours = page.locator(parent + ' .tour')
+  assert.equal(await tours.locator('canvas,.native-gif').count(), 0)
+  assert.equal(
+    await page.evaluate(() => performance.getEntriesByType('resource').some((r) => r.name.endsWith('.gif'))),
+    false
+  )
+  const actual = await tours.evaluateAll((elements) =>
+    elements.map((tour) => ({
+      gif: tour.dataset.gif,
+      image: tour.querySelector('.zoom img')?.getAttribute('src'),
+      href: tour.querySelector('.zoom')?.getAttribute('href'),
+      paused: tour.querySelector('.tour-toggle')?.getAttribute('aria-pressed') === 'false',
+      controls: !tour.querySelector('.tour-buttons')?.hidden,
+      play: tour.querySelector('.tour-toggle')?.getAttribute('aria-label'),
+      replay: tour.querySelector('.tour-replay')?.getAttribute('aria-label'),
+    }))
+  )
+  assert.deepEqual(
+    actual,
+    ids.map((id) => ({
+      gif: gifPath(lang, id),
+      image: poster(lang, id),
+      href: poster(lang, id),
+      paused: true,
+      controls: scripted,
+      play: copy[lang].tour.play,
+      replay: copy[lang].tour.replay,
+    }))
+  )
+  if (!scripted) {
+    assert.equal(await tours.locator('.tour-toggle:visible').count(), 0)
+    assert.deepEqual(
+      await tours.locator('noscript a').evaluateAll((as) => as.map((a) => a.getAttribute('href'))),
+      ids.map((id) => gifPath(lang, id))
+    )
   }
+}
+
+async function checkSurface(container, file) {
+  const surface = container.locator('canvas, img.native-gif')
+  await surface.waitFor()
+  const size = await surface.evaluate(async (element) => {
+    if (element instanceof HTMLImageElement) {
+      await element.decode()
+      return [element.naturalWidth, element.naturalHeight, element.getAttribute('src')]
+    }
+    return [element.width, element.height]
+  })
+  assert.deepEqual(size, size.length === 2 ? [960, 600] : [960, 600, file])
+}
+
+async function checkPlayback(page, lang, id) {
+  const file = gifPath(lang, id)
+  const tour = page.locator('.tour[data-gif="' + file + '"]')
+  const toggle = tour.locator('.tour-toggle')
+  const playing = tour.locator('.tour-toggle[aria-pressed="true"]')
+  const paused = tour.locator('.tour-toggle[aria-pressed="false"]')
+  await tour.scrollIntoViewIfNeeded()
+  await paused.waitFor()
+  await toggle.press('Enter')
+  await playing.waitFor()
+  const zoom = tour.locator('.zoom')
+  await checkSurface(zoom, file)
+  assert.equal(await toggle.getAttribute('title'), copy[lang].tour.pause)
+  assert.equal(await toggle.getAttribute('aria-label'), copy[lang].tour.pause)
+  // Verify a real frame change on the first shelf tour and a stable frame on pause.
+  const canvas = zoom.locator('canvas')
+  const sampleFrames = id === 'shelf' && lang === 'ru' && (await canvas.isVisible())
+  if (sampleFrames) {
+    const first = await canvas.evaluate((el) => el.toDataURL('image/jpeg', 0.3))
+    await page.waitForFunction(
+      ({ file, first }) =>
+        document.querySelector('.tour[data-gif="' + file + '"] canvas')?.toDataURL('image/jpeg', 0.3) !==
+        first,
+      { file, first },
+      { polling: 120 }
+    )
+  }
+  await toggle.press('Space')
+  await paused.waitFor()
+  assert.equal(await zoom.locator('.native-gif').count(), 0)
+  assert.equal(await toggle.getAttribute('aria-label'), copy[lang].tour.play)
+  if (sampleFrames) {
+    assert.ok(
+      await canvas.evaluate(async (el) => {
+        const stopped = el.toDataURL('image/jpeg', 0.3)
+        await new Promise((resolve) => setTimeout(resolve, 250))
+        return el.toDataURL('image/jpeg', 0.3) === stopped
+      })
+    )
+  }
+  if (id === 'shelf' && lang === 'en') {
+    await tour.locator('.tour-replay').click()
+    await playing.waitFor()
+    await checkSurface(zoom, file)
+    await zoom.click()
+    const dialog = page.locator('dialog[open]')
+    await checkSurface(dialog.locator('.tour-view'), file)
+    await dialog.locator(':scope > .tour-buttons .tour-toggle[aria-pressed="true"]').click()
+    await dialog.locator('.tour-toggle[aria-pressed="false"]').waitFor()
+    await page.keyboard.press('Escape')
+    await paused.waitFor()
+  }
+}
+
+async function checkServer(page, lang) {
+  const installer = 'curl -fsSL https://kuderr.github.io/polka/install.sh | sh -s --'
+  const setup = [installer + ' --service', '${XDG_DATA_HOME:-$HOME/.local/share}/Polka/Library/access.key']
+  assert.deepEqual(await page.locator('#server .server-command code').allTextContents(), setup)
+  assert.deepEqual(await page.locator('#service .server-command code').allTextContents(), [
+    'systemctl --user status polka-server.service',
+    'systemctl --user stop polka-server.service',
+    'systemctl --user start polka-server.service',
+    'loginctl enable-linger "$(id -un)"',
+    installer + ' --remove-service',
+  ])
+  assert.deepEqual(await page.locator('#remote .server-command code').allTextContents(), [
+    'ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:37842:127.0.0.1:37841 user@host',
+    'http://127.0.0.1:37842/',
+  ])
+  assert.equal(await page.locator('#login .shot-login').getAttribute('href'), picturePath(lang, 'login'))
+  assert.equal(await page.locator('#remote .shot-connect').getAttribute('href'), picturePath(lang, 'connect'))
+  for (const id of ['login', 'revoke'])
+    assert.match(await page.locator('#' + id).textContent(), /access\.key/)
+
+  const commands = page.locator('.server-command')
   await page.evaluate(() => {
     window.denyClipboard = false
   })
+  for (const group of await commands.all()) {
+    const command = await group.locator('code').textContent()
+    await group.locator('.copy').click()
+    await group.locator('.copy.done').waitFor()
+    assert.equal(await page.evaluate(() => window.copiedText), command)
+  }
+  await page.evaluate(() => {
+    window.denyClipboard = true
+  })
+  const first = commands.first()
+  await first.locator('.copy').click()
+  await first.locator('.copy.manual').waitFor()
+  await checkSelection(page, setup[0])
 }
 
-async function checkVideoFallback(page) {
-  // Simulate a Baseline-only H.264 decoder without depending on installed codecs.
-  await page.evaluate(() => {
-    const video = HTMLVideoElement.prototype
-    video.canPlayType = (type) => (type.includes('avc1.640028') ? '' : 'probably')
-    Object.defineProperty(video, 'src', { writable: true, value: '' })
-    video.play = () => Promise.reject(new DOMException('Use native controls', 'NotAllowedError'))
-  })
-  const watch = page.locator('.watch')
-  const video = page.locator('dialog[open] video')
-  await watch.focus()
-  await page.keyboard.press('Enter')
-  assert.match(await video.evaluate((v) => v.src), /guide\.webm$/)
-  await page.keyboard.press('Escape')
-  await video.waitFor({ state: 'detached' })
-
-  // A positive capability check does not guarantee successful decoding.
-  await page.evaluate(() => {
-    HTMLVideoElement.prototype.canPlayType = () => 'probably'
-  })
-  await watch.click()
-  assert.match(await video.evaluate((v) => v.src), /guide\.mp4$/)
-  await video.dispatchEvent('error')
-  assert.match(await video.evaluate((v) => v.src), /guide\.webm$/)
-  await video.dispatchEvent('error')
-  const files = page.locator('dialog[open] a[download]')
-  await files.first().waitFor()
-  assert.deepEqual(await files.evaluateAll((links) => links.map((a) => a.getAttribute('href'))), [
-    'media/guide.mp4',
-    'media/guide.webm',
-  ])
-  assert(await files.first().evaluate((a) => document.activeElement === a))
-  await page.keyboard.press('Escape')
-  assert(await watch.evaluate((a) => document.activeElement === a))
+async function checkArticles(page, lang, widths) {
+  const name = lang.toLowerCase()
+  await page.goto(url + pagePath(lang))
+  await rememberLinks(page)
+  assert.equal(await page.locator('#shortcuts dt:visible').count(), 10)
+  assert.equal(await page.locator('.highlights .zoom').count(), 3)
+  assert.equal(
+    await page.locator('#server .server-help').getAttribute('href'),
+    'server-' + name + '.html#server'
+  )
+  assert.equal(
+    await page.locator('.sync-flow').evaluate((el) => el.getAnimations({ subtree: true }).length),
+    0
+  )
+  await page.locator('.features-link').click()
+  for (const kind of ['features', 'server']) {
+    const file = kind + '-' + name + '.html'
+    if (kind === 'server') await page.locator('#nav a[href="' + file + '"]').click()
+    await page.waitForURL(url + file)
+    await page.evaluate(() => document.fonts.ready)
+    await rememberLinks(page)
+    assert.equal(await page.locator('html').getAttribute('lang'), lang)
+    assert.equal(await page.locator('.contents a').count(), kind === 'features' ? 9 : 6)
+    assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'), publicBase + file)
+    assert.equal(await page.locator('.languages a[aria-current]').getAttribute('lang'), lang)
+    assert.equal(await page.locator('main :is(form,input:not([type=checkbox]))').count(), 0)
+    assert.doesNotMatch(await page.locator('main').textContent(), /undefined|[a-f0-9]{64}/)
+    const errors = await page.evaluate(async () => {
+      const broken = []
+      await Promise.all(
+        [...document.querySelectorAll('main img')].map(async (image) => {
+          image.loading = 'eager'
+          await image.decode()
+          if (image.naturalWidth !== 1440 || image.naturalHeight !== 900) broken.push(image.src)
+        })
+      )
+      return broken
+    })
+    assert.deepEqual(errors, [])
+    for (const width of widths) {
+      await page.setViewportSize({ width, height: 820 })
+      const fits = await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth <= innerWidth &&
+          ![
+            ...document.querySelectorAll(
+              '.topic,.contents,.article-intro,.server-commands,.server-command code,.task-demo,.tour,.tour-buttons'
+            ),
+          ].some((el) => el.scrollWidth > el.clientWidth + 1)
+      )
+      assert(fits, file + ' overflows at ' + width)
+    }
+    await page.setViewportSize({ width: 1280, height: 840 })
+    if (kind === 'features') {
+      await checkPosters(page, lang, '.features-article', featureTours)
+      for (const id of featureTours) await checkPlayback(page, lang, id)
+      const demo = page.locator('.task-demo')
+      await demo.locator('input').nth(1).check()
+      assert.equal(await demo.locator('output').textContent(), '2 / 3')
+      assert.equal((await demo.locator('pre').textContent()).split('[x]').length - 1, 2)
+      await demo.locator('input').first().uncheck()
+      assert.equal(await demo.locator('progress').getAttribute('value'), '1')
+    } else {
+      await checkServer(page, lang)
+    }
+    const link = page.locator(kind === 'features' ? '#detail .zoom' : '#login .shot-login')
+    await link.click()
+    await page.locator('dialog[open] img:not(.native-gif)').waitFor()
+    await page.keyboard.press('Escape')
+    await page.locator('dialog').waitFor({ state: 'hidden' })
+    if (kind === 'server' && lang === 'ru') {
+      await page.goto(url + 'server.html?lang=fr#login')
+      await page.waitForURL(url + 'server-fr.html#login')
+      await page.locator('.lang').click()
+      await page.locator('.languages a[lang="es"]').click()
+      await page.waitForURL(url + 'server-es.html#login')
+    }
+  }
 }
 
 try {
@@ -288,7 +432,7 @@ try {
       }, social)
       assert.deepEqual(socialSize, [1200, 630])
       assert.equal(await page.locator('#get span').innerText(), copy[lang].hero.os.replace('{os}', 'Windows'))
-      assert((await page.locator('#get').getAttribute('href')).endsWith('/Polka.exe'))
+      assert((await page.locator('#get').getAttribute('href')).endsWith('/Polka-Setup.exe'))
       assert.equal(await page.locator('.folder').isDisabled(), true)
       const broken = await page.evaluate(() =>
         [...document.querySelectorAll('a[href^="#"]')]
@@ -314,24 +458,13 @@ try {
       assert.equal(await page.locator('#method a[download]').getAttribute('href'), 'measurements.json')
       assert.deepEqual(await page.locator('#connect li').allTextContents(), guide[lang].connect)
       assert.doesNotMatch(await page.locator('#connect').textContent(), /library_overview|POLKA_DATA/)
-      assert.equal(await page.locator('details.explain').count(), 10)
-      assert.deepEqual(await page.locator('#shortcuts dt').allTextContents(), copy[lang].shortcuts.commands)
-      assert.equal(await page.locator('.watch').getAttribute('href'), 'media/guide.mp4')
-      assert.equal(await page.locator('.watch').getAttribute('data-webm'), 'media/guide.webm')
-      assert.equal(await page.locator('.watch').getAttribute('data-caption'), copy[lang].tour.caption)
-      assert.equal(await page.locator('video').count(), 0)
-      for (const id of [
-        'shortcuts',
-        'sync',
-        'move',
-        'connect',
-        'mcp',
-        'method',
-        'install',
-        'begin',
-        'clipper',
-        'web',
-      ]) {
+      assert.equal(await page.locator('details.explain').count(), 8)
+      assert.deepEqual(
+        await page.locator('#shortcuts dt').allTextContents(),
+        copy[lang].shortcuts.commands.map((text, i) => text + (i >= 5 && i <= 7 ? '*' : ''))
+      )
+      await checkPosters(page, lang, '.stage', galleryTours)
+      for (const id of ['sync', 'move', 'connect', 'method', 'install', 'begin', 'clipper', 'web']) {
         await page.locator('#' + id + ' summary').click()
         await page.locator('#' + id + '[open] > div').waitFor()
       }
@@ -386,7 +519,7 @@ try {
           if (headline.clientHeight / parseFloat(getComputedStyle(headline).lineHeight) > 2.15)
             problems.push('headline wraps')
           for (const el of document.querySelectorAll(
-            'h1,h2,.primary,.platforms,.files a,.platform,.prompts button,.chooser button,.demo-toolbar,.watch,.sample,.keys kbd,.key-guide dd,.agents,.agent-text,.header a,.hero p,.language summary,.meta,.prompt-text code,.copy,.explain,.explain summary,.install-command,.install-command code,#mcp label,.switcher,.switcher label span,.storage-demo,.reading,.timing h3,.bars,.bars span,.route-description p,.sync-point span'
+            'h1,h2,.primary,.platforms,.files a,.platform,.prompts button,.chooser button,.demo-toolbar,.tour,.tour-buttons,.sample,.keys kbd,.key-guide dd,.agents,.agent-text,.header a,.hero p,.language summary,.meta,.prompt-text code,.copy,.explain,.explain summary,.highlights,.key-guide dt,.features-link,.switcher,.switcher label span,.storage-demo,.reading,.timing h3,.bars,.bars span,.route-description p,.sync-point span'
           )) {
             if (!el.offsetWidth) continue
             const r = el.getBoundingClientRect()
@@ -402,7 +535,10 @@ try {
         assert.deepEqual(layout, [], lang + ' at ' + width + 'px · ' + layout.join(', '))
       }
       await page.setViewportSize({ width: 320, height: 656 })
-      await checkMcp(page, lang)
+      assert.equal(
+        await page.locator('#mcp,.install-command,[href="install.sh"],[href="install.ps1"]').count(),
+        0
+      )
       await page.locator('.storage .switcher label').first().click()
       await page.locator('.storage .sync-point.remote').waitFor({ state: 'hidden' })
       assert.equal(
@@ -487,20 +623,20 @@ try {
         await page.keyboard.press('Escape')
         assert.equal(await page.locator('dialog').isVisible(), false)
         assert(await zoom.evaluate((link) => document.activeElement === link))
+        await checkPlayback(page, lang, slug === 'cards' ? 'shelf' : slug)
         await page.locator('#tab-' + slug).focus()
       }
       await page.setViewportSize({ width: 1270, height: 840 })
-      const setup = await page.locator('#prompt-setup').textContent()
-      assert(setup.includes('--mcp'))
-      assert.doesNotMatch(setup, /POLKA_DATA|\benv\b|\bstdio\b|library_overview/)
+      const example = await page.locator('#prompt-today').textContent()
+      assert.equal(await page.locator('#prompt-setup').count(), 0)
       assert.equal(await page.locator('.folder .replay').count(), 0)
       const promptCopy = page.locator('.sample .copy')
       assert.equal(await promptCopy.innerText(), copy[lang].agents.copy)
-      assert(!/--read-only|access\.key|capture\.key|bearer |https?:\/\//i.test(setup))
+      assert(!/--read-only|access\.key|capture\.key|bearer |https?:\/\//i.test(example))
       assert.equal(await page.locator('.agent-text p').first().textContent(), copy[lang].agents.lead)
       assert.equal(await page.locator('#server h3').textContent(), copy[lang].downloads.server)
       assert((await page.locator('#server .files a').getAttribute('href')).endsWith('/Polka-Server.zip'))
-      for (const key of ['setup', 'today', 'sources', 'study', 'board']) {
+      for (const key of ['today', 'sources', 'study', 'board']) {
         await page.locator('.prompts [aria-controls="prompt-' + key + '"]').click()
         await promptCopy.click()
         await page.locator('.sample .copy.done').waitFor()
@@ -511,11 +647,11 @@ try {
       await page.evaluate(() => {
         window.denyClipboard = true
       })
-      await page.locator('.prompts [aria-controls="prompt-setup"]').click()
+      await page.locator('.prompts [aria-controls="prompt-today"]').click()
       await promptCopy.click()
       await page.locator('.sample .copy.manual').waitFor()
       assert.equal(await promptCopy.innerText(), copy[lang].agents.selected)
-      assert.equal(await page.evaluate(() => window.getSelection().toString()), setup)
+      await checkSelection(page, example)
       assert.equal(await page.locator('.downloads a[href*="/download/"]').count(), 8)
       assert(
         (await page.locator('#source a:last-child').getAttribute('href')).endsWith(
@@ -534,9 +670,15 @@ try {
       await page.waitForURL(url + pagePath(next) + '#demo')
       assert.equal(await page.locator('html').getAttribute('lang'), next)
       assert.equal(await page.evaluate(() => localStorage.getItem('polka.site.language')), next)
-      console.log(lang, widths.length, 'widths · screenshots, menu, keyboard, clipboard, links')
+      await checkArticles(page, lang, widths)
+      console.log(
+        lang,
+        widths.length,
+        'widths · GIF tours, server commands, menu, keyboard, clipboard, links'
+      )
       await page.close()
     }
+    checkLinks()
     const preference = await tab(1280, 800, 'ru', { locale: 'ru-RU' })
     await preference.locator('.lang').click()
     await preference.locator('.languages a[lang="es"]').click()
@@ -596,74 +738,37 @@ try {
     const mac = await tab(1280, 800, 'ru', { platform: 'MacIntel', reducedMotion: 'no-preference' })
     assert((await mac.locator('#get').getAttribute('href')).endsWith('.dmg'))
     assert.equal(await mac.locator('.ctrl').first().innerText(), '⌘')
-    assert.deepEqual(await mac.locator('.shortcut').last().locator('kbd').allTextContents(), [
-      '⌥',
-      'Shift',
-      'V',
-    ])
-    assert.deepEqual(await mac.locator('#shortcuts dd').first().locator('kbd').allTextContents(), ['⌘', 'K'])
-    assert.deepEqual(await mac.locator('#shortcuts dd').last().locator('kbd').allTextContents(), [
-      '⌥',
-      'Shift',
-      'U',
-    ])
+    const shortcuts = mac.locator('#shortcuts dd')
+    assert.deepEqual(await shortcuts.nth(7).locator('kbd').allTextContents(), ['⌥', 'Shift', 'V'])
+    assert.deepEqual(await shortcuts.first().locator('kbd').allTextContents(), ['⌘', 'Shift', 'Space'])
+    assert.deepEqual(await shortcuts.nth(4).locator('kbd').allTextContents(), ['⌘', '1–4'])
+    assert.deepEqual(await shortcuts.nth(6).locator('kbd').allTextContents(), ['⌥', 'Shift', 'U'])
     await mac.locator('.folder').click()
-    await mac.locator('canvas:not([hidden])').waitFor({ state: 'visible', timeout: live ? 30000 : 10000 })
+    await mac
+      .locator('.folder canvas:not([hidden])')
+      .waitFor({ state: 'visible', timeout: live ? 30000 : 10000 })
     await mac.waitForFunction(
-      () => document.querySelector('canvas').getContext('2d').getImageData(460, 575, 1, 1).data[3] > 230
+      () =>
+        document.querySelector('.folder canvas').getContext('2d').getImageData(460, 575, 1, 1).data[3] > 230
     )
     await mac.locator('.folder.playing').waitFor({ state: 'detached' })
     await mac.emulateMedia({ reducedMotion: 'reduce' })
     await mac.locator('button.folder:disabled').waitFor()
     await mac.close()
+    // Exercise native playback even on browsers that provide ImageDecoder.
     const tour = await tab(1080, 713, 'en')
-    assert.equal(
-      await tour.evaluate(() =>
-        performance.getEntriesByType('resource').some((r) => /guide\.(mp4|webm)/.test(r.name))
-      ),
-      false
-    )
-    const playable = await tour.evaluate(() => {
-      const probe = document.createElement('video')
-      return Boolean(
-        probe.canPlayType('video/mp4; codecs="avc1.640028"') || probe.canPlayType('video/webm; codecs="vp9"')
-      )
-    })
-    if (playable) {
-      await tour.locator('.watch').click()
-      await tour.locator('dialog[open] video').waitFor()
-      assert.equal(await tour.locator('#tour-caption').textContent(), copy.en.tour.caption)
-      await tour.waitForFunction(() => {
-        const video = document.querySelector('video')
-        // Windows WebKit can expose the rendered width here.
-        return (
-          video.videoWidth > 0 &&
-          video.videoHeight > 0 &&
-          video.duration > 22 &&
-          video.duration < 23 &&
-          video.currentTime > 0 &&
-          !video.paused
-        )
-      })
-      for (const size of [
-        { width: 320, height: 656 },
-        { width: 812, height: 375 },
-        { width: 1440, height: 840 },
-      ]) {
-        await tour.setViewportSize(size)
-        const box = await tour.locator('video').boundingBox()
-        assert(
-          box && box.x >= -1 && box.width + box.x <= size.width + 1 && box.y + box.height <= size.height + 1
-        )
-        const close = await tour.locator('dialog .close').boundingBox()
-        assert(close && close.y >= -1)
-      }
-      await tour.keyboard.press('Escape')
-      await tour.locator('video').waitFor({ state: 'detached' })
-      assert(await tour.locator('.watch').evaluate((button) => button === document.activeElement))
-      console.log('On-demand video played and closed')
-    }
-    await checkVideoFallback(tour)
+    await tour.addInitScript(() => Object.defineProperty(window, 'ImageDecoder', { value: undefined }))
+    await tour.reload()
+    const sample = tour.locator('#view-cards .tour')
+    await sample.scrollIntoViewIfNeeded()
+    await sample.locator('.tour-toggle[aria-pressed="false"]').waitFor()
+    await tour.emulateMedia({ reducedMotion: 'no-preference' })
+    await sample.locator('.zoom img.native-gif').waitFor()
+    await checkSurface(sample.locator('.zoom'), gifPath('en', 'shelf'))
+    await tour.emulateMedia({ reducedMotion: 'reduce' })
+    await sample.locator('.tour-toggle[aria-pressed="false"]').waitFor()
+    await sample.locator('.native-gif').waitFor({ state: 'detached' })
+    await sample.locator('.zoom img').waitFor()
     await tour.close()
     const linux = await tab(1100, 800, 'ru', { platform: 'Linux x86_64' })
     assert((await linux.locator('#get').getAttribute('href')).endsWith('.deb'))
@@ -687,7 +792,9 @@ try {
     )
     assert.deepEqual(motionRequests, [])
     await folder.tap()
-    await mobile.locator('canvas:not([hidden])').waitFor({ state: 'visible', timeout: live ? 30000 : 10000 })
+    await mobile
+      .locator('.folder canvas:not([hidden])')
+      .waitFor({ state: 'visible', timeout: live ? 30000 : 10000 })
     assert(motionRequests.length > 0)
     await mobile.locator('.folder.playing').waitFor({ state: 'detached' })
     assert.equal(await mobile.locator('#get').getAttribute('href'), '#downloads')
@@ -697,21 +804,16 @@ try {
     const noJS = await tab(360, 780, 'ru', { javaScriptEnabled: false })
     assert.equal(await noJS.locator('#get').getAttribute('href'), '#downloads')
     assert.equal(await noJS.locator('.files a').count(), 8)
-    assert.equal(await noJS.locator('.watch').getAttribute('href'), 'media/guide.mp4')
+    await checkPosters(noJS, 'ru', '.stage', galleryTours, false)
     await noJS.locator('#view-cards a.zoom').focus()
     await noJS.keyboard.press('Enter')
     await noJS.waitForURL(url + picturePath('ru', 'cards'))
     await noJS.goBack()
-    await noJS.locator('#shortcuts summary').click()
+    assert.equal(await noJS.locator('#shortcuts dt:visible').count(), 10)
     await noJS.locator('#shortcuts dd').last().waitFor()
     await noJS.locator('#connect summary').click()
     await noJS.locator('#connect li').last().waitFor()
-    await noJS.locator('#mcp summary').click()
-    assert.deepEqual(await noJS.locator('.install-command code:visible').allInnerTexts(), [
-      windowsCommand,
-      unixCommand,
-    ])
-    assert.equal(await noJS.locator('#mcp input:visible, #mcp button:visible').count(), 0)
+    assert.equal(await noJS.locator('#mcp').count(), 0)
     await noJS.locator('.storage .switcher label').first().click()
     await noJS.locator('.route-description p').first().waitFor()
     await noJS.locator('.speed .switcher label').first().click()
@@ -720,6 +822,11 @@ try {
     await noJS.locator('.languages a[lang="zh-CN"]').click()
     await noJS.waitForURL(url + 'zh-cn.html')
     assert.equal(await noJS.locator('html').getAttribute('lang'), 'zh-CN')
+    await noJS.goto(url + 'features-ru.html')
+    await checkPosters(noJS, 'ru', '.features-article', featureTours, false)
+    await noJS.goto(url + 'server-ru.html')
+    assert.equal(await noJS.locator('.server-command .copy:visible').count(), 0)
+    assert.equal(await noJS.locator('.server-command code:visible').count(), 9)
     await noJS.goto(url)
     assert.equal(await noJS.locator('html').getAttribute('lang'), 'en')
     assert.ok(await noJS.locator('.system-lang').isHidden())
@@ -730,5 +837,4 @@ try {
   console.log('Polka site passed', live ? 'GitHub Pages' : 'local')
 } finally {
   await browser.close()
-  local?.close()
 }

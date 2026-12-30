@@ -172,15 +172,33 @@ try {
   assert.equal(await dialog.count(), 0)
   await checkTrash(c, d)
   assert.equal(trashWrites, 3, 'Two removals and a single undo')
-  await card(d).press('Control+a')
-  await button('Вернуть', bar).click()
-  await page.getByText('Корзина пуста', { exact: true }).waitFor()
+  async function restoreAll() {
+    await card(d).press('Control+a')
+    await selected(d, c)
+    await button('Вернуть', bar).click()
+    await page.getByText('Корзина пуста', { exact: true }).waitFor()
+    await checkTrash()
+  }
+  await restoreAll()
+  // Capture the exit state in the page before Sonner unmounts the toast.
+  // In WebKit its invisible hit area could intercept pointerup on the next Restore.
+  await page
+    .locator('[data-sonner-toast]')
+    .filter({ hasText: 'Восстановлено', has: button('Отменить') })
+    .evaluate((toast) => {
+      const observer = new MutationObserver(() => {
+        if (toast.dataset.removed !== 'true') return
+        window.dismissedPointerEvents = getComputedStyle(toast).pointerEvents
+        observer.disconnect()
+      })
+      observer.observe(toast, { attributes: true, attributeFilter: ['data-removed'] })
+    })
   await press('Control+z')
   await card(c).waitFor()
   await checkTrash(c, d)
-  await card(d).press('Control+a')
-  await button('Вернуть', bar).click()
-  await page.getByText('Корзина пуста', { exact: true }).waitFor()
+  const dismissed = await page.waitForFunction(() => window.dismissedPointerEvents)
+  assert.equal(await dismissed.jsonValue(), 'none')
+  await restoreAll()
   await button('Назад', page.locator('.page-title')).click()
   await card(d).waitFor()
   // An intervening write in another client invalidates the last trash operation.

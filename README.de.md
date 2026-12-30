@@ -25,10 +25,12 @@
   <a href="https://github.com/kuderr/polka/releases"><img alt="Aktuelle Version" src="https://img.shields.io/github/v/release/kuderr/polka?label=Polka&color=36735c"></a>
 </p>
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="site/media/de/board.png">
-  <img src="site/media/de/board-light.png" alt="Board zur Beleuchtung in Unreal Engine mit den ursprünglichen Quellen, Notizen und Übungen.">
-</picture>
+<img src="site/media/de/board.png" alt="Board zur Beleuchtung in Unreal Engine mit den ursprünglichen Quellen, Notizen und Übungen.">
+
+<p align="center">
+  <a href="https://kuderr.github.io/polka/features-de.html"><b>Funktionen</b></a> · 9 GIFs mit deutscher Benutzeroberfläche<br>
+  <a href="https://kuderr.github.io/polka/server-de.html"><b>Auf einem Server starten</b></a> · Linux, systemd und ein SSH-Tunnel
+</p>
 
 Die App, die Browsererweiterung und die [Website](https://kuderr.github.io/polka/de.html) sind in acht Sprachen verfügbar. Die Sprache der App wählst du unter **Einstellungen → Allgemein → Sprache**. Die Website übernimmt die Sprache deines Browsers, bis du selbst eine auswählst. Mit **Systemsprache** kehrst du zur automatischen Auswahl zurück.
 
@@ -67,12 +69,12 @@ Die Windows-Programme sind nicht digital signiert. Die macOS-App wurde von Apple
 | ![Projektordner und sechs Karten mit Quellen zur Beleuchtung](site/media/de/cards.png) | ![Lektion zur Beleuchtung und drei Lernschritte für heute](site/media/de/study.png) |
 | Ziehe Karten in Ordner, ordne sie neu an oder sortiere sie nach Datum. | Ändere die Reihenfolge der Schritte und hake erledigte Aufgaben ab. |
 
-**In Version 1.4** kannst du für jeden Ordner festlegen, ob Einträge aus Unterordnern erscheinen. Die **Galerie** zeigt Bilder ohne Zuschnitt. Öffne die Vorschau deiner Markdown-Notizen mit Aufgaben und Links. Mit **Fokus** folgst du den Verbindungen zwischen Karten. Halte deinen Fortschritt auf dem Board oder in einer ausgewählten Lernliste fest.
+**In Version 1.4** kannst du für jeden Ordner festlegen, ob Einträge aus Unterordnern erscheinen. Die **Galerie** zeigt Bilder ohne Zuschnitt. Öffne die Vorschau deiner Markdown-Notizen mit Aufgaben und Links. Wähle auf dem Board eine Karte und dann **Fokus → Alle verbundenen Elemente**, um die ganze Kette zu sehen. Halte deinen Fortschritt auf dem Board oder in einer ausgewählten Lernliste fest.
 
 - Wähle im Menü einer Karte **Verwendet in**. Von dort gelangst du zu ihrem Ordner, zum passenden Lernschritt oder zu ihrer Position auf einem Board.
 - Mit **Als Markdown kopieren** im Ordner- oder Listenmenü kopierst du Titel und Links. Bei Lernlisten werden die Kontrollkästchen samt aktuellem Stand übernommen, bei Notizen und Dateien nur die Titel. Mit `Shift+M` kopierst du die ausgewählten Karten.
 - Solange Polka läuft, öffnest du die **Schnelleingabe** mit `Ctrl+Shift+Space` aus jeder App. Starte eine fünfminütige Sitzung, um mehrere Links aus der Zwischenablage zu sammeln. Prüfe sie vor dem Speichern.
-- Mit `Ctrl+K` öffnest du die **Suche**. `Ctrl+B` blendet den Projektbaum ein oder aus. Mit `Ctrl+1/2/3` wechselst du in der Desktop-App zwischen Regal, Liste und Board. Unter macOS übernimmt `⌘` die Funktion von `Ctrl`. Unter **Einstellungen → Tastenkürzel** kannst du die Tasten neu belegen.
+- Mit `Ctrl+K` öffnest du die **Suche**. `Ctrl+B` blendet die Seitenleiste ein oder aus. In der Desktop-App öffnet `Ctrl+1` das Regal, `Ctrl+2` die Liste, `Ctrl+3` das Board und `Ctrl+4` die Galerie. Unter macOS übernimmt `⌘` die Funktion von `Ctrl`. Unter **Einstellungen → Tastenkürzel** kannst du die Tasten neu belegen.
 - Unter **Einstellungen → Allgemein → Design** kannst du **Hell** oder **Dunkel** wählen. Mit **System** übernimmt Polka die Einstellung deines Geräts.
 
 ### Chrome und Edge
@@ -83,9 +85,9 @@ Die Windows-Programme sind nicht digital signiert. Die macOS-App wurde von Apple
 
 ## Einen Agenten verbinden
 
-Öffne **Einstellungen → Agenten · MCP** und wähle deinen Agenten aus der Liste. Du siehst zwei Blöcke mit jeweils einem Kopiersymbol.
+Öffne in der Desktop-App **Einstellungen → Agenten · MCP** und wähle deinen Agenten aus der Liste. Du siehst zwei Blöcke mit jeweils einem Kopiersymbol.
 
-- Für die manuelle Einrichtung kopierst du den **Befehl** und führst ihn im Terminal aus. Steht im Block eine Konfiguration, füge sie in die Einstellungen deines Clients ein.
+- Für die manuelle Einrichtung kopierst du den **Verbindungsbefehl** und führst ihn im Terminal aus. Steht im Block eine Konfiguration, füge sie in die Einstellungen deines Clients ein.
 - Soll dein Agent die Verbindung einrichten, kopiere den **Prompt für den Agenten** und sende ihn im Chat.
 
 Sobald die Verbindung steht, kannst du den Agenten um einen Lernplan bitten.
@@ -94,7 +96,7 @@ Sobald die Verbindung steht, kannst du den Agenten um einen Lernplan bitten.
 
 Standardmäßig können Agenten Einträge lesen und hinzufügen. Über MCP lassen sich keine Einträge löschen. Kompatible Clients bieten die Prompts `today`, `sources`, `study` und `board` an. Hier findest du die [Verbindungseinstellungen](site/media/de/preferences.png) und [Beispiele für Codex, Claude Code, Cursor und weitere Clients](docs/MCP.md).
 
-### Eigenständiger MCP-Server
+### Eigenständiger MCP-Server (optional)
 
 Führe auf dem Computer mit deiner Bibliothek einen der Befehle aus. Das Skript überprüft die SHA-256-Prüfsumme der ZIP-Datei und installiert nur den Server. Deine Clienteinstellungen bleiben unverändert.
 
@@ -118,7 +120,7 @@ Polka speichert deine Bibliothek lokal. Wenn du die Linkvorschau aktivierst, ruf
 
 - **Zum Synchronisieren ohne Server** öffnest du auf beiden Computern **Einstellungen → Bibliothek → Ordner wählen**. Wähle einen lokalen Ordner in iCloud Drive, OneDrive, Dropbox oder einem ähnlichen Dienst. Warte, bis der erste Computer alles hochgeladen hat. Wähle erst dann auf dem zweiten Computer denselben Ordner aus. Polka speichert darin deine Dateien und den Bibliothekskatalog. Deine Cloud-App übernimmt die Übertragung. Jeder Computer behält seine eigene lokale SQLite-Datenbank. Arbeite jeweils nur an einem Computer. Bei widersprüchlichen Änderungen sichert Polka beide Versionen und bittet dich, eine auszuwählen. Der Ordner ist unverschlüsselt. [Ordner einrichten und Daten wiederherstellen](docs/FOLDERS.md).
 - **Für eine einmalige Übertragung** wählst du **Einstellungen → Sicherung → ZIP speichern**. Importiere das Archiv in eine leere Bibliothek, etwa auf einem neuen Mac. Bewahre die ZIP-Datei sicher auf, da sie deine Materialien unverschlüsselt enthält.
-- **Um dieselbe Datenbank auf mehreren Geräten zu nutzen**, kannst du [einen eigenen Server betreiben](docs/SERVER.md) und ihn über HTTPS mit einem vertrauenswürdigen Zertifikat bereitstellen. Öffne in der Desktop-App **Einstellungen → Bibliothek → Andere Bibliothek verbinden**.
+- **Um dieselbe Datenbank auf mehreren Geräten zu nutzen**, kannst du [Polka auf einem Linux-Server ausführen](docs/SERVER.md) und dich über einen SSH-Tunnel oder per HTTPS im privaten Netzwerk verbinden. Öffne in der Desktop-App **Einstellungen → Bibliothek → Andere Bibliothek verbinden**.
 
 ## Entwicklung
 

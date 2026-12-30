@@ -7,18 +7,18 @@ For a normal build from source, see [Development](GUIDE.md#development). This gu
 | Workflow | When it runs | What it does |
 | --- | --- | --- |
 | [CI](../.github/workflows/ci.yml) | Pull requests, most pushes to `main`, manual runs and calls from Release | Checks TypeScript, builds the shared client, runs Node and Rust tests, checks formatting and Clippy, tests the app in Chromium, Firefox and WebKit, exercises the extension and MCP, and runs load tests with 10,000 and 100,000 cards |
-| [Release](../.github/workflows/release.yml) | Changes to the Rust manifest, lockfile or listed packaging scripts and tests on `main`, manual runs and version tags | Calls CI, builds on Windows, Debian and macOS, tests the packages and MCP, assembles downloads and writes SHA-256 checksums |
+| [Release](../.github/workflows/release.yml) | Changes to the Rust manifest, lockfile or listed startup files, installers, packaging scripts and tests on `main`, manual runs and version tags | Calls CI, builds on Windows, Debian and macOS, tests the packages and MCP, assembles downloads and writes SHA-256 checksums |
 | [Pages](../.github/workflows/pages.yml) | Relevant site changes on pull requests and `main`, successful Release runs and manual runs | Checks eight languages, keyboard controls, links and responsive layouts in three browsers. Deploys `site/` from `main` once matching downloads are available |
 
 Both Pages test jobs use the [Playwright container](https://playwright.dev/docs/docker) with a pinned digest. When updating `playwright-core`, update the image version, digest and version check in [pages.yml](../.github/workflows/pages.yml) together. The browser binaries and their system dependencies come with the image.
 
-CI skips documentation and website-only pushes to `main` except changes to the two MCP installers. It runs the shell installer tests on Ubuntu and the PowerShell tests in Windows PowerShell 5.1 and PowerShell 7. Release also checks the shell installer on macOS. After assembly, the Linux runner uses that installer with the actual server archive and compares the Linux and macOS binaries with the ZIP entries. The [load test](../tests/benchmark.mjs) runs eight concurrent writers and one reader. It checks duplicate handling, incremental updates and rollback of an invalid batch. For five batches of 40 links, it times each batch from submission through the extension module to display in an open window. The thresholds catch large slowdowns on shared runners. Compare several runs on the same machine for closer measurements.
+CI skips documentation and website-only pushes to `main` except changes to the shell and PowerShell installers. It runs the shell installer tests on Ubuntu and the PowerShell tests in Windows PowerShell 5.1 and PowerShell 7. Release also checks the shell installer on macOS. After assembly, the Linux runner uses that installer with the actual server archive and compares the Linux and macOS binaries with the ZIP entries. The [load test](../tests/benchmark.mjs) runs eight concurrent writers and one reader. It checks duplicate handling, incremental updates and rollback of an invalid batch. For five batches of 40 links, it times each batch from submission through the extension module to display in an open window. The thresholds catch large slowdowns on shared runners. Compare several runs on the same machine for closer measurements.
 
 `npm run test:load` and `npm run test:large` write GitHub Actions job summaries. The `load-test` artifact retains JSON and Markdown reports for 14 days. The files are named `benchmark-load` for 10,000 cards and `benchmark-large` for 100,000.
 
 **Only a version tag push publishes a GitHub release.** A manual [Release run](https://github.com/kuderr/polka/actions/workflows/release.yml) produces a trial `downloads` artifact, available for seven days. A successful run also triggers Pages. The [download check](../scripts/check-downloads.mjs) compares the latest public release with the version in `package.json` and checks the linked assets. If that version is still pending, the previous site stays online.
 
-After deployment, a separate read-only job compares the published HTML files, stylesheet, script and both MCP installers with the checked-out commit. Chromium then checks the live site in eight languages, including the menu, gallery, animation, platform downloads, basic functionality without JavaScript and requests to other origins. If the check fails, inspect the job log and the live site. You can rerun the check in Actions.
+After deployment, a separate read-only job compares the published HTML files, stylesheets, scripts, GIFs and both installers with the checked-out commit. Chromium then checks the live site in eight languages, including the menu, gallery, animation, platform downloads, basic functionality without JavaScript and requests to other origins. If the check fails, inspect the job log and the live site. You can rerun the check in Actions.
 
 ## Dependency checks
 
@@ -81,11 +81,13 @@ To reproduce the assembly step, gather the staged files from all three platforms
 
 ## Website and illustrations
 
-Run `npm run test:docs` to check links to local files and website sections across the repository. It also checks the language menus, localized screenshots and download targets in all eight README files. The [download check](../scripts/check-downloads.mjs) compares those targets with the published assets when the release is available.
+Run `npm run test:docs` to check links to local files and website sections across the repository. It verifies the language menus, localized screenshots, article links and download targets in all eight README files, plus the 72 localized demo files. The [download check](../scripts/check-downloads.mjs) compares those targets with the published assets when the release is available.
 
 The static site works independently of the library server and requires no keys. The [home page](https://kuderr.github.io/polka/) checks for a saved language first, then the browser’s preferred language, and falls back to English. An explicit `?lang=ja` query takes priority for that visit. Without JavaScript, the home page shows English. For a stable language link, use a localized path such as [English](https://kuderr.github.io/polka/en.html) or [Russian](https://kuderr.github.io/polka/ru.html). Link directly to `#sync`, `#storage`, `#speed`, `#connect` or `#install` for a specific section.
 
-Edit the copy in [site-languages.mjs](../scripts/site-languages.mjs) and [site-guide.mjs](../scripts/site-guide.mjs). The templates live in [site.mjs](../scripts/site.mjs) and [site-panels.mjs](../scripts/site-panels.mjs). Styles and behavior live in [style.css](../site/style.css) and [site.js](../site/site.js). Rebuild the entry page and all eight language pages with `npm run site`. Local tests use the same `/polka/` prefix as GitHub Pages.
+Edit the copy in [site-languages.mjs](../scripts/site-languages.mjs) and [site-guide.mjs](../scripts/site-guide.mjs). Edit the localized [Features](https://kuderr.github.io/polka/features-en.html) and [Run on a server](https://kuderr.github.io/polka/server-en.html) pages in [scripts/features/](../scripts/features) and [scripts/tutorial/](../scripts/tutorial). Each filename uses the lowercase language code. Keep the same section identifiers and list lengths across translations. The templates live in [site.mjs](../scripts/site.mjs), [site-panels.mjs](../scripts/site-panels.mjs) [site-articles.mjs](../scripts/site-articles.mjs) and [site-server.mjs](../scripts/site-server.mjs). Shared styles and behavior live in [style.css](../site/style.css) and [site.js](../site/site.js). [tours.js](../site/tours.js) controls GIF playback.
+
+Rebuild the entry pages and all eight translations of each page with `npm run site`. Local tests use the same `/polka/` prefix as GitHub Pages.
 
 ```sh
 npm run site
@@ -93,6 +95,12 @@ npm run test:site
 node tests/site.mjs --preview
 node tests/site.mjs --social
 ```
+
+### Verify the Linux service guide
+
+Keep the [server guide](SERVER.md) and the commands in [site-server.mjs](../scripts/site-server.mjs) in sync with [install.sh](../site/install.sh). Run `sh tests/install-unix.sh` to check the installer with a simulated user service manager. To check a built release archive too, pass the directory containing `Polka-Server.zip` and `SHA256SUMS.txt` as the first argument.
+
+For a real service check, use a disposable Linux x64 account with `systemd --user`, a fresh library and a free loopback port 37841. Run `sh site/install.sh --service` as that user. Check startup, stopping and restarting the service. Test SSH forwarding from port 37842 on a separate client. Record whether the service stays up after logout with lingering enabled. Finally, run `sh site/install.sh --remove-service` and confirm that the program and library remain on disk. Keep keys out of test output and screenshots.
 
 ### Update the measurements
 
@@ -102,9 +110,16 @@ Update the environment details and the 15 measurements in [site/measurements.jso
 
 ### Refresh screenshots and artwork
 
-`--preview` writes review screenshots to `tests/results/`. `--social` updates the social sharing images in `site/media/`. For new app screenshots, use Chrome or set `CHROME_CHANNEL=chromium` for the Chromium build from Playwright. Run `npm run server` and then `npm run showcase`. The script creates an isolated demo library for each language and updates the 1440 × 900 galleries. To preview one language without changing `site/`, set `POLKA_SHOWCASE_LOCALE` to a locale such as `en` and run `node tests/showcase.mjs`. The MCP view uses an example portable executable path. Commit only demo screenshots. Run `npm run site` and `npm run test:site` again after changing the galleries.
+`--preview` writes review screenshots to `tests/results/`. `--social` updates the social sharing images in `site/media/`. For new app screenshots, use Chrome or set `CHROME_CHANNEL=chromium` for the Chromium build from Playwright. Run `npm run server` and then `npm run showcase`. The script creates an isolated demo library for each language and updates the 1440 × 900 screenshots. Use screenshots of the dark interface in the README and on the website. To preview one language without changing `site/`, set `POLKA_SHOWCASE_LOCALE` to a locale such as `en` and run `node tests/showcase.mjs`. The MCP view uses an example portable executable path. Commit only demo screenshots. Run `npm run site` and `npm run test:site` again after changing the galleries.
 
-The 22-second tour records the bundled example in a temporary library. The video loads when someone presses Play. The default MP4 uses H.264 and the WebM alternative uses VP9. The demo has no audio. To record a new tour after building the server, install FFmpeg with `libx264` and `libvpx-vp9`, then run `node tests/site-video.mjs tests/results/guide.mp4 --webm`. Set `FFMPEG` if the executable is outside your search path. Review both videos before replacing the files in `site/media/`. Check the duration, caption and playback tests when changing the sequence.
+Each [Features](https://kuderr.github.io/polka/features-en.html) page shows nine localized GIFs. The [recorder](../tests/tours/record.mjs) captures the demo library in Chromium at 960 × 600 and encodes GIFs at 10 frames per second with FFmpeg. Set `FFMPEG` if it is outside your search path. After building the server, preview a recording in `tests/results/tours/` or update all eight languages for a single topic.
+
+```sh
+node tests/showcase.mjs --tour board
+node tests/showcase.mjs --tour board --all --site
+```
+
+The first command defaults to Russian. Clear `POLKA_SHOWCASE_LOCALE` before using `--all`. Replace `board` with `capture`, `shelf`, `gallery`, `detail`, `focus`, `study`, `storage` or `agents` for another topic. The second command writes `site/tours/<topic>-<language>.gif`. Review the actions and captions in each language. Confirm that the frames contain only demo data and no keys. Run `npm run site`, `npm run test:docs` and `npm run test:site` after updating the recordings.
 
 The 3D folder uses custom geometry and artwork from Polka’s demo. The rendered assets are already in the repository. To edit the scene, use [scripts/site_art.py](../scripts/site_art.py) in a separate Blender 5.3 background process.
 

@@ -1,85 +1,115 @@
-# Use Polka in a browser
+# Run Polka on a server
 
-## Open the web app from Polka
+The desktop app is enough for one computer. To work with the same library from several devices, run Polka as a background service on your Linux server.
 
-1. Start the Polka desktop app.
-2. Open **… → Settings → Library → Open in browser**.
-3. Your browser opens the same library. The sign-in link works once and expires after one minute. If it expires, open the web app again from Polka.
-
-The desktop app serves the web interface and API. You can hide the window in the system tray. If you quit Polka completely, the local web app will be unavailable until you start Polka again. Changes appear automatically in other windows. With an older server, they may take a few seconds or appear when you switch back to the window.
+**Who can connect?** One Polka process opens the library folder. Several browsers and desktop apps can connect at once. Anyone who can reach the server and has the contents of `access.key` can read, change, export and delete all your items. Polka generates the shared key automatically. There are no separate accounts, passwords or per-device permissions.
 
 ## Run the standalone server
 
-Each executable in `Polka-Server.zip` includes the web app. You can run it without Node.js, a separate database server or third-party API keys. Extract the archive and open a terminal in the extracted folder.
-
-| Platform | Command |
-| --- | --- |
-| Windows x64, PowerShell | `.\windows-x64\Polka-Server.exe` |
-| macOS, Apple Silicon or Intel | `./macos-universal/polka-server` |
-| Linux x86_64 with glibc 2.36 or later | `./linux-amd64/polka-server` |
-
-If extraction removed the executable bit on macOS or Linux, run `chmod +x` followed by the path to the executable. Windows builds have no publisher signature. The macOS build has an ad hoc signature and has not been notarized by Apple. Your system may ask for confirmation or block the launch.
-
-1. To use the desktop app’s local library, quit Polka completely from Settings or the system tray. Only one process can own a data directory at a time.
-2. Run the command for your platform. The terminal prints the server address and the path to `access.key`. By default, the server listens only on this computer at `http://127.0.0.1:37841/`.
-3. Open that address in your browser. Paste the contents of `access.key` into **Access key** and click **Sign in**. The browser saves the key in your profile. On a shared computer, use **Settings → Sign out** before leaving. Closing the tab leaves you signed in.
-4. Before moving your data, use **Settings → Backup → Save ZIP**. To stop the server, press `Ctrl+C` in the terminal.
-
-## Data directories and keys
-
-| Platform | Default directory |
-| --- | --- |
-| Windows | `%LOCALAPPDATA%\Polka\Library` |
-| macOS | `~/Library/Application Support/Polka/Library` |
-| Linux | `${XDG_DATA_HOME:-~/.local/share}/Polka/Library` |
-
-- Set `POLKA_DATA` to use a different data directory. Choose a dedicated directory accessible only to the library owner. On Unix, Polka sets permissions to `0700` for a new or empty directory. Avoid pointing it at a shared working directory or your entire home directory.
-- Set `POLKA_BIND` to choose the standalone server’s address and port. The desktop app always uses loopback. If its default port is busy, it picks a free one. In that case, copy the connection details from **Settings → Extension** again and reconnect the browser extension.
-- `polka.sqlite` stores cards, folders, study lists, custom card order and boards. `files/` contains originals and covers. Never edit the live SQLite database by hand or sync the working directory through a cloud drive.
-- `access.key` grants full access to the library. `capture.key` lets the extension add items or add a quote or screenshot to an existing card. It cannot read the library. Keep both keys private. To revoke a key, stop the process, move the corresponding file to a private location outside the library, then restart the server and update the affected connections.
-- A ZIP backup includes text, URLs, files, folders, study steps, progress, custom order and boards. Access keys stay on the device. Polka leaves working data and backups unencrypted. Store them on a protected drive.
-
-## Run a second library
-
-Use a separate data directory and a free port to open two libraries at once. These examples start an empty library if `SecondLibrary` is new. Open a fresh terminal in the extracted server folder so the settings apply only to that session.
-
-On Windows, use PowerShell.
-
-```powershell
-$env:POLKA_DATA = Join-Path $env:LOCALAPPDATA 'Polka\SecondLibrary'
-$env:POLKA_BIND = '127.0.0.1:37842'
-.\windows-x64\Polka-Server.exe
-```
-
-On Linux, use the following command.
+Use Linux x86_64 with glibc 2.36 or later, a working `systemd --user` session, `curl`, `unzip` and `sha256sum`. Sign in to the server as the Linux user who will own the library. Run the [installer](https://kuderr.github.io/polka/install.sh) without `sudo`.
 
 ```sh
-POLKA_DATA="$HOME/.local/share/Polka/SecondLibrary" POLKA_BIND=127.0.0.1:37842 ./linux-amd64/polka-server
+curl -fsSL https://kuderr.github.io/polka/install.sh | sh -s -- --service
 ```
 
-Open `http://127.0.0.1:37842/` and sign in with the second library’s `access.key`. To inspect a backup, choose **Settings → Backup → Restore** before adding anything.
+The installer downloads the latest release, checks the SHA-256 checksum against the release manifest and installs `~/.local/bin/polka-server`. It starts the service, checks that Polka responds and enables startup at login. It prints the local address and the **path** to the key file. The default library folder is `~/.local/share/Polka/Library`.
+
+If another process has the same library open, save pending edits and stop that process first. Keep port `37841` free on the server.
+
+## Manage the service
+
+Run these commands **on the Linux server** as the user who installed Polka. A status of `active (running)` means the service is running. [systemctl reference](https://www.freedesktop.org/software/systemd/man/latest/systemctl.html)
+
+| Action | Command |
+| --- | --- |
+| Check status | `systemctl --user status polka-server.service` |
+| Stop now | `systemctl --user stop polka-server.service` |
+| Start again | `systemctl --user start polka-server.service` |
+| Check whether user services can run after logout | `loginctl show-user "$(id -un)" -p Linger` |
+
+**Optional for an unattended server.** If the result is `Linger=no` and you need Polka to stay online after your last SSH session ends or start at boot before you log in, run the following command. It affects all services for this Linux user and may require administrator approval. [How user lingering works](https://www.freedesktop.org/software/systemd/man/latest/loginctl.html)
+
+```sh
+loginctl enable-linger "$(id -un)"
+```
 
 ## Share one library across devices
 
-Choose a computer that can stay online to host your library. If you are starting with an existing ZIP, use **Settings → Backup → Restore** before adding the first item. Polka restores backups only into an empty library. It must have no cards, including items in Trash, no projects or folders, no boards and no study lists besides the built-in **Today** list.
+Polka listens on `127.0.0.1` on your Linux server. That address always points to the computer you are using. Keep the port off the public internet.
 
-Use a trusted HTTPS address without a path, query or fragment for remote clients. Keep the server listening on `127.0.0.1`. You can run an HTTPS reverse proxy on the same host, restrict access to your private network and disable logging of sensitive headers. Keep port `37841` off the public internet and avoid sending plain HTTP over an open network. An existing private tunnel to the loopback address also works.
+### Connect through SSH
 
-If you already use Caddy, the following example forwards requests to Polka. Replace the example hostname with your own domain and use a valid certificate trusted by your devices. Configure network access restrictions separately.
+If you already have SSH access to the server, run this command **on the computer you want to work from**. Replace `user@host` with your Linux username and server address, keeping the `@` between them.
 
-```caddy
-polka.example.org {
-    reverse_proxy 127.0.0.1:37841
-}
+```sh
+ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:37842:127.0.0.1:37841 user@host
 ```
 
-On the second computer, open **Settings → Library → Connect to another library** in the desktop app. Enter the trusted server’s address and full sign-in key. To return to the local library, choose **On this computer** in the same panel. Your local database stays on disk. In a browser, open the same HTTPS address and sign in. Connect the browser extension to the intended server separately.
+Once connected, open `http://127.0.0.1:37842/` on that computer. SSH forwards local port `37842` to port `37841` on the server. Each client computer needs its own tunnel. If SSH disconnects, run the command again. The tunnel and the Polka service are separate. [OpenSSH local forwarding](https://man.openbsd.org/ssh.1#L)
 
-All clients work with the same database. If you need to alternate between computers while offline, use [folder sync](https://github.com/kuderr/polka/blob/main/docs/FOLDERS.md). If your connection drops while editing, keep the draft open and save it when you reconnect. If two clients edit the same card, Polka warns you about the conflict. Copy your edits before reopening the editor.
+### Use an existing private HTTPS address
+
+If you already run an HTTPS reverse proxy on the server, you can use it instead of SSH. Configure the proxy to accept requests only from your private network and forward them to `127.0.0.1:37841`. Use a certificate your devices trust and keep authorization headers out of logs. Your network administrator can provide the HTTPS address. [Caddy reverse proxy settings](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy)
+
+## Sign in with a key
+
+On the Linux server, open `access.key` at the path printed by the installer. By default, the file is `~/.local/share/Polka/Library/access.key`. Copy its entire contents privately. Keep the key out of commands, URLs, screenshots and messages.
+
+- **Browser.** Open `http://127.0.0.1:37842/` with the SSH tunnel active, or use your private HTTPS address. Paste the key into **Access key** and click **Sign in**. The browser remembers the key in your profile for that address. On a shared computer, choose **Settings → Sign out** and close all Polka tabs. Closing a tab alone leaves you signed in. [How browser storage works](https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage)
+- **Desktop app.** Choose **Settings → Library → Connect to another library**. Enter the same address and sign-in key and click **Connect**. Use an address without a path, query or fragment. Your local library stays on disk. To switch back, choose **On this computer** in the same panel.
+- **Browser extension.** After signing in, use **Settings → Extension → Copy connection**. The extension uses a separate key, `capture.key`, to add items or attach a quote or screenshot to a card. It cannot read your library or sign you in.
+
+All clients work with the same data. To alternate between computers while offline, see [folder sync](FOLDERS.md). If a connection drops during editing, keep your draft open and save it when you reconnect.
+
+## Replace a key
+
+Signing out clears the saved key for that browser profile and address. Replacing the shared key revokes it on **every device**.
+
+1. Save pending edits. On the server, run `systemctl --user stop polka-server.service`.
+2. Move the affected key files to a private folder outside the library. Leave `polka.sqlite` and the `files/` folder in place.
+   - To replace the sign-in key, move `access.key`. If someone else may have obtained it, move `capture.key` too. A signed-in client can retrieve the extension key.
+   - If only the extension key leaked, move just `capture.key`.
+3. Run `systemctl --user start polka-server.service`. Polka generates new keys for the missing files. Your cards and attachments stay in place.
+4. Sign in again in each browser and reconnect remote apps. If a remote app cannot connect, choose **Return to local library** and set up the [connection](#sign-in-with-a-key) again. If you replaced `capture.key`, copy a fresh connection for each extension.
+
+## If you cannot connect
+
+| Symptom | What to check |
+| --- | --- |
+| No systemd user session | Sign in directly as the user who installed Polka. Check that `systemctl --user` works for that account. |
+| Server fails to start | Check the service status. Another process may have the library open or be using port `37841`. |
+| Server unavailable after SSH logout | Check the [user service settings](#manage-the-service). |
+| Page fails to load | Check the server status and the SSH connection. Use port `37842` on the client. If the port is busy, choose a free local port in both the tunnel command and the browser address. |
+| Key rejected | Check the address and copy the contents of the current `access.key` for that library. The file path and extension key cannot sign you in. |
+
+## Data directories and keys
+
+| What | Default Linux path |
+| --- | --- |
+| Server executable | `~/.local/bin/polka-server` |
+| User service | `~/.config/systemd/user/polka-server.service` |
+| Library | `~/.local/share/Polka/Library` |
+| Full sign-in key | `~/.local/share/Polka/Library/access.key` |
+| Extension key | `~/.local/share/Polka/Library/capture.key` |
+
+The installer respects `XDG_CONFIG_HOME` and `XDG_DATA_HOME`. To choose a different library, export `POLKA_DATA` with an absolute path **before installing**. The service records that directory. Use a private, dedicated folder. Never edit the live `polka.sqlite` database by hand or sync the working directory through a cloud drive. The `files/` folder contains attachments and covers.
+
+### Run a second library
+
+To inspect a backup without changing the live library, use a separate directory and port. The following command starts a temporary [systemd user service](https://www.freedesktop.org/software/systemd/man/latest/systemd-run.html) on the same Linux server. Choose a new directory if `Polka/Inspection` already contains data.
+
+```sh
+systemd-run --user --unit=polka-inspection \
+  --setenv=POLKA_DATA="$HOME/.local/share/Polka/Inspection" \
+  --setenv=POLKA_BIND=127.0.0.1:37843 \
+  "$HOME/.local/bin/polka-server"
+```
+
+Use a separate SSH tunnel with local port `37844` and server port `37843`. Sign in at `http://127.0.0.1:37844/` with the key in the inspection folder. Choose **Settings → Backup → Restore** before adding anything. To stop the temporary service, run `systemctl --user stop polka-inspection.service`. The inspection folder stays on disk.
 
 ## Boards and MCP
 
-Back up the library before updating the server and clients. Polka 1.4 uses version 3 of both the SQLite schema and the ZIP format. It can also restore archives in formats 1 and 2. Upgrade every receiving device before transferring a library. A 1.3 reader skips the optional board completion marks added in 1.4.
+Choose **Settings → Backup → Save ZIP** before updating the server and clients. The backup includes attachments and covers and excludes access keys. Keep the unencrypted archive private. Polka 1.4 uses version 3 of both the SQLite schema and the ZIP format. It can also restore archives in formats 1 and 2. Upgrade every receiving device before transferring a library. A 1.3 reader skips the optional board completion marks added in 1.4.
 
 If another client saves a different version of a board, choose **Save a copy** to keep your edits or **Open from library** to load the server’s version. Keep the tab open until Polka confirms the save. If space is available, Polka keeps a local draft in your browser profile.
 
@@ -87,6 +117,14 @@ For MCP, run `polka-server --mcp` on the host with the same data directory. The 
 
 ## Limits
 
-Polka is a single-owner library with no separate user accounts or roles. Each attachment can be up to 128 MiB and each note up to 1 MiB. ZIP backups and folder sync allow up to 16 GiB of unique attachments per snapshot. The catalog must be smaller than 128 MiB. The entire ZIP, including the catalog and ZIP records, can be up to 17 GiB.
+Each attachment can be up to 128 MiB and each note up to 1 MiB. ZIP backups and folder sync allow up to 16 GiB of unique attachments per snapshot. The catalog must be smaller than 128 MiB. The entire ZIP, including the catalog and ZIP records, can be up to 17 GiB.
 
 Large web exports need enough memory in the browser. Use the desktop app with a local library for large backups. The web app supports batch pasting and file uploads. Use the desktop app for the system-wide **Quick capture** shortcut and temporary clipboard capture from other apps.
+
+## Remove the service
+
+Save pending edits first. The command below stops Polka and removes automatic startup. The executable, library and keys stay on disk. If you used a custom `POLKA_DATA` or `--install-dir` during installation, use the same settings for removal.
+
+```sh
+curl -fsSL https://kuderr.github.io/polka/install.sh | sh -s -- --remove-service
+```

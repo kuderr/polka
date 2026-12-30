@@ -4,6 +4,7 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
 import { strict as assert } from 'node:assert'
+import { article, teaser, articlePath, tour, tourCaption } from './site-articles.mjs'
 import { guide } from './site-guide.mjs'
 import { copyButton, panels } from './site-panels.mjs'
 import { copy, locales, pagePath, picturePath } from './site-languages.mjs'
@@ -28,6 +29,8 @@ const shapes = {
   list: 'm3 6 1.7 1.7L8 4.5M11.5 6H21M3 13l1.7 1.7L8 11.5M11.5 13H21M3 20l1.7 1.7L8 18M11.5 20H21',
   expand: 'M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6',
   close: 'M5 5l14 14M19 5 5 19',
+  pause: 'M8 5v14M16 5v14',
+  replay: 'M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7',
   play: 'M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z',
   menu: 'M3.5 8h17m-17 8h17',
   code: 'm7 6-5 6 5 6m10-12 5 6-5 6M14 3l-4 18',
@@ -55,7 +58,7 @@ function verify(value, expected, path) {
   assert.deepEqual(Object.keys(value).sort(), Object.keys(expected).sort(), path)
   for (const key of Object.keys(expected)) verify(value[key], expected[key], path + '.' + key)
 }
-const url = (lang) => homepage + pagePath(lang)
+
 // The neutral entry page has useful English content without scripts. On normal
 // visits decide before CSS or media load. Language-specific links never redirect.
 function choosePage(pages) {
@@ -78,13 +81,6 @@ function choosePage(pages) {
     return
   }
 }
-const preferenceScript =
-  '(' +
-  choosePage.toString().replaceAll('\r\n', '\n') +
-  ')(' +
-  JSON.stringify(Object.fromEntries(locales.map((l) => [l, pagePath(l)]))) +
-  ')'
-const policyHash = createHash('sha256').update(preferenceScript).digest('base64')
 const link = (url, label) => `<a class="text-link" href="${url}">${label} ${icon('arrow', 16)}</a>`
 const brand = (label) =>
   `<a class="brand" href="#top" aria-label="Polka · ${label}"><img src="mark.svg" width="37" height="37" alt="">Polka</a>`
@@ -93,13 +89,24 @@ const screens = [
   ['board', 'board'],
   ['study', 'list'],
 ]
-const prompts = ['setup', 'today', 'sources', 'study', 'board']
-const highlight = (text) => text.replace(/--mcp/g, '<code>$&</code>')
-function page(lang, entry = false) {
+const prompts = ['today', 'sources', 'study', 'board']
+function page(lang, entry = false, kind = '', content = null) {
+  const path = (code) => (kind ? articlePath(kind, code) : pagePath(code))
+  const home = kind ? pagePath(lang) : ''
+  const url = (code) => homepage + path(code)
+  const start = kind ? kind + '.html' : ''
+  const preferenceScript =
+    '(' +
+    choosePage.toString().replaceAll('\r\n', '\n') +
+    ')(' +
+    JSON.stringify(Object.fromEntries(locales.map((l) => [l, path(l)]))) +
+    ')'
+  const policyHash = createHash('sha256').update(preferenceScript).digest('base64')
   const language = copy[lang]
-  const sections = panels(lang, guide[lang], language, icon, repo, homepage)
-  const { title, description, nav, hero, gallery, tour, shortcuts, agents, downloads, footer, viewer } =
-    language
+  const sections = panels(lang, guide[lang], language, icon, repo)
+  const title = kind ? content.title + ' · Polka' : language.title
+  const description = kind ? content.lead : language.description
+  const { pages, nav, hero, gallery, shortcuts, agents, downloads, footer, viewer } = language
   const share = `${homepage}media/share-${lang.toLowerCase()}.png`
   const targets = [
     [
@@ -108,14 +115,14 @@ function page(lang, entry = false) {
       'Windows',
       'x64 · WebView2',
       [
-        [downloads.portable, 'Polka.exe'],
         [downloads.installer, 'Polka-Setup.exe'],
+        [downloads.portable, 'Polka.exe'],
       ],
     ],
     ['macos', 'screen', 'macOS', 'Apple Silicon · Intel', [['DMG', 'Polka-macOS-universal.dmg']]],
     ['linux', 'screen', 'Linux', 'Debian 12 · x64', [['DEB', 'Polka-linux-amd64.deb']]],
     ['extension', 'browser', downloads.extension, 'Chrome · Edge', [['ZIP', 'Polka-Extension.zip']]],
-    ['server', 'server', downloads.server, 'Windows · macOS · Linux', [['ZIP', 'Polka-Server.zip']]],
+    ['server', 'server', downloads.server, 'Linux · systemd', [['ZIP', 'Polka-Server.zip']]],
     [
       'source',
       'code',
@@ -129,12 +136,16 @@ function page(lang, entry = false) {
   ]
   const [first, rest, emphasis] = hero.lines
   const bindings = [
+    ['Ctrl', 'Shift', 'Space'],
+    ['Ctrl', 'V'],
     ['Ctrl', 'K'],
     ['Ctrl', 'B'],
-    ['Ctrl', '1–3'],
-    ['Shift', 'M'],
+    ['Ctrl', '1–4'],
     ['Alt', 'Shift', 'L'],
     ['Alt', 'Shift', 'U'],
+    ['Alt', 'Shift', 'V'],
+    ['Shift', 'M'],
+    ['Ctrl', 'Enter'],
   ]
   const keycaps = (keys) =>
     keys
@@ -143,11 +154,6 @@ function page(lang, entry = false) {
           `<kbd${['Ctrl', 'Alt'].includes(name) ? ` class="${name.toLowerCase()}"` : ''}>${name}</kbd>`
       )
       .join('')
-  const keys = [
-    ['capture', 'Ctrl', 'Space'],
-    ['paste', 'Ctrl', 'V'],
-    ['video', 'Alt', 'V'],
-  ]
   return `<!doctype html>
 <html lang="${lang}">
 <head>
@@ -159,7 +165,7 @@ function page(lang, entry = false) {
   <meta name="description" content="${description}">
   <link rel="canonical" href="${url(lang)}">
   ${locales.map((code) => `<link rel="alternate" hreflang="${code}" href="${url(code)}">`).join('\n  ')}
-  <link rel="alternate" hreflang="x-default" href="${homepage}">
+  <link rel="alternate" hreflang="x-default" href="${homepage}${start}">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="${language.og}">
   ${locales
@@ -177,27 +183,29 @@ function page(lang, entry = false) {
   <meta name="theme-color" content="#f8f8f4">
   <link rel="icon" type="image/svg+xml" href="mark.svg">
   <link rel="preload" href="fonts/inter-${lang === 'ru' ? 'cyrillic' : 'latin'}.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="media/folder.webp" as="image">
+  ${kind ? '<link rel="stylesheet" href="articles.css"><script defer src="articles.js"></script>' : '<link rel="preload" href="media/folder.webp" as="image">'}
   <link rel="stylesheet" href="style.css">
   <noscript><style>.menu,.chooser,.prompts,.copy{display:none}.prompt-text p::before{display:none}.showcase noscript{display:block;text-align:center;padding:1em}.showcase noscript a{text-decoration:underline}</style></noscript>
   <script src="site.js" defer></script>
+  ${kind === 'server' ? '<link rel="stylesheet" href="server.css">' : '<script src="tours.js" defer></script>'}
+  <script src="disclosures.js" defer></script>
 </head>
-<body id="top">
-  <a class="skip" href="#downloads">${nav.skip}</a>
+<body id="top" data-entry="${start}">
+  <a class="skip" href="${home}#downloads">${nav.skip}</a>
   <header class="header wrap">
-    ${brand(nav.top)}
+    ${kind ? brand(nav.top).replace('href="#top"', `href="${home}"`) : brand(nav.top)}
     <nav id="nav" aria-label="${nav.label}">
-      <a href="#demo">${nav.demo}</a>
-      <a href="#storage">${guide[lang].storage.nav}</a>
-      <a href="#agents">${nav.agents}</a>
-      <a href="#downloads">${nav.download}</a>
+      <a href="${home}#demo">${nav.demo}</a>
+      <a href="${articlePath('features', lang)}"${kind === 'features' ? ' aria-current="page"' : ''}>${pages.features}</a>
+      <a href="${articlePath('server', lang)}"${kind === 'server' ? ' aria-current="page"' : ''}>${pages.server}</a>
+      <a href="${home}#downloads">${nav.download}</a>
     </nav>
     <div class="top-tools">
       <details class="language">
         <summary class="lang" aria-label="${language.short} · ${nav.language} · ${language.name}" title="${nav.language}">${icon('globe', 17)}${language.short}${icon('chevron', 14)}</summary>
         <div class="languages" role="group" aria-label="${nav.language}">
           <button type="button" class="system-lang" hidden>${nav.system} ${icon('screen', 16)}</button>
-          ${locales.map((code) => `<a href="${pagePath(code)}" hreflang="${code}" lang="${code}"${code === lang ? ' aria-current="page"' : ''}>${copy[code].name}${code === lang ? icon('check', 16) : ''}</a>`).join('\n          ')}
+          ${locales.map((code) => `<a href="${path(code)}" hreflang="${code}" lang="${code}"${code === lang ? ' aria-current="page"' : ''}>${copy[code].name}${code === lang ? icon('check', 16) : ''}</a>`).join('\n          ')}
         </div>
       </details>
       <a class="github" href="${repo}" aria-label="GitHub">
@@ -207,7 +215,10 @@ function page(lang, entry = false) {
     </div>
   </header>
   <main>
-    <section class="hero wrap" aria-labelledby="headline">
+    ${
+      kind
+        ? article(kind, lang, content, icon)
+        : `<section class="hero wrap" aria-labelledby="headline">
       <div class="lead">
         <a href="${release}" class="version"><i></i>Polka ${version} ${icon('arrow', 14)}</a>
         <h1 id="headline">${first}<br>${rest}<em>${emphasis}<svg class="stroke" viewBox="0 0 205 18" preserveAspectRatio="none" aria-hidden="true"><path d="M4 13Q75 -1 199 8" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/></svg></em></h1>
@@ -230,21 +241,15 @@ function page(lang, entry = false) {
         <div class="chooser" role="tablist" aria-label="${gallery.label}">
           ${screens.map(([slug, shape], i) => `<button role="tab" id="tab-${slug}" aria-selected="${!i}" aria-controls="view-${slug}" tabindex="${i ? -1 : 0}">${icon(shape, 19)}${gallery[slug][0]}</button>`).join('\n          ')}
         </div>
-        <a class="watch" href="media/guide.mp4" data-webm="media/guide.webm" data-caption="${tour.caption}">
-          ${icon('play', 16)} ${tour.play} <span>0:22</span>
-        </a>
       </div>
       <div class="stage">
         ${screens
           .map(([slug], i) => {
-            const [name, caption, alt] = gallery[slug]
+            const id = slug === 'cards' ? 'shelf' : slug
             return `<div id="view-${slug}" role="tabpanel" aria-labelledby="tab-${slug}"${i ? ' hidden' : ''}>
           <figure>
-            <a class="zoom" href="${picturePath(lang, slug)}" aria-label="${gallery.zoom} · ${name}">
-              <img width="1440" height="900" src="${picturePath(lang, slug)}" alt="${alt}" loading="lazy">
-              <span class="expand">${icon('expand', 19)}</span>
-            </a>
-            <figcaption>${caption}</figcaption>
+            ${tour(lang, id, icon)}
+            <figcaption>${tourCaption(lang, id)}</figcaption>
           </figure>
         </div>`
           })
@@ -252,25 +257,13 @@ function page(lang, entry = false) {
       </div>
       <noscript><a href="${picturePath(lang, 'board')}">${gallery.board[0]}</a> · <a href="${picturePath(lang, 'study')}">${gallery.study[0]}</a></noscript>
     </section>
-    <section class="keys wrap" aria-label="${shortcuts.label}">
-      ${keys
-        .map(([id, mod, key]) => {
-          const values = id === 'paste' ? [mod, key] : [mod, 'Shift', key]
-          return `<article>
-        <div class="shortcut" aria-label="${values.join(' ')}">${keycaps(values)}</div>
-        <h2>${shortcuts[id][0]}</h2>
-        <p>${shortcuts[id][1]}</p>
-      </article>`
-        })
-        .join('\n      ')}
-      <details class="explain key-guide" id="shortcuts">
-        <summary>${shortcuts.more}${icon('chevron', 16)}</summary>
-        <div>
-          <dl>
-            ${bindings.map((keys, i) => `<div><dt>${shortcuts.commands[i]}</dt><dd aria-label="${keys.join(' ')}">${keycaps(keys)}</dd></div>`).join('\n            ')}
-          </dl>
-        </div>
-      </details>
+    <section class="keys wrap" aria-labelledby="quick-title">
+      ${teaser(lang, icon)}
+      <div class="key-guide" id="shortcuts">
+        <h2 id="quick-title">${shortcuts.label}</h2>
+        <dl>${bindings.map((keys, i) => `<div><dt>${shortcuts.commands[i]}${keys[0] === 'Alt' ? '<sup>*</sup>' : ''}</dt><dd aria-label="${keys.join(' ')}">${keycaps(keys)}</dd></div>`).join('\n')}</dl>
+        <p class="extension-note">* ${shortcuts.extension}</p>
+      </div>
     </section>
     ${sections.storage}
     <section class="agents wrap" id="agents" aria-labelledby="agents-title">
@@ -287,12 +280,11 @@ function page(lang, entry = false) {
         </div>
         <div class="sample">
           <div class="prompt-text" aria-live="polite">
-            ${prompts.map((key, i) => `<p id="prompt-${key}"${i ? ' hidden' : ''}>${highlight(agents[key][1])}</p>`).join('\n            ')}
+            ${prompts.map((key, i) => `<p id="prompt-${key}"${i ? ' hidden' : ''}>${agents[key][1]}</p>`).join('\n            ')}
           </div>
           ${copyButton(icon, agents)}
         </div>
       </div>
-      ${sections.mcp}
     </section>
     ${sections.speed}
     <section id="downloads" class="downloads wrap" aria-labelledby="download-title">
@@ -306,7 +298,7 @@ function page(lang, entry = false) {
           .map(
             ([key, shape, label, sub, links]) => `<div class="platform" id="${key}">
           ${icon(shape, 22)}
-          <div><h3>${label}</h3><span>${sub}</span></div>
+          <div><h3>${label}</h3><span>${sub}</span>${key === 'server' ? `<a class="server-help" href="${articlePath('server', lang)}#server">${pages.server} ${icon('arrow', 14)}</a>` : ''}</div>
           <div class="files">${links.map(([kind, path]) => `<a href="${path === source ? source : download + path}" aria-label="${label} · ${kind}">${kind} ${icon('download', 16)}</a>`).join('')}</div>
         </div>`
           )
@@ -314,19 +306,21 @@ function page(lang, entry = false) {
         <p class="notice">${downloads.notice} <a class="text-link" href="#install">${downloads.install} ${icon('down', 16)}</a></p>
       </div>
     </section>
-    ${sections.guide}
+    ${sections.guide}`
+    }
   </main>
   <footer class="footer wrap">
-    ${brand(nav.top)}
+    ${kind ? brand(nav.top).replace('href="#top"', `href="${home}"`) : brand(nav.top)}
     <nav aria-label="${footer.label}">
-      <a href="#guide">${footer.guide}</a>
+      <a href="${home}#storage">${guide[lang].storage.nav}</a>
+      <a href="${home}#agents">${nav.agents}</a>
+      <a href="${home}#guide">${footer.guide}</a>
       <a href="${repo}/releases">${footer.changes}</a>
       <a href="${repo}/issues">${footer.issues}</a>
       <a href="${repo}/blob/main/LICENSE">${footer.license}</a>
       ${link(repo, 'GitHub')}
     </nav>
   </footer>
-  <template id="tour-files"><p class="tour-files">${nav.download} <a download href="media/guide.mp4">MP4</a> <a download href="media/guide.webm">WebM</a></p></template>
   <dialog aria-label="${viewer.label}"><button type="button" class="close" aria-label="${viewer.close}">${icon('close', 23)}</button><div class="viewer"></div></dialog>
 </body>
 </html>
@@ -338,10 +332,25 @@ for (const file of ['index', ...locales]) {
   verify(copy[lang], copy.ru, lang)
   verify(guide[lang], guide.ru, lang + '.guide')
   assert.equal(copy[lang].hero.os.split('{os}').length, 2, lang + ' · missing platform token')
-  const name = entry ? 'index.html' : pagePath(lang)
-  const output = page(lang, entry)
-  if (process.argv.includes('--check'))
-    assert.equal(await readFile(join(site, name), 'utf8'), output, 'Run npm run site to update ' + name)
-  else await writeFile(join(site, name), output)
-  console.log(name, 'Polka', version)
+  for (const kind of ['', 'features', 'server']) {
+    const name = kind
+      ? entry
+        ? kind + '.html'
+        : articlePath(kind, lang)
+      : entry
+        ? 'index.html'
+        : pagePath(lang)
+    let content = null
+    if (kind) {
+      const directory = kind === 'features' ? 'features' : 'tutorial'
+      const get = async (code) => (await import(`./${directory}/${code.toLowerCase()}.mjs`)).default
+      content = await get(lang)
+      verify(content, await get('ru'), lang + '.' + kind)
+    }
+    const output = page(lang, entry, kind, content).replace(/[ \t]+$/gm, '')
+    if (process.argv.includes('--check'))
+      assert.equal(await readFile(join(site, name), 'utf8'), output, 'Run npm run site to update ' + name)
+    else await writeFile(join(site, name), output)
+    console.log(name, 'Polka', version)
+  }
 }

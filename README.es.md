@@ -25,10 +25,12 @@
   <a href="https://github.com/kuderr/polka/releases"><img alt="Última versión" src="https://img.shields.io/github/v/release/kuderr/polka?label=Polka&color=36735c"></a>
 </p>
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="site/media/es/board.png">
-  <img src="site/media/es/board-light.png" alt="Tablero de iluminación en Unreal Engine con las referencias originales, notas y ejercicios.">
-</picture>
+<img src="site/media/es/board.png" alt="Tablero de iluminación en Unreal Engine con las referencias originales, notas y ejercicios.">
+
+<p align="center">
+  <a href="https://kuderr.github.io/polka/features-es.html"><b>Funciones</b></a> · 9 GIF con la interfaz en español<br>
+  <a href="https://kuderr.github.io/polka/server-es.html"><b>Ejecutar en un servidor</b></a> · Linux, systemd y un túnel SSH
+</p>
 
 La aplicación, la extensión del navegador y el [sitio web](https://kuderr.github.io/polka/es.html) están disponibles en ocho idiomas. Elige el idioma de la aplicación en **Ajustes → General → Idioma**. El sitio web usa el idioma del navegador hasta que elijas otro. Para volver a la selección automática, elige **Idioma del sistema**.
 
@@ -67,12 +69,12 @@ Para abrir la biblioteca de escritorio en el navegador, ve a **Ajustes → Bibli
 | ![Proyecto con carpetas y seis tarjetas de referencia](site/media/es/cards.png) | ![Lección de iluminación y tres pasos para hoy](site/media/es/study.png) |
 | Arrastra las tarjetas a las carpetas, cambia su posición u ordénalas por fecha. | Cambia el orden de los pasos y márcalos a medida que los completes. |
 
-**En la versión 1.4** puedes elegir en cada carpeta si quieres incluir las subcarpetas. La **Galería** muestra las imágenes sin recortarlas. Previsualiza notas en Markdown con tareas y enlaces. En el tablero, usa **Enfocar** para seguir una cadena de tarjetas conectadas. Registra el progreso en el tablero o en una lista de estudio.
+**En la versión 1.4** puedes elegir en cada carpeta si quieres ver los elementos de sus subcarpetas. La **Galería** muestra las imágenes sin recortarlas. Previsualiza notas en Markdown con tareas y enlaces. Selecciona una tarjeta del tablero y elige **Enfocar → Todos los elementos conectados** para ver la cadena completa. Registra el progreso en el tablero o en una lista de estudio.
 
 - Abre **Dónde se usa** en el menú de una tarjeta para ir a su carpeta, al paso correspondiente de la lista o a su posición en un tablero.
 - **Copiar como Markdown** en el menú de una carpeta o lista copia los títulos y enlaces. Las listas de estudio incluyen casillas que indican el progreso. De las notas y los archivos solo se copia el título. Pulsa `Shift+M` para copiar las tarjetas seleccionadas.
 - Abre **Captura rápida** con `Ctrl+Shift+Space` desde cualquier aplicación mientras Polka esté en marcha. Para reunir varios enlaces, activa la captura del portapapeles durante cinco minutos. Revisa los enlaces antes de guardarlos.
-- Abre la **Búsqueda** con `Ctrl+K`. Usa `Ctrl+B` para mostrar el árbol de proyectos y `Ctrl+1/2/3` para cambiar entre el estante, la lista y el tablero en la aplicación de escritorio. En macOS, usa `⌘` en lugar de `Ctrl`. Personaliza los atajos en **Ajustes → Atajos de teclado**.
+- Abre la **Búsqueda** con `Ctrl+K`. Usa `Ctrl+B` para mostrar u ocultar el panel lateral. En la aplicación de escritorio, pulsa `Ctrl+1` para abrir el estante, `Ctrl+2` para la lista, `Ctrl+3` para el tablero y `Ctrl+4` para la galería. En macOS, usa `⌘` en lugar de `Ctrl`. Personaliza los atajos en **Ajustes → Atajos de teclado**.
 - En **Ajustes → General → Tema**, elige **Claro** u **Oscuro**. Con **Del sistema**, Polka se adapta a la apariencia del dispositivo.
 
 ### Chrome y Edge
@@ -83,9 +85,9 @@ Para abrir la biblioteca de escritorio en el navegador, ve a **Ajustes → Bibli
 
 ## Conecta un agente
 
-Abre **Ajustes → Agentes · MCP** y elige tu agente en la lista. Verás dos bloques, cada uno con un icono para copiar el contenido.
+En la aplicación de escritorio, abre **Ajustes → Agentes · MCP** y elige tu agente en la lista. Verás dos bloques, cada uno con un icono para copiar el contenido.
 
-- Para configurar la conexión manualmente, copia el **comando** y ejecútalo en una terminal. Si el bloque contiene una configuración, incorpórala a los ajustes del cliente.
+- Para configurar la conexión manualmente, copia el texto de **Comando de conexión** y ejecútalo en una terminal. Si el bloque contiene una configuración, incorpórala a los ajustes del cliente.
 - Si prefieres que el agente configure la conexión, copia las **Instrucciones para el agente** y envíaselas en el chat.
 
 Una vez establecida la conexión, prueba a pedirle un plan de estudio.
@@ -94,7 +96,7 @@ Una vez establecida la conexión, prueba a pedirle un plan de estudio.
 
 De forma predeterminada, los agentes pueden leer y añadir elementos. MCP no permite eliminarlos. Los clientes compatibles ofrecen las plantillas `today`, `sources`, `study` y `board`. Consulta la [pantalla de conexión](site/media/es/preferences.png) o los [ejemplos para Codex, Claude Code, Cursor y otros clientes](docs/MCP.md).
 
-### Servidor MCP independiente
+### Servidor MCP independiente (opcional)
 
 Ejecuta uno de estos comandos en el equipo que contiene la biblioteca. El script comprueba la suma SHA-256 del archivo ZIP e instala solo el servidor. La configuración del cliente queda intacta.
 
@@ -118,7 +120,7 @@ Polka guarda la biblioteca en tu equipo. Si activas las vistas previas de enlace
 
 - **Para sincronizar sin servidor**, abre **Ajustes → Biblioteca → Elegir carpeta** en ambos equipos. Elige una carpeta local de iCloud Drive, OneDrive, Dropbox o un servicio similar. Espera a que termine la subida desde el primer equipo antes de elegir la misma carpeta en el segundo. Polka guarda allí los archivos y el catálogo de la biblioteca. La aplicación del servicio en la nube se encarga de transferirlos. Cada equipo mantiene su propia base de datos SQLite local. Trabaja en un solo equipo a la vez. Si hay un conflicto, Polka conserva ambas versiones y te pide que elijas una. La carpeta no está cifrada. [Configuración de la carpeta y recuperación de datos](docs/FOLDERS.md).
 - **Para una transferencia puntual**, usa **Ajustes → Copia de seguridad → Guardar ZIP**. Importa el archivo en una biblioteca vacía, por ejemplo, en un Mac nuevo. Guarda el ZIP en un lugar seguro porque contiene tus materiales sin cifrar.
-- **Para compartir una sola base de datos entre varios dispositivos**, puedes [instalar tu propio servidor](docs/SERVER.md) y acceder a él por HTTPS con un certificado de confianza. En la aplicación de escritorio, abre **Ajustes → Biblioteca → Conectar a otra biblioteca**.
+- **Para compartir una sola base de datos entre varios dispositivos**, puedes [ejecutar Polka en un servidor Linux](docs/SERVER.md) y conectarte por un túnel SSH o por HTTPS en una red privada. En la aplicación de escritorio, abre **Ajustes → Biblioteca → Conectar a otra biblioteca**.
 
 ## Desarrollo
 

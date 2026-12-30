@@ -16,7 +16,7 @@ function languageMenu() {
     } catch {
       /* Still follow the browser language. */
     }
-    const root = new URL('./', location.href)
+    const root = new URL(document.body.dataset.entry || './', location.href)
     root.hash = location.hash
     if (root.href === location.href) location.reload()
     else location.assign(root.href)
@@ -92,12 +92,12 @@ function suggestBuild() {
         : /Linux/i.test(os) && /x86_64|amd64/i.test(navigator.platform)
           ? ['linux', 'Linux']
           : null)
-  if (platform) {
+  if (platform && $('#get')) {
     const anchor = $('#' + platform[0] + ' .files a')
     anchor.classList.add('recommended')
     $('#get').href = anchor.href
     $('#get span').textContent = $('#get').dataset.platform.replace('{os}', platform[1])
-  } else {
+  } else if ($('#get')) {
     $('.platforms').href = $('#source .files a').href
     $('.platforms').firstChild.textContent = $('.platforms').dataset.source + ' '
   }
@@ -166,49 +166,7 @@ for (const [i, tab] of tabs.entries()) {
 }
 const modal = $('dialog')
 const viewer = $('.viewer')
-const watch = $('.watch')
 const viewerLabel = modal.getAttribute('aria-label')
-if (modal.showModal) watch.setAttribute('aria-haspopup', 'dialog')
-watch.addEventListener('click', (event) => {
-  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || !modal.showModal) return
-  event.preventDefault()
-  const video = document.createElement('video')
-  // Probe the actual H.264 High profile and keep VP9 for decoder failures.
-  const sources = []
-  if (video.canPlayType('video/mp4; codecs="avc1.640028"')) sources.push(watch.href)
-  if (video.canPlayType('video/webm; codecs="vp9"')) sources.push(watch.dataset.webm)
-  function playNext() {
-    if (!modal.open || !video.isConnected) return
-    const source = sources.shift()
-    if (!source) {
-      video.replaceWith($('#tour-files').content.cloneNode(true))
-      viewer.querySelector('a').focus()
-      return
-    }
-    video.src = source
-    video.play().catch((error) => {
-      // Autoplay restrictions still allow manual play. Media errors have their own event.
-      if (error.name === 'NotSupportedError' && !video.error && video.getAttribute('src') === source)
-        playNext()
-    })
-  }
-  const caption = document.createElement('p')
-  caption.id = 'tour-caption'
-  caption.textContent = watch.dataset.caption
-  const label = watch.textContent.trim()
-  video.setAttribute('aria-label', label)
-  video.setAttribute('aria-describedby', caption.id)
-  video.playsInline = true
-  video.controls = true
-  video.muted = true
-  video.addEventListener('error', playNext)
-  viewer.removeAttribute('tabindex')
-  viewer.replaceChildren(video, caption)
-  modal.setAttribute('aria-label', label)
-  watch.focus({ preventScroll: true })
-  modal.showModal()
-  playNext()
-})
 for (const link of all('.zoom, [data-screen]')) {
   if (!modal.showModal) continue
   link.setAttribute('aria-haspopup', 'dialog')
@@ -227,6 +185,8 @@ for (const link of all('.zoom, [data-screen]')) {
     // WebKit needs an explicit tab stop to scroll a large screenshot by keyboard.
     viewer.tabIndex = 0
     viewer.replaceChildren(image)
+    const tour = link.closest('.tour')
+    if (tour) tour.dispatchEvent(new CustomEvent('expand-tour', { detail: viewer }))
     // Set the return point explicitly for taps in WebKit.
     link.focus({ preventScroll: true })
     modal.showModal()
@@ -239,12 +199,6 @@ modal.addEventListener('click', (e) => {
 })
 modal.addEventListener('close', () => {
   if (modal.open) return
-  const video = viewer.querySelector('video')
-  if (video) {
-    video.pause()
-    video.removeAttribute('src')
-    video.load()
-  }
   viewer.replaceChildren()
 })
 
@@ -279,27 +233,13 @@ function enableCopy(copy, content) {
   return reset
 }
 const prompts = all('.prompts button')
-const resetPrompt = enableCopy($('.sample .copy'), () => $('.prompt-text p:not([hidden])'))
+const resetPrompt = prompts.length && enableCopy($('.sample .copy'), () => $('.prompt-text p:not([hidden])'))
 for (const button of prompts) {
   button.addEventListener('click', () => {
     resetPrompt()
     show(prompts, button, 'aria-pressed')
   })
 }
-const codex = $('#mcp input')
-for (const block of all('.install-command')) {
-  const [plain, registered] = block.querySelectorAll('code')
-  const reset = enableCopy(block.querySelector('.copy'), () => (codex.checked ? registered : plain))
-  function update() {
-    plain.hidden = codex.checked
-    registered.hidden = !codex.checked
-    reset()
-  }
-  codex.addEventListener('change', update)
-  update()
-}
-if (codex) codex.closest('label').hidden = false
-
 // Render a short sequence only after a gesture. A still is sufficient to read
 // the page, including on slow connections, without JS and with reduced motion.
 function enableFolder() {
@@ -364,6 +304,12 @@ function enableFolder() {
     button.style.setProperty('--hover', '-5px')
   })
   button.addEventListener('pointerleave', neutral)
+  // A click on the already focused folder can retain the Tab focus ring.
+  button.addEventListener('pointerdown', () => {
+    if (button.matches(':focus-visible')) button.dataset.pointerFocus = ''
+  })
+  for (const type of ['blur', 'keydown', 'pointercancel'])
+    button.addEventListener(type, () => delete button.dataset.pointerFocus)
   // Wait for activation. A pointerdown can also start a scroll or a long press.
   button.addEventListener('click', async () => {
     if (current || button.disabled) return
@@ -402,4 +348,7 @@ function enableFolder() {
     if (document.hidden) stop()
   })
 }
-enableFolder()
+if ($('.folder')) enableFolder()
+
+for (const group of all('.server-command'))
+  enableCopy(group.querySelector('.copy'), () => group.querySelector('code'))

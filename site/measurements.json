@@ -14,93 +14,93 @@
   "runs": [
     {
       "items": 10000,
-      "openToFirstCardMs": 472.7,
-      "searchEndToEndMs": 30.8,
-      "newNoteEndToEndMs": 67.9
+      "openToFirstCardMs": 329.2,
+      "searchEndToEndMs": 24.4,
+      "newNoteEndToEndMs": 60.6
     },
     {
       "items": 50000,
-      "openToFirstCardMs": 613.3,
-      "searchEndToEndMs": 43.1,
-      "newNoteEndToEndMs": 68.7
+      "openToFirstCardMs": 368.7,
+      "searchEndToEndMs": 30.3,
+      "newNoteEndToEndMs": 54.4
     },
     {
       "items": 100000,
-      "openToFirstCardMs": 848.9,
-      "searchEndToEndMs": 63.3,
-      "newNoteEndToEndMs": 82.2
+      "openToFirstCardMs": 523.2,
+      "searchEndToEndMs": 42.2,
+      "newNoteEndToEndMs": 70.9
     },
     {
       "items": 10000,
-      "openToFirstCardMs": 445,
-      "searchEndToEndMs": 31.1,
-      "newNoteEndToEndMs": 68.4
+      "openToFirstCardMs": 298.9,
+      "searchEndToEndMs": 24.5,
+      "newNoteEndToEndMs": 54.6
     },
     {
       "items": 50000,
-      "openToFirstCardMs": 602.6,
-      "searchEndToEndMs": 45.4,
-      "newNoteEndToEndMs": 74.2
+      "openToFirstCardMs": 387.5,
+      "searchEndToEndMs": 30.3,
+      "newNoteEndToEndMs": 54.9
     },
     {
       "items": 100000,
-      "openToFirstCardMs": 906.9,
-      "searchEndToEndMs": 62.4,
-      "newNoteEndToEndMs": 85.5
+      "openToFirstCardMs": 613.8,
+      "searchEndToEndMs": 42.4,
+      "newNoteEndToEndMs": 60.4
     },
     {
       "items": 10000,
-      "openToFirstCardMs": 448,
-      "searchEndToEndMs": 30,
-      "newNoteEndToEndMs": 62.2
+      "openToFirstCardMs": 306.8,
+      "searchEndToEndMs": 24.2,
+      "newNoteEndToEndMs": 54.6
     },
     {
       "items": 50000,
-      "openToFirstCardMs": 618.1,
-      "searchEndToEndMs": 38.8,
-      "newNoteEndToEndMs": 69.8
+      "openToFirstCardMs": 380.9,
+      "searchEndToEndMs": 30.2,
+      "newNoteEndToEndMs": 54.8
     },
     {
       "items": 100000,
-      "openToFirstCardMs": 861.2,
-      "searchEndToEndMs": 61.9,
-      "newNoteEndToEndMs": 85
+      "openToFirstCardMs": 571.1,
+      "searchEndToEndMs": 63.4,
+      "newNoteEndToEndMs": 66.4
     },
     {
       "items": 10000,
-      "openToFirstCardMs": 466,
-      "searchEndToEndMs": 31.5,
-      "newNoteEndToEndMs": 63.8
+      "openToFirstCardMs": 282.2,
+      "searchEndToEndMs": 24.2,
+      "newNoteEndToEndMs": 48.4
     },
     {
       "items": 50000,
-      "openToFirstCardMs": 611.8,
-      "searchEndToEndMs": 42.7,
-      "newNoteEndToEndMs": 74.5
+      "openToFirstCardMs": 325.1,
+      "searchEndToEndMs": 24.3,
+      "newNoteEndToEndMs": 54.1
     },
     {
       "items": 100000,
-      "openToFirstCardMs": 857.5,
-      "searchEndToEndMs": 62.1,
-      "newNoteEndToEndMs": 84.2
+      "openToFirstCardMs": 472.6,
+      "searchEndToEndMs": 41.8,
+      "newNoteEndToEndMs": 60.5
     },
     {
       "items": 10000,
-      "openToFirstCardMs": 410.4,
-      "searchEndToEndMs": 31.3,
-      "newNoteEndToEndMs": 61.5
+      "openToFirstCardMs": 302.3,
+      "searchEndToEndMs": 24.4,
+      "newNoteEndToEndMs": 48.5
     },
     {
       "items": 50000,
-      "openToFirstCardMs": 621.8,
-      "searchEndToEndMs": 39,
-      "newNoteEndToEndMs": 76.5
+      "openToFirstCardMs": 348.2,
+      "searchEndToEndMs": 30.2,
+      "newNoteEndToEndMs": 54.5
     },
     {
       "items": 100000,
-      "openToFirstCardMs": 858,
-      "searchEndToEndMs": 61.2,
-      "newNoteEndToEndMs": 83.2
+      "openToFirstCardMs": 511.2,
+      "searchEndToEndMs": 42.5,
+      "newNoteEndToEndMs": 66.3
     }
   ]
 }

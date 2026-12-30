@@ -32,7 +32,7 @@
     "test:browser": "npm run test:server && npm run test:client",
     "test:live": "node tests/live.mjs",
     "test:client": "npm run test:live && npm run test:flows && npm run test:ui && npm run test:cards && npm run test:context && npm run test:shelf && npm run test:boards && npm run test:agents && npm run test:folder && node tests/cover-import.mjs && npm run test:shortcuts && npm run test:sharing && npm run test:scroll && npm run test:languages && npm run test:theme && npm run test:mcp -- --browser && node tests/packaged-web.mjs",
-    "format": "prettier --write \"src/**/*.{ts,tsx,css}\" \"src/locales/*.json\" \"tests/*.mjs\" \"extension/*.{js,html,css,json}\" \"scripts/*.mjs\" site/style.css site/site.js public/appearance.js vite.config.ts index.html package.json && cargo fmt --manifest-path src-tauri/Cargo.toml",
+    "format": "prettier --write \"src/**/*.{ts,tsx,css}\" \"src/locales/*.json\" \"tests/**/*.mjs\" \"extension/*.{js,html,css,json}\" \"scripts/**/*.mjs\" \"site/*.{css,js}\" public/appearance.js vite.config.ts index.html package.json && cargo fmt --manifest-path src-tauri/Cargo.toml",
     "test:server": "node tests/server.mjs",
     "test:desktop": "node tests/desktop.mjs",
     "test:extension": "node tests/extension.mjs",

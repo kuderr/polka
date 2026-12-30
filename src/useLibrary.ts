@@ -26,6 +26,7 @@ import {
 import { Collector, initialSession, type Draft, isFile } from './collect'
 import { resumeOrder } from './shelfOrder'
 import { watchLibrary } from './watchLibrary'
+import type { Startup } from './prefetch'
 
 export const HOTKEY = 'CommandOrControl+Shift+Space'
 export const savedKey = () => localStorage.getItem('polka.shortcut') ?? HOTKEY
@@ -48,7 +49,8 @@ export type DropPoint = { x: number; y: number }
 export function useLibrary(
   reveal: (id: number) => void,
   relocate: (ids: number[]) => void,
-  added?: (ids: number[], d: Destination, point?: DropPoint) => void
+  added?: (ids: number[], d: Destination, point?: DropPoint) => void,
+  initial?: Startup
 ) {
   const [connection, setApi] = useState<Api>()
   const [paused, pause] = useState(false)
@@ -87,7 +89,8 @@ export function useLibrary(
       if (!a) return
       const ticket = current.current
       try {
-        let next = await a.state(full ? 0 : ticket.rev, ticket.instance)
+        const first = !ticket.rev && full ? initial?.takeState(a) : undefined
+        let next = await (first ?? a.state(full ? 0 : ticket.rev, ticket.instance))
         if (!quickMode && !ticket.rev)
           next = await resumeOrder(client(a.conn, next.generation ?? next.identity), next, (message) =>
             toast.error(message)
@@ -112,7 +115,7 @@ export function useLibrary(
           current.current = merged
           setLib(merged)
           onLoaded?.(merged)
-          if (next.removed?.length || next.items.some((i) => i.trashed) || !next.delta) {
+          if (!next.delta || next.removed?.length || next.items.some((i) => i.trashed)) {
             select((prev) => {
               if (!prev.size) return prev
               const keep = new Set(merged.items.filter((i) => prev.has(i.id)).map((i) => i.id))
@@ -132,11 +135,12 @@ export function useLibrary(
         else setOffline(explain(e))
       }
     },
-    [api]
+    [api, initial]
   )
   useEffect(() => {
     let active = true
-    connect()
+    const connection = initial ? initial.connect() : connect()
+    connection
       .then((a) => {
         if (!active) return
         setApi(a)

@@ -4,14 +4,14 @@
 
 ### Local release checks on Windows x64
 
-The release candidate passed 74 Rust tests and 89 JavaScript unit tests. A clean install of the staged source reproduced the web assets. TypeScript, Prettier, Rust formatting and Clippy passed. The Windows build produced the portable app and the NSIS installer. The packaged executable passed MCP tests, and an isolated preview launched with its own WebView2 profile. The full desktop test, including tray, quick capture and the folder picker, runs on a disposable Windows runner.
+The release candidate passed 74 Rust tests and 93 JavaScript unit tests. A clean install of the staged source reproduced the web assets. TypeScript, Prettier, Rust formatting and Clippy passed. The Windows build produced the portable app and the NSIS installer. The packaged executable passed MCP tests, and an isolated preview launched with its own WebView2 profile. The full desktop test, including tray, quick capture and the folder picker, runs on a disposable Windows runner.
 
 - **Interface.** All 33 client scenarios passed in each of Chromium, Firefox and WebKit, including targeted reruns after fixes. The card tests checked the stationary header and footer, aligned actions, keyboard and wheel in light and dark themes at 320, 390, 760, 1,140 and 1,440 pixels. The navigation tests compared the header and title across four views at 390, 1,024, 1,440 and 2,560 pixels. They covered tree resizing, saved state, scroll locking and returning to a virtualized row.
 - **Keyboard and accessibility.** Tab skipped dimmed blocks and focus returned after closing cards and menus. In 64 Chromium scans with axe-core 4.14.1 across two widths and both themes, 50 returned no violations. The other 14 flagged open menus and panels for landmarks, document headings or focusable elements under `aria-hidden`. Manual assistive technology testing remains open.
 - **Data.** The server, two clients, browser extension, MCP and concurrent writes ran against temporary profiles. Restore tests covered older archives, a ZIP from 1.3, a 1.4 round trip, ordering, attachments and 100,000 generated cards. A 1.3 reader skips the optional board completion marks. Upgrade receiving clients before restoring or syncing.
 - **SQLite.** In five paired rounds with 100,000 synthetic links, a sparse recursive folder query through MCP took a median 9.05 ms with the covering index and 46.69 ms with the old index. The index used 1.06 MiB more space. On shuffled URL inserts, raising the writer cache target from 2 to 4 MiB reduced SQLite page writes from 66,581 to 19,698 and used about 2.1 MiB more cache. Ordered inserts changed little. Restore timings varied under load, so these results do not establish a wall-clock speedup.
-- **Installers.** The shell installer ran in a Debian 12 guest. Windows PowerShell 5.1 and PowerShell 7 ran the PowerShell installer. Tests used the published 1.3 server archive and temporary directories, checked repeat installation and preserved existing Codex entries. Offline fixtures exercise checksum failures. The public scripts are checked separately after deployment.
-- **Website.** All eight languages passed the local Chromium, Firefox and WebKit checks at 19 widths per language. The tests covered the installer command switch, copying, keyboard access and fallback instructions without JavaScript. The screenshots use the built-in demo.
+- **Installers.** The shell installer ran in a Debian 12 guest. Windows PowerShell 5.1 and PowerShell 7 ran the PowerShell installer. Tests used the published 1.3 server archive and temporary directories, checked repeat installation and preserved existing Codex entries. Offline fixtures exercise checksum failures. In a Debian 12 virtual machine with systemd, the Linux service started, served a test library, survived a restart of the user manager and was removed without losing the test note. Conflicts with a busy port, an open library and an unrelated unit were rejected. These tests used a local archive with the actual Linux server. SSH and lingering were outside that test. The public scripts are checked separately after deployment.
+- **Website.** The eight localized editions each include nine GIFs recorded with the built-in demo, including three on the landing page. Settings scenes use a simulated desktop bridge. Chromium, Firefox and WebKit passed the website checks in all eight languages at 19 widths per language. The tests cover the three landing page tours, nine feature tours, nine copyable server commands and static fallbacks without JavaScript. Tests covered pause, replay, zoom, reduced motion, keyboard focus on the folder and opening and closing the eight disclosure panels.
 - **Dependencies.** npm and RustSec audits found no known vulnerabilities in the locked dependencies. RustSec still lists three unmaintained transitive Linux dependencies (`zbus_names`, `zvariant` and `zvariant_derive`).
 
 ### Local timing
@@ -20,13 +20,15 @@ Each of five rounds opened 10,000, 50,000 and 100,000 generated cards in sequenc
 
 | Cards | First card | Search | Paste | ZIP restore |
 | ---: | ---: | ---: | ---: | ---: |
-| 10,000 | 448.0 | 31.1 | 63.8 | 313.6 |
-| 50,000 | 613.3 | 42.7 | 74.2 | 1,441.6 |
-| 100,000 | 858.0 | 62.1 | 84.2 | 2,860.0 |
+| 10,000 | 302.3 | 24.4 | 54.6 | 214.1 |
+| 50,000 | 368.7 | 30.2 | 54.5 | 782.4 |
+| 100,000 | 523.2 | 42.4 | 66.3 | 1,714.9 |
 
 The [chart data](../site/measurements.json) records all 15 opening, search and paste measurements from [the load test](../tests/benchmark.mjs). Timings vary with other activity on the machine.
 
-A separate comparison alternated the published 1.3 server and a local 1.4 release build over five rounds at 100,000 cards. The first card appeared in 837.8 ms on 1.3 and 866.8 ms on 1.4. Search took 62.3 ms on both. Paste took 84.3 and 84.4 ms respectively. ZIP restore took 2,860.8 and 2,850.4 ms. These two builds were tested on the same host during the same session.
+In the current web build, the initial library request runs alongside UI loading. In five alternating pairs at 10,000 cards the median fell from 350 ms to 309 ms. The new build was faster in four pairs. With the library already open, 24 switches between two folders of 5,000 cards took a median 30.4 ms from click through two frames (p95 34.1 ms). No server requests were made during these switches.
+
+Before the startup optimization, a separate comparison alternated the published 1.3 server and a local 1.4 release build over five rounds at 100,000 cards. The first card appeared in 837.8 ms on 1.3 and 866.8 ms on 1.4. Search took 62.3 ms on both. Paste took 84.3 and 84.4 ms respectively. ZIP restore took 2,860.8 and 2,850.4 ms. These two builds were tested on the same host during the same session.
 
 ## Version 1.3
 

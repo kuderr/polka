@@ -4,13 +4,18 @@ on:
   push:
     branches: [main]
     tags: ['v*.*.*']
-    # Package on changes to native dependencies or release tooling. GitHub ignores path filters on tags.
+    # Test native dependencies, embedded startup code and packaging changes. Tags ignore path filters.
     paths:
       - '.github/workflows/release.yml'
       - 'scripts/package.py'
       - 'scripts/dmg-background.mjs'
       - 'scripts/dmg-requirements.txt'
       - 'assets/installer.svg'
+      - 'index.html'
+      - 'src/bootstrap.ts'
+      - 'src/prefetch.ts'
+      - 'site/install.sh'
+      - 'tests/install-unix.sh'
       - 'src-tauri/icons/icon.icns'
       - 'src-tauri/Cargo.toml'
       - 'src-tauri/Cargo.lock'
@@ -176,7 +181,7 @@ jobs:
           merge-multiple: true
           path: build/packages/
       - run: python3 scripts/package.py assemble
-      - name: Check both Unix installers against the assembled server archive
+      - name: Test Linux service setup with mock systemd and verify both Unix binaries from the archive
         run: sh tests/install-unix.sh build/release
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

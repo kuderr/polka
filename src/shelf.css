@@ -486,6 +486,10 @@
 body:has(.shelf-selection) [data-sonner-toaster][data-y-position='bottom'] {
   bottom: 94px;
 }
+/* Sonner keeps dismissed toasts and their enlarged hit areas mounted during exit. */
+[data-sonner-toast][data-removed='true'] {
+  pointer-events: none;
+}
 /* On narrow screens Sonner positions toasts from the mobile safe inset.
    Only move the toaster when there is room beside the settings drawer. */
 @media (min-width: 1061px) {

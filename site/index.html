@@ -61,15 +61,17 @@
   <link rel="stylesheet" href="style.css">
   <noscript><style>.menu,.chooser,.prompts,.copy{display:none}.prompt-text p::before{display:none}.showcase noscript{display:block;text-align:center;padding:1em}.showcase noscript a{text-decoration:underline}</style></noscript>
   <script src="site.js" defer></script>
+  <script src="tours.js" defer></script>
+  <script src="disclosures.js" defer></script>
 </head>
-<body id="top">
+<body id="top" data-entry="">
   <a class="skip" href="#downloads">Skip to downloads</a>
   <header class="header wrap">
     <a class="brand" href="#top" aria-label="Polka · Back to top"><img src="mark.svg" width="37" height="37" alt="">Polka</a>
     <nav id="nav" aria-label="Site navigation">
       <a href="#demo">How it works</a>
-      <a href="#storage">Storage</a>
-      <a href="#agents">Agents</a>
+      <a href="features-en.html">Features</a>
+      <a href="server-en.html">Run on a server</a>
       <a href="#downloads">Download</a>
     </nav>
     <div class="top-tools">
@@ -119,70 +121,87 @@
           <button role="tab" id="tab-board" aria-selected="false" aria-controls="view-board" tabindex="-1"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3.5h6v6H4zM14 14h6v6h-6zM13 6.5h2a2 2 0 0 1 2 2v2.5M7 12.5V15a2 2 0 0 0 2 2h2"/></svg>Board</button>
           <button role="tab" id="tab-study" aria-selected="false" aria-controls="view-study" tabindex="-1"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m3 6 1.7 1.7L8 4.5M11.5 6H21M3 13l1.7 1.7L8 11.5M11.5 13H21M3 20l1.7 1.7L8 18M11.5 20H21"/></svg>Study plan</button>
         </div>
-        <a class="watch" href="media/guide.mp4" data-webm="media/guide.webm" data-caption="Search for a card, move a sticky note on the board and check off a study step.">
-          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg> Watch demo <span>0:22</span>
-        </a>
       </div>
       <div class="stage">
         <div id="view-cards" role="tabpanel" aria-labelledby="tab-cards">
           <figure>
-            <a class="zoom" href="media/en/cards.png" aria-label="Enlarge · Shelf">
-              <img width="1440" height="900" src="media/en/cards.png" alt="Six lighting references and a project tree in Polka" loading="lazy">
-              <span class="expand"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
-            </a>
-            <figcaption>Drag cards into folders. Select a few to copy the collection as Markdown.</figcaption>
+            <div class="tour" data-gif="tours/shelf-en.gif">
+    <a class="zoom shot-cards" href="media/en/cards.png" aria-label="Enlarge · Move cards together">
+   <img width="1440" height="900" src="media/en/cards.png" alt="Move cards together" loading="lazy">
+   <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
+ </a>
+    <div class="tour-buttons" hidden>
+      <button type="button" class="tour-toggle" aria-pressed="false" aria-label="Play" data-play="Play" data-pause="Pause"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
+      <button type="button" class="tour-replay" aria-label="Replay"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
+    </div>
+    <noscript><a href="tours/shelf-en.gif">Play · GIF</a></noscript>
+ </div>
+            <figcaption>A single drag moves three cards from the shelf into the References folder.</figcaption>
           </figure>
         </div>
         <div id="view-board" role="tabpanel" aria-labelledby="tab-board" hidden>
           <figure>
-            <a class="zoom" href="media/en/board.png" aria-label="Enlarge · Board">
-              <img width="1440" height="900" src="media/en/board.png" alt="A board linking landscape shots to notes and documentation" loading="lazy">
-              <span class="expand"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
-            </a>
-            <figcaption>Sketch and connect references. Open “Where it’s used” on a card to jump to its board or study step.</figcaption>
+            <div class="tour" data-gif="tours/board-en.gif">
+    <a class="zoom shot-board" href="media/en/board.png" aria-label="Enlarge · Connect ideas on a board">
+   <img width="1440" height="900" src="media/en/board.png" alt="Connect ideas on a board" loading="lazy">
+   <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
+ </a>
+    <div class="tour-buttons" hidden>
+      <button type="button" class="tour-toggle" aria-pressed="false" aria-label="Play" data-play="Play" data-pause="Pause"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
+      <button type="button" class="tour-replay" aria-label="Replay"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
+    </div>
+    <noscript><a href="tours/board-en.gif">Play · GIF</a></noscript>
+ </div>
+            <figcaption>Move a sticky note and connect it to another one while keeping both original connections.</figcaption>
           </figure>
         </div>
         <div id="view-study" role="tabpanel" aria-labelledby="tab-study" hidden>
           <figure>
-            <a class="zoom" href="media/en/study.png" aria-label="Enlarge · Study plan">
-              <img width="1440" height="900" src="media/en/study.png" alt="A lighting tutorial and a three-step study plan" loading="lazy">
-              <span class="expand"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
-            </a>
-            <figcaption>Pick up at the first unfinished step. Copy your checklist as Markdown, complete with progress.</figcaption>
+            <div class="tour" data-gif="tours/study-en.gif">
+    <a class="zoom shot-study" href="media/en/study.png" aria-label="Enlarge · Today’s study plan">
+   <img width="1440" height="900" src="media/en/study.png" alt="Today’s study plan" loading="lazy">
+   <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
+ </a>
+    <div class="tour-buttons" hidden>
+      <button type="button" class="tour-toggle" aria-pressed="false" aria-label="Play" data-play="Play" data-pause="Pause"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
+      <button type="button" class="tour-replay" aria-label="Replay"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
+    </div>
+    <noscript><a href="tours/study-en.gif">Play · GIF</a></noscript>
+ </div>
+            <figcaption>Click Completed on the Lumen lesson and the fog lesson opens with two steps left in the plan.</figcaption>
           </figure>
         </div>
       </div>
       <noscript><a href="media/en/board.png">Board</a> · <a href="media/en/study.png">Study plan</a></noscript>
     </section>
-    <section class="keys wrap" aria-label="Quick actions">
-      <article>
-        <div class="shortcut" aria-label="Ctrl Shift Space"><kbd class="ctrl">Ctrl</kbd><kbd>Shift</kbd><kbd>Space</kbd></div>
-        <h2>Capture a thought</h2>
-        <p>With Polka running, open quick capture over any app. Change keyboard shortcuts in settings.</p>
-      </article>
-      <article>
-        <div class="shortcut" aria-label="Ctrl V"><kbd class="ctrl">Ctrl</kbd><kbd>V</kbd></div>
-        <h2>Paste a whole list</h2>
-        <p>Paste several links at once. Polka spots duplicates and fetches available titles and previews in the background.</p>
-      </article>
-      <article>
-        <div class="shortcut" aria-label="Alt Shift V"><kbd class="alt">Alt</kbd><kbd>Shift</kbd><kbd>V</kbd></div>
-        <h2>Save the moment</h2>
-        <p>The Chrome and Edge extension saves a link to the current time on YouTube, supported Vimeo players and video files opened directly in the browser.</p>
-      </article>
-      <details class="explain key-guide" id="shortcuts">
-        <summary>6 more shortcuts<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
-        <div>
-          <dl>
-            <div><dt>Search the library</dt><dd aria-label="Ctrl K"><kbd class="ctrl">Ctrl</kbd><kbd>K</kbd></dd></div>
-            <div><dt>Toggle the project tree</dt><dd aria-label="Ctrl B"><kbd class="ctrl">Ctrl</kbd><kbd>B</kbd></dd></div>
-            <div><dt>Shelf, list or board in the desktop app</dt><dd aria-label="Ctrl 1–3"><kbd class="ctrl">Ctrl</kbd><kbd>1–3</kbd></dd></div>
-            <div><dt>Copy selection as Markdown</dt><dd aria-label="Shift M"><kbd>Shift</kbd><kbd>M</kbd></dd></div>
-            <div><dt>Save the current browser tab</dt><dd aria-label="Alt Shift L"><kbd class="alt">Alt</kbd><kbd>Shift</kbd><kbd>L</kbd></dd></div>
-            <div><dt>Save the tab with a screenshot</dt><dd aria-label="Alt Shift U"><kbd class="alt">Alt</kbd><kbd>Shift</kbd><kbd>U</kbd></dd></div>
-          </dl>
-        </div>
-      </details>
+    <section class="keys wrap" aria-labelledby="quick-title">
+      <div class="highlight-heading"><h2>What you can do with Polka</h2><a class="features-link" href="features-en.html">Explore all features <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a></div>
+ <div class="highlights"><article><a class="zoom shot-gallery" href="media/en/gallery.png" aria-label="Enlarge · Gallery without cropping">
+   <img width="1440" height="900" src="media/en/gallery.png" alt="Gallery without cropping" loading="lazy">
+   <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
+ </a><h3><a href="features-en.html#gallery">Gallery without cropping <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a></h3></article>
+<article><a class="zoom shot-detail" href="media/en/detail.png" aria-label="Enlarge · Tasks and links on one card">
+   <img width="1440" height="900" src="media/en/detail.png" alt="Tasks and links on one card" loading="lazy">
+   <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
+ </a><h3><a href="features-en.html#detail">Tasks and links on one card <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a></h3></article>
+<article><a class="zoom shot-focus" href="media/en/focus.png" aria-label="Enlarge · Focus on one idea">
+   <img width="1440" height="900" src="media/en/focus.png" alt="Focus on one idea" loading="lazy">
+   <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
+ </a><h3><a href="features-en.html#focus">Focus on one idea <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a></h3></article></div>
+      <div class="key-guide" id="shortcuts">
+        <h2 id="quick-title">Quick actions</h2>
+        <dl><div><dt>Quick capture over any app</dt><dd aria-label="Ctrl Shift Space"><kbd class="ctrl">Ctrl</kbd><kbd>Shift</kbd><kbd>Space</kbd></dd></div>
+<div><dt>Paste several links at once</dt><dd aria-label="Ctrl V"><kbd class="ctrl">Ctrl</kbd><kbd>V</kbd></dd></div>
+<div><dt>Search the library</dt><dd aria-label="Ctrl K"><kbd class="ctrl">Ctrl</kbd><kbd>K</kbd></dd></div>
+<div><dt>Toggle the project tree</dt><dd aria-label="Ctrl B"><kbd class="ctrl">Ctrl</kbd><kbd>B</kbd></dd></div>
+<div><dt>Shelf, list, board or gallery in the desktop app</dt><dd aria-label="Ctrl 1–4"><kbd class="ctrl">Ctrl</kbd><kbd>1–4</kbd></dd></div>
+<div><dt>Save the current browser tab<sup>*</sup></dt><dd aria-label="Alt Shift L"><kbd class="alt">Alt</kbd><kbd>Shift</kbd><kbd>L</kbd></dd></div>
+<div><dt>Save the tab with a screenshot<sup>*</sup></dt><dd aria-label="Alt Shift U"><kbd class="alt">Alt</kbd><kbd>Shift</kbd><kbd>U</kbd></dd></div>
+<div><dt>Save a video at the current time<sup>*</sup></dt><dd aria-label="Alt Shift V"><kbd class="alt">Alt</kbd><kbd>Shift</kbd><kbd>V</kbd></dd></div>
+<div><dt>Copy selection as Markdown</dt><dd aria-label="Shift M"><kbd>Shift</kbd><kbd>M</kbd></dd></div>
+<div><dt>Save changes to a card</dt><dd aria-label="Ctrl Enter"><kbd class="ctrl">Ctrl</kbd><kbd>Enter</kbd></dd></div></dl>
+        <p class="extension-note">* With the Chrome or Edge extension</p>
+      </div>
     </section>
     <section class="storage wrap" id="storage" aria-labelledby="storage-title">
     <div class="storage-intro">
@@ -228,7 +247,7 @@
       <div class="agent-text">
         <div class="flourish"><svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c1 6 4 9 10 10-6 1-9 4-10 10-1-6-4-9-10-10 6-1 9-4 10-10Z"/></svg><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c1 6 4 9 10 10-6 1-9 4-10 10-1-6-4-9-10-10 6-1 9-4 10-10Z"/></svg></div>
         <h2 id="agents-title">Ask your agent</h2>
-        <p>In Polka, open Settings → Agents · MCP and pick your agent. Use the copy icon in the corner of each block to get the command, configuration or setup prompt.</p>
+        <p>Choose an agent in Polka settings and try one of these prompts.</p>
         <p>Your agent may share the materials it retrieves with its model.</p>
         <details class="explain" id="connect">
     <summary>How to connect<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
@@ -237,16 +256,14 @@
       </div>
       <div class="prompt-area">
         <div class="prompts" role="group" aria-label="Agent prompts">
-          <button aria-pressed="true" type="button" aria-controls="prompt-setup">Connect</button>
-          <button aria-pressed="false" type="button" aria-controls="prompt-today">Today</button>
+          <button aria-pressed="true" type="button" aria-controls="prompt-today">Today</button>
           <button aria-pressed="false" type="button" aria-controls="prompt-sources">Sources</button>
           <button aria-pressed="false" type="button" aria-controls="prompt-study">Plan</button>
           <button aria-pressed="false" type="button" aria-controls="prompt-board">Board</button>
         </div>
         <div class="sample">
           <div class="prompt-text" aria-live="polite">
-            <p id="prompt-setup">Find the installed Polka app and connect it via MCP (<code>--mcp</code>) using the defaults. Reuse an existing connection if present. How many items are in my library?</p>
-            <p id="prompt-today" hidden>Find the first unfinished step in my Polka list for today. What could I do in 15 minutes?</p>
+            <p id="prompt-today">Find the first unfinished step in my Polka list for today. What could I do in 15 minutes?</p>
             <p id="prompt-sources" hidden>Find three sources on lighting in Unreal Engine in Polka. Link to each one and explain what makes it useful.</p>
             <p id="prompt-study" hidden>Turn my Polka materials on Lumen into a three-evening plan. Give me one exercise per session. Show me a draft first.</p>
             <p id="prompt-board" hidden>Find the reference cards in my lighting project in Polka. Suggest connections for a board. Leave the library unchanged.</p>
@@ -254,33 +271,10 @@
           <button type="button" class="copy" data-copied="Copied" data-selected="Selected · Ctrl/Cmd+C"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8h12v13H8zM15 5V3H4v12h1"/></svg><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 5 5L20 6"/></svg><span aria-live="polite">Copy prompt</span></button>
         </div>
       </div>
-      <details class="explain" id="mcp">
-    <summary>Install MCP without the desktop app<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
-    <div><p>Review the script and run the command for your system. The installer checks the archive’s SHA-256 checksum and installs only the Polka server.</p>
-    <label hidden><input type="checkbox" autocomplete="off">Also connect to Codex (requires Codex CLI)</label>
-    <div class="install-commands">
-      <div class="install-command">
-      <h3>Windows x64 · PowerShell</h3>
-      <button type="button" class="copy" data-copied="Copied" data-selected="Selected · Ctrl/Cmd+C"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8h12v13H8zM15 5V3H4v12h1"/></svg><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 5 5L20 6"/></svg><span aria-live="polite">Copy command · Windows x64 · PowerShell</span></button>
-      <code>&amp; { $p = "$env:TEMP\polka-$([guid]::NewGuid()).ps1"; try { <span>Invoke-WebRequest</span> <span>-UseBasicParsing</span> https://kuderr.github.io/polka/install.ps1 <span>-OutFile</span> $p <span>-ErrorAction</span> Stop; &amp; $p } finally { [IO.File]::Delete($p) } }</code>
-      <code hidden>&amp; { $p = "$env:TEMP\polka-$([guid]::NewGuid()).ps1"; try { <span>Invoke-WebRequest</span> <span>-UseBasicParsing</span> https://kuderr.github.io/polka/install.ps1 <span>-OutFile</span> $p <span>-ErrorAction</span> Stop; &amp; $p <span>-Client</span> codex } finally { [IO.File]::Delete($p) } }</code>
-      <a class="text-link" href="install.ps1">install.ps1 <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
-    </div>
-      <div class="install-command">
-      <h3>macOS · Linux x64</h3>
-      <button type="button" class="copy" data-copied="Copied" data-selected="Selected · Ctrl/Cmd+C"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8h12v13H8zM15 5V3H4v12h1"/></svg><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 5 5L20 6"/></svg><span aria-live="polite">Copy command · macOS · Linux x64</span></button>
-      <code>curl <span>-qfsSL</span> <span>--proto</span> '=https' <span>--proto-redir</span> '=https' https://kuderr.github.io/polka/install.sh | sh</code>
-      <code hidden>curl <span>-qfsSL</span> <span>--proto</span> '=https' <span>--proto-redir</span> '=https' https://kuderr.github.io/polka/install.sh | sh <span>-s</span> <span>--</span> <span>--client</span> codex</code>
-      <a class="text-link" href="install.sh">install.sh <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
-    </div>
-    </div>
-    <p>To create a new library, run the server once without arguments. Press <code>Ctrl+C</code> when the local address appears.</p>
-    <p>For manual setup, give your client the path printed by the installer and the argument <code>--mcp</code>.</p></div>
-  </details>
     </section>
     <section id="speed" class="speed wrap" aria-labelledby="speed-title">
     <div class="speed-heading">
-      <div><h2 id="speed-title">Speed with large libraries</h2><p>Choose a library size to compare response times.</p></div>
+      <div><h2 id="speed-title">Speed with large libraries</h2><p>From opening the page to seeing the first cards in the grid. The server and browser are already running.</p></div>
       <fieldset class="switcher">
     <legend>Cards in the library</legend>
     <label><input id="size-0" type="radio" aria-label="10,000" name="size" value="0"><span>10,000</span></label>
@@ -289,19 +283,19 @@
   </fieldset>
     </div>
     <div class="bench-grid" aria-live="polite" aria-atomic="true"><article class="timing">
-      <h3><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v12H4zM8 20h8M12 17v3"/></svg>Time to first card</h3>
-      <div class="reading"><span data-series="0">0.45 <small>s</small></span><span data-series="1">0.61 <small>s</small></span><span data-series="2">0.86 <small>s</small></span></div>
-      <div class="bars" aria-hidden="true"><label for="size-0" data-series="0" title="10,000 · 448.0 ms"><i style="height:52.21%"></i><span>10,000</span></label><label for="size-1" data-series="1" title="50,000 · 613.3 ms"><i style="height:71.48%"></i><span>50,000</span></label><label for="size-2" data-series="2" title="100,000 · 858.0 ms"><i style="height:100.00%"></i><span>100,000</span></label></div>
+      <h3><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v12H4zM8 20h8M12 17v3"/></svg>Opening the library</h3>
+      <div class="reading"><span data-series="0">0.30 <small>s</small></span><span data-series="1">0.37 <small>s</small></span><span data-series="2">0.52 <small>s</small></span></div>
+      <div class="bars" aria-hidden="true"><label for="size-0" data-series="0" title="10,000 · 302.3 ms"><i style="height:57.78%"></i><span>10,000</span></label><label for="size-1" data-series="1" title="50,000 · 368.7 ms"><i style="height:70.47%"></i><span>50,000</span></label><label for="size-2" data-series="2" title="100,000 · 523.2 ms"><i style="height:100.00%"></i><span>100,000</span></label></div>
     </article>
     <article class="timing">
       <h3><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0ZM16 16l5 5"/></svg>Search to results</h3>
-      <div class="reading"><span data-series="0">31.1 <small>ms</small></span><span data-series="1">42.7 <small>ms</small></span><span data-series="2">62.1 <small>ms</small></span></div>
-      <div class="bars" aria-hidden="true"><label for="size-0" data-series="0" title="10,000 · 31.1 ms"><i style="height:50.08%"></i><span>10,000</span></label><label for="size-1" data-series="1" title="50,000 · 42.7 ms"><i style="height:68.76%"></i><span>50,000</span></label><label for="size-2" data-series="2" title="100,000 · 62.1 ms"><i style="height:100.00%"></i><span>100,000</span></label></div>
+      <div class="reading"><span data-series="0">24.4 <small>ms</small></span><span data-series="1">30.2 <small>ms</small></span><span data-series="2">42.4 <small>ms</small></span></div>
+      <div class="bars" aria-hidden="true"><label for="size-0" data-series="0" title="10,000 · 24.4 ms"><i style="height:57.55%"></i><span>10,000</span></label><label for="size-1" data-series="1" title="50,000 · 30.2 ms"><i style="height:71.23%"></i><span>50,000</span></label><label for="size-2" data-series="2" title="100,000 · 42.4 ms"><i style="height:100.00%"></i><span>100,000</span></label></div>
     </article>
     <article class="timing">
       <h3><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12a2 2 0 0 1 2 2v10l-6 6H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm8 18v-6h6M8 8h8M8 12h5"/></svg>Paste to visible note</h3>
-      <div class="reading"><span data-series="0">63.8 <small>ms</small></span><span data-series="1">74.2 <small>ms</small></span><span data-series="2">84.2 <small>ms</small></span></div>
-      <div class="bars" aria-hidden="true"><label for="size-0" data-series="0" title="10,000 · 63.8 ms"><i style="height:75.77%"></i><span>10,000</span></label><label for="size-1" data-series="1" title="50,000 · 74.2 ms"><i style="height:88.12%"></i><span>50,000</span></label><label for="size-2" data-series="2" title="100,000 · 84.2 ms"><i style="height:100.00%"></i><span>100,000</span></label></div>
+      <div class="reading"><span data-series="0">54.6 <small>ms</small></span><span data-series="1">54.5 <small>ms</small></span><span data-series="2">66.3 <small>ms</small></span></div>
+      <div class="bars" aria-hidden="true"><label for="size-0" data-series="0" title="10,000 · 54.6 ms"><i style="height:82.35%"></i><span>10,000</span></label><label for="size-1" data-series="1" title="50,000 · 54.5 ms"><i style="height:82.20%"></i><span>50,000</span></label><label for="size-2" data-series="2" title="100,000 · 66.3 ms"><i style="height:100.00%"></i><span>100,000</span></label></div>
     </article></div>
     <details class="explain" id="method">
     <summary>How we measured<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
@@ -324,7 +318,7 @@
         <div class="platform" id="windows">
           <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v12H4zM8 20h8M12 17v3"/></svg>
           <div><h3>Windows</h3><span>x64 · WebView2</span></div>
-          <div class="files"><a href="https://github.com/kuderr/polka/releases/latest/download/Polka.exe" aria-label="Windows · Portable">Portable <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-4"/></svg></a><a href="https://github.com/kuderr/polka/releases/latest/download/Polka-Setup.exe" aria-label="Windows · Installer">Installer <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-4"/></svg></a></div>
+          <div class="files"><a href="https://github.com/kuderr/polka/releases/latest/download/Polka-Setup.exe" aria-label="Windows · Installer">Installer <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-4"/></svg></a><a href="https://github.com/kuderr/polka/releases/latest/download/Polka.exe" aria-label="Windows · Portable">Portable <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-4"/></svg></a></div>
         </div>
         <div class="platform" id="macos">
           <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v12H4zM8 20h8M12 17v3"/></svg>
@@ -343,7 +337,7 @@
         </div>
         <div class="platform" id="server">
           <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18v6H3zM3 14h18v6H3zM6 7h1M6 17h1"/></svg>
-          <div><h3>Server</h3><span>Windows · macOS · Linux</span></div>
+          <div><h3>Server</h3><span>Linux · systemd</span><a class="server-help" href="server-en.html#server">Run on a server <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a></div>
           <div class="files"><a href="https://github.com/kuderr/polka/releases/latest/download/Polka-Server.zip" aria-label="Server · ZIP">ZIP <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-4"/></svg></a></div>
         </div>
         <div class="platform" id="source">
@@ -359,9 +353,9 @@
     <div class="instructions">
        <details class="explain" id="install">
     <summary>Install guide<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
-    <div><dl><dt>Windows</dt><dd>Run <code>Polka.exe</code> or use <code>Polka-Setup.exe</code> to install it for your user account. Both versions require WebView2.</dd>
+    <div><dl><dt>Windows</dt><dd>Run <code>Polka-Setup.exe</code> to install Polka. <code>Polka.exe</code> is portable. Both require WebView2.</dd>
 <dt>macOS</dt><dd>Open the DMG and drag <code>Polka.app</code> into Applications.</dd>
-<dt>Linux · Debian 12</dt><dd>From the folder containing the package, run <code>sudo apt install ./Polka-linux-amd64.deb</code> and open Polka from the applications menu.</dd></dl></div>
+<dt>Linux · Debian 12</dt><dd>In the package folder, run <code>sudo apt install ./Polka-linux-amd64.deb</code></dd></dl></div>
   </details>
        <details class="explain" id="begin">
     <summary>Your first collection<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
@@ -373,7 +367,7 @@
   </details>
        <details class="explain" id="web">
     <summary>Do I need a server?<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
-    <div><p>The desktop app is all you need for the extension and agents. Go to Settings → Library → Open in browser to work in a browser on this computer. A separate server lets you use the same library on several devices at once.</p></div>
+    <div><p>The desktop app includes the web version. Choose Settings → Library → Open in browser to open the same library with a one-time sign-in link. For access from multiple devices, you can run Polka on a Linux server.</p><a class="text-link" href="server-en.html">Run on a server <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a></div>
   </details>
     </div>
   </section>
@@ -381,6 +375,8 @@
   <footer class="footer wrap">
     <a class="brand" href="#top" aria-label="Polka · Back to top"><img src="mark.svg" width="37" height="37" alt="">Polka</a>
     <nav aria-label="Resources">
+      <a href="#storage">Storage</a>
+      <a href="#agents">Agents</a>
       <a href="#guide">Guide</a>
       <a href="https://github.com/kuderr/polka/releases">Changelog</a>
       <a href="https://github.com/kuderr/polka/issues">Report an issue</a>
@@ -388,7 +384,6 @@
       <a class="text-link" href="https://github.com/kuderr/polka">GitHub <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
     </nav>
   </footer>
-  <template id="tour-files"><p class="tour-files">Download <a download href="media/guide.mp4">MP4</a> <a download href="media/guide.webm">WebM</a></p></template>
   <dialog aria-label="App screen"><button type="button" class="close" aria-label="Close"><svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14M19 5 5 19"/></svg></button><div class="viewer"></div></dialog>
 </body>
 </html>

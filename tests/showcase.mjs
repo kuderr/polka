@@ -1,5 +1,6 @@
 // Renders the real sample project in an isolated profile, including both themes and the settings drawer.
 import { launchBrowser } from './browser.mjs'
+import { showcaseExtras } from './showcase-extras.mjs'
 import assert from 'node:assert/strict'
 import path from 'node:path'
 import { start, fresh, wait, result } from './fixture.mjs'
@@ -106,6 +107,10 @@ const examples = {
     '对比',
   ],
 }
+// Regenerate just the gallery, focus and detail images with
+// node tests/showcase.mjs --all --site --extras-only
+const tour = process.argv.includes('--tour') ? process.argv[process.argv.indexOf('--tour') + 1] : null
+const extrasOnly = process.argv.includes('--extras-only')
 const codes =
   process.env.POLKA_SHOWCASE_LOCALE?.split(',') ??
   (process.argv.includes('--all') ? Object.keys(languages) : ['ru'])
@@ -130,7 +135,9 @@ async function showcase(code) {
     console.error(err.message)
   })
   page.setDefaultTimeout(7500)
+  const shots = []
   async function shot(name) {
+    shots.push(name)
     await page.evaluate(() => document.fonts.ready)
     await page.mouse.move(820, 41)
     await wait(450)
@@ -138,15 +145,26 @@ async function showcase(code) {
   }
   try {
     await db.rpc('previews', { done: false })
+    await page.route(/^https?:\/\/(?!127\.0\.0\.1:)/, (route) => route.abort('blockedbyclient'))
     // Use a portable desktop path for examples. A browser without Tauri's
     // bootstrap deliberately cannot know where the app was installed.
     await page.addInitScript(
       ({ base, key }) => {
         window.isTauri = true
+        window.__TAURI_EVENT_PLUGIN_INTERNALS__ = { unregisterListener: () => {} }
         window.__TAURI_INTERNALS__ = {
+          metadata: { currentWindow: { label: 'main' }, currentWebview: { label: 'main' } },
+          unregisterCallback: () => {},
           transformCallback: () => 1,
           invoke: async (name) => {
-            if (name === 'bootstrap') return { base, key, launcher: 'C:\\Apps\\Polka\\Polka.exe' }
+            if (name === 'bootstrap')
+              return {
+                base,
+                key,
+                root: 'C:\\Users\\Demo\\AppData\\Local\\Polka\\Library',
+                files: 'C:\\Users\\Demo\\AppData\\Local\\Polka\\Library\\files',
+                launcher: 'C:\\Apps\\Polka\\Polka.exe',
+              }
             if (name === 'sync_folder') return { state: 'off' }
             if (name === 'set_language' || name.startsWith('plugin:')) return 1
             throw Error('Unexpected native call ' + name)
@@ -268,6 +286,12 @@ async function showcase(code) {
     await page.evaluate(() => window.dispatchEvent(new Event('focus')))
     const entry = page.locator('.drawer').getByRole('button', { name: boardName, exact: true })
     await entry.waitFor({ timeout: 11000 })
+    if (tour) {
+      const { recordTour } = await import('./tours/record.mjs')
+      await recordTour(tour, { db, page, B, tr, code, library, scope, entry, boardName })
+      assert.deepEqual(errors, [])
+      return
+    }
     await entry.click()
     await page.waitForFunction(
       () => [...document.querySelectorAll('.node-card img')].filter((el) => el.naturalWidth > 0).length === 4
@@ -275,40 +299,41 @@ async function showcase(code) {
     await B('Вместить доску').click()
     await page.locator('[data-sonner-toast]').first().waitFor({ state: 'hidden', timeout: 8500 })
     await wait(500)
-    await shot('board-light')
     await page.emulateMedia({ colorScheme: 'dark' })
     await page.waitForFunction(() => document.documentElement.classList.contains('dark'))
-    await shot('board')
-    const blocks = await page
-      .locator('.block-copy')
-      .evaluateAll((nodes) => nodes.map((el) => el.scrollHeight - el.clientHeight))
-    assert.ok(
-      blocks.every((v) => v <= 2),
-      'Clipped text: ' + blocks
-    )
-    await B('Настройки', page.locator('.drawer')).click()
-    await B('Агенты · MCP', page.getByRole('dialog')).click()
-    const setup = await page.locator('.connection-code').innerText()
-    assert.ok(setup.includes('C:\\Apps\\Polka\\Polka.exe'))
-    assert.ok(!setup.includes('POLKA_DATA') && !setup.includes(db.key))
-    await shot('preferences')
-    await page.keyboard.press('Escape')
-    await B('Полка').click()
-    await shot('cards')
-    await B('На сегодня', page.locator('.drawer')).click()
-    await page.locator('.study-main').waitFor()
-    await shot('study')
-    await entry.click()
-    await page.locator('.wire-text').first().waitFor()
+    if (!extrasOnly) {
+      await shot('board')
+      const blocks = await page
+        .locator('.block-copy')
+        .evaluateAll((nodes) => nodes.map((el) => el.scrollHeight - el.clientHeight))
+      assert.ok(
+        blocks.every((v) => v <= 2),
+        'Clipped text: ' + blocks
+      )
+      await B('Настройки', page.locator('.drawer')).click()
+      await B('Агенты · MCP', page.getByRole('dialog')).click()
+      const setup = await page.locator('.connection-code').innerText()
+      assert.ok(setup.includes('C:\\Apps\\Polka\\Polka.exe'))
+      assert.ok(!setup.includes('POLKA_DATA') && !setup.includes(db.key))
+      await shot('preferences')
+      await page.keyboard.press('Escape')
+      await B('Полка').click()
+      await shot('cards')
+      await B('На сегодня', page.locator('.drawer')).click()
+      await page.locator('.study-main').waitFor()
+      await shot('study')
+      await entry.click()
+      await page.locator('.wire-text').first().waitFor()
+    }
+    await showcaseExtras({ db, page, B, code, library, shot })
     assert.equal((await db.rpc('board', { id: saved.id })).scene.nodes.length, scene.nodes.length)
     assert.deepEqual(errors, [])
     if (process.argv.includes('--site')) {
       const folder = path.join(dir, 'site/media', code === 'ru' ? '' : code.toLowerCase())
       await mkdir(folder, { recursive: true })
-      for (const name of ['board', 'cards', 'study', 'preferences', 'board-light'])
-        await copyFile(file(name), path.join(folder, name + '.png'))
+      for (const name of shots) await copyFile(file(name), path.join(folder, name + '.png'))
     }
-    console.log(code, 'SHOWCASE PASS · cards, labels, strokes, settings, tree, light & dark')
+    console.log(code, 'SHOWCASE PASS ·', shots.join(', '))
   } finally {
     await browser.close()
     await db.stop()

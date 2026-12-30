@@ -1,7 +1,7 @@
 import { useEffect, lazy, Suspense, useRef, useState, useSyncExternalStore } from 'react'
 import { createRoot } from 'react-dom/client'
 import { invoke } from '@tauri-apps/api/core'
-import { tr, language, languageState, startLanguage, watchLanguage } from './i18n.ts'
+import { tr, language, languageState, watchLanguage } from './i18n.ts'
 import { toast, Toaster } from 'sonner'
 import {
   ArrowLeft,
@@ -47,6 +47,7 @@ import { startTheme, watchTheme, isDark } from './theme'
 import { Grid, Study, FolderBar } from './views'
 import { useLibrary, dest, type DropPoint } from './useLibrary'
 import { useFolderSync } from './folderSync'
+import type { Startup } from './prefetch'
 import { explain, native, quickMode, readClipboard, openLink } from './api'
 import { all, label, isEditable, parseInput, dropped, type Destination } from './model'
 import { shortcutLabel, displayKeys, resolveShortcut, useShortcuts, withShortcut } from './shortcuts.ts'
@@ -62,7 +63,7 @@ const Board = lazy(() => import('./board/Board'))
 
 startTheme()
 document.documentElement.classList.toggle('reduce', localStorage.getItem('polka.reduce') === '1')
-function App() {
+function App({ initial }: { initial?: Startup }) {
   const languageKey = useSyncExternalStore(watchLanguage, languageState)
   useEffect(() => {
     if (native && !quickMode) void invoke('set_language', { locale: language() }).catch(() => {})
@@ -76,7 +77,8 @@ function App() {
     (ids) => show({ type: 'move', ids }),
     (ids, d, point) => {
       if (shelf.onBoard && !d.plan && d.folder === dest(p).folder) shelf.enqueue(ids, point)
-    }
+    },
+    initial
   )
   const { lib, place: p, go, selected, select, query, search, session } = s
   useDismissContextMenu(lib.generation ?? lib.identity)
@@ -733,15 +735,13 @@ function Notifications() {
 // A library opens at the top of its saved place. Automatic restoration can
 // scroll to an arbitrary row while the virtual grid still has its initial size.
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual'
-void startLanguage()
-  .catch(() => {})
-  .then(() =>
-    createRoot(document.getElementById('root')!).render(
-      <TooltipProvider delayDuration={420}>
-        <ContextHost>
-          <App />
-        </ContextHost>
-        <Notifications />
-      </TooltipProvider>
-    )
+export function mount(initial?: Startup) {
+  createRoot(document.getElementById('root')!).render(
+    <TooltipProvider delayDuration={420}>
+      <ContextHost>
+        <App initial={initial} />
+      </ContextHost>
+      <Notifications />
+    </TooltipProvider>
   )
+}

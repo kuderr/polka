@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Что умеет Polka · Polka</title>
+  <meta name="description" content="В проекте о свете в Unreal Engine собраны уроки, снимки и заметки. Посмотри, как разобрать эту подборку и составить план занятий.">
+  <link rel="canonical" href="https://kuderr.github.io/polka/features-ru.html">
+  <link rel="alternate" hreflang="ru" href="https://kuderr.github.io/polka/features-ru.html">
+  <link rel="alternate" hreflang="en" href="https://kuderr.github.io/polka/features-en.html">
+  <link rel="alternate" hreflang="es" href="https://kuderr.github.io/polka/features-es.html">
+  <link rel="alternate" hreflang="pt-BR" href="https://kuderr.github.io/polka/features-pt-br.html">
+  <link rel="alternate" hreflang="de" href="https://kuderr.github.io/polka/features-de.html">
+  <link rel="alternate" hreflang="fr" href="https://kuderr.github.io/polka/features-fr.html">
+  <link rel="alternate" hreflang="ja" href="https://kuderr.github.io/polka/features-ja.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://kuderr.github.io/polka/features-zh-cn.html">
+  <link rel="alternate" hreflang="x-default" href="https://kuderr.github.io/polka/features.html">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="ru_RU">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:locale:alternate" content="es_ES">
+  <meta property="og:locale:alternate" content="pt_BR">
+  <meta property="og:locale:alternate" content="de_DE">
+  <meta property="og:locale:alternate" content="fr_FR">
+  <meta property="og:locale:alternate" content="ja_JP">
+  <meta property="og:locale:alternate" content="zh_CN">
+  <meta property="og:title" content="Что умеет Polka · Polka">
+  <meta property="og:description" content="В проекте о свете в Unreal Engine собраны уроки, снимки и заметки. Посмотри, как разобрать эту подборку и составить план занятий.">
+  <meta property="og:url" content="https://kuderr.github.io/polka/features-ru.html">
+  <meta property="og:image" content="https://kuderr.github.io/polka/media/share-ru.png">
+  <meta property="og:image:alt" content="Все находки на одной полке.">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#f8f8f4">
+  <link rel="icon" type="image/svg+xml" href="mark.svg">
+  <link rel="preload" href="fonts/inter-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="articles.css"><script defer src="articles.js"></script>
+  <link rel="stylesheet" href="style.css">
+  <noscript><style>.menu,.chooser,.prompts,.copy{display:none}.prompt-text p::before{display:none}.showcase noscript{display:block;text-align:center;padding:1em}.showcase noscript a{text-decoration:underline}</style></noscript>
+  <script src="site.js" defer></script>
+  <script src="tours.js" defer></script>
+  <script src="disclosures.js" defer></script>
+</head>
+<body id="top" data-entry="features.html">
+  <a class="skip" href="ru.html#downloads">Перейти к загрузкам</a>
+  <header class="header wrap">
+    <a class="brand" href="ru.html" aria-label="Polka · Наверх"><img src="mark.svg" width="37" height="37" alt="">Polka</a>
+    <nav id="nav" aria-label="Навигация">
+      <a href="ru.html#demo">Как работает</a>
+      <a href="features-ru.html" aria-current="page">Возможности</a>
+      <a href="server-ru.html">Запуск на сервере</a>
+      <a href="ru.html#downloads">Скачать</a>
+    </nav>
+    <div class="top-tools">
+      <details class="language">
+        <summary class="lang" aria-label="RU · Язык · Русский" title="Язык"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM2 12h20M12 2c5.4 5.7 5.4 14.3 0 20M12 2c-5.4 5.7-5.4 14.3 0 20"/></svg>RU<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <div class="languages" role="group" aria-label="Язык">
+          <button type="button" class="system-lang" hidden>Как в системе <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v12H4zM8 20h8M12 17v3"/></svg></button>
+          <a href="features-ru.html" hreflang="ru" lang="ru" aria-current="page">Русский<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 5 5L20 6"/></svg></a>
+          <a href="features-en.html" hreflang="en" lang="en">English</a>
+          <a href="features-es.html" hreflang="es" lang="es">Español</a>
+          <a href="features-pt-br.html" hreflang="pt-BR" lang="pt-BR">Português (Brasil)</a>
+          <a href="features-de.html" hreflang="de" lang="de">Deutsch</a>
+          <a href="features-fr.html" hreflang="fr" lang="fr">Français</a>
+          <a href="features-ja.html" hreflang="ja" lang="ja">日本語</a>
+          <a href="features-zh-cn.html" hreflang="zh-CN" lang="zh-CN">简体中文</a>
+        </div>
+      </details>
+      <a class="github" href="https://github.com/kuderr/polka" aria-label="GitHub">
+        <img src="media/github.svg" width="21" height="21" alt=""><span>GitHub</span><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg>
+      </a>
+      <button class="menu" type="button" aria-expanded="false" aria-label="Меню" aria-controls="nav"><svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8h17m-17 8h17"/></svg><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <div class="article-shell wrap features-article">
+   <div class="article-intro">
+     <a class="article-return" href="ru.html"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg> Polka</a>
+     <h1>Что умеет Polka</h1>
+     <p>В проекте о свете в Unreal Engine собраны уроки, снимки и заметки. Посмотри, как разобрать эту подборку и составить план занятий.</p>
+   </div>
+   <div class="reader">
+    <nav class="contents" aria-label="Что умеет Polka"><a href="#capture"><span>01</span>Ссылки без повторов</a>
+<a href="#shelf"><span>02</span>Карточки по папкам</a>
+<a href="#gallery"><span>03</span>Галерея без обрезки</a>
+<a href="#detail"><span>04</span>Задачи и ссылки в карточке</a>
+<a href="#board"><span>05</span>Связи на доске</a>
+<a href="#focus"><span>06</span>Фокус на одной идее</a>
+<a href="#study"><span>07</span>План на сегодня</a>
+<a href="#storage"><span>08</span>Файлы и резервные копии</a>
+<a href="#agents"><span>09</span>Подключение агента</a></nav>
+    <div class="topics">
+    <section id="capture" class="topic" aria-labelledby="heading-capture">
+       <div class="topic-head"><span>01</span><h2 id="heading-capture">Ссылки без повторов</h2></div>
+       <p>Одна из четырёх ссылок повторяется, поэтому на полке появляются три карточки.</p>
+       <div class="topic-content">
+        <div>
+         <ul><li>Нажми «Добавить» и вставь ссылки по одной на строку или через пробел.</li>
+<li>Пока Polka запущена, <code>Ctrl+Shift+Space</code> открывает быстрый ввод поверх любой программы.</li>
+<li>С расширением для Chrome и Edge нажми <code>Alt+Shift+V</code> на YouTube, чтобы сохранить ссылку на текущую секунду.</li></ul>
+         <a class="article-link" href="ru.html#shortcuts">Быстрые действия <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
+        </div>
+        <div class="topic-media"><div class="tour" data-gif="tours/capture-ru.gif">
+    <a class="zoom shot-cards" href="media/cards.png" aria-label="Увеличить · Ссылки без повторов">
+   <img width="1440" height="900" src="media/cards.png" alt="Ссылки без повторов" loading="lazy">
+   <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
+ </a>
+    <div class="tour-buttons" hidden>
+      <button type="button" class="tour-toggle" aria-pressed="false" aria-label="Воспроизвести" data-play="Воспроизвести" data-pause="Пауза"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
+      <button type="button" class="tour-replay" aria-label="Повторить"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
+    </div>
+    <noscript><a href="tours/capture-ru.gif">Воспроизвести · GIF</a></noscript>
+ </div></div>
+       </div>
+     </section>
+<section id="shelf" class="topic" aria-labelledby="heading-shelf">
+       <div class="topic-head"><span>02</span><h2 id="heading-shelf">Карточки по папкам</h2></div>
+       <p>Три карточки с полки одним движением попадают в папку «Референсы».</p>
+       <div class="topic-content">
+        <div>
+         <ul><li>Удерживая Ctrl, выбери карточки и перетащи их на папку в боковой панели.</li>
+<li>Нажми <code>Ctrl+K</code>, чтобы найти материал по названию, заметке или ссылке во всей библиотеке.</li>
+<li>Свои сочетания можно назначить в разделе «Горячие клавиши» в настройках.</li></ul>
+
+        </div>
+        <div class="topic-media"><div class="tour" data-gif="tours/shelf-ru.gif">
+    <a class="zoom shot-cards" href="media/cards.png" aria-label="Увеличить · Карточки по папкам">
+   <img width="1440" height="900" src="media/cards.png" alt="Карточки по папкам" loading="lazy">
+   <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
+ </a>
+    <div class="tour-buttons" hidden>
+      <button type="button" class="tour-toggle" aria-pressed="false" aria-label="Воспроизвести" data-play="Воспроизвести" data-pause="Пауза"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
+      <button type="button" class="tour-replay" aria-label="Повторить"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
+    </div>
+    <noscript><a href="tours/shelf-ru.gif">Воспроизвести · GIF</a></noscript>
+ </div></div>
+       </div>
+     </section>
+<section id="gallery" class="topic" aria-labelledby="heading-gallery">
+       <div class="topic-head"><span>03</span><h2 id="heading-gallery">Галерея без обрезки</h2></div>
+       <p>Все пять снимков становятся крупнее, а панорама и вертикальные кадры по-прежнему видны целиком.</p>
+       <div class="topic-content">
+        <div>
+         <ul><li>Открой галерею и выбери «Крупные карточки» в меню сортировки.</li>
+<li>Фильтр «Изображения» оставит на экране только снимки и иллюстрации.</li>
+<li>В меню «Вид папки» выбери «Все вложенные», чтобы сравнить кадры из разных подпапок.</li></ul>
+
+        </div>
+        <div class="topic-media"><div class="tour" data-gif="tours/gallery-ru.gif">
+    <a class="zoom shot-gallery" href="media/gallery.png" aria-label="Увеличить · Галерея без обрезки">
+   <img width="1440" height="900" src="media/gallery.png" alt="Галерея без обрезки" loading="lazy">
+   <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
+ </a>
+    <div class="tour-buttons" hidden>
+      <button type="button" class="tour-toggle" aria-pressed="false" aria-label="Воспроизвести" data-play="Воспроизвести" data-pause="Пауза"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
+      <button type="button" class="tour-replay" aria-label="Повторить"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
+    </div>
+    <noscript><a href="tours/gallery-ru.gif">Воспроизвести · GIF</a></noscript>
+ </div></div>
+       </div>
+     </section>
+<section id="detail" class="topic" aria-labelledby="heading-detail">
+       <div class="topic-head"><span>04</span><h2 id="heading-detail">Задачи и ссылки в карточке</h2></div>
+       <p>Отметь «Сравнить тени», открой урок о тумане и вернись — готовы две задачи из трёх.</p>
+       <div class="topic-content">
+        <div>
+         <ul><li>Через плюс в разделах «Задачи» и «Ссылки» можно добавить задачу или вставить сразу несколько адресов.</li>
+<li>Галочка меняет строку в заметке Markdown, поэтому отдельный список вести не нужно.</li>
+<li>В редакторе нажми «Причесать» и выбери, какие строки превратить в задачи, а какие ссылки вынести отдельно.</li></ul>
+
+        </div>
+        <div class="topic-media"><div class="tour" data-gif="tours/detail-ru.gif">
+    <a class="zoom shot-detail" href="media/detail.png" aria-label="Увеличить · Задачи и ссылки в карточке">
+   <img width="1440" height="900" src="media/detail.png" alt="Задачи и ссылки в карточке" loading="lazy">
+   <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
+ </a>
+    <div class="tour-buttons" hidden>
+      <button type="button" class="tour-toggle" aria-pressed="false" aria-label="Воспроизвести" data-play="Воспроизвести" data-pause="Пауза"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
+      <button type="button" class="tour-replay" aria-label="Повторить"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
+    </div>
+    <noscript><a href="tours/detail-ru.gif">Воспроизвести · GIF</a></noscript>
+ </div></div>
+       </div>
+     </section>
+<section id="board" class="topic" aria-labelledby="heading-board">
+       <div class="topic-head"><span>05</span><h2 id="heading-board">Связи на доске</h2></div>
+       <p>Перемести стикер и соедини его с соседним — обе прежние связи сохранятся.</p>
+       <div class="topic-content">
+        <div>
+         <ul><li>Выдели карточки на полке и нажми «На доску».</li>
+<li>Нажми N для нового стикера и протяни линию от точки на его краю к другому блоку.</li>
+<li>Polka сохраняет доску автоматически, а для снимка есть команда «Сохранить в PNG».</li></ul>
+
+        </div>
+        <div class="topic-media"><div class="tour" data-gif="tours/board-ru.gif">
+    <a class="zoom shot-board" href="media/board.png" aria-label="Увеличить · Связи на доске">
+   <img width="1440" height="900" src="media/board.png" alt="Связи на доске" loading="lazy">
+   <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
+ </a>
+    <div class="tour-buttons" hidden>
+      <button type="button" class="tour-toggle" aria-pressed="false" aria-label="Воспроизвести" data-play="Воспроизвести" data-pause="Пауза"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
+      <button type="button" class="tour-replay" aria-label="Повторить"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
+    </div>
+    <noscript><a href="tours/board-ru.gif">Воспроизвести · GIF</a></noscript>
+ </div></div>
+       </div>
+     </section>
+<section id="focus" class="topic" aria-labelledby="heading-focus">
+       <div class="topic-head"><span>06</span><h2 id="heading-focus">Фокус на одной идее</h2></div>
+       <p>Фокус оставляет на экране стикер и две связанные с ним карточки.</p>
+       <div class="topic-content">
+        <div>
+         <ul><li>Выдели стикер, нажми «Фокус» и в режиме «Соседи» выбери «Скрыть остальные».</li>
+<li>Выбери «Вся цепочка», чтобы проследить связи дальше первого шага.</li>
+<li>Нажми Esc, чтобы вернуться к прежнему виду с тем же расположением блоков.</li></ul>
+
+        </div>
+        <div class="topic-media"><div class="tour" data-gif="tours/focus-ru.gif">
+    <a class="zoom shot-focus" href="media/focus.png" aria-label="Увеличить · Фокус на одной идее">
+   <img width="1440" height="900" src="media/focus.png" alt="Фокус на одной идее" loading="lazy">
+   <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
+ </a>
+    <div class="tour-buttons" hidden>
+      <button type="button" class="tour-toggle" aria-pressed="false" aria-label="Воспроизвести" data-play="Воспроизвести" data-pause="Пауза"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
+      <button type="button" class="tour-replay" aria-label="Повторить"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
+    </div>
+    <noscript><a href="tours/focus-ru.gif">Воспроизвести · GIF</a></noscript>
+ </div></div>
+       </div>
+     </section>
+<section id="study" class="topic" aria-labelledby="heading-study">
+       <div class="topic-head"><span>07</span><h2 id="heading-study">План на сегодня</h2></div>
+       <p>Нажми «Изучено» в уроке по Lumen — откроется урок о тумане, а в плане останется два шага.</p>
+       <div class="topic-content">
+        <div>
+         <ul><li>Перетащи карточки в «На сегодня» и расставь шаги в удобном порядке.</li>
+<li>Когда вернёшься к списку, Polka откроет первый незавершённый шаг.</li>
+<li>Включи «Показывать прогресс» на доске и выбери список, чтобы отмечать его шаги прямо на карточках.</li></ul>
+
+        </div>
+        <div class="topic-media"><div class="tour" data-gif="tours/study-ru.gif">
+    <a class="zoom shot-study" href="media/study.png" aria-label="Увеличить · План на сегодня">
+   <img width="1440" height="900" src="media/study.png" alt="План на сегодня" loading="lazy">
+   <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
+ </a>
+    <div class="tour-buttons" hidden>
+      <button type="button" class="tour-toggle" aria-pressed="false" aria-label="Воспроизвести" data-play="Воспроизвести" data-pause="Пауза"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
+      <button type="button" class="tour-replay" aria-label="Повторить"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
+    </div>
+    <noscript><a href="tours/study-ru.gif">Воспроизвести · GIF</a></noscript>
+ </div><fieldset class="task-demo" hidden>
+ <legend>Пример · Отметь выполненные шаги</legend>
+ <div><progress max="3" value="1" aria-label="Отметь выполненные шаги"></progress><output aria-live="polite">1 / 3</output></div>
+ <label><input type="checkbox" checked><span>Сравнить освещение</span></label>
+<label><input type="checkbox"><span>Записать наблюдения</span></label>
+<label><input type="checkbox"><span>Повторить в своей сцене</span></label>
+ <pre aria-hidden="true"></pre></fieldset></div>
+       </div>
+     </section>
+<section id="storage" class="topic" aria-labelledby="heading-storage">
+       <div class="topic-head"><span>08</span><h2 id="heading-storage">Файлы и резервные копии</h2></div>
+       <p>В настройках можно найти путь к вложениям и кнопку «Сохранить ZIP».</p>
+       <div class="topic-content">
+        <div>
+         <ul><li>По умолчанию файлы хранятся на твоём компьютере, а открыть их папку можно в разделе «Библиотека».</li>
+<li>Для разового переноса сохрани ZIP в разделе «Резервная копия» и восстанови его в пустой библиотеке.</li>
+<li>Для синхронизации выбери папку на облачном диске и дождись передачи файлов перед подключением второго компьютера.</li></ul>
+         <a class="article-link" href="server-ru.html">Запуск на сервере <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
+        </div>
+        <div class="topic-media"><div class="tour" data-gif="tours/storage-ru.gif">
+    <a class="zoom shot-library" href="media/library.png" aria-label="Увеличить · Файлы и резервные копии">
+   <img width="1440" height="900" src="media/library.png" alt="Файлы и резервные копии" loading="lazy">
+   <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
+ </a>
+    <div class="tour-buttons" hidden>
+      <button type="button" class="tour-toggle" aria-pressed="false" aria-label="Воспроизвести" data-play="Воспроизвести" data-pause="Пауза"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
+      <button type="button" class="tour-replay" aria-label="Повторить"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
+    </div>
+    <noscript><a href="tours/storage-ru.gif">Воспроизвести · GIF</a></noscript>
+ </div></div>
+       </div>
+     </section>
+<section id="agents" class="topic" aria-labelledby="heading-agents">
+       <div class="topic-head"><span>09</span><h2 id="heading-agents">Подключение агента</h2></div>
+       <p>Переключись с Codex на Claude Code и скопируй готовый промпт для подключения.</p>
+       <div class="topic-content">
+        <div>
+         <ul><li>В настройках приложения открой «Агенты · MCP» и выбери установленного агента.</li>
+<li>Вставь промпт в чат с агентом, а после подключения попроси найти три урока по свету.</li>
+<li>Подключай только тех агентов, которым доверяешь, — они могут передать текст из библиотеки своей модели.</li></ul>
+         <a class="article-link" href="ru.html#agents">Попроси агента <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
+        </div>
+        <div class="topic-media"><div class="tour" data-gif="tours/agents-ru.gif">
+    <a class="zoom shot-preferences" href="media/preferences.png" aria-label="Увеличить · Подключение агента">
+   <img width="1440" height="900" src="media/preferences.png" alt="Подключение агента" loading="lazy">
+   <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
+ </a>
+    <div class="tour-buttons" hidden>
+      <button type="button" class="tour-toggle" aria-pressed="false" aria-label="Воспроизвести" data-play="Воспроизвести" data-pause="Пауза"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
+      <button type="button" class="tour-replay" aria-label="Повторить"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
+    </div>
+    <noscript><a href="tours/agents-ru.gif">Воспроизвести · GIF</a></noscript>
+ </div></div>
+       </div>
+     </section>
+    <div class="article-end"><a class="primary" href="ru.html#downloads"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-4"/></svg>Скачать Polka</a><a href="#top" class="article-link">Наверх ↑</a></div>
+    </div>
+   </div>
+ </div>
+  </main>
+  <footer class="footer wrap">
+    <a class="brand" href="ru.html" aria-label="Polka · Наверх"><img src="mark.svg" width="37" height="37" alt="">Polka</a>
+    <nav aria-label="Дополнительно">
+      <a href="ru.html#storage">Данные</a>
+      <a href="ru.html#agents">Агенты</a>
+      <a href="ru.html#guide">Руководство</a>
+      <a href="https://github.com/kuderr/polka/releases">Что нового</a>
+      <a href="https://github.com/kuderr/polka/issues">Сообщить об ошибке</a>
+      <a href="https://github.com/kuderr/polka/blob/main/LICENSE">Лицензия MIT</a>
+      <a class="text-link" href="https://github.com/kuderr/polka">GitHub <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
+    </nav>
+  </footer>
+  <dialog aria-label="Экран приложения"><button type="button" class="close" aria-label="Закрыть"><svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14M19 5 5 19"/></svg></button><div class="viewer"></div></dialog>
+</body>
+</html>

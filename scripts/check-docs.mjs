@@ -102,7 +102,19 @@ async function checkDocs() {
     assert(source.includes('<b>' + copy[lang].name + '</b>'), file + ' · active language')
     for (const other of locales)
       if (other !== lang) assert(links.includes(readme(other)), file + ' · ' + other)
-    for (const image of ['board', 'board-light', 'cards', 'study', 'preferences']) {
+    const locale = lang.toLowerCase()
+    for (const page of ['features', 'server']) {
+      const url = website + page + '-' + pagePath(lang)
+      assert(links.includes(url), file + ' · localized ' + page)
+      assert(source.includes('<b>' + copy[lang].pages[page] + '</b>'), file + ' · ' + page + ' label')
+    }
+    const { subjects } = (await import('./features/' + locale + '.mjs')).default
+    assert.equal(Object.keys(subjects).length, 9, file + ' · feature demos')
+    for (const id of Object.keys(subjects)) {
+      await exists('site/tours/' + id + '-' + locale + '.gif')
+    }
+    assert(!source.includes('board-light.png'), file + ' · obsolete board image')
+    for (const image of ['board', 'cards', 'study', 'preferences']) {
       assert(links.includes('site/' + picturePath(lang, image)), file + ' · localized ' + image)
     }
     for (const id of ['sync', 'connect', 'speed', 'clipper']) {

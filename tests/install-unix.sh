@@ -57,6 +57,13 @@ cat > "$bin/curl" <<'SH'
 set -eu
 [ "$1" = -q ]
 shift
+if [ "${1:-}" = --noproxy ]; then
+  [ "$*" = '--noproxy * --silent --fail --max-time 2 --output /dev/null http://127.0.0.1:37841/' ] || exit 1
+  echo probe >> "$box/probes"
+  case "$mode" in busy) exit 0 ;; timeout) exit 28 ;; esac
+  [ -f "$box/running" ] || exit 7
+  exit 0
+fi
 proto= redirect= output=
 while [ "$#" -gt 1 ]; do
   case "$1" in
@@ -236,6 +243,146 @@ for arch in x86_64 arm64; do
 done
 [ ! -e "$box/unexpected.txt" ] && [ ! -e "$dest/unexpected.txt" ] || fail 'Extracted extra files.'
 printf '%s\n' 'POSIX INSTALL PASS · platforms, checksums, atomic updates, ownership and isolated Codex setup'
+
+# Use a fake systemd user manager and loopback endpoint. The supplied
+# release, if any, is extracted separately below and is never executed.
+(
+  export HOME="$box/Mira's & 25%h \${USER} = files"
+  export XDG_CONFIG_HOME="$HOME/.config" XDG_DATA_HOME="$HOME/data"
+  export POLKA_BIND=0.0.0.0:9999
+  unset POLKA_DATA
+  export arch=x86_64 build=first fixture_base=https://github.com/kuderr/polka/releases/latest/download
+  program=$HOME/.local/bin/polka-server
+  mkdir -p "$HOME"
+  cat > "$bin/systemctl" <<'SH'
+#!/bin/sh
+set -eu
+[ "$1" = --user ] || exit 1
+shift
+echo "$*" >> "$box/manager"
+case "$*" in
+  'show --property=Version --value') [ "$mode" != offline ] ;;
+  'show --property=FragmentPath --value polka-server.service')
+    if [ "$mode" = foreign ]; then echo '/foreign.service'
+    elif [ -f "$unit_file" ]; then echo "$unit_file"; fi ;;
+  'show --property=DropInPaths --value polka-server.service') [ "$mode" != override ] || echo '/custom.conf' ;;
+  'is-active --quiet polka-server.service') [ -f "$box/running" ] ;;
+  'daemon-reload') : ;;
+  'start polka-server.service'|'restart polka-server.service')
+    [ -f "$unit_file" ]
+    if [ "$mode" = failed ]; then rm -f "$box/running"; exit 0; fi
+    if [ "$mode" = failed-update ] && cmp -s "$HOME/.local/bin/polka-server" "$box/second/linux-amd64"; then
+      rm -f "$box/running"
+      exit 1
+    fi
+    touch "$box/running" ;;
+  'enable polka-server.service') touch "$box/enabled" ;;
+  'disable polka-server.service') rm -f "$box/enabled" ;;
+  'stop polka-server.service') rm -f "$box/running" ;;
+  *) exit 1 ;;
+esac
+SH
+  cat > "$bin/flock" <<'SH'
+#!/bin/sh
+[ "$mode" != locked ]
+SH
+  cat > "$bin/sleep" <<'SH'
+#!/bin/sh
+[ "$1" = 1 ]
+SH
+  chmod 700 "$bin"/*
+  for name in systemctl sleep flock curl; do
+    [ "$(command -v "$name")" = "$bin/$name" ] || fail "Could not isolate $name."
+  done
+  : > "$box/calls"
+  attempt() {
+    want=$1
+    shift
+    got=success
+    cat "$installer" | sh -s -- "$@" > "$log" 2>&1 || got=error
+    ! grep -Fq TEST_SECRET "$log" || fail 'Leaked service or key details.'
+    [ ! -s "$box/calls" ] && [ ! -e "$box/started" ] || fail 'Invoked Codex or ran an archive member directly.'
+    [ "$want" = "$got" ] || { cat "$log" >&2; fail "Expected $want for $system $mode $*."; }
+  }
+  system=Darwin
+  for op in --service --stop-service --remove-service; do attempt error "$op"; done
+  system=Linux
+  unit_file=$XDG_CONFIG_HOME/systemd/user/polka-server.service
+  library=$XDG_DATA_HOME/Polka/Library
+  member=linux-amd64
+  export unit_file
+  mkdir -p "${unit_file%/*}" "$library"
+  echo TEST_SECRET > "$library/access.key"
+  touch "$library/instance.lock"
+  : > "$box/downloads"
+  attempt error --service --client codex
+  attempt error --client codex --remove-service
+  attempt error --service --stop-service
+  attempt error --stop-service --version 1.3.0
+  attempt error --remove-service --version 1.3.0
+  attempt error --service --service
+  for mode in offline busy timeout locked foreign; do attempt error --service; done
+  mode=override; attempt error --service
+  mode=ok
+  echo foreign > "$unit_file"
+  for op in --service --stop-service --remove-service; do attempt error "$op"; done
+  [ "$(cat "$unit_file")" = foreign ] && [ ! -s "$box/downloads" ] || fail 'Overwrote a service or contacted the network.'
+  rm "$unit_file"
+  mode=tampered
+  attempt error --service
+  [ ! -e "$unit_file" ] || fail 'Service registered before verifying ZIP.'
+  mode=failed
+  attempt error --service
+  [ ! -e "$unit_file" ] && [ ! -e "$box/enabled" ] || fail 'Broken service still registered.'
+  mode=ok
+  attempt success --service
+  grep -Fq 'http://127.0.0.1:37841/' "$log"
+  grep -Fq "$library/access.key" "$log"
+  grep -Fq 'loginctl enable-linger' "$log"
+  grep -Fq -- '--remove-service' "$log"
+  [ -f "$box/running" ] && [ -f "$box/enabled" ] || fail 'Service not started at login.'
+  cmp "$program" "$box/first/$member"
+  grep -Fxq 'Environment=POLKA_BIND=127.0.0.1:37841' "$unit_file"
+  grep -Fxq 'Restart=no' "$unit_file"
+  escaped=$(printf '%s\n' "$program" | sed 's/%/%%/g')
+  grep -Fxq "Environment=\"POLKA_PROGRAM=$escaped\"" "$unit_file"
+  if command -v systemd-analyze >/dev/null 2>&1; then systemd-analyze verify "$unit_file"; fi
+  cp "$unit_file" "$box/original"
+  : > "$box/manager"
+  : > "$box/renames"
+  attempt success --service
+  ! grep -Eq '^restart ' "$box/manager" || fail 'Restarted an identical running service.'
+  [ ! -s "$box/renames" ] || fail 'Replaced identical bytes.'
+  cmp "$unit_file" "$box/original"
+  build=second
+  mode=failed-update
+  attempt error --service
+  cmp "$program" "$box/first/$member"
+  [ -f "$box/running" ] || fail 'Previous service failed to recover.'
+  mode=ok
+  attempt success --service
+  cmp "$program" "$box/second/$member"
+  : > "$box/downloads"
+  echo edited >> "$unit_file"
+  attempt error --remove-service
+  [ -f "$box/running" ] || fail 'Stopped a modified service.'
+  cp "$box/original" "$unit_file"
+  attempt success --stop-service
+  [ -f "$unit_file" ] && [ ! -e "$box/running" ] || fail 'Stop removed login startup or left service running.'
+  attempt success --remove-service
+  attempt success --remove-service
+  [ ! -e "$unit_file" ] && [ ! -e "$box/enabled" ] && [ ! -s "$box/downloads" ] || fail 'Incomplete offline removal.'
+  cmp "$program" "$box/second/$member"
+  [ "$(cat "$library/access.key")" = TEST_SECRET ] || fail 'Modified library data.'
+  export POLKA_DATA="$HOME/Other & 25%h library"
+  mkdir "$POLKA_DATA"
+  echo TEST_SECRET > "$POLKA_DATA/access.key"
+  attempt success --service
+  grep -Fq "$POLKA_DATA/access.key" "$log"
+  attempt success --remove-service
+  [ ! -e "$box/running" ] && [ ! -e "$unit_file" ] || fail 'Active service survived removal.'
+  printf '%s\n' 'SERVICE PASS · systemd mock, localhost, startup, updates and offline removal'
+)
 
 if [ -d "$box/release" ]; then
   build=release

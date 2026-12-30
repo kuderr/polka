@@ -1,0 +1,323 @@
+.article-intro {
+  padding: clamp(45px, 5vw, 82px) 0 clamp(36px, 4.5vw, 64px);
+  border-bottom: 1px solid var(--rule);
+}
+.article-return,
+.article-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  line-height: 1.4;
+  color: var(--green);
+  font-size: 15px;
+  font-weight: 580;
+  letter-spacing: -0.02em;
+}
+.article-return svg {
+  transform: rotate(-135deg);
+}
+.article-link:hover,
+.article-return:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.article-intro h1 {
+  font-size: clamp(42px, 5vw, 72px);
+  line-height: 1.02;
+  white-space: normal;
+  max-width: 20em;
+  text-wrap: balance;
+  margin: 18px 0 23px;
+  letter-spacing: -0.058em;
+}
+.article-intro h1:is(:lang(ja), :lang(zh)) {
+  letter-spacing: -0.025em;
+}
+.article-intro p {
+  font-size: clamp(18px, 1.65vw, 22px);
+  max-width: 42em;
+  line-height: 1.5;
+  color: var(--mid);
+  letter-spacing: -0.022em;
+  text-wrap: pretty;
+}
+.reader {
+  display: grid;
+  grid-template-columns: minmax(170px, 20%) minmax(0, 1fr);
+  gap: min(5vw, 68px);
+  align-items: start;
+}
+.contents {
+  display: grid;
+  position: sticky;
+  top: 24px;
+  padding-top: 35px;
+  gap: 3px;
+  max-height: calc(100vh - 45px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.contents a {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  gap: 10px;
+  padding: 10px 11px;
+  font-size: 14px;
+  line-height: 1.35;
+  letter-spacing: -0.017em;
+  color: var(--mid);
+  font-weight: 490;
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+.contents span,
+.topic-head span {
+  font:
+    500 12px/1.5 ui-monospace,
+    Consolas,
+    monospace;
+  color: var(--green);
+}
+.contents a:hover {
+  background: #edf1ea;
+}
+.contents a[aria-current] {
+  background: #dfede2;
+  color: #17452e;
+}
+.topic {
+  border-bottom: 1px solid var(--rule);
+  padding: clamp(44px, 5vw, 74px) 0;
+  overflow-wrap: anywhere;
+}
+.topic:first-child {
+  padding-top: 42px;
+}
+.topic-head {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+}
+.topic-head span {
+  font-size: 14px;
+}
+.topic h2 {
+  font-size: clamp(27px, 2.5vw, 36px);
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+  font-weight: 610;
+  text-wrap: balance;
+}
+.topic > p {
+  max-width: 44em;
+  margin: 16px 0 26px;
+  font-size: clamp(17px, 1.4vw, 19px);
+  line-height: 1.5;
+  letter-spacing: -0.022em;
+  color: #3e4a42;
+}
+.topic-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+  gap: clamp(22px, 2.7vw, 40px);
+  align-items: start;
+}
+.topic-content ol,
+.topic-content ul {
+  padding: 0 0 0 1.08em;
+  margin: 0;
+  line-height: 1.56;
+  color: #444d47;
+  font-size: 15px;
+  letter-spacing: -0.012em;
+}
+.topic-content li {
+  padding-left: 4px;
+  text-wrap: pretty;
+}
+.topic-content li + li {
+  margin-top: 14px;
+}
+.topic-content li::marker {
+  font-weight: 650;
+  color: var(--green);
+}
+.topic-content .article-link {
+  margin-top: 22px;
+}
+.text-only .topic-content {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 695px;
+}
+.topic code {
+  font:
+    0.92em ui-monospace,
+    Consolas,
+    monospace;
+  color: #1a4930;
+  background: #e4ede3;
+  border-radius: 5px;
+  padding: 1px 3px;
+}
+.topic-head span {
+  flex: none;
+}
+.topic .zoom {
+  border-radius: 14px;
+}
+.task-demo {
+  min-width: 0;
+  margin: 29px 0 0;
+  padding: 16px 20px 20px;
+  border-radius: 17px;
+  border: 1px solid #cddcd2;
+  color: #263c30;
+}
+.task-demo legend {
+  font-weight: 590;
+  font-size: 15px;
+  padding-inline: 5px;
+}
+.task-demo > div,
+.task-demo label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.task-demo progress {
+  accent-color: var(--green);
+  flex: 1;
+  min-width: 0;
+  height: 12px;
+}
+.task-demo output {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.task-demo label {
+  font-size: 14px;
+  padding-block: 6px;
+  cursor: pointer;
+}
+.task-demo input {
+  accent-color: var(--green);
+  width: 17px;
+  height: 17px;
+  margin: 0;
+}
+.task-demo input:checked + span {
+  color: var(--quiet);
+  text-decoration: line-through;
+}
+.task-demo pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 1.65;
+  margin: 10px 0 0;
+  background: #e4ede3;
+  padding: 11px 15px;
+  border-radius: 9px;
+}
+.server-article .topic-content {
+  align-items: center;
+}
+.server-article .topic-media .zoom {
+  background: #18191a;
+  box-shadow: 0 8px 23px #263e3015;
+  border: 1px solid var(--rule);
+}
+.server-article .zoom img {
+  aspect-ratio: 1.07;
+  object-fit: cover;
+  object-position: right top;
+}
+.server-article .shot-login img {
+  object-position: center;
+  aspect-ratio: 1.45;
+  transform: scale(1.65);
+}
+.server-article .shot-connect img {
+  aspect-ratio: 1.4;
+  object-position: right top;
+  transform: scale(1.52);
+  transform-origin: right top;
+}
+.article-end {
+  padding-block: 44px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 24px;
+}
+@media (max-width: 1100px) {
+  .reader {
+    grid-template-columns: 195px minmax(0, 1fr);
+    gap: 28px;
+  }
+  .topic-content {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .topic-media {
+    max-width: 670px;
+  }
+  .server-article .topic-media {
+    max-width: 500px;
+  }
+}
+@media (max-width: 800px) {
+  .reader {
+    display: block;
+  }
+  .contents {
+    position: static;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding-top: 18px;
+    max-height: none;
+    gap: 3px;
+  }
+  .contents a {
+    padding: 8px 7px;
+    gap: 8px;
+    font-size: 13px;
+  }
+  .topic:first-child {
+    padding-top: 32px;
+  }
+  .article-intro {
+    padding: 32px 0;
+  }
+  .article-intro h1 {
+    font-size: clamp(35px, 8vw, 50px);
+  }
+  .topic-head {
+    gap: 9px;
+  }
+  .topic > p {
+    margin: 13px 0 18px;
+  }
+  .topic-content li + li {
+    margin-top: 10px;
+  }
+  .topic .expand {
+    width: 32px;
+    height: 32px;
+    right: 10px;
+    bottom: 10px;
+  }
+}
+@media (max-width: 480px) {
+  .contents {
+    grid-template-columns: 1fr;
+  }
+  .contents a {
+    font-size: 14px;
+  }
+  .topic h2 {
+    font-size: 26px;
+  }
+  .board-toggle button {
+    font-size: 13px;
+  }
+}

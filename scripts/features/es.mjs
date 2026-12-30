@@ -1,0 +1,87 @@
+export default {
+  title: 'Qué puedes hacer con Polka',
+  lead: 'Este proyecto sobre iluminación en Unreal Engine reúne lecciones, capturas y notas. Mira cómo organizar los materiales y preparar un plan de estudio.',
+  subjects: {
+    capture: [
+      'Enlaces sin duplicados',
+      'Uno de los cuatro enlaces está repetido, así que en el estante aparecen tres tarjetas.',
+      [
+        'Pulsa «Añadir» y pega los enlaces en líneas separadas o con un espacio entre ellos.',
+        'Con Polka en marcha, pulsa Ctrl+Shift+Space desde cualquier aplicación para abrir «Captura rápida».',
+        'Con la extensión de Chrome o Edge, pulsa Alt+Shift+V en YouTube para guardar un enlace al segundo actual del vídeo.',
+      ],
+    ],
+    shelf: [
+      'Tarjetas por carpetas',
+      'Con un solo gesto, tres tarjetas pasan del estante a la carpeta «Referencias».',
+      [
+        'Mantén pulsada la tecla Ctrl, selecciona las tarjetas y arrástralas a una carpeta de la barra lateral.',
+        'Pulsa Ctrl+K para buscar en los títulos, notas y enlaces de toda la biblioteca.',
+        'En «Ajustes», abre «Atajos de teclado» para asignar tus propias combinaciones de teclas.',
+      ],
+    ],
+    gallery: [
+      'Galería sin recortes',
+      'Las cinco imágenes se amplían y tanto la panorámica como las fotos verticales siguen viéndose enteras.',
+      [
+        'Abre «Galería» y elige «Tarjetas grandes» en el menú de ordenación.',
+        'Aplica el filtro «Imágenes» para ver solo las fotos e ilustraciones.',
+        'En «Vista de carpeta», elige «Incluir material de subcarpetas» para comparar imágenes de distintas subcarpetas.',
+      ],
+    ],
+    detail: [
+      'Tareas y enlaces en una tarjeta',
+      'Marca «Comparar las sombras» y abre «Niebla en un bosque de coníferas». Al volver, verás dos de las tres tareas completadas.',
+      [
+        'Pulsa el signo más junto a «Tareas» o «Enlaces» para añadir una tarea o pegar varios enlaces a la vez.',
+        'Al marcar una tarea se actualiza la línea correspondiente en la nota de Markdown. Así solo tienes que mantener una lista.',
+        'En el editor, pulsa «Organizar» y elige qué líneas convertir en tareas y qué enlaces mostrar por separado.',
+      ],
+    ],
+    board: [
+      'Conexiones en el tablero',
+      'Mueve una nota adhesiva y conéctala con la de al lado. Las dos conexiones originales se conservan.',
+      [
+        'Selecciona las tarjetas en el estante y pulsa «Al tablero».',
+        'Pulsa N para crear una nota adhesiva y arrastra el puntero desde un punto del borde hasta otro bloque.',
+        'Polka guarda el tablero automáticamente. Elige «Guardar como PNG» para compartir una imagen del tablero.',
+      ],
+    ],
+    focus: [
+      'Céntrate en una idea',
+      'Con «Enfocar» solo quedan a la vista una nota adhesiva y las dos tarjetas conectadas a ella.',
+      [
+        'Selecciona la nota y pulsa «Enfocar». En «Elementos conectados directamente», elige «Ocultar el resto».',
+        'Elige «Todos los elementos conectados» para seguir cada rama más allá de la primera conexión.',
+        'Pulsa Esc para volver a la vista anterior. Los bloques siguen en su sitio.',
+      ],
+    ],
+    study: [
+      'Plan de estudio para hoy',
+      'Pulsa «Estudiado» en «Iluminación con Lumen». Se abre «Niebla en un bosque de coníferas» y quedan dos pasos en el plan.',
+      [
+        'Arrastra las tarjetas a «Para hoy» y ordena los pasos a tu gusto.',
+        'Cuando vuelvas a la lista, Polka abrirá el primer paso pendiente.',
+        'En el tablero, activa «Mostrar progreso» y elige una lista de estudio para marcar sus pasos en las propias tarjetas.',
+      ],
+    ],
+    storage: [
+      'Archivos y copias de seguridad',
+      'En «Ajustes» encontrarás la ruta de los archivos adjuntos y el botón «Guardar ZIP».',
+      [
+        'Por defecto, Polka guarda los archivos en tu equipo. Puedes abrir la carpeta desde «Biblioteca».',
+        'Para una transferencia puntual, guarda el ZIP en «Copia de seguridad» y restáuralo en una biblioteca vacía.',
+        'Para sincronizar, elige una carpeta en la nube y espera a que se transfieran los archivos antes de conectar el segundo equipo.',
+      ],
+    ],
+    agents: [
+      'Conecta un agente',
+      'Cambia de Codex a Claude Code y copia las instrucciones que prepara Polka para conectarlo.',
+      [
+        'En los ajustes de la aplicación, abre «Agentes · MCP» y elige un agente que ya tengas instalado.',
+        'Pega las instrucciones en el chat con el agente. Cuando se conecte, pídele que busque tres lecciones sobre iluminación.',
+        'Conecta solo agentes de confianza. Pueden enviar texto de tu biblioteca al proveedor de su modelo.',
+      ],
+    ],
+  },
+}

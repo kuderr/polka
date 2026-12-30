@@ -25,16 +25,16 @@ export const guide = {
     },
     speed: {
       title: 'Скорость на большой полке',
-      lead: 'Выбери размер библиотеки и сравни время отклика.',
+      lead: 'От открытия страницы до появления первых карточек в сетке. Сервер и браузер уже запущены.',
       label: 'Карточек в библиотеке',
-      metrics: ['До первой карточки', 'Поиск по библиотеке', 'Добавление заметки'],
+      metrics: ['Открытие библиотеки', 'Поиск по библиотеке', 'Добавление заметки'],
       ms: 'мс',
       second: 'с',
       scale: 'На каждом графике своя шкала от нуля до наибольшего времени для этой операции.',
       method: 'Как измеряли',
       notes: [
         'Медиана пяти запусков для каждого размера. Windows 11, Chromium, локальный сервер Polka. В тесте использованы синтетические карточки, загрузка обложек и анимации отключены.',
-        'Открытие считаем с перехода на страницу до первой карточки. Поиск и вставка включают отрисовку и два кадра браузера. На твоём компьютере время может отличаться.',
+        'При открытии измеряем время от перехода на страницу до отрисовки первой карточки в сетке. Во все три замера входят два кадра браузера. На твоём компьютере время может отличаться.',
       ],
       test: 'Код теста',
     },
@@ -42,21 +42,12 @@ export const guide = {
       'Отправь промпт из Polka агенту на этом компьютере. Приложение уже подставило путь и настройки библиотеки.',
       'Открой новый чат и спроси «Сколько у меня материалов в Polka?». Агент может читать и добавлять материалы.',
     ],
-    mcp: {
-      title: 'Установить MCP без приложения',
-      lead: 'Проверь скрипт и выполни команду для своей системы. Установщик сверит SHA-256 архива и установит только сервер Polka.',
-      codex: 'Сразу подключить к Codex (нужен Codex CLI)',
-      copy: 'Скопировать команду',
-      first:
-        'Чтобы создать новую библиотеку, один раз запусти сервер без аргументов. Когда появится локальный адрес, нажми Ctrl+C.',
-      manual: 'Для ручного подключения укажи в клиенте путь, который выведет установщик, и аргумент --mcp.',
-    },
     guide: {
       title: 'Первые шаги',
       install: [
-        'Запусти Polka.exe или установи Polka-Setup.exe в свой профиль. Для обеих версий нужен WebView2.',
+        'Запусти установщик Polka-Setup.exe. Портативная версия — Polka.exe. Нужен WebView2.',
         'Открой DMG и перетащи Polka.app в папку «Программы».',
-        'В папке с пакетом выполни sudo apt install ./Polka-linux-amd64.deb и открой Polka из меню приложений.',
+        'В папке с пакетом выполни sudo apt install ./Polka-linux-amd64.deb',
       ],
       start: 'Первая подборка',
       begin:
@@ -67,7 +58,7 @@ export const guide = {
         'В Polka открой «Настройки → Расширение», скопируй подключение и вставь его в параметры расширения. Нажми «Подключить».',
       ],
       server: 'Нужен ли сервер?',
-      web: 'Для приложения, расширения и агентов хватает самой Polka. Открой «Настройки → Библиотека → Открыть сайт», чтобы работать в браузере на этом компьютере. Отдельный сервер пригодится для одновременной работы с одной библиотекой.',
+      web: 'Веб-версия уже встроена в приложение. Выбери «Настройки → Библиотека → Открыть сайт». По одноразовой ссылке откроется та же библиотека. Для доступа с нескольких устройств можно запустить Polka на своём сервере с Linux.',
     },
   },
   en: {
@@ -95,9 +86,9 @@ export const guide = {
     },
     speed: {
       title: 'Speed with large libraries',
-      lead: 'Choose a library size to compare response times.',
+      lead: 'From opening the page to seeing the first cards in the grid. The server and browser are already running.',
       label: 'Cards in the library',
-      metrics: ['Time to first card', 'Search to results', 'Paste to visible note'],
+      metrics: ['Opening the library', 'Search to results', 'Paste to visible note'],
       ms: 'ms',
       second: 's',
       scale: 'Each chart runs from zero to the longest median time for that action.',
@@ -112,21 +103,12 @@ export const guide = {
       'Send the prompt from Polka to an agent on this computer. The app fills in its path and library settings.',
       'Open a new chat and ask “How many items are in my Polka library?” The agent can read and add items.',
     ],
-    mcp: {
-      title: 'Install MCP without the desktop app',
-      lead: 'Review the script and run the command for your system. The installer checks the archive’s SHA-256 checksum and installs only the Polka server.',
-      codex: 'Also connect to Codex (requires Codex CLI)',
-      copy: 'Copy command',
-      first:
-        'To create a new library, run the server once without arguments. Press Ctrl+C when the local address appears.',
-      manual: 'For manual setup, give your client the path printed by the installer and the argument --mcp.',
-    },
     guide: {
       title: 'Getting started',
       install: [
-        'Run Polka.exe or use Polka-Setup.exe to install it for your user account. Both versions require WebView2.',
+        'Run Polka-Setup.exe to install Polka. Polka.exe is portable. Both require WebView2.',
         'Open the DMG and drag Polka.app into Applications.',
-        'From the folder containing the package, run sudo apt install ./Polka-linux-amd64.deb and open Polka from the applications menu.',
+        'In the package folder, run sudo apt install ./Polka-linux-amd64.deb',
       ],
       start: 'Your first collection',
       begin:
@@ -137,7 +119,7 @@ export const guide = {
         'In Polka, open Settings → Extension. Click Copy connection, paste the details into the extension options and click Connect.',
       ],
       server: 'Do I need a server?',
-      web: 'The desktop app is all you need for the extension and agents. Go to Settings → Library → Open in browser to work in a browser on this computer. A separate server lets you use the same library on several devices at once.',
+      web: 'The desktop app includes the web version. Choose Settings → Library → Open in browser to open the same library with a one-time sign-in link. For access from multiple devices, you can run Polka on a Linux server.',
     },
   },
   es: {
@@ -165,9 +147,9 @@ export const guide = {
     },
     speed: {
       title: 'Velocidad con bibliotecas grandes',
-      lead: 'Elige el tamaño de la biblioteca y compara los tiempos de respuesta.',
+      lead: 'Desde que se abre la página hasta que se ven las primeras tarjetas en la cuadrícula. El servidor y el navegador ya están en marcha.',
       label: 'Tarjetas en la biblioteca',
-      metrics: ['Hasta la primera tarjeta', 'De buscar a ver resultados', 'De pegar a ver la nota'],
+      metrics: ['Abrir la biblioteca', 'De buscar a ver resultados', 'De pegar a ver la nota'],
       ms: 'ms',
       second: 's',
       scale: 'Cada gráfico va de cero a la mediana más alta de esa acción.',
@@ -182,22 +164,12 @@ export const guide = {
       'Envía el mensaje de Polka a un agente en este equipo. La aplicación ya incluye la ruta y los ajustes de la biblioteca.',
       'Abre un chat nuevo y pregunta «¿Cuántos materiales tengo en Polka?». El agente puede leer y añadir materiales.',
     ],
-    mcp: {
-      title: 'Instalar MCP sin la aplicación de escritorio',
-      lead: 'Revisa el script y ejecuta el comando para tu sistema. El instalador comprueba la suma SHA-256 del archivo e instala solo el servidor de Polka.',
-      codex: 'Conectar también a Codex (requiere Codex CLI)',
-      copy: 'Copiar comando',
-      first:
-        'Para crear una biblioteca nueva, ejecuta el servidor una vez sin argumentos. Pulsa Ctrl+C cuando aparezca la dirección local.',
-      manual:
-        'Para conectar el cliente manualmente, indica la ruta que muestra el instalador y el argumento --mcp.',
-    },
     guide: {
       title: 'Primeros pasos',
       install: [
-        'Ejecuta Polka.exe o instala la aplicación en tu perfil con Polka-Setup.exe. Ambas versiones requieren WebView2.',
+        'Ejecuta Polka-Setup.exe para instalar Polka. Polka.exe es la versión portátil. Ambas requieren WebView2.',
         'Abre el DMG y arrastra Polka.app a Aplicaciones.',
-        'En la carpeta del paquete, ejecuta sudo apt install ./Polka-linux-amd64.deb y abre Polka desde el menú de aplicaciones.',
+        'En la carpeta del paquete, ejecuta sudo apt install ./Polka-linux-amd64.deb',
       ],
       start: 'Tu primera colección',
       begin:
@@ -208,7 +180,7 @@ export const guide = {
         'En Polka, abre Ajustes → Extensión. Pulsa «Copiar datos de conexión», pega los datos en las opciones de la extensión y pulsa «Conectar».',
       ],
       server: '¿Necesito un servidor?',
-      web: 'La aplicación de Polka basta para usar la extensión y los agentes. Abre Ajustes → Biblioteca → Abrir sitio web para trabajar en el navegador de este equipo. Un servidor aparte permite usar la misma biblioteca desde varios equipos a la vez.',
+      web: 'La aplicación de escritorio incluye la versión web. Elige Ajustes → Biblioteca → Abrir sitio web para acceder a la misma biblioteca con un enlace de un solo uso. Para acceder desde varios dispositivos, puedes ejecutar Polka en un servidor Linux.',
     },
   },
   'pt-BR': {
@@ -236,9 +208,9 @@ export const guide = {
     },
     speed: {
       title: 'Desempenho em bibliotecas grandes',
-      lead: 'Escolha o tamanho da biblioteca e compare os tempos de resposta.',
+      lead: 'Da abertura da página até os primeiros cartões aparecerem na grade. O servidor e o navegador já estão em execução.',
       label: 'Cartões na biblioteca',
-      metrics: ['Até o primeiro cartão', 'Da busca ao resultado', 'Da colagem à exibição da nota'],
+      metrics: ['Abrir a biblioteca', 'Da busca ao resultado', 'Da colagem à exibição da nota'],
       ms: 'ms',
       second: 's',
       scale: 'Cada gráfico vai de zero à maior mediana daquela ação.',
@@ -253,22 +225,12 @@ export const guide = {
       'Envie o prompt do Polka a um agente neste computador. O aplicativo já inclui o caminho e os ajustes da biblioteca.',
       'Abra uma nova conversa e pergunte “Quantos materiais tenho no Polka?”. O agente pode ler e adicionar materiais.',
     ],
-    mcp: {
-      title: 'Instalar o MCP sem o aplicativo de desktop',
-      lead: 'Revise o script e execute o comando do seu sistema. O instalador verifica a soma SHA-256 do arquivo e instala apenas o servidor do Polka.',
-      codex: 'Conectar também ao Codex (requer o Codex CLI)',
-      copy: 'Copiar comando',
-      first:
-        'Para criar uma biblioteca, execute o servidor uma vez sem argumentos. Pressione Ctrl+C quando o endereço local aparecer.',
-      manual:
-        'Na configuração manual do cliente, informe o caminho exibido pelo instalador e o argumento --mcp.',
-    },
     guide: {
       title: 'Primeiros passos',
       install: [
-        'Execute Polka.exe ou instale o aplicativo no seu perfil com Polka-Setup.exe. As duas versões exigem WebView2.',
+        'Execute Polka-Setup.exe para instalar o Polka. Polka.exe é a versão portátil. Ambas exigem WebView2.',
         'Abra o DMG e arraste Polka.app para a pasta Aplicativos.',
-        'Na pasta do pacote, execute sudo apt install ./Polka-linux-amd64.deb e abra o Polka pelo menu de aplicativos.',
+        'Na pasta do pacote, execute sudo apt install ./Polka-linux-amd64.deb',
       ],
       start: 'Sua primeira coleção',
       begin:
@@ -279,7 +241,7 @@ export const guide = {
         'No Polka, abra Configurações → Extensão. Clique em “Copiar dados de conexão”, cole os dados nas opções da extensão e clique em “Conectar”.',
       ],
       server: 'Preciso de um servidor?',
-      web: 'O aplicativo do Polka basta para usar a extensão e os agentes. Acesse Configurações → Biblioteca → Abrir site para trabalhar no navegador deste computador. Com um servidor separado, vários computadores podem usar a mesma biblioteca ao mesmo tempo.',
+      web: 'O aplicativo já inclui a versão web. Acesse Configurações → Biblioteca → Abrir site para entrar na mesma biblioteca com um link de uso único. Para acessar de vários dispositivos, você pode executar o Polka em um servidor Linux.',
     },
   },
   de: {
@@ -307,9 +269,9 @@ export const guide = {
     },
     speed: {
       title: 'Tempo bei großen Bibliotheken',
-      lead: 'Wähle die Größe der Bibliothek und vergleiche die Reaktionszeiten.',
+      lead: 'Vom Aufruf der Seite bis zu den ersten sichtbaren Karten im Raster. Server und Browser laufen bereits.',
       label: 'Karten in der Bibliothek',
-      metrics: ['Bis zur ersten Karte', 'Von der Suche zum Ergebnis', 'Vom Einfügen zur sichtbaren Notiz'],
+      metrics: ['Bibliothek öffnen', 'Von der Suche zum Ergebnis', 'Vom Einfügen zur sichtbaren Notiz'],
       ms: 'ms',
       second: 's',
       scale: 'Jedes Diagramm reicht von null bis zum höchsten Median für diesen Vorgang.',
@@ -324,22 +286,12 @@ export const guide = {
       'Sende den Prompt aus Polka an einen Agenten auf diesem Computer. Die App fügt den Pfad und die Bibliothekseinstellungen ein.',
       'Öffne einen neuen Chat und frage „Wie viele Einträge habe ich in Polka?“. Der Agent kann Einträge lesen und hinzufügen.',
     ],
-    mcp: {
-      title: 'MCP ohne Desktop-App installieren',
-      lead: 'Prüfe das Skript und führe den Befehl für dein System aus. Das Skript überprüft die SHA-256-Prüfsumme des Archivs und installiert nur den Polka-Server.',
-      codex: 'Auch mit Codex verbinden (erfordert Codex CLI)',
-      copy: 'Befehl kopieren',
-      first:
-        'Für eine neue Bibliothek starte den Server einmal ohne Argumente. Drücke Strg+C, sobald die lokale Adresse erscheint.',
-      manual:
-        'Bei der manuellen Einrichtung gib im Client den vom Skript angezeigten Pfad und das Argument --mcp an.',
-    },
     guide: {
       title: 'Erste Schritte',
       install: [
-        'Starte Polka.exe oder installiere die App mit Polka-Setup.exe in deinem Benutzerprofil. Beide Versionen benötigen WebView2.',
+        'Starte Polka-Setup.exe zur Installation. Polka.exe ist die portable Version. Beide benötigen WebView2.',
         'Öffne die DMG-Datei und ziehe Polka.app in den Ordner „Programme“.',
-        'Führe im Ordner mit dem Paket sudo apt install ./Polka-linux-amd64.deb aus und öffne Polka über das Anwendungsmenü.',
+        'Führe im Paketordner sudo apt install ./Polka-linux-amd64.deb aus.',
       ],
       start: 'Deine erste Sammlung',
       begin:
@@ -350,7 +302,7 @@ export const guide = {
         'Öffne in Polka Einstellungen → Erweiterung. Klicke auf „Verbindungsdaten kopieren“, füge die Daten in den Optionen der Erweiterung ein und klicke auf „Verbinden“.',
       ],
       server: 'Brauche ich einen Server?',
-      web: 'Für Erweiterung und Agenten reicht die Polka-App. Über Einstellungen → Bibliothek → Website öffnen kannst du hier im Browser arbeiten. Mit einem eigenen Server kannst du dieselbe Bibliothek auf mehreren Geräten gleichzeitig nutzen.',
+      web: 'Die Desktop-App enthält die Webversion. Unter Einstellungen → Bibliothek → Website öffnen gelangst du über einen Einmallink zur selben Bibliothek. Für den Zugriff von mehreren Geräten kannst du Polka auf einem Linux-Server ausführen.',
     },
   },
   fr: {
@@ -378,10 +330,10 @@ export const guide = {
     },
     speed: {
       title: 'Vitesse des grandes bibliothèques',
-      lead: 'Choisissez la taille de la bibliothèque et comparez les temps de réponse.',
+      lead: 'Du chargement de la page aux premières fiches visibles dans la grille. Le serveur et le navigateur sont déjà lancés.',
       label: 'Fiches dans la bibliothèque',
       metrics: [
-        'Affichage de la première fiche',
+        'Ouverture de la bibliothèque',
         'De la recherche aux résultats',
         'Du collage à la note visible',
       ],
@@ -399,22 +351,12 @@ export const guide = {
       'Envoyez le prompt de Polka à un agent sur cet ordinateur. L’application renseigne le chemin et les réglages de la bibliothèque.',
       'Ouvrez une nouvelle conversation et demandez « Combien d’éléments ai-je dans Polka ? ». L’agent peut lire et ajouter des éléments.',
     ],
-    mcp: {
-      title: 'Installer MCP sans l’application de bureau',
-      lead: 'Vérifiez le script et exécutez la commande pour votre système. Le script vérifie la somme SHA-256 de l’archive et installe uniquement le serveur Polka.',
-      codex: 'Connecter aussi Polka à Codex (nécessite Codex CLI)',
-      copy: 'Copier la commande',
-      first:
-        'Pour créer une bibliothèque, lancez le serveur une fois sans argument. Appuyez sur Ctrl+C dès que l’adresse locale apparaît.',
-      manual:
-        'Pour une configuration manuelle, indiquez dans le client le chemin affiché par le script et l’argument --mcp.',
-    },
     guide: {
       title: 'Premiers pas',
       install: [
-        'Lancez Polka.exe ou installez l’application dans votre profil avec Polka-Setup.exe. Les deux versions nécessitent WebView2.',
+        'Lancez Polka-Setup.exe pour installer Polka. Polka.exe est la version portable. Les deux nécessitent WebView2.',
         'Ouvrez le DMG et glissez Polka.app dans le dossier Applications.',
-        'Dans le dossier du paquet, exécutez sudo apt install ./Polka-linux-amd64.deb puis ouvrez Polka depuis le menu des applications.',
+        'Dans le dossier du paquet, exécutez sudo apt install ./Polka-linux-amd64.deb',
       ],
       start: 'Votre première collection',
       begin:
@@ -425,7 +367,7 @@ export const guide = {
         'Dans Polka, ouvrez Réglages → Extension. Cliquez sur « Copier les infos de connexion », collez-les dans les options de l’extension et cliquez sur « Connecter ».',
       ],
       server: 'Faut-il un serveur ?',
-      web: 'L’application Polka suffit pour l’extension et les agents. Allez dans Réglages → Bibliothèque → Ouvrir le site pour travailler dans le navigateur de cet ordinateur. Un serveur dédié permet d’utiliser la même bibliothèque sur plusieurs appareils en même temps.',
+      web: 'L’application de bureau intègre la version web. Choisissez Réglages → Bibliothèque → Ouvrir le site pour accéder à la même bibliothèque via un lien à usage unique. Pour y accéder depuis plusieurs appareils, vous pouvez lancer Polka sur un serveur Linux.',
     },
   },
   ja: {
@@ -453,9 +395,9 @@ export const guide = {
     },
     speed: {
       title: '大規模なライブラリでの速度',
-      lead: 'ライブラリのサイズを選んで応答時間を比較できます。',
+      lead: 'ページを開いてからグリッドに最初のカードが表示されるまでの時間です。サーバーとブラウザは起動済みです。',
       label: 'ライブラリのカード数',
-      metrics: ['最初のカードが表示されるまで', '検索から結果の表示まで', 'メモの貼り付けから表示まで'],
+      metrics: ['ライブラリを開く', '検索から結果の表示まで', 'メモの貼り付けから表示まで'],
       ms: 'ミリ秒',
       second: '秒',
       scale: '各グラフの縦軸はゼロから、その操作の中央値のうち最大の値までを示します。',
@@ -470,21 +412,12 @@ export const guide = {
       'Polka でコピーしたプロンプトをこのパソコンのエージェントに送ります。アプリのパスとライブラリの設定は自動で入力されます。',
       '新しいチャットで「Polka の資料は何件ありますか？」と質問してください。エージェントは資料の閲覧と追加ができます。',
     ],
-    mcp: {
-      title: 'デスクトップアプリなしで MCP をインストール',
-      lead: 'スクリプトを確認し、お使いの環境に合ったコマンドを実行します。インストーラーはアーカイブの SHA-256 チェックサムを検証し、Polka サーバーのみをインストールします。',
-      codex: 'Codex にも接続する（Codex CLI が必要）',
-      copy: 'コマンドをコピー',
-      first:
-        '新しいライブラリを作るには、引数なしでサーバーを一度起動します。ローカルアドレスが表示されたら Ctrl+C を押します。',
-      manual: '手動で接続する場合は、インストーラーが表示するパスと引数 --mcp をクライアントに指定します。',
-    },
     guide: {
       title: 'はじめに',
       install: [
-        'Polka.exe を実行するか、Polka-Setup.exe で現在のユーザー用にインストールします。どちらも WebView2 が必要です。',
+        'Polka-Setup.exe でインストールします。ポータブル版は Polka.exe です。どちらも WebView2 が必要です。',
         'DMG を開き、Polka.app を「アプリケーション」フォルダにドラッグします。',
-        'パッケージのあるフォルダで sudo apt install ./Polka-linux-amd64.deb を実行し、アプリケーションメニューから Polka を開きます。',
+        'パッケージのあるフォルダで sudo apt install ./Polka-linux-amd64.deb を実行します。',
       ],
       start: '最初のコレクション',
       begin:
@@ -495,7 +428,7 @@ export const guide = {
         'Polka の「設定 → 拡張機能」で「接続情報をコピー」をクリックします。拡張機能のオプションに貼り付け、「接続」をクリックします。',
       ],
       server: 'サーバーは必要ですか？',
-      web: 'Polka アプリだけで拡張機能やエージェントも使えます。このパソコンのブラウザで作業するには「設定 → ライブラリ → ウェブ版を開く」を選びます。別途サーバーを用意すると、複数の端末から同時に同じライブラリを使えます。',
+      web: 'デスクトップアプリにはウェブ版が組み込まれています。「設定 → ライブラリ → ウェブ版を開く」を選ぶと、1 回限りのログインリンクで同じライブラリが開きます。複数の端末から利用する場合は、Linux サーバーで Polka を実行できます。',
     },
   },
   'zh-CN': {
@@ -523,9 +456,9 @@ export const guide = {
     },
     speed: {
       title: '大型资料库的响应速度',
-      lead: '选择资料库大小，比较响应时间。',
+      lead: '从打开页面到网格中出现首批卡片所用的时间。服务器和浏览器均已启动。',
       label: '资料库中的卡片数',
-      metrics: ['首张卡片显示用时', '从搜索到显示结果', '从粘贴到显示笔记'],
+      metrics: ['打开资料库', '从搜索到显示结果', '从粘贴到显示笔记'],
       ms: '毫秒',
       second: '秒',
       scale: '每张图表的纵轴从零开始，上限为该操作耗时中位数的最大值。',
@@ -540,20 +473,12 @@ export const guide = {
       '将 Polka 中的提示词发给这台电脑上的智能体。应用已自动填入路径和资料库设置。',
       '新建对话并询问“我的 Polka 里有多少条资料？”。智能体可以读取和添加资料。',
     ],
-    mcp: {
-      title: '单独安装 MCP，无需桌面应用',
-      lead: '查看脚本并运行适用于你系统的命令。安装程序会验证压缩包的 SHA-256 校验和，仅安装 Polka 服务器。',
-      codex: '同时连接到 Codex（需要 Codex CLI）',
-      copy: '复制命令',
-      first: '如需创建资料库，请先不带参数运行一次服务器。看到本地地址后，按 Ctrl+C。',
-      manual: '手动配置时，请在客户端中填写安装程序显示的路径，并添加参数 --mcp。',
-    },
     guide: {
       title: '快速入门',
       install: [
-        '直接运行 Polka.exe，或用 Polka-Setup.exe 为当前用户安装。两个版本都需要 WebView2。',
+        '运行 Polka-Setup.exe 安装 Polka。便携版为 Polka.exe。两个版本都需要 WebView2。',
         '打开 DMG，将 Polka.app 拖到“应用程序”文件夹。',
-        '在安装包所在的文件夹中运行 sudo apt install ./Polka-linux-amd64.deb，然后从应用程序菜单打开 Polka。',
+        '在安装包所在的文件夹中运行 sudo apt install ./Polka-linux-amd64.deb',
       ],
       start: '收集第一组资料',
       begin:
@@ -564,7 +489,7 @@ export const guide = {
         '在 Polka 中打开“设置 → 扩展程序”，点击“复制连接信息”。将信息粘贴到扩展程序的选项中，点击“连接”。',
       ],
       server: '需要服务器吗？',
-      web: '只需使用 Polka 应用即可连接浏览器扩展和智能体。选择“设置 → 资料库 → 打开网页版”，就能在这台电脑的浏览器中使用 Polka。如需在多台设备上同时使用同一个资料库，可以单独部署服务器。',
+      web: '桌面应用已内置网页版。选择“设置 → 资料库 → 打开网页版”，即可通过一次性登录链接打开同一个资料库。如需从多台设备访问，可以在 Linux 服务器上运行 Polka。',
     },
   },
 }

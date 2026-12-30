@@ -1,0 +1,119 @@
+.server-article .topic-content {
+  align-items: start;
+}
+.server-article .topic-media {
+  width: 100%;
+  min-width: 0;
+  max-width: 660px;
+}
+.server-commands {
+  margin: 0;
+  padding: 2px clamp(14px, 1.5vw, 22px);
+  border: 1px solid #d5e0d6;
+  border-radius: 16px;
+  background: #eaf1e9;
+  container-type: inline-size;
+}
+.server-command {
+  position: relative;
+  padding: 15px 44px 15px 0;
+}
+.server-command + .server-command {
+  border-top: 1px solid #cfdbd0;
+}
+.server-command dt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  color: #35533f;
+  font-size: 13px;
+  font-weight: 580;
+  letter-spacing: -0.01em;
+}
+.server-command dt a {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--green);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.server-command dt a:hover {
+  color: var(--ink);
+}
+.server-command dd {
+  margin: 5px 0 0;
+}
+.server-command code {
+  display: block;
+  padding: 0;
+  color: #192f22;
+  background: none;
+  font-size: 13px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: all;
+  cursor: text;
+}
+.server-command .copy {
+  top: 12px;
+  right: -7px;
+  color: var(--green);
+  background: transparent;
+  border-radius: 10px;
+}
+.server-command .copy:is(:hover, :focus-visible, .done, .manual) {
+  background: #d3e6d6;
+  color: #184a30;
+  z-index: 1;
+}
+.server-command .copy span {
+  background: #213d2d;
+  color: #fff;
+}
+.server-commands + .zoom {
+  margin-top: 18px;
+}
+.server-article .topic-media .zoom {
+  border: 0;
+  background: #18191a;
+  box-shadow: 0 12px 25px -14px #18301e55;
+}
+/* Frame the sign-in form and the upper part of the settings panel.
+   The viewer still opens the entire 1440 × 900 screenshot. */
+.server-article .topic-media .shot-login img {
+  aspect-ratio: 1.6;
+  object-position: center;
+  transform: scale(2);
+}
+.server-article .topic-media .shot-connect img {
+  aspect-ratio: 1.65;
+  object-position: top right;
+  transform: scale(1.95);
+  transform-origin: top right;
+}
+@media (max-width: 480px) {
+  .server-command {
+    padding-right: 0;
+  }
+  .server-command dt {
+    padding-right: 38px;
+    min-height: 26px;
+  }
+  .server-command .copy {
+    top: 4px;
+  }
+}
+@media (scripting: none), print {
+  .server-command .copy {
+    display: none;
+  }
+  .server-command,
+  .server-command dt {
+    padding-right: 0;
+  }
+}

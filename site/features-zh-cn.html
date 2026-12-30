@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Polka 能做什么 · Polka</title>
+  <meta name="description" content="以虚幻引擎（Unreal Engine）灯光项目为例，看看如何整理收集到的教程、截图和笔记，制定一份学习计划。">
+  <link rel="canonical" href="https://kuderr.github.io/polka/features-zh-cn.html">
+  <link rel="alternate" hreflang="ru" href="https://kuderr.github.io/polka/features-ru.html">
+  <link rel="alternate" hreflang="en" href="https://kuderr.github.io/polka/features-en.html">
+  <link rel="alternate" hreflang="es" href="https://kuderr.github.io/polka/features-es.html">
+  <link rel="alternate" hreflang="pt-BR" href="https://kuderr.github.io/polka/features-pt-br.html">
+  <link rel="alternate" hreflang="de" href="https://kuderr.github.io/polka/features-de.html">
+  <link rel="alternate" hreflang="fr" href="https://kuderr.github.io/polka/features-fr.html">
+  <link rel="alternate" hreflang="ja" href="https://kuderr.github.io/polka/features-ja.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://kuderr.github.io/polka/features-zh-cn.html">
+  <link rel="alternate" hreflang="x-default" href="https://kuderr.github.io/polka/features.html">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:locale:alternate" content="ru_RU">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:locale:alternate" content="es_ES">
+  <meta property="og:locale:alternate" content="pt_BR">
+  <meta property="og:locale:alternate" content="de_DE">
+  <meta property="og:locale:alternate" content="fr_FR">
+  <meta property="og:locale:alternate" content="ja_JP">
+  <meta property="og:title" content="Polka 能做什么 · Polka">
+  <meta property="og:description" content="以虚幻引擎（Unreal Engine）灯光项目为例，看看如何整理收集到的教程、截图和笔记，制定一份学习计划。">
+  <meta property="og:url" content="https://kuderr.github.io/polka/features-zh-cn.html">
+  <meta property="og:image" content="https://kuderr.github.io/polka/media/share-zh-cn.png">
+  <meta property="og:image:alt" content="所有收藏， 都在一处。">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#f8f8f4">
+  <link rel="icon" type="image/svg+xml" href="mark.svg">
+  <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="articles.css"><script defer src="articles.js"></script>
+  <link rel="stylesheet" href="style.css">
+  <noscript><style>.menu,.chooser,.prompts,.copy{display:none}.prompt-text p::before{display:none}.showcase noscript{display:block;text-align:center;padding:1em}.showcase noscript a{text-decoration:underline}</style></noscript>
+  <script src="site.js" defer></script>
+  <script src="tours.js" defer></script>
+  <script src="disclosures.js" defer></script>
+</head>
+<body id="top" data-entry="features.html">
+  <a class="skip" href="zh-cn.html#downloads">跳到下载区</a>
+  <header class="header wrap">
+    <a class="brand" href="zh-cn.html" aria-label="Polka · 返回顶部"><img src="mark.svg" width="37" height="37" alt="">Polka</a>
+    <nav id="nav" aria-label="网站导航">
+      <a href="zh-cn.html#demo">使用方法</a>
+      <a href="features-zh-cn.html" aria-current="page">功能</a>
+      <a href="server-zh-cn.html">在服务器上运行</a>
+      <a href="zh-cn.html#downloads">下载</a>
+    </nav>
+    <div class="top-tools">
+      <details class="language">
+        <summary class="lang" aria-label="中文 · 语言 · 简体中文" title="语言"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM2 12h20M12 2c5.4 5.7 5.4 14.3 0 20M12 2c-5.4 5.7-5.4 14.3 0 20"/></svg>中文<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <div class="languages" role="group" aria-label="语言">
+          <button type="button" class="system-lang" hidden>跟随系统 <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v12H4zM8 20h8M12 17v3"/></svg></button>
+          <a href="features-ru.html" hreflang="ru" lang="ru">Русский</a>
+          <a href="features-en.html" hreflang="en" lang="en">English</a>
+          <a href="features-es.html" hreflang="es" lang="es">Español</a>
+          <a href="features-pt-br.html" hreflang="pt-BR" lang="pt-BR">Português (Brasil)</a>
+          <a href="features-de.html" hreflang="de" lang="de">Deutsch</a>
+          <a href="features-fr.html" hreflang="fr" lang="fr">Français</a>
+          <a href="features-ja.html" hreflang="ja" lang="ja">日本語</a>
+          <a href="features-zh-cn.html" hreflang="zh-CN" lang="zh-CN" aria-current="page">简体中文<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 5 5L20 6"/></svg></a>
+        </div>
+      </details>
+      <a class="github" href="https://github.com/kuderr/polka" aria-label="GitHub">
+        <img src="media/github.svg" width="21" height="21" alt=""><span>GitHub</span><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg>
+      </a>
+      <button class="menu" type="button" aria-expanded="false" aria-label="菜单" aria-controls="nav"><svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8h17m-17 8h17"/></svg><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <div class="article-shell wrap features-article">
+   <div class="article-intro">
+     <a class="article-return" href="zh-cn.html"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg> Polka</a>
+     <h1>Polka 能做什么</h1>
+     <p>以虚幻引擎（Unreal Engine）灯光项目为例，看看如何整理收集到的教程、截图和笔记，制定一份学习计划。</p>
+   </div>
+   <div class="reader">
+    <nav class="contents" aria-label="Polka 能做什么"><a href="#capture"><span>01</span>跳过重复链接</a>
+<a href="#shelf"><span>02</span>批量移动卡片</a>
+<a href="#gallery"><span>03</span>在画廊中查看完整图片</a>
+<a href="#detail"><span>04</span>卡片上的任务和链接</a>
+<a href="#board"><span>05</span>在白板上建立关联</a>
+<a href="#focus"><span>06</span>聚焦一个想法</a>
+<a href="#study"><span>07</span>今天的学习计划</a>
+<a href="#storage"><span>08</span>文件和备份</a>
+<a href="#agents"><span>09</span>连接智能体</a></nav>
+    <div class="topics">
+    <section id="capture" class="topic" aria-labelledby="heading-capture">
+       <div class="topic-head"><span>01</span><h2 id="heading-capture">跳过重复链接</h2></div>
+       <p>粘贴的四条链接中有一条重复，所以书架上新增了三张卡片。</p>
+       <div class="topic-content">
+        <div>
+         <ul><li>点击“添加”，粘贴链接，每行一条或用空格隔开。</li>
+<li>Polka 运行时，在任何应用中按 <code>Ctrl+Shift+Space</code> 都能打开“快速输入”。</li>
+<li>使用 Chrome 或 Edge 扩展程序时，在 YouTube 上按 <code>Alt+Shift+V</code> 即可保存指向当前播放时间的链接，精确到秒。</li></ul>
+         <a class="article-link" href="zh-cn.html#shortcuts">快捷操作 <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
+        </div>
+        <div class="topic-media"><div class="tour" data-gif="tours/capture-zh-cn.gif">
+    <a class="zoom shot-cards" href="media/zh-cn/cards.png" aria-label="放大 · 跳过重复链接">
+   <img width="1440" height="900" src="media/zh-cn/cards.png" alt="跳过重复链接" loading="lazy">
+   <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
+ </a>
+    <div class="tour-buttons" hidden>
+      <button type="button" class="tour-toggle" aria-pressed="false" aria-label="播放" data-play="播放" data-pause="暂停"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
+      <button type="button" class="tour-replay" aria-label="重新播放"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
+    </div>
+    <noscript><a href="tours/capture-zh-cn.gif">播放 · GIF</a></noscript>
+ </div></div>
+       </div>
+     </section>
+<section id="shelf" class="topic" aria-labelledby="heading-shelf">
+       <div class="topic-head"><span>02</span><h2 id="heading-shelf">批量移动卡片</h2></div>
+       <p>只需拖动一次，就能把书架上的三张卡片移到“参考资料”文件夹。</p>
+       <div class="topic-content">
+        <div>
+         <ul><li>按住 Ctrl 选中多张卡片，再将它们拖到侧边栏的文件夹上。</li>
+<li>按 <code>Ctrl+K</code> 在整个资料库中搜索标题、笔记和链接。</li>
+<li>打开“设置”中的“快捷键”，即可自定义组合键。</li></ul>
+
+        </div>
+        <div class="topic-media"><div class="tour" data-gif="tours/shelf-zh-cn.gif">
+    <a class="zoom shot-cards" href="media/zh-cn/cards.png" aria-label="放大 · 批量移动卡片">
+   <img width="1440" height="900" src="media/zh-cn/cards.png" alt="批量移动卡片" loading="lazy">
+   <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
+ </a>
+    <div class="tour-buttons" hidden>
+      <button type="button" class="tour-toggle" aria-pressed="false" aria-label="播放" data-play="播放" data-pause="暂停"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
+      <button type="button" class="tour-replay" aria-label="重新播放"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
+    </div>
+    <noscript><a href="tours/shelf-zh-cn.gif">播放 · GIF</a></noscript>
+ </div></div>
+       </div>
+     </section>
+<section id="gallery" class="topic" aria-labelledby="heading-gallery">
+       <div class="topic-head"><span>03</span><h2 id="heading-gallery">在画廊中查看完整图片</h2></div>
+       <p>五张图一起放大后，全景图和竖版照片依然能完整显示。</p>
+       <div class="topic-content">
+        <div>
+         <ul><li>切换到“画廊”，打开排序菜单，选择“大卡片”。</li>
+<li>选择“图片”筛选条件，只显示照片和插图。</li>
+<li>在“文件夹视图”中选择“包含子文件夹中的资料”，即可对比不同子文件夹里的图片。</li></ul>
+
+        </div>
+        <div class="topic-media"><div class="tour" data-gif="tours/gallery-zh-cn.gif">
+    <a class="zoom shot-gallery" href="media/zh-cn/gallery.png" aria-label="放大 · 在画廊中查看完整图片">
+   <img width="1440" height="900" src="media/zh-cn/gallery.png" alt="在画廊中查看完整图片" loading="lazy">
+   <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
+ </a>
+    <div class="tour-buttons" hidden>
+      <button type="button" class="tour-toggle" aria-pressed="false" aria-label="播放" data-play="播放" data-pause="暂停"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
+      <button type="button" class="tour-replay" aria-label="重新播放"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
+    </div>
+    <noscript><a href="tours/gallery-zh-cn.gif">播放 · GIF</a></noscript>
+ </div></div>
+       </div>
+     </section>
+<section id="detail" class="topic" aria-labelledby="heading-detail">
+       <div class="topic-head"><span>04</span><h2 id="heading-detail">卡片上的任务和链接</h2></div>
+       <p>勾选“比较阴影”，打开讲解雾效的教程。回到卡片时，可以看到三项任务已完成两项。</p>
+       <div class="topic-content">
+        <div>
+         <ul><li>点击“任务”或“链接”旁的加号，添加任务或一次粘贴多条链接。</li>
+<li>勾选任务后，Markdown 笔记中对应的那一行也会更新，无需另记一份清单。</li>
+<li>在编辑器中点击“整理”，选择要转换为任务的行和需要单独列出的链接。</li></ul>
+
+        </div>
+        <div class="topic-media"><div class="tour" data-gif="tours/detail-zh-cn.gif">
+    <a class="zoom shot-detail" href="media/zh-cn/detail.png" aria-label="放大 · 卡片上的任务和链接">
+   <img width="1440" height="900" src="media/zh-cn/detail.png" alt="卡片上的任务和链接" loading="lazy">
+   <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
+ </a>
+    <div class="tour-buttons" hidden>
+      <button type="button" class="tour-toggle" aria-pressed="false" aria-label="播放" data-play="播放" data-pause="暂停"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
+      <button type="button" class="tour-replay" aria-label="重新播放"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
+    </div>
+    <noscript><a href="tours/detail-zh-cn.gif">播放 · GIF</a></noscript>
+ </div></div>
+       </div>
+     </section>
+<section id="board" class="topic" aria-labelledby="heading-board">
+       <div class="topic-head"><span>05</span><h2 id="heading-board">在白板上建立关联</h2></div>
+       <p>移动一张便签，再把它和旁边的便签连起来，原来的两条连线都会保留。</p>
+       <div class="topic-content">
+        <div>
+         <ul><li>在书架上选中卡片，点击“添加到白板”。</li>
+<li>按 N 添加便签，从便签边缘的圆点拖到另一个元素，即可画出连线。</li>
+<li>Polka 会自动保存白板。选择“保存为 PNG”即可将白板保存为图片。</li></ul>
+
+        </div>
+        <div class="topic-media"><div class="tour" data-gif="tours/board-zh-cn.gif">
+    <a class="zoom shot-board" href="media/zh-cn/board.png" aria-label="放大 · 在白板上建立关联">
+   <img width="1440" height="900" src="media/zh-cn/board.png" alt="在白板上建立关联" loading="lazy">
+   <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
+ </a>
+    <div class="tour-buttons" hidden>
+      <button type="button" class="tour-toggle" aria-pressed="false" aria-label="播放" data-play="播放" data-pause="暂停"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
+      <button type="button" class="tour-replay" aria-label="重新播放"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
+    </div>
+    <noscript><a href="tours/board-zh-cn.gif">播放 · GIF</a></noscript>
+ </div></div>
+       </div>
+     </section>
+<section id="focus" class="topic" aria-labelledby="heading-focus">
+       <div class="topic-head"><span>06</span><h2 id="heading-focus">聚焦一个想法</h2></div>
+       <p>聚焦后，画面上只显示一张便签和两张与它相连的卡片。</p>
+       <div class="topic-content">
+        <div>
+         <ul><li>选中便签，点击“聚焦”，在“直接相连的元素”模式下选择“隐藏其他项”。</li>
+<li>选择“所有相连的元素”，可以沿着连线继续查看各个分支。</li>
+<li>按 Esc 返回之前的视图，所有元素都留在原位。</li></ul>
+
+        </div>
+        <div class="topic-media"><div class="tour" data-gif="tours/focus-zh-cn.gif">
+    <a class="zoom shot-focus" href="media/zh-cn/focus.png" aria-label="放大 · 聚焦一个想法">
+   <img width="1440" height="900" src="media/zh-cn/focus.png" alt="聚焦一个想法" loading="lazy">
+   <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
+ </a>
+    <div class="tour-buttons" hidden>
+      <button type="button" class="tour-toggle" aria-pressed="false" aria-label="播放" data-play="播放" data-pause="暂停"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
+      <button type="button" class="tour-replay" aria-label="重新播放"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
+    </div>
+    <noscript><a href="tours/focus-zh-cn.gif">播放 · GIF</a></noscript>
+ </div></div>
+       </div>
+     </section>
+<section id="study" class="topic" aria-labelledby="heading-study">
+       <div class="topic-head"><span>07</span><h2 id="heading-study">今天的学习计划</h2></div>
+       <p>在 Lumen 教程中点击“已学完”，就会打开雾效教程。此时计划还剩两步。</p>
+       <div class="topic-content">
+        <div>
+         <ul><li>将卡片拖到“今日计划”，按想学的顺序排列步骤。</li>
+<li>下次回到清单时，Polka 会打开第一个未完成的步骤。</li>
+<li>在白板上开启“显示进度”并选择一份学习清单，就能直接在卡片上勾选清单中的步骤。</li></ul>
+
+        </div>
+        <div class="topic-media"><div class="tour" data-gif="tours/study-zh-cn.gif">
+    <a class="zoom shot-study" href="media/zh-cn/study.png" aria-label="放大 · 今天的学习计划">
+   <img width="1440" height="900" src="media/zh-cn/study.png" alt="今天的学习计划" loading="lazy">
+   <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
+ </a>
+    <div class="tour-buttons" hidden>
+      <button type="button" class="tour-toggle" aria-pressed="false" aria-label="播放" data-play="播放" data-pause="暂停"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
+      <button type="button" class="tour-replay" aria-label="重新播放"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
+    </div>
+    <noscript><a href="tours/study-zh-cn.gif">播放 · GIF</a></noscript>
+ </div><fieldset class="task-demo" hidden>
+ <legend>示例 · 勾选已完成的步骤</legend>
+ <div><progress max="3" value="1" aria-label="勾选已完成的步骤"></progress><output aria-live="polite">1 / 3</output></div>
+ <label><input type="checkbox" checked><span>比较灯光</span></label>
+<label><input type="checkbox"><span>记录观察结果</span></label>
+<label><input type="checkbox"><span>在自己的场景中试一试</span></label>
+ <pre aria-hidden="true"></pre></fieldset></div>
+       </div>
+     </section>
+<section id="storage" class="topic" aria-labelledby="heading-storage">
+       <div class="topic-head"><span>08</span><h2 id="heading-storage">文件和备份</h2></div>
+       <p>打开“设置”，可以找到附件的存放路径和“保存 ZIP”按钮。</p>
+       <div class="topic-content">
+        <div>
+         <ul><li>默认情况下，文件保存在这台电脑上。你可以从“设置”中的“资料库”打开所在文件夹。</li>
+<li>如果只需迁移一次，在“备份”中保存 ZIP 压缩包，再将它恢复到空资料库中。</li>
+<li>要同步资料，请选择云盘上的文件夹。等文件传输完毕后，再连接第二台电脑。</li></ul>
+         <a class="article-link" href="server-zh-cn.html">在服务器上运行 <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
+        </div>
+        <div class="topic-media"><div class="tour" data-gif="tours/storage-zh-cn.gif">
+    <a class="zoom shot-library" href="media/zh-cn/library.png" aria-label="放大 · 文件和备份">
+   <img width="1440" height="900" src="media/zh-cn/library.png" alt="文件和备份" loading="lazy">
+   <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
+ </a>
+    <div class="tour-buttons" hidden>
+      <button type="button" class="tour-toggle" aria-pressed="false" aria-label="播放" data-play="播放" data-pause="暂停"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
+      <button type="button" class="tour-replay" aria-label="重新播放"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
+    </div>
+    <noscript><a href="tours/storage-zh-cn.gif">播放 · GIF</a></noscript>
+ </div></div>
+       </div>
+     </section>
+<section id="agents" class="topic" aria-labelledby="heading-agents">
+       <div class="topic-head"><span>09</span><h2 id="heading-agents">连接智能体</h2></div>
+       <p>从 Codex 切换到 Claude Code，复制 Polka 准备好的连接提示词。</p>
+       <div class="topic-content">
+        <div>
+         <ul><li>在桌面应用的设置中打开“智能体 · MCP”，选择已安装的智能体。</li>
+<li>把提示词粘贴到与智能体的对话中，连接成功后，请它找出三份灯光教程。</li>
+<li>智能体可能会将资料库中的文本发送给它使用的模型，请只连接你信任的智能体。</li></ul>
+         <a class="article-link" href="zh-cn.html#agents">让智能体来帮忙 <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
+        </div>
+        <div class="topic-media"><div class="tour" data-gif="tours/agents-zh-cn.gif">
+    <a class="zoom shot-preferences" href="media/zh-cn/preferences.png" aria-label="放大 · 连接智能体">
+   <img width="1440" height="900" src="media/zh-cn/preferences.png" alt="连接智能体" loading="lazy">
+   <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
+ </a>
+    <div class="tour-buttons" hidden>
+      <button type="button" class="tour-toggle" aria-pressed="false" aria-label="播放" data-play="播放" data-pause="暂停"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
+      <button type="button" class="tour-replay" aria-label="重新播放"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
+    </div>
+    <noscript><a href="tours/agents-zh-cn.gif">播放 · GIF</a></noscript>
+ </div></div>
+       </div>
+     </section>
+    <div class="article-end"><a class="primary" href="zh-cn.html#downloads"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-4"/></svg>下载 Polka</a><a href="#top" class="article-link">返回顶部 ↑</a></div>
+    </div>
+   </div>
+ </div>
+  </main>
+  <footer class="footer wrap">
+    <a class="brand" href="zh-cn.html" aria-label="Polka · 返回顶部"><img src="mark.svg" width="37" height="37" alt="">Polka</a>
+    <nav aria-label="更多资源">
+      <a href="zh-cn.html#storage">数据</a>
+      <a href="zh-cn.html#agents">智能体</a>
+      <a href="zh-cn.html#guide">使用指南</a>
+      <a href="https://github.com/kuderr/polka/releases">更新日志</a>
+      <a href="https://github.com/kuderr/polka/issues">报告问题</a>
+      <a href="https://github.com/kuderr/polka/blob/main/LICENSE">MIT 许可证</a>
+      <a class="text-link" href="https://github.com/kuderr/polka">GitHub <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
+    </nav>
+  </footer>
+  <dialog aria-label="应用界面"><button type="button" class="close" aria-label="关闭"><svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14M19 5 5 19"/></svg></button><div class="viewer"></div></dialog>
+</body>
+</html>
