@@ -69,8 +69,27 @@ try {
   await B('Доска').click()
   await B('Разложить 6 карточек').waitFor()
   await shot('empty')
+  // A fast zoom to fit can deliver hidden and visible entries together.
+  // Batch them here so the regression doesn't depend on browser timing.
+  await page.evaluate(() => {
+    const Native = window.IntersectionObserver
+    window.IntersectionObserver = class extends Native {
+      constructor(notify, options) {
+        super((entries, observer) => {
+          const last = entries.at(-1)
+          if (last?.isIntersecting && last.target.matches('.node-card .preview img'))
+            notify([{ target: last.target, isIntersecting: false }, last], observer)
+          else notify(entries, observer)
+        }, options)
+      }
+    }
+  })
   await B('Разложить 6 карточек').click()
   await count('.node-card', 6)
+  await page.waitForFunction(() => {
+    const pictures = [...document.querySelectorAll('.node-card .preview img')]
+    return pictures.length === 5 && pictures.every((im) => im.naturalWidth > 0)
+  })
   await inspect((scene) => scene.nodes.length === 6)
   await shot('initial')
   const before = await point(card.first())

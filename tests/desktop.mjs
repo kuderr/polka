@@ -162,6 +162,10 @@ try {
     await main.keyboard.press('Control+3')
     await b('Разложить 6 карточек').click()
     await main.waitForFunction(() => document.querySelectorAll('.node-card').length === 6)
+    await main.waitForFunction(() => {
+      const pictures = [...document.querySelectorAll('.node-card .preview img')]
+      return pictures.length === 5 && pictures.every((im) => im.naturalWidth > 0)
+    })
     const drawer = main.locator('.drawer-toggle')
     if ((await drawer.getAttribute('aria-expanded')) === 'false') await drawer.click()
     await main.locator('.tree-board .tree-target').first().waitFor()

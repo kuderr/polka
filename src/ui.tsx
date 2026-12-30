@@ -418,8 +418,10 @@ export function RemoteImage({
     }
     const node = img.current
     const observer = new IntersectionObserver(
-      (x) => {
-        if (x[0].isIntersecting) {
+      (entries) => {
+        // Zoom to fit can hide and reveal a board preview in the same frame.
+        // This observer tracks one image, so use its latest visibility.
+        if (entries.at(-1)?.isIntersecting) {
           load()
           observer.disconnect()
         }
