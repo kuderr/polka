@@ -53,3 +53,7 @@ npm run test:browser
 ```
 
 For the browser suite install Chrome or run `npm exec -- playwright-core install chromium --no-shell` and set `CHROME_CHANNEL=chromium`. See the [build guide](docs/GUIDE.md), [MCP reference](docs/MCP.md), [site and release process](docs/PUBLISHING.md) and [third-party notices](docs/THIRD_PARTY.txt).
+
+## License
+
+Polka is available under the [MIT license](LICENSE). Retain the copyright and permission notices when distributing copies or substantial portions of the software. Third-party components retain their own licenses.

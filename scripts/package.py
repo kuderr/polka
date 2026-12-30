@@ -37,9 +37,15 @@ EXTENSION = ['manifest.json', '32.png', '128.png', 'background.js', 'bridge.js',
 
 def check_version() -> None:
     with open(APP / 'Cargo.toml', 'rb') as f:
-        rust = tomllib.load(f)['package']['version']
+        package = tomllib.load(f)['package']
+    rust = package['version']
+    npm = json.loads((ROOT / 'package.json').read_text('utf-8'))
+    npm_lock = json.loads((ROOT / 'package-lock.json').read_text('utf-8'))
+    if (package['license'] != 'MIT' or npm['license'] != 'MIT' or npm_lock['packages']['']['license'] != 'MIT'
+            or not (ROOT / 'LICENSE').read_text('utf-8').startswith('MIT License')):
+        raise ValueError('Check the MIT license and package metadata')
     app = json.loads((APP / 'tauri.conf.json').read_text('utf-8'))['version']
-    lock = json.loads((ROOT / 'package-lock.json').read_text('utf-8'))['version']
+    lock = npm_lock['version']
     if not VERSION == rust == app == lock:
         raise ValueError(f'Version mismatch: {VERSION}, {rust}, {app}, {lock}')
     if os.environ.get('GITHUB_REF_TYPE') == 'tag' and os.environ.get('GITHUB_REF_NAME') != 'v' + VERSION:
@@ -128,9 +134,13 @@ def assemble() -> None:
     OUTPUT.mkdir(exist_ok=True, parents=True)
     for name in DESKTOP:
         shutil.copyfile(STAGE / name, OUTPUT / name)
-    archive('Polka-Extension.zip', {name: ROOT / 'extension' / name for name in EXTENSION})
+    archive('Polka-Extension.zip', {
+        **{name: ROOT / 'extension' / name for name in EXTENSION},
+        'LICENSE': ROOT / 'LICENSE',
+    })
     archive('Polka-Server.zip', {
         **{dest: STAGE / name for dest, name in SERVERS.items()},
+        'LICENSE': ROOT / 'LICENSE',
         'README.md': ROOT / 'docs/SERVER.md',
         'MCP.md': ROOT / 'docs/MCP.md',
         'THIRD_PARTY.txt': ROOT / 'docs/THIRD_PARTY.txt',

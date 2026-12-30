@@ -2,6 +2,7 @@
 name = "polka"
 version = "1.2.0"
 description = "Personal reference library"
+license = "MIT"
 edition = "2021"
 default-run = "polka"
 

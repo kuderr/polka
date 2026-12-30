@@ -4,7 +4,7 @@
   "version": "1.2.0",
   "description": "Личная библиотека ссылок, заметок и файлов",
   "private": true,
-  "license": "UNLICENSED",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "build": "tsc --noEmit && vite build",

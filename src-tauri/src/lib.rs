@@ -137,6 +137,9 @@ async fn unlock(State(lib): State<Shared>, Json(data): Json<Pass>) -> Response {
 }
 async fn site(uri: Uri) -> Response {
     let path = uri.path().trim_start_matches('/');
+    if path == "LICENSE.txt" {
+        return include_str!("../../LICENSE").into_response();
+    }
     if path == "Polka-Extension.zip" {
         return match extension::zip() {
             Ok(zip) => (

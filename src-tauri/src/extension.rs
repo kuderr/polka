@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 macro_rules! assets {
     ($($name:literal),+ $(,)?) => {
         pub const FILES: &[(&str, &[u8])] = &[
+            ("LICENSE", include_bytes!("../../LICENSE")),
             $(($name, include_bytes!(concat!("../../extension/", $name)))),+
         ];
     };

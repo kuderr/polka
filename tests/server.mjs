@@ -1,4 +1,4 @@
-import { fresh, start } from './fixture.mjs'
+import { dir, fresh, start } from './fixture.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs/promises'
 import path from 'node:path'
@@ -22,6 +22,11 @@ try {
   const data = Buffer.from(await addon.arrayBuffer())
   assert.equal(data.readUInt32LE(0), 0x04034b50)
   assert.ok(data.includes(Buffer.from('manifest.json')))
+  assert.ok(data.includes(Buffer.from('LICENSE')))
+  assert.equal(
+    await (await fetch(app.base + '/LICENSE.txt')).text(),
+    await fs.readFile(path.join(dir, 'LICENSE'), 'utf8')
+  )
   assert.ok(!data.includes(app.clip) && !data.includes(app.key))
   const token = (await app.rpc('openWeb')).pass
   assert.equal(token.length, 32)

@@ -47,17 +47,24 @@ try {
       }
     })
   }
-  // A normal drag followed immediately by reload, without waiting for a toast.
+  // First check the UI acknowledgement for a completed write.
   await dragTo(card('Камера'), card('Свет'), { targetPosition: { x: box.width * 0.75, y: 60 } })
   await page.locator('.material-body').first().and(card('Свет')).waitFor()
+  await page.getByText('Порядок сохранён', { exact: true }).waitFor()
   await page.reload()
   await card('Камера').waitFor()
   assert.deepEqual(await names(), ['Свет', 'Камера'])
 
+  // Interrupt a real move before the POST is sent. The next document must
+  // recover it without relying on the departing page's network requests.
   await holdSave()
   await dragTo(card('Свет'), card('Камера'), { targetPosition: { x: box.width * 0.75, y: 60 } })
   await page.locator('html[data-held="true"]').waitFor()
   await page.locator('.material-body').first().and(card('Камера')).waitFor()
+  assert.equal(
+    await page.evaluate(() => Object.keys(sessionStorage).filter((k) => k.startsWith('polka.order.')).length),
+    1
+  )
   await page.reload()
   await card('Камера').waitFor()
   assert.deepEqual(await names(), ['Камера', 'Свет'])
@@ -82,6 +89,25 @@ try {
     await card('Камера').waitFor()
     assert.deepEqual(await names(), ['Камера', 'Свет'])
     assert.equal((await server.rpc('state')).orders[0].version, newer.version)
+
+    // The server received the POST, but the client never received its response.
+    await page.evaluate(() => {
+      const send = window.fetch
+      window.fetch = async (input, options) => {
+        const response = await send(input, options)
+        if (typeof options?.body === 'string' && JSON.parse(options.body).op === 'arrange') {
+          if (!response.ok) return response
+          throw new TypeError('Simulated response loss')
+        }
+        return response
+      }
+    })
+    await dragTo(card('Камера'), card('Свет'), { targetPosition: { x: box.width * 0.75, y: 60 } })
+    await page.getByText('Порядок сохранён', { exact: true }).waitFor()
+    await page.reload()
+    await card('Камера').waitFor()
+    assert.deepEqual(await names(), ['Свет', 'Камера'])
+    assert.deepEqual((await server.rpc('state')).orders[0].ids, [1, 2])
   }
   await card('Доска').click()
   await card('Разложить 2 карточки').click()

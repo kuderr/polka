@@ -88,3 +88,7 @@ npm run test:browser
 В приложении и браузере используется один интерфейс на React, TypeScript и shadcn/ui. Tauri запускает настольные окна. Rust отвечает за библиотеку, Axum, SQLite и MCP.
 
 [Разработка](docs/GUIDE.md#разработка) · [Сайт, CI и выпуск](docs/PUBLISHING.md) · [Проверки](docs/STATUS.md) · [История версий](CHANGELOG.md) · [Зависимости и лицензии](docs/THIRD_PARTY.txt)
+
+## Лицензия
+
+Код Polka доступен по [лицензии MIT](LICENSE). Можно использовать и изменять его, сохраняя текст лицензии и уведомление об авторстве. У сторонних компонентов [свои условия](docs/THIRD_PARTY.txt).

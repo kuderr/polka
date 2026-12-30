@@ -5,19 +5,33 @@ import type { Library, ShelfOrder } from './model'
 // Remember only IDs, only in the current tab and only while a write is unfinished.
 const keyFor = (identity: string) => 'polka.order.pending.' + identity
 export async function saveOrder(api: Api, identity: string, order: ShelfOrder) {
-  function remember() {
-    try {
-      sessionStorage.setItem(keyFor(identity), JSON.stringify(order))
-    } catch {
-      // The request can still finish when session storage is disabled.
-    }
+  const key = keyFor(identity)
+  // Store before sending. A browser can discard the page before pagehide fires.
+  const body = JSON.stringify(order)
+  try {
+    sessionStorage.setItem(key, body)
+  } catch {
+    // A disabled or full session store must not prevent a normal save.
   }
-  window.addEventListener('pagehide', remember)
   try {
     return await api.rpc<{ version: number }>('arrange', order)
+  } catch (error) {
+    // A lost response does not imply the server lost the write.
+    const state = await api.state().catch(() => undefined)
+    const saved = state?.orders?.find((o) => o.scope === order.scope)
+    if (saved && saved.version !== order.version && sameOrder(saved, order)) return { version: saved.version }
+    throw error
   } finally {
-    window.removeEventListener('pagehide', remember)
+    try {
+      if (sessionStorage.getItem(key) === body) sessionStorage.removeItem(key)
+    } catch {
+      // Recovery also checks the stored revision before attempting a write.
+    }
   }
+}
+
+function sameOrder(a: ShelfOrder, b: ShelfOrder) {
+  return a.ids.length === b.ids.length && a.ids.every((id, i) => id === b.ids[i])
 }
 
 function takeOrder(identity: string): ShelfOrder | undefined {
@@ -59,7 +73,7 @@ export async function resumeOrder(api: Api, initial: Library, notify: (message: 
     // The original request or a different window may have won the version check.
     const latest = await api.state().catch(() => initial)
     const result = latest.orders?.find((o) => o.scope === draft.scope)
-    if (!result || result.ids.length !== draft.ids.length || result.ids.some((id, i) => id !== draft.ids[i]))
+    if (!result || !sameOrder(result, draft))
       notify('Не удалось восстановить перемещение. Показан сохранённый порядок.')
     return latest
   }

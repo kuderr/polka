@@ -307,6 +307,7 @@ function page(lang) {
       <a href="${docs}GUIDE.md">${l('Руководство', 'Guide')}</a>
       <a href="${repo}/blob/main/CHANGELOG.md">${l('Что нового', 'Changelog')}</a>
       <a href="${repo}/issues">${l('Сообщить об ошибке', 'Report an issue')}</a>
+      <a href="${repo}/blob/main/LICENSE">${l('Лицензия MIT', 'MIT license')}</a>
       ${link(repo, 'GitHub')}
     </nav>
   </footer>

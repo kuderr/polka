@@ -129,13 +129,13 @@ export function useShelf(s: Store) {
     display: Sort,
     undo?: { ids: number[]; sort: Sort }
   ) {
-    if (inFlight.current) return
+    if (inFlight.current || !lib.identity) return
     inFlight.current = true
     const oldSort = sort
     setOptimistic({ key: context, ids: values })
     chooseSort(display)
     try {
-      const changed = await saveOrder(s.api, lib.identity!, { scope, ids: values, version })
+      const changed = await saveOrder(s.api, lib.identity, { scope, ids: values, version })
       await s.refresh()
       if (undo)
         toast.success('Порядок сохранён', {
