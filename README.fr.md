@@ -71,6 +71,7 @@ Dans l’application de bureau, choisissez **Réglages → Bibliothèque → Ouv
 - Dans le menu d’un dossier ou d’une liste, choisissez **Copier au format Markdown** pour copier les titres et les liens. Les listes d’étude conservent leurs cases à cocher et leur état. Pour les notes et les fichiers, seul le titre est copié. Appuyez sur `Shift+M` pour copier les fiches sélectionnées.
 - Lorsque Polka est en cours d’exécution, `Ctrl+Shift+Space` ouvre la **Saisie rapide** depuis n’importe quelle application. Lancez une session de collecte de cinq minutes pour récupérer plusieurs liens depuis le presse-papiers, puis vérifiez-les avant de les enregistrer.
 - Ouvrez la **Recherche** avec `Ctrl+K`. `Ctrl+B` affiche ou masque l’arborescence des projets. Dans l’application de bureau, `Ctrl+1/2/3` permet de passer de l’étagère à la liste ou au tableau. Sous macOS, la touche `⌘` remplace `Ctrl`. Personnalisez les raccourcis dans **Réglages → Raccourcis clavier**.
+- Dans **Réglages → Général → Thème**, choisissez **Clair** ou **Sombre**. Avec **Système**, Polka suit les réglages de votre appareil.
 
 ### Chrome et Edge
 

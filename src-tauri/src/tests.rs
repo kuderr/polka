@@ -708,3 +708,44 @@ fn card_usages_are_indexed_after_upgrade_and_follow_the_scene() -> Result<()> {
     assert!(lookup(99).is_err());
     Ok(())
 }
+
+#[test]
+fn catalog_wire_matches_snapshots_deltas_and_quick_capture() -> Result<()> {
+    let (_dir, db) = open();
+    let read = |args: Value| -> Result<Value> {
+        let wire: Value =
+            serde_json::from_slice(&db.catalog_bytes(&serde_json::from_value(args.clone())?)?)?;
+        assert_eq!(wire, call(&db, args)?);
+        Ok(wire)
+    };
+    let before = read(json!({"op":"state","incremental":true}))?;
+    assert_eq!(before["items"], json!([]));
+    let delta = json!({"op":"state","incremental":true,"since":before["rev"],"instance":before["instance"]});
+    assert_eq!(read(delta.clone())?, json!({"rev":before["rev"]}));
+    let title = "Quotes \" \\ 照明";
+    let body = "Шаг 1\nタグ 🧊\n\tGo";
+    add(&db, json!([{"title":title,"body":body}]))?;
+    let item = read(delta.clone())?;
+    assert_eq!(item["delta"], true);
+    let note = &item["items"][0];
+    assert_eq!(note["id"], 1);
+    assert_eq!(note["title"], title);
+    assert_eq!(note["body"], body);
+    assert_eq!(note["folder"], 0);
+    assert_eq!(note["originalCover"], "");
+    assert_eq!(note.as_object().unwrap().len(), 17);
+    add(&db, json!([{"body":"second"}]))?;
+    let complete = read(json!({"op":"state"}))?;
+    assert_eq!(complete["items"], read(delta.clone())?["items"]);
+    assert_eq!(complete["items"][0]["id"], 2);
+    let navigation = read(json!({"op":"navigation","incremental":true}))?;
+    assert_eq!(navigation["items"], json!([]));
+    assert_eq!(navigation["identity"], complete["identity"]);
+    assert!(navigation.get("boards").is_none());
+    call(&db, json!({"op":"trash","ids":[1],"trashed":true}))?;
+    call(&db, json!({"op":"purge","ids":[1]}))?;
+    let removed = read(delta)?;
+    assert_eq!(removed["removed"], json!([1]));
+    assert_eq!(removed["items"].as_array().unwrap().len(), 1);
+    Ok(())
+}

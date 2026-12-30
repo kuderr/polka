@@ -1,10 +1,10 @@
-use crate::store::{snapshot, stored_url, valid_hash, Shared, MB};
+use crate::store::{stored_url, valid_hash, Shared, MB};
 use anyhow::{ensure, Context, Result};
 use rusqlite::params;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::{
-    collections::{BTreeSet, HashSet},
+    collections::{BTreeSet, HashMap, HashSet},
     fs::File,
     io::{self, BufWriter, Read, Seek, SeekFrom, Write},
 };
@@ -348,12 +348,39 @@ fn restore_with_limits<R: Read + Seek>(
 }
 pub fn clean_orphans(lib: &Shared) -> Result<()> {
     let db = lib.conn()?;
-    let live = media(&snapshot(&db, 0)?)?;
-    for entry in std::fs::read_dir(lib.root.join("files"))?.flatten() {
-        if let Some(k) = entry.file_name().to_str() {
-            if valid_hash(k) && !live.contains(k) && entry.file_type()?.is_file() {
-                let _ = std::fs::remove_file(entry.path());
+    let dir = lib.root.join("files");
+    let mut files = HashMap::new();
+    for entry in std::fs::read_dir(&dir)? {
+        let entry = entry?;
+        if let Some(name) = entry.file_name().to_str() {
+            if valid_hash(name) && entry.file_type()?.is_file() {
+                files.insert(name.to_owned(), false);
             }
+        }
+    }
+    if files.is_empty() {
+        return Ok(());
+    }
+
+    // Boards, shelf orders and study lists reference cards by ID. Include
+    // trashed cards too, and validate every media reference before deleting.
+    let mut query = db.prepare(
+        "SELECT attachment, cover, original_cover FROM items
+         WHERE attachment IS NOT '' OR cover IS NOT '' OR original_cover IS NOT ''",
+    )?;
+    let mut rows = query.query([])?;
+    while let Some(row) = rows.next()? {
+        for column in 0..3 {
+            let name = row.get_ref(column)?.as_str()?;
+            if !name.is_empty() {
+                ensure!(valid_hash(name), "Неверное имя вложения");
+                *files.get_mut(name).context("Отсутствует вложение")? = true;
+            }
+        }
+    }
+    for (name, referenced) in files {
+        if !referenced {
+            let _ = std::fs::remove_file(dir.join(name));
         }
     }
     Ok(())
@@ -364,6 +391,66 @@ mod tests {
     use super::*;
     use crate::store::{hash, Library};
     use serde_json::json;
+
+    #[test]
+    fn cleanup_preserves_card_media_including_trash_and_originals() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let app = Library::open(dir.path().to_path_buf())?;
+        app.upload(0, "plan.txt", 0, b"plan", 1)?;
+        app.upload(0, "cover.png", 1, include_bytes!("../icons/128x128.png"), 0)?;
+        app.upload(0, "old.txt", 0, b"old", 0)?;
+        for action in [
+            json!({"op":"trash","ids":[2],"trashed":true}),
+            json!({"op":"arrange","scope":0,"ids":[1]}),
+            json!({"op":"saveBoard","scope":0,"name":"Board","scene":{
+                "nodes":[{"id":"a","kind":"card","w":200,"h":120,"item":1}],"edges":[]}}),
+        ] {
+            app.execute(serde_json::from_value(action)?)?;
+        }
+        let state = app.archive_snapshot()?;
+        let live = media(&state)?;
+        assert_eq!(live.len(), 4);
+        let orphan = app.file(&app.store(b"orphan")?)?;
+        let unrelated = app.root.join("files").join("keep.txt");
+        std::fs::write(&unrelated, b"keep")?;
+        let folder = app.file(&hash(b"directory"))?;
+        std::fs::create_dir(&folder)?;
+        clean_orphans(&app)?;
+        assert!(!orphan.exists());
+        assert!(folder.is_dir() && unrelated.is_file());
+        for key in live {
+            assert_eq!(hash(&std::fs::read(app.file(&key)?)?), key);
+        }
+        assert_eq!(app.archive_snapshot()?, state);
+        Ok(())
+    }
+
+    #[test]
+    fn cleanup_checks_all_references_before_removing_any_file() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let app = Library::open(dir.path().to_path_buf())?;
+        app.conn()?.execute(
+            "INSERT INTO items(kind,title,created,updated,original_cover)
+             VALUES ('note','bad',1,1,'bad')",
+            [],
+        )?;
+        // Without any candidate files there is no reason to scan the cards.
+        clean_orphans(&app)?;
+        let orphan = app.file(&app.store(b"orphan")?)?;
+        assert!(clean_orphans(&app).is_err());
+        assert!(orphan.is_file());
+        app.conn()?
+            .execute("UPDATE items SET original_cover='', cover=x'ff'", [])?;
+        assert!(clean_orphans(&app).is_err());
+        assert!(orphan.is_file());
+        app.conn()?.execute(
+            "UPDATE items SET cover='', attachment=?",
+            [hash(b"missing")],
+        )?;
+        assert!(clean_orphans(&app).is_err());
+        assert!(orphan.is_file());
+        Ok(())
+    }
 
     #[test]
     fn stored_zip_can_exceed_the_attachment_limit_by_its_overhead() -> Result<()> {

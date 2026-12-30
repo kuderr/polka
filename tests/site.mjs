@@ -2,8 +2,9 @@
 import assert from 'node:assert/strict'
 import { chromium, firefox, webkit } from 'playwright-core'
 import fs from 'node:fs/promises'
+import { createServer } from 'node:http'
 import path from 'node:path'
-import { dir, result } from './fixture.mjs'
+import { dir, freePort, result } from './fixture.mjs'
 
 import { guide } from '../scripts/site-guide.mjs'
 import { copy, locales, pagePath, picturePath } from '../scripts/site-languages.mjs'
@@ -16,6 +17,8 @@ const types = {
   '.html': 'text/html; charset=utf-8',
   '.png': 'image/png',
   '.webp': 'image/webp',
+  '.mp4': 'video/mp4',
+  '.webm': 'video/webm',
   '.svg': 'image/svg+xml',
   '.js': 'text/javascript',
   '.json': 'application/json',
@@ -31,7 +34,37 @@ const browser = await engine.launch({
 })
 console.log(engineName, browser.version())
 const publicBase = 'https://kuderr.github.io/polka/'
-const url = live ? publicBase : 'https://polka.example' + prefix
+// WebKit can load media outside Playwright's request interception. Use real
+// byte ranges on a loopback-only origin under the same prefix as Pages.
+const local = live
+  ? null
+  : createServer(async (req, res) => {
+      const pathname = (req.url || '').split('?')[0]
+      if (![prefix + 'media/guide.mp4', prefix + 'media/guide.webm'].includes(pathname))
+        return res.writeHead(404).end()
+      const name = pathname.slice(prefix.length)
+      const body = await fs.readFile(path.join(root, name)).catch(() => null)
+      if (!body) return res.writeHead(404).end()
+      res.setHeader('content-type', types[path.extname(name)])
+      res.setHeader('accept-ranges', 'bytes')
+      const range = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range || '')
+      if (range) {
+        const first = Number(range[1])
+        const last = range[2] ? Math.min(Number(range[2]), body.length - 1) : body.length - 1
+        if (first > last) return res.writeHead(416, { 'content-range': 'bytes */' + body.length }).end()
+        res.statusCode = 206
+        res.setHeader('content-range', `bytes ${first}-${last}/${body.length}`)
+        res.setHeader('content-length', last - first + 1)
+        return res.end(body.subarray(first, last + 1))
+      }
+      res.setHeader('content-length', body.length)
+      res.end(body)
+    })
+if (local) {
+  const port = await freePort()
+  await new Promise((resolve, reject) => local.once('error', reject).listen(port, '127.0.0.1', resolve))
+}
+const url = live ? publicBase : 'http://127.0.0.1:' + local.address().port + prefix
 const route = (lang) => (lang ? pagePath(lang) : '')
 await fs.mkdir(result, { recursive: true })
 const failures = []
@@ -43,6 +76,8 @@ async function tab(width, height, lang = 'ru', options = {}) {
       Object.defineProperty(navigator, 'platform', { value: platform })
       Object.defineProperty(navigator, 'userAgentData', { value: { platform } })
     }, platform)
+  // Fulfill static documents from the checkout. The native video decoders
+  // request byte ranges from the local server, just as on GitHub Pages.
   if (!live) {
     await page.route(url + '**', async (route) => {
       const pathname = new URL(route.request().url()).pathname
@@ -52,6 +87,7 @@ async function tab(width, height, lang = 'ru', options = {}) {
         await route.fulfill({ status: 404 })
         return
       }
+      if (type.startsWith('video/')) return route.continue()
       const body = await fs.readFile(path.join(root, name)).catch(() => null)
       if (!body) return route.fulfill({ status: 404 })
       await route.fulfill({ status: 200, contentType: type, body })
@@ -119,7 +155,7 @@ try {
     for (const lang of locales) {
       const page = await tab(1200, 630, lang)
       await page.addStyleTag({
-        content: `.header{height:100px}.header nav,.top-tools,.hero-actions,.meta,.replay,.version,main>section:not(.hero),.footer{display:none}.brand{margin-top:42px;font-size:33px}.brand img{width:48px;height:48px}.hero{padding:0;margin-top:-15px}.lead{margin-top:-55px}.lead p{font-size:21px}.object{width:110%;margin-left:-6%}h1{font-size:73px}`,
+        content: `.header{height:100px}.header nav,.top-tools,.hero-actions,.meta,.version,main>section:not(.hero),.footer{display:none}.brand{margin-top:42px;font-size:33px}.brand img{width:48px;height:48px}.hero{padding:0;margin-top:-15px}.lead{margin-top:-55px}.lead p{font-size:21px}.object{width:110%;margin-left:-6%}h1{font-size:73px}`,
       })
       await page.evaluate(async () => {
         await document.fonts.ready
@@ -190,9 +226,25 @@ try {
         guide[lang].storage.cloud
       )
       assert.equal(await page.locator('#method a[download]').getAttribute('href'), 'measurements.json')
-      assert.equal(await page.locator('#connect code').first().textContent(), 'library_overview')
-      assert.equal(await page.locator('details.explain').count(), 8)
-      for (const id of ['sync', 'move', 'connect', 'method', 'install', 'begin', 'clipper', 'web']) {
+      assert.deepEqual(await page.locator('#connect li').allTextContents(), guide[lang].connect)
+      assert.doesNotMatch(await page.locator('#connect').textContent(), /library_overview|POLKA_DATA/)
+      assert.equal(await page.locator('details.explain').count(), 9)
+      assert.deepEqual(await page.locator('#shortcuts dt').allTextContents(), copy[lang].shortcuts.commands)
+      assert.equal(await page.locator('.watch').getAttribute('href'), 'media/guide.mp4')
+      assert.equal(await page.locator('.watch').getAttribute('data-webm'), 'media/guide.webm')
+      assert.equal(await page.locator('.watch').getAttribute('data-caption'), copy[lang].tour.caption)
+      assert.equal(await page.locator('video').count(), 0)
+      for (const id of [
+        'shortcuts',
+        'sync',
+        'move',
+        'connect',
+        'method',
+        'install',
+        'begin',
+        'clipper',
+        'web',
+      ]) {
         await page.locator('#' + id + ' summary').click()
         await page.locator('#' + id + '[open] > div').waitFor()
       }
@@ -237,7 +289,7 @@ try {
           if (headline.clientHeight / parseFloat(getComputedStyle(headline).lineHeight) > 2.15)
             problems.push('headline wraps')
           for (const el of document.querySelectorAll(
-            'h1,h2,.primary,.platforms,.files a,.platform,.prompts button,.chooser button,.sample,.keys kbd,.agents,.agent-text,.header a,.hero p,.language summary,.meta,.prompt-text code,.copy,.explain,.explain summary,.switcher,.switcher label span,.storage-demo,.reading,.timing h3,.bars,.bars span,.route-description p,.sync-point span'
+            'h1,h2,.primary,.platforms,.files a,.platform,.prompts button,.chooser button,.demo-toolbar,.watch,.sample,.keys kbd,.key-guide dd,.agents,.agent-text,.header a,.hero p,.language summary,.meta,.prompt-text code,.copy,.explain,.explain summary,.switcher,.switcher label span,.storage-demo,.reading,.timing h3,.bars,.bars span,.route-description p,.sync-point span'
           )) {
             if (!el.offsetWidth) continue
             const r = el.getBoundingClientRect()
@@ -339,8 +391,9 @@ try {
       }
       await page.setViewportSize({ width: 1270, height: 840 })
       const setup = await page.locator('#prompt-setup').textContent()
-      assert(setup.includes('--mcp') && setup.includes('stdio') && setup.includes('POLKA_DATA'))
-      assert(setup.includes('library_overview'))
+      assert(setup.includes('--mcp'))
+      assert.doesNotMatch(setup, /POLKA_DATA|\benv\b|\bstdio\b|library_overview/)
+      assert.equal(await page.locator('.folder .replay').count(), 0)
       assert.equal(await page.locator('.copy span').innerText(), copy[lang].agents.copy)
       assert(!/--read-only|access\.key|capture\.key|bearer |https?:\/\//i.test(setup))
       assert.equal(await page.locator('.agent-text p').first().textContent(), copy[lang].agents.lead)
@@ -449,6 +502,12 @@ try {
       'Shift',
       'V',
     ])
+    assert.deepEqual(await mac.locator('#shortcuts dd').first().locator('kbd').allTextContents(), ['⌘', 'K'])
+    assert.deepEqual(await mac.locator('#shortcuts dd').last().locator('kbd').allTextContents(), [
+      '⌥',
+      'Shift',
+      'U',
+    ])
     await mac.locator('.folder').click()
     await mac.locator('canvas:not([hidden])').waitFor({ state: 'visible', timeout: live ? 30000 : 10000 })
     await mac.waitForFunction(
@@ -458,6 +517,54 @@ try {
     await mac.emulateMedia({ reducedMotion: 'reduce' })
     await mac.locator('button.folder:disabled').waitFor()
     await mac.close()
+    const tour = await tab(1080, 713, 'en')
+    assert.equal(
+      await tour.evaluate(() =>
+        performance.getEntriesByType('resource').some((r) => /guide\.(mp4|webm)/.test(r.name))
+      ),
+      false
+    )
+    const playable = await tour.evaluate(() => {
+      const probe = document.createElement('video')
+      return Boolean(
+        probe.canPlayType('video/mp4; codecs="avc1.42E01E"') || probe.canPlayType('video/webm; codecs="vp9"')
+      )
+    })
+    if (playable) {
+      await tour.locator('.watch').click()
+      await tour.locator('dialog[open] video').waitFor()
+      assert.equal(await tour.locator('#tour-caption').textContent(), copy.en.tour.caption)
+      await tour.waitForFunction(() => {
+        const video = document.querySelector('video')
+        // Windows WebKit can expose the rendered width here.
+        return (
+          video.videoWidth > 0 &&
+          video.videoHeight > 0 &&
+          video.duration > 22 &&
+          video.duration < 23 &&
+          video.currentTime > 0 &&
+          !video.paused
+        )
+      })
+      for (const size of [
+        { width: 320, height: 656 },
+        { width: 812, height: 375 },
+        { width: 1440, height: 840 },
+      ]) {
+        await tour.setViewportSize(size)
+        const box = await tour.locator('video').boundingBox()
+        assert(
+          box && box.x >= -1 && box.width + box.x <= size.width + 1 && box.y + box.height <= size.height + 1
+        )
+        const close = await tour.locator('dialog .close').boundingBox()
+        assert(close && close.y >= -1)
+      }
+      await tour.keyboard.press('Escape')
+      await tour.locator('video').waitFor({ state: 'detached' })
+      assert(await tour.locator('.watch').evaluate((button) => button === document.activeElement))
+      console.log('On-demand video played and closed')
+    }
+    await tour.close()
     const linux = await tab(1100, 800, 'ru', { platform: 'Linux x86_64' })
     assert((await linux.locator('#get').getAttribute('href')).endsWith('.deb'))
     await linux.close()
@@ -490,6 +597,9 @@ try {
     const noJS = await tab(360, 780, 'ru', { javaScriptEnabled: false })
     assert.equal(await noJS.locator('#get').getAttribute('href'), '#downloads')
     assert.equal(await noJS.locator('.files a').count(), 8)
+    assert.equal(await noJS.locator('.watch').getAttribute('href'), 'media/guide.mp4')
+    await noJS.locator('#shortcuts summary').click()
+    await noJS.locator('#shortcuts dd').last().waitFor()
     await noJS.locator('#connect summary').click()
     await noJS.locator('#connect li').last().waitFor()
     await noJS.locator('.storage .switcher label').first().click()
@@ -510,4 +620,5 @@ try {
   console.log('Polka site passed', live ? 'GitHub Pages' : 'local')
 } finally {
   await browser.close()
+  local?.close()
 }

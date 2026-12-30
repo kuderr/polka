@@ -89,15 +89,19 @@
         <button type="button" class="folder" aria-label="Rejouer l’animation du dossier" disabled>
           <span class="shadow"></span>
           <span class="model"><img class="cover" width="1500" height="1350" src="media/folder.webp" alt="Un dossier vert menthe contenant des photos de forêt et un croquis du soleil" fetchpriority="high" draggable="false"><canvas hidden width="920" height="828" aria-hidden="true"></canvas></span>
-          <span class="replay"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5v6h6M4 11a8.2 8.2 0 1 1 1.7 6.2"/></svg></span>
         </button>
       </div>
     </section>
     <section id="demo" class="showcase wrap" aria-label="Découvrir">
-      <div class="chooser" role="tablist" aria-label="Aperçus de Polka">
-        <button role="tab" id="tab-cards" aria-selected="true" aria-controls="view-cards" tabindex="0"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16M9 4v16M14 5l5 15"/></svg>Étagère</button>
-        <button role="tab" id="tab-board" aria-selected="false" aria-controls="view-board" tabindex="-1"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3.5h6v6H4zM14 14h6v6h-6zM13 6.5h2a2 2 0 0 1 2 2v2.5M7 12.5V15a2 2 0 0 0 2 2h2"/></svg>Tableau</button>
-        <button role="tab" id="tab-study" aria-selected="false" aria-controls="view-study" tabindex="-1"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m3 6 1.7 1.7L8 4.5M11.5 6H21M3 13l1.7 1.7L8 11.5M11.5 13H21M3 20l1.7 1.7L8 18M11.5 20H21"/></svg>Plan d’étude</button>
+      <div class="demo-toolbar">
+        <div class="chooser" role="tablist" aria-label="Aperçus de Polka">
+          <button role="tab" id="tab-cards" aria-selected="true" aria-controls="view-cards" tabindex="0"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16M9 4v16M14 5l5 15"/></svg>Étagère</button>
+          <button role="tab" id="tab-board" aria-selected="false" aria-controls="view-board" tabindex="-1"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3.5h6v6H4zM14 14h6v6h-6zM13 6.5h2a2 2 0 0 1 2 2v2.5M7 12.5V15a2 2 0 0 0 2 2h2"/></svg>Tableau</button>
+          <button role="tab" id="tab-study" aria-selected="false" aria-controls="view-study" tabindex="-1"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m3 6 1.7 1.7L8 4.5M11.5 6H21M3 13l1.7 1.7L8 11.5M11.5 13H21M3 20l1.7 1.7L8 18M11.5 20H21"/></svg>Plan d’étude</button>
+        </div>
+        <a class="watch" href="media/guide.mp4" data-webm="media/guide.webm" data-caption="Recherchez une fiche, déplacez un pense-bête sur le tableau et cochez une étape du programme." aria-haspopup="dialog">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg> Voir la démo <span>0:22</span>
+        </a>
       </div>
       <div class="stage">
         <div id="view-cards" role="tabpanel" aria-labelledby="tab-cards">
@@ -146,6 +150,19 @@
         <h2>Gardez le bon moment</h2>
         <p>L’extension pour Chrome et Edge enregistre un lien vers la seconde en cours sur YouTube, dans les lecteurs Vimeo compatibles et pour les fichiers vidéo ouverts directement dans le navigateur.</p>
       </article>
+      <details class="explain key-guide" id="shortcuts">
+        <summary>6 autres raccourcis<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <div>
+          <dl>
+            <div><dt>Rechercher dans la bibliothèque</dt><dd aria-label="Ctrl K"><kbd class="ctrl">Ctrl</kbd><kbd>K</kbd></dd></div>
+            <div><dt>Afficher ou masquer les projets</dt><dd aria-label="Ctrl B"><kbd class="ctrl">Ctrl</kbd><kbd>B</kbd></dd></div>
+            <div><dt>Étagère, liste ou tableau dans l’application</dt><dd aria-label="Ctrl 1–3"><kbd class="ctrl">Ctrl</kbd><kbd>1–3</kbd></dd></div>
+            <div><dt>Copier la sélection en Markdown</dt><dd aria-label="Shift M"><kbd>Shift</kbd><kbd>M</kbd></dd></div>
+            <div><dt>Enregistrer l’onglet du navigateur</dt><dd aria-label="Alt Shift L"><kbd class="alt">Alt</kbd><kbd>Shift</kbd><kbd>L</kbd></dd></div>
+            <div><dt>Enregistrer l’onglet avec une capture</dt><dd aria-label="Alt Shift U"><kbd class="alt">Alt</kbd><kbd>Shift</kbd><kbd>U</kbd></dd></div>
+          </dl>
+        </div>
+      </details>
     </section>
     <section class="storage wrap" id="storage" aria-labelledby="storage-title">
     <div class="storage-intro">
@@ -195,7 +212,7 @@
         <p>L’agent peut transmettre à son modèle les contenus qu’il consulte.</p>
         <details class="explain" id="connect">
     <summary>Guide de connexion<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
-    <div><ol><li>Exécutez la commande du premier bloc dans le terminal. Si votre client utilise JSON, ajoutez l’entrée polka à ses réglages. Vous pouvez aussi envoyer à l’agent le prompt du deuxième bloc.</li><li>Ouvrez une nouvelle conversation. Demandez à l’agent d’appeler <code>library_overview</code> et de vous indiquer le nombre d’éléments. Une fois connecté, l’agent peut lire et ajouter des éléments.</li></ol><a class="text-link" data-screen href="media/fr/preferences.png"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg> Voir les paramètres MCP</a></div>
+    <div><ol><li>Envoyez le prompt de Polka à un agent sur cet ordinateur. L’application renseigne le chemin et les réglages de la bibliothèque.</li><li>Ouvrez une nouvelle conversation et demandez « Combien d’éléments ai-je dans Polka ? ». L’agent peut lire et ajouter des éléments.</li></ol><a class="text-link" data-screen href="media/fr/preferences.png"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg> Voir les paramètres MCP</a></div>
   </details>
       </div>
       <div class="prompt-area">
@@ -208,7 +225,7 @@
         </div>
         <div class="sample">
           <div class="prompt-text" aria-live="polite">
-            <p id="prompt-setup">Connecte Polka via MCP sur <code>stdio</code> (<code>--mcp</code>). Demande son chemin et, si nécessaire, <code>POLKA_DATA</code>. Consulte-moi avant tout remplacement. Ne demande aucune clé. Appelle seulement <code>library_overview</code> et indique le nombre d’éléments.</p>
+            <p id="prompt-setup">Trouve Polka sur cet appareil et connecte l’application via MCP (<code>--mcp</code>) avec les réglages par défaut. Réutilise la connexion si elle existe. Combien d’éléments contient ma bibliothèque ?</p>
             <p id="prompt-today" hidden>Trouve la première étape à faire dans ma liste du jour sur Polka. Que puis-je faire en 15 minutes ?</p>
             <p id="prompt-sources" hidden>Trouve dans Polka trois sources sur l’éclairage dans Unreal Engine. Donne un lien pour chacune et explique brièvement son intérêt.</p>
             <p id="prompt-study" hidden>Prépare un plan sur trois soirées à partir de mes ressources Polka sur Lumen. Ajoute un exercice par séance. Montre-moi d’abord le brouillon.</p>
@@ -230,18 +247,18 @@
     </div>
     <div class="bench-grid" aria-live="polite" aria-atomic="true"><article class="timing">
       <h3><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v12H4zM8 20h8M12 17v3"/></svg>Affichage de la première fiche</h3>
-      <div class="reading"><span data-series="0">0,39 <small>s</small></span><span data-series="1">1,06 <small>s</small></span><span data-series="2">1,13 <small>s</small></span></div>
-      <div class="bars" aria-hidden="true"><label for="size-0" data-series="0" title="10 000 · 391,2 ms"><i style="height:34.59%"></i><span>10 000</span></label><label for="size-1" data-series="1" title="50 000 · 1 058,6 ms"><i style="height:93.59%"></i><span>50 000</span></label><label for="size-2" data-series="2" title="100 000 · 1 131,1 ms"><i style="height:100.00%"></i><span>100 000</span></label></div>
+      <div class="reading"><span data-series="0">0,33 <small>s</small></span><span data-series="1">0,46 <small>s</small></span><span data-series="2">0,65 <small>s</small></span></div>
+      <div class="bars" aria-hidden="true"><label for="size-0" data-series="0" title="10 000 · 333,2 ms"><i style="height:51.09%"></i><span>10 000</span></label><label for="size-1" data-series="1" title="50 000 · 458,8 ms"><i style="height:70.35%"></i><span>50 000</span></label><label for="size-2" data-series="2" title="100 000 · 652,2 ms"><i style="height:100.00%"></i><span>100 000</span></label></div>
     </article>
     <article class="timing">
       <h3><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0ZM16 16l5 5"/></svg>De la recherche aux résultats</h3>
-      <div class="reading"><span data-series="0">24,1 <small>ms</small></span><span data-series="1">30,3 <small>ms</small></span><span data-series="2">42,7 <small>ms</small></span></div>
-      <div class="bars" aria-hidden="true"><label for="size-0" data-series="0" title="10 000 · 24,1 ms"><i style="height:56.44%"></i><span>10 000</span></label><label for="size-1" data-series="1" title="50 000 · 30,3 ms"><i style="height:70.96%"></i><span>50 000</span></label><label for="size-2" data-series="2" title="100 000 · 42,7 ms"><i style="height:100.00%"></i><span>100 000</span></label></div>
+      <div class="reading"><span data-series="0">22,9 <small>ms</small></span><span data-series="1">30,9 <small>ms</small></span><span data-series="2">46,1 <small>ms</small></span></div>
+      <div class="bars" aria-hidden="true"><label for="size-0" data-series="0" title="10 000 · 22,9 ms"><i style="height:49.67%"></i><span>10 000</span></label><label for="size-1" data-series="1" title="50 000 · 30,9 ms"><i style="height:67.03%"></i><span>50 000</span></label><label for="size-2" data-series="2" title="100 000 · 46,1 ms"><i style="height:100.00%"></i><span>100 000</span></label></div>
     </article>
     <article class="timing">
       <h3><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12a2 2 0 0 1 2 2v10l-6 6H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm8 18v-6h6M8 8h8M8 12h5"/></svg>Du collage à la note visible</h3>
-      <div class="reading"><span data-series="0">54,4 <small>ms</small></span><span data-series="1">54,6 <small>ms</small></span><span data-series="2">66,7 <small>ms</small></span></div>
-      <div class="bars" aria-hidden="true"><label for="size-0" data-series="0" title="10 000 · 54,4 ms"><i style="height:81.56%"></i><span>10 000</span></label><label for="size-1" data-series="1" title="50 000 · 54,6 ms"><i style="height:81.86%"></i><span>50 000</span></label><label for="size-2" data-series="2" title="100 000 · 66,7 ms"><i style="height:100.00%"></i><span>100 000</span></label></div>
+      <div class="reading"><span data-series="0">52,1 <small>ms</small></span><span data-series="1">53,9 <small>ms</small></span><span data-series="2">62,8 <small>ms</small></span></div>
+      <div class="bars" aria-hidden="true"><label for="size-0" data-series="0" title="10 000 · 52,1 ms"><i style="height:82.96%"></i><span>10 000</span></label><label for="size-1" data-series="1" title="50 000 · 53,9 ms"><i style="height:85.83%"></i><span>50 000</span></label><label for="size-2" data-series="2" title="100 000 · 62,8 ms"><i style="height:100.00%"></i><span>100 000</span></label></div>
     </article></div>
     <details class="explain" id="method">
     <summary>Méthode de mesure<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>

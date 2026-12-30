@@ -4,12 +4,13 @@
 
 ### Local checks
 
-On Windows x64 with Node.js 24 and Rust 1.101.0, 33 JavaScript unit tests and 55 Rust tests passed. Formatting and Clippy checks covered the full build and the standalone server. The Windows build produced a portable EXE and an NSIS installer.
+On Windows x64 with Node.js 24 and Rust 1.101.0, 34 JavaScript unit tests and 58 Rust tests passed. Formatting and Clippy checks covered the full build and the standalone server. The Windows build produced a portable EXE and an NSIS installer.
 
 A local `npm audit` and `cargo audit` reported no known vulnerabilities in the locked dependencies. RustSec flagged three unmaintained transitive crates (`zbus_names`, `zvariant` and `zvariant_derive`) in the Linux desktop plugins’ zbus 5 dependency tree. Polka does not override those plugins’ version requirements.
 
 #### Interface and accessibility
 
+- A separate test loads a clean Vite development server in Chromium, Firefox and WebKit. It checks automatic English selection and switching between all eight languages. Production builds load seven translated dictionaries as separate chunks.
 - Tests in all eight languages covered automatic language selection on first launch, manual selection, sign-in, the shelf, the editor, settings and quick capture. Switching languages preserved the open draft, user-defined titles and library contents.
 - The theme tests checked the first paint before React loaded, changes to the OS color scheme, a saved preference after reload, updates across two windows and translated labels at 320 pixels. The board test measured text and connector contrast, compared the on-screen colors with an exported PNG in both themes and confirmed that switching themes did not change saved boards.
 - Chromium, Firefox and WebKit tests covered assigning and resetting shortcuts, key conflicts, alternate keyboard layouts, IME input, tab switching, board commands and saving from the editor. A separate test simulated the operating system rejecting a new shortcut.
@@ -22,10 +23,12 @@ A local `npm audit` and `cargo audit` reported no known vulnerabilities in the l
 #### Website
 
 - Tests covered 19 viewport sizes per language across Chromium, Firefox and WebKit, for 456 combinations. Product screenshots use the demo library. Browser tests covered system language selection, manual preference, explicit language links and unavailable storage. Screenshots of MCP settings opened in each language and returned keyboard focus to the link.
+- The 22-second silent tour uses a recording of the built-in demo. Playback starts on request. Closing the dialog stops playback and returns keyboard focus to the play link. The folder itself replays its animation on activation. The six additional keyboard shortcuts are available without JavaScript.
 - Checks covered the built-in guides to installation, sync, ZIP backups and agent setup. The library size comparison and storage diagram work with the keyboard and with JavaScript disabled. An automated test checks that the landing page has no direct links to Markdown files and compares its displayed values with a separate file of raw measurements.
 
 #### MCP clients
 
+- The desktop app uses its own executable path for MCP. Only an explicit data directory override includes `POLKA_DATA` in the generated connection. Choosing a sync folder does not add this variable.
 - For nine clients, tests covered selecting a client, copying commands, configurations and prompts, and selecting text manually when clipboard access was denied. The output contained no connection keys. New commands allow reading and adding items by default. Tests verified that libraries with earlier restrictions still require explicit opt-in and that switching clients preserves permissions.
 - Registration commands ran in PowerShell with clean profiles for Codex, Claude Code, Gemini CLI, Copilot CLI, VS Code and OpenCode. Checks covered saved paths with spaces and Cyrillic characters, `POLKA_DATA`, `--mcp` and `--read-only`. Commands for npm wrapper scripts quote the `'--'` separator. Argument tests passed in Windows PowerShell 5.1 and PowerShell 7.
 - Codex discovered ten tools in an isolated library. OpenCode confirmed the connection, as did Gemini CLI in a trusted test directory. In an untrusted directory, Claude Code saved the settings without starting the server. Checks of the JSON configurations for editors did not involve launching those editors. No requests went to models.
@@ -59,21 +62,25 @@ A local `npm audit` and `cargo audit` reported no known vulnerabilities in the l
 
 `npm run test:load` starts a dedicated loopback server, populates an empty library with synthetic cards, disables preview downloads and opens Chromium. Opening time runs from page navigation to the first visible card. Search and paste timings include the wait for the result to appear and two more browser frames. Hardware and concurrent workloads affect the results.
 
-The table reports local medians in milliseconds. The test machine ran Windows 11 x64 and Chromium 161.0.8219.4 on an Intel Core i7-13700K with 32 GiB of RAM. The tests used a release build, a 1,250 × 840 viewport and reduced motion. Each of five consecutive rounds used libraries of 10,000, 50,000 and 100,000 cards in that order. Each run recorded the median of six searches and the median of five pastes. The site builds its interactive charts in [English](https://kuderr.github.io/polka/en.html#speed) and [Russian](https://kuderr.github.io/polka/ru.html#speed) from the [opening, search and paste times for all 15 runs](../site/measurements.json).
+The table reports local medians in milliseconds. The test machine ran Windows 11 x64 and Chromium 161.0.8219.4 on an Intel Core i7-13700K with 32 GiB of RAM. The tests used a release build, a 1,250 × 840 viewport and reduced motion. Each of five consecutive rounds measured libraries of 10,000, 50,000 and 100,000 cards in that order. Opening is measured from browser navigation to a visible first card and two animation frames. It includes the full transfer, parsing and initial render. The server and browser are already running. A frame-based check avoids the increasing polling intervals of the previous test. Each run recorded the median of six searches and the median of five pastes. The site builds its interactive charts in [English](https://kuderr.github.io/polka/en.html#speed) and [Russian](https://kuderr.github.io/polka/ru.html#speed) from the [opening, search and paste times for all 15 runs](../site/measurements.json).
 
 | Cards | Runs | Open to first card | Repeated in-memory search | Search to visible result | Paste to visible note | Batch write, p95 |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 10,000 | 5 | 391.2 | 1.4 | 24.1 | 54.4 | 20.8 |
-| 50,000 | 5 | 1,058.6 | 9.2 | 30.3 | 54.6 | 24.0 |
-| 100,000 | 5 | 1,131.1 | 20.4 | 42.7 | 66.7 | 19.2 |
+| 10,000 | 5 | 333.2 | 1.3 | 22.9 | 52.1 | 18.4 |
+| 50,000 | 5 | 458.8 | 8.8 | 30.9 | 53.9 | 20.3 |
+| 100,000 | 5 | 652.2 | 19.0 | 46.1 | 62.8 | 18.1 |
 
-The test sent 200 cards per run through the extension module in five batches of 40. The median time for a batch to appear in the open window was 84.9 ms, 91.0 ms and 106.8 ms respectively. For all three library sizes, the browser initially kept 63 cards in the DOM.
+On the same computer, five runs of the revised test against the earlier 1.3 build took a median of 1,079.6 ms to show the first card out of 100,000. The optimized build took 652.2 ms. Both builds returned the complete library. The server now serializes SQLite rows directly to the response buffer, avoiding per-card maps and a second copy of the snapshot.
+
+In a separate test, each build opened the same 100,000-card profile five times. From process launch to the first full API response, the median fell from 1,286 ms to 281 ms. Peak process private memory during a full response fell from 553 MiB to 70 MiB. These two measurements exclude browser rendering. All 17 fields and the order of the 100,000 cards matched across builds.
+
+The test sent 200 cards per run through the extension module in five batches of 40. The median time for a batch to appear in the open window was 88.4 ms, 90.6 ms and 99.1 ms respectively. For all three library sizes, the browser initially kept 63 cards in the DOM.
 
 In each run, eight clients wrote 2,010 items over ten rounds. Each round included a shared URL. Polka recognized all seven duplicate submissions without losing any writes. A ninth client received every change, with each new card arriving exactly once. Tests also confirmed that an invalid batch rolled back, a change of server process triggered a full refresh and a small edit needed only an incremental update. For a library of 10,000 cards, five new notes required a 1,849-byte update. The full snapshot was 5.27 MB.
 
 A separate test opened a library of 10,000 cards in two windows and left an unfinished note in the first. Eight batches of 40 links alternated between the extension module and MCP over stdio. Each batch went out once the previous batch appeared in the second window. The median time to the last visible card in a batch fell from 3,919 ms with polling to 155 ms with notifications in Chromium. With notifications, Firefox took 357 ms and WebKit took 224 ms. The timing includes Playwright waiting for the card button and two browser frames. Each engine received two initial snapshots, one per window, followed by incremental updates only. All three runs preserved all 320 links and the original draft text.
 
-CI runs the 10,000-card case. The job summary and `load-test` artifact record timings, data volumes, the number of cards in the DOM and thresholds for major regressions. To repeat a larger run locally, use `npm run test:load` with `POLKA_BENCH_ITEMS=50000` or `POLKA_BENCH_ITEMS=100000` in the environment.
+CI runs the 10,000-card case and a separate `npm run test:large` with 100,000 cards. The job summary and `load-test` artifact record timings, data volumes, the number of cards in the DOM and thresholds for major regressions. To repeat a larger run locally, use `npm run test:load` with `POLKA_BENCH_ITEMS=50000` or `POLKA_BENCH_ITEMS=100000` in the environment.
 
 ## Version 1.2
 

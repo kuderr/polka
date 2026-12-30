@@ -19,8 +19,24 @@ export type Launcher = {
   readOnly: boolean
   profile?: string
 }
+
+// Only the desktop bootstrap supplies a launcher and an explicit profile override.
+// Neither the local library root nor a sync folder is an override.
+export function launcherFor(
+  { launcher, profile }: { launcher?: string; profile?: string },
+  browserWindows: boolean
+): Launcher {
+  if (!launcher) return { command: 'polka-server', windows: browserWindows, readOnly: false }
+  return {
+    command: launcher,
+    windows: /^[a-z]:|^\\\\/i.test(launcher),
+    readOnly: false,
+    ...(profile && { profile }),
+  }
+}
+
 export const checkPrompt = () =>
-  tr('Проверь через library_overview и сообщи число материалов. Библиотеку не меняй.')
+  tr('Для проверки вызови только library_overview и сообщи число активных материалов. Библиотеку не меняй.')
 
 export function clientName(id: string | null): McpClient {
   return id && Object.hasOwn(clients, id) ? (id as McpClient) : 'codex'
@@ -145,9 +161,13 @@ export function setupPrompt(id: McpClient, launcher: Launcher) {
       client: id === 'json' ? tr('моему агенту') : clients[id],
     }),
     launcher.command === 'polka-server'
-      ? tr('Найди установленную Polka. Если путь неизвестен, спроси меня.')
+      ? tr(
+          'На компьютере с библиотекой найди Polka и подставь её вместо polka-server. Если не уверен в выборе, ничего не меняй.'
+        )
       : '',
-    tr('Сохрани остальные подключения. Замены согласуй со мной.'),
+    tr(
+      'Остальные подключения не меняй. Если запись polka совпадает, используй её. Если отличается, спроси меня перед заменой.'
+    ),
     item.kind === 'command' ? '' : item.target,
   ]
     .filter(Boolean)

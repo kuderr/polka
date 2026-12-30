@@ -71,6 +71,7 @@ Para abrir a biblioteca do aplicativo no navegador, acesse **Configurações →
 - A opção **Copiar como Markdown** no menu da pasta ou da lista copia os títulos e os links. As listas de estudo incluem caixas de seleção que indicam o progresso. Das notas e dos arquivos, o Polka copia apenas os títulos. Pressione `Shift+M` para copiar os cartões selecionados.
 - Abra a **Captura rápida** com `Ctrl+Shift+Space` em qualquer aplicativo enquanto o Polka estiver em execução. Para reunir vários links, ative a captura da área de transferência por cinco minutos. Revise a seleção antes de salvar.
 - Abra a **Busca** com `Ctrl+K`. Use `Ctrl+B` para exibir a árvore de projetos e `Ctrl+1/2/3` para alternar entre a estante, a lista e o quadro no aplicativo para desktop. No macOS, use `⌘` no lugar de `Ctrl`. Personalize os atalhos em **Configurações → Atalhos de teclado**.
+- Em **Configurações → Geral → Tema**, escolha **Claro** ou **Escuro**. Com a opção **Do sistema**, o Polka acompanha a aparência do dispositivo.
 
 ### Chrome e Edge
 

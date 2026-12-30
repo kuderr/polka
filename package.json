@@ -40,9 +40,10 @@
     "test:shortcuts": "node tests/shortcuts.mjs",
     "test:sharing": "node tests/sharing.mjs",
     "test:scroll": "node tests/scroll.mjs",
-    "test:languages": "node tests/languages.mjs",
+    "test:languages": "node tests/languages.mjs && node tests/languages-dev.mjs",
     "test:theme": "node tests/theme.mjs",
     "test:load": "node tests/benchmark.mjs --load",
+    "test:large": "node tests/benchmark.mjs --large",
     "showcase": "node tests/showcase.mjs --all --site"
   },
   "engines": {

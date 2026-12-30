@@ -1,9 +1,49 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { clients, clientName, connectionFor } from '../src/mcp.ts'
+import { clients, clientName, connectionFor, launcherFor, setupPrompt } from '../src/mcp.ts'
+import { chooseLanguage, languages } from '../src/i18n.ts'
 
 const command = 'E:\\Полка на диске\\Polka.exe'
 const opts = { command, windows: true, readOnly: false }
+test('Desktop uses its own executable, never the sync folder, server address or access keys', async () => {
+  const connection = {
+    base: 'https://private.example',
+    key: 'PRIVATE_ACCESS_KEY',
+    root: 'D:\\PRIVATE_ROOT',
+    folder: 'D:\\PRIVATE_SYNC_FOLDER',
+  }
+  const local = launcherFor({ ...connection, launcher: command }, false)
+  const remote = launcherFor({ ...connection, profile: 'E:\\PRIVATE_PROFILE' }, true)
+  assert.deepEqual(local, opts)
+  assert.deepEqual(remote, { ...opts, command: 'polka-server' })
+  assert.equal(launcherFor({ launcher: '/Applications/Polka.app/Contents/MacOS/polka' }, true).windows, false)
+  assert.equal(launcherFor({ launcher: '\\\\share\\Polka.exe' }, false).windows, true)
+  try {
+    for (const language of Object.keys(languages)) {
+      await chooseLanguage(language, false)
+      for (const id of Object.keys(clients)) {
+        for (const options of [local, remote]) {
+          const prompt = setupPrompt(id, options)
+          const setup = connectionFor(id, options)
+          assert.ok(prompt.includes(setup.text))
+          assert.doesNotMatch(
+            prompt + setup.hint,
+            /PRIVATE_|private\.example|POLKA_DATA|\benv\b|--read-only/i
+          )
+          assert.equal(prompt.includes('polka-server'), options === remote)
+          assert.equal(prompt.match(/library_overview/g)?.length, 1)
+          if (language === 'ru') {
+            assert.doesNotMatch(prompt, /укажи путь|спроси меня о пути|профил/i)
+            assert.match(prompt, /если отличается, спроси меня перед заменой/i)
+          }
+        }
+      }
+    }
+  } finally {
+    await chooseLanguage('ru', false)
+  }
+})
+
 test('Installed-client argument separators, transport and scope', () => {
   for (const [client, expected] of [
     ['codex', "codex mcp add polka '--' \"" + command + '" --mcp'],
@@ -29,13 +69,16 @@ test('Each client can limit access and can target a custom local profile without
   const profile = 'D:\\Учёба и работа'
   for (const id of Object.keys(clients)) {
     for (const readOnly of [false, true]) {
-      const v = connectionFor(id, {
-        ...opts,
-        profile,
+      const options = {
+        ...launcherFor({ launcher: command, profile }, true),
         readOnly,
         key: 'TEST_SECRET',
         base: 'http://invalid.local',
-      })
+      }
+      const v = connectionFor(id, options)
+      const prompt = setupPrompt(id, options)
+      assert.ok(prompt.includes(v.text))
+      assert.doesNotMatch(prompt, /TEST_SECRET|invalid\.local/)
       assert.equal(v.text.includes('--read-only'), readOnly)
       assert.ok(v.text.includes('--mcp'))
       assert.ok(v.text.includes('POLKA_DATA'))

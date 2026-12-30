@@ -138,7 +138,24 @@ async function showcase(code) {
   }
   try {
     await db.rpc('previews', { done: false })
-    await page.goto(db.url)
+    // Use a portable desktop path for examples. A browser without Tauri's
+    // bootstrap deliberately cannot know where the app was installed.
+    await page.addInitScript(
+      ({ base, key }) => {
+        window.isTauri = true
+        window.__TAURI_INTERNALS__ = {
+          transformCallback: () => 1,
+          invoke: async (name) => {
+            if (name === 'bootstrap') return { base, key, launcher: 'C:\\Apps\\Polka\\Polka.exe' }
+            if (name === 'sync_folder') return { state: 'off' }
+            if (name === 'set_language' || name.startsWith('plugin:')) return 1
+            throw Error('Unexpected native call ' + name)
+          },
+        }
+      },
+      { base: db.base, key: db.key }
+    )
+    await page.goto(db.base)
     await B('Попробовать на примере Unreal Engine').click()
     await B('Освещение с Lumen').waitFor()
     const library = await db.rpc('state')
@@ -271,6 +288,9 @@ async function showcase(code) {
     )
     await B('Настройки', page.locator('.drawer')).click()
     await B('Агенты · MCP', page.getByRole('dialog')).click()
+    const setup = await page.locator('.connection-code').innerText()
+    assert.ok(setup.includes('C:\\Apps\\Polka\\Polka.exe'))
+    assert.ok(!setup.includes('POLKA_DATA') && !setup.includes(db.key))
     await shot('preferences')
     await page.keyboard.press('Escape')
     await B('Полка').click()

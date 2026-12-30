@@ -103,8 +103,8 @@ function suggestBuild() {
   }
   if (desktop && /^Mac/i.test(os)) {
     for (const key of all('.ctrl')) key.textContent = '⌘'
-    $('.alt').textContent = '⌥'
-    for (const group of all('.shortcut'))
+    for (const key of all('.alt')) key.textContent = '⌥'
+    for (const group of all('.shortcut, .key-guide dd'))
       group.setAttribute('aria-label', [...group.children].map((key) => key.textContent).join(' '))
   }
 }
@@ -166,6 +166,36 @@ for (const [i, tab] of tabs.entries()) {
 }
 const modal = $('dialog')
 const viewer = $('.viewer')
+const watch = $('.watch')
+const viewerLabel = modal.getAttribute('aria-label')
+watch.addEventListener('click', (event) => {
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || !modal.showModal) return
+  const video = document.createElement('video')
+  // Only create a media element on request, including in data saver mode.
+  const source = video.canPlayType('video/mp4; codecs="avc1.42E01E"')
+    ? watch.href
+    : video.canPlayType('video/webm; codecs="vp9"')
+      ? watch.dataset.webm
+      : null
+  if (!source) return
+  event.preventDefault()
+  const caption = document.createElement('p')
+  caption.id = 'tour-caption'
+  caption.textContent = watch.dataset.caption
+  const label = watch.textContent.trim()
+  video.setAttribute('aria-label', label)
+  video.setAttribute('aria-describedby', caption.id)
+  video.playsInline = true
+  video.controls = true
+  video.muted = true
+  video.src = source
+  viewer.replaceChildren(video, caption)
+  modal.setAttribute('aria-label', label)
+  watch.focus({ preventScroll: true })
+  modal.showModal()
+  // Browser policies may require a second click on the native controls.
+  video.play().catch(() => {})
+})
 for (const button of all('.zoom, [data-screen]')) {
   button.addEventListener('click', (event) => {
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
@@ -183,6 +213,7 @@ for (const button of all('.zoom, [data-screen]')) {
       location.href = image.src
       return
     }
+    modal.setAttribute('aria-label', viewerLabel)
     viewer.replaceChildren(image)
     // WebKit does not always focus a button when it is tapped. Set the
     // return point before entering the dialog, including for keyboard users.
@@ -195,7 +226,16 @@ $('.close').addEventListener('click', () => modal.close())
 modal.addEventListener('click', (e) => {
   if (e.target === modal) modal.close()
 })
-modal.addEventListener('close', () => viewer.replaceChildren())
+modal.addEventListener('close', () => {
+  if (modal.open) return
+  const video = viewer.querySelector('video')
+  if (video) {
+    video.pause()
+    video.removeAttribute('src')
+    video.load()
+  }
+  viewer.replaceChildren()
+})
 
 const prompts = all('.prompts button')
 const copy = $('.copy')

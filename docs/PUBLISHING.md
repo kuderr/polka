@@ -6,13 +6,13 @@ For a normal build from source, see [Development](GUIDE.md#development). This gu
 
 | Workflow | When it runs | What it does |
 | --- | --- | --- |
-| [CI](../.github/workflows/ci.yml) | Pull requests, most pushes to `main`, manual runs and calls from Release | Checks TypeScript, builds the shared client, runs Node and Rust tests, checks formatting and Clippy, tests the app in Chromium, Firefox and WebKit, exercises the extension and MCP, and runs a 10,000-card load test |
+| [CI](../.github/workflows/ci.yml) | Pull requests, most pushes to `main`, manual runs and calls from Release | Checks TypeScript, builds the shared client, runs Node and Rust tests, checks formatting and Clippy, tests the app in Chromium, Firefox and WebKit, exercises the extension and MCP, and runs load tests with 10,000 and 100,000 cards |
 | [Release](../.github/workflows/release.yml) | Changes to the Rust manifest, lockfile or listed packaging scripts and tests on `main`, manual runs and version tags | Calls CI, builds on Windows, Debian and macOS, tests the packages and MCP, assembles downloads and writes SHA-256 checksums |
 | [Pages](../.github/workflows/pages.yml) | Relevant site changes on pull requests and `main`, successful Release runs and manual runs | Checks eight languages, keyboard controls, links and responsive layouts in three browsers. Deploys `site/` from `main` once matching downloads are available |
 
 CI skips pushes to `main` that change only `site/`, Markdown files, `docs/images/` or the Pages workflow. The [load test](../tests/benchmark.mjs) runs eight concurrent writers and one reader. It checks duplicate handling, incremental updates and rollback of an invalid batch. For five batches of 40 links, it times each batch from submission through the extension module to display in an open window. The thresholds catch large slowdowns on shared runners. Compare several runs on the same machine for closer measurements.
 
-`npm run test:load` writes a GitHub Actions job summary. The `load-test` artifact retains `benchmark-load.json` and `benchmark-load.md` for 14 days.
+`npm run test:load` and `npm run test:large` write GitHub Actions job summaries. The `load-test` artifact retains JSON and Markdown reports for 14 days. The files are named `benchmark-load` for 10,000 cards and `benchmark-large` for 100,000.
 
 **Only a version tag push publishes a GitHub release.** A manual [Release run](https://github.com/kuderr/polka/actions/workflows/release.yml) produces a trial `downloads` artifact, available for seven days. A successful run also triggers Pages. The [download check](../scripts/check-downloads.mjs) compares the latest public release with the version in `package.json` and checks the linked assets. If that version is still pending, the previous site stays online.
 
@@ -91,7 +91,9 @@ Update the environment details and the 15 measurements in [site/measurements.jso
 
 ### Refresh screenshots and artwork
 
-`--preview` writes review screenshots to `tests/results/`. `--social` updates the social sharing images in `site/media/`. For new app screenshots, use Chrome or set `CHROME_CHANNEL=chromium` for the Chromium build from Playwright. Run `npm run server` and then `npm run showcase`. The script creates an isolated demo library for each language and updates the 1440 × 900 galleries. To preview one language without changing `site/`, set `POLKA_SHOWCASE_LOCALE` to a locale such as `en` and run `node tests/showcase.mjs`. Commit only demo screenshots. Run `npm run site` and `npm run test:site` again after changing the galleries.
+`--preview` writes review screenshots to `tests/results/`. `--social` updates the social sharing images in `site/media/`. For new app screenshots, use Chrome or set `CHROME_CHANNEL=chromium` for the Chromium build from Playwright. Run `npm run server` and then `npm run showcase`. The script creates an isolated demo library for each language and updates the 1440 × 900 galleries. To preview one language without changing `site/`, set `POLKA_SHOWCASE_LOCALE` to a locale such as `en` and run `node tests/showcase.mjs`. The MCP view uses an example portable executable path. Commit only demo screenshots. Run `npm run site` and `npm run test:site` again after changing the galleries.
+
+The 22-second tour records the bundled example in a temporary library. The video loads when someone presses Play. The default MP4 uses H.264 and the WebM alternative uses VP9. The demo has no audio. To record a new tour after building the server, install FFmpeg with `libx264` and `libvpx-vp9`, then run `node tests/site-video.mjs tests/results/guide.mp4 --webm`. Set `FFMPEG` if the executable is outside your search path. Review both videos before replacing the files in `site/media/`. Check the duration, caption and playback tests when changing the sequence.
 
 The 3D folder uses custom geometry and artwork from Polka’s demo. The rendered assets are already in the repository. To edit the scene, use [scripts/site_art.py](../scripts/site_art.py) in a separate Blender 5.3 background process.
 

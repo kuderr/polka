@@ -71,6 +71,7 @@ Open your desktop library in a browser via **Settings → Library → Open in br
 - **Copy as Markdown** in the folder or list menu copies titles and links. Study lists include progress checkboxes. Notes and files contribute only their titles. Press `Shift+M` to copy selected cards.
 - **Quick capture** opens from any app with `Ctrl+Shift+Space` while Polka is running. Start a five-minute clipboard session to collect several links, then review them before saving.
 - **Search** with `Ctrl+K`. Use `Ctrl+B` for the project tree and `Ctrl+1/2/3` for the desktop shelf, list and board. Use `⌘` instead of `Ctrl` on macOS. Reassign keys in **Settings → Shortcuts**.
+- Choose **Light** or **Dark** in **Settings → General → Theme**. **System** follows your device’s appearance.
 
 ### Chrome and Edge
 

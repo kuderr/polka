@@ -28,7 +28,7 @@ const shapes = {
   list: 'm3 6 1.7 1.7L8 4.5M11.5 6H21M3 13l1.7 1.7L8 11.5M11.5 13H21M3 20l1.7 1.7L8 18M11.5 20H21',
   expand: 'M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6',
   close: 'M5 5l14 14M19 5 5 19',
-  replay: 'M4 5v6h6M4 11a8.2 8.2 0 1 1 1.7 6.2',
+  play: 'M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z',
   menu: 'M3.5 8h17m-17 8h17',
   code: 'm7 6-5 6 5 6m10-12 5 6-5 6M14 3l-4 18',
   browser: 'M2.5 4h19v16h-19zM2.5 9h19M6 6.5h.2M9 6.5h.2',
@@ -94,11 +94,12 @@ const screens = [
   ['study', 'list'],
 ]
 const prompts = ['setup', 'today', 'sources', 'study', 'board']
-const highlight = (text) => text.replace(/--mcp|POLKA_DATA|library_overview|stdio/g, '<code>$&</code>')
+const highlight = (text) => text.replace(/--mcp/g, '<code>$&</code>')
 function page(lang, entry = false) {
   const language = copy[lang]
   const sections = panels(lang, guide[lang], language, icon, repo)
-  const { title, description, nav, hero, gallery, shortcuts, agents, downloads, footer, viewer } = language
+  const { title, description, nav, hero, gallery, tour, shortcuts, agents, downloads, footer, viewer } =
+    language
   const share = `${homepage}media/share-${lang.toLowerCase()}.png`
   const targets = [
     [
@@ -127,6 +128,21 @@ function page(lang, entry = false) {
     ],
   ]
   const [first, rest, emphasis] = hero.lines
+  const bindings = [
+    ['Ctrl', 'K'],
+    ['Ctrl', 'B'],
+    ['Ctrl', '1–3'],
+    ['Shift', 'M'],
+    ['Alt', 'Shift', 'L'],
+    ['Alt', 'Shift', 'U'],
+  ]
+  const keycaps = (keys) =>
+    keys
+      .map(
+        (name) =>
+          `<kbd${['Ctrl', 'Alt'].includes(name) ? ` class="${name.toLowerCase()}"` : ''}>${name}</kbd>`
+      )
+      .join('')
   const keys = [
     ['capture', 'Ctrl', 'Space'],
     ['paste', 'Ctrl', 'V'],
@@ -206,13 +222,17 @@ function page(lang, entry = false) {
         <button type="button" class="folder" aria-label="${hero.replay}" disabled>
           <span class="shadow"></span>
           <span class="model"><img class="cover" width="1500" height="1350" src="media/folder.webp" alt="${hero.image}" fetchpriority="high" draggable="false"><canvas hidden width="920" height="828" aria-hidden="true"></canvas></span>
-          <span class="replay">${icon('replay', 18)}</span>
         </button>
       </div>
     </section>
     <section id="demo" class="showcase wrap" aria-label="${nav.demo}">
-      <div class="chooser" role="tablist" aria-label="${gallery.label}">
-        ${screens.map(([slug, shape], i) => `<button role="tab" id="tab-${slug}" aria-selected="${!i}" aria-controls="view-${slug}" tabindex="${i ? -1 : 0}">${icon(shape, 19)}${gallery[slug][0]}</button>`).join('\n        ')}
+      <div class="demo-toolbar">
+        <div class="chooser" role="tablist" aria-label="${gallery.label}">
+          ${screens.map(([slug, shape], i) => `<button role="tab" id="tab-${slug}" aria-selected="${!i}" aria-controls="view-${slug}" tabindex="${i ? -1 : 0}">${icon(shape, 19)}${gallery[slug][0]}</button>`).join('\n          ')}
+        </div>
+        <a class="watch" href="media/guide.mp4" data-webm="media/guide.webm" data-caption="${tour.caption}" aria-haspopup="dialog">
+          ${icon('play', 16)} ${tour.play} <span>0:22</span>
+        </a>
       </div>
       <div class="stage">
         ${screens
@@ -237,12 +257,20 @@ function page(lang, entry = false) {
         .map(([id, mod, key]) => {
           const values = id === 'paste' ? [mod, key] : [mod, 'Shift', key]
           return `<article>
-        <div class="shortcut" aria-label="${values.join(' ')}">${values.map((name, i) => `<kbd${i === 0 ? ` class="${mod.toLowerCase()}"` : ''}>${name}</kbd>`).join('')}</div>
+        <div class="shortcut" aria-label="${values.join(' ')}">${keycaps(values)}</div>
         <h2>${shortcuts[id][0]}</h2>
         <p>${shortcuts[id][1]}</p>
       </article>`
         })
         .join('\n      ')}
+      <details class="explain key-guide" id="shortcuts">
+        <summary>${shortcuts.more}${icon('chevron', 16)}</summary>
+        <div>
+          <dl>
+            ${bindings.map((keys, i) => `<div><dt>${shortcuts.commands[i]}</dt><dd aria-label="${keys.join(' ')}">${keycaps(keys)}</dd></div>`).join('\n            ')}
+          </dl>
+        </div>
+      </details>
     </section>
     ${sections.storage}
     <section class="agents wrap" id="agents" aria-labelledby="agents-title">

@@ -19,7 +19,7 @@ const timings = metrics.map((metric) =>
 
 const inline = (s) =>
   s.replace(
-    /library_overview|Polka(?:-Setup)?\.exe|Polka\.app|manifest\.json|(?:chrome|edge):\/\/extensions|sudo apt install \.\/Polka-linux-amd64\.deb/g,
+    /Polka(?:-Setup)?\.exe|Polka\.app|manifest\.json|(?:chrome|edge):\/\/extensions|sudo apt install \.\/Polka-linux-amd64\.deb/g,
     '<code>$&</code>'
   )
 const steps = (list) => `<ol>${list.map((s) => `<li>${inline(s)}</li>`).join('')}</ol>`

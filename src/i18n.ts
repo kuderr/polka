@@ -15,14 +15,16 @@ export type Preference = Language | 'auto'
 export type Message = keyof typeof import('./locales/en.json')
 type Dictionary = Record<Message, string>
 
+// Node imports JSON directly. Vite serves each dictionary as a JavaScript module.
+const jsonOptions = typeof window === 'undefined' ? { with: { type: 'json' } } : undefined
 const packs = {
-  en: () => import('./locales/en.json', { with: { type: 'json' } }),
-  de: () => import('./locales/de.json', { with: { type: 'json' } }),
-  es: () => import('./locales/es.json', { with: { type: 'json' } }),
-  'pt-BR': () => import('./locales/pt-BR.json', { with: { type: 'json' } }),
-  fr: () => import('./locales/fr.json', { with: { type: 'json' } }),
-  ja: () => import('./locales/ja.json', { with: { type: 'json' } }),
-  'zh-CN': () => import('./locales/zh-CN.json', { with: { type: 'json' } }),
+  en: () => import('./locales/en.json', jsonOptions),
+  de: () => import('./locales/de.json', jsonOptions),
+  es: () => import('./locales/es.json', jsonOptions),
+  'pt-BR': () => import('./locales/pt-BR.json', jsonOptions),
+  fr: () => import('./locales/fr.json', jsonOptions),
+  ja: () => import('./locales/ja.json', jsonOptions),
+  'zh-CN': () => import('./locales/zh-CN.json', jsonOptions),
 }
 const key = 'polka.language'
 const listeners = new Set<() => void>()

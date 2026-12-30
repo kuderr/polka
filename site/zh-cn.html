@@ -89,15 +89,19 @@
         <button type="button" class="folder" aria-label="重播文件夹动画" disabled>
           <span class="shadow"></span>
           <span class="model"><img class="cover" width="1500" height="1350" src="media/folder.webp" alt="薄荷绿色的文件夹里装着森林照片和一张太阳草图" fetchpriority="high" draggable="false"><canvas hidden width="920" height="828" aria-hidden="true"></canvas></span>
-          <span class="replay"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5v6h6M4 11a8.2 8.2 0 1 1 1.7 6.2"/></svg></span>
         </button>
       </div>
     </section>
     <section id="demo" class="showcase wrap" aria-label="使用方法">
-      <div class="chooser" role="tablist" aria-label="Polka 界面">
-        <button role="tab" id="tab-cards" aria-selected="true" aria-controls="view-cards" tabindex="0"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16M9 4v16M14 5l5 15"/></svg>书架</button>
-        <button role="tab" id="tab-board" aria-selected="false" aria-controls="view-board" tabindex="-1"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3.5h6v6H4zM14 14h6v6h-6zM13 6.5h2a2 2 0 0 1 2 2v2.5M7 12.5V15a2 2 0 0 0 2 2h2"/></svg>白板</button>
-        <button role="tab" id="tab-study" aria-selected="false" aria-controls="view-study" tabindex="-1"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m3 6 1.7 1.7L8 4.5M11.5 6H21M3 13l1.7 1.7L8 11.5M11.5 13H21M3 20l1.7 1.7L8 18M11.5 20H21"/></svg>学习计划</button>
+      <div class="demo-toolbar">
+        <div class="chooser" role="tablist" aria-label="Polka 界面">
+          <button role="tab" id="tab-cards" aria-selected="true" aria-controls="view-cards" tabindex="0"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16M9 4v16M14 5l5 15"/></svg>书架</button>
+          <button role="tab" id="tab-board" aria-selected="false" aria-controls="view-board" tabindex="-1"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3.5h6v6H4zM14 14h6v6h-6zM13 6.5h2a2 2 0 0 1 2 2v2.5M7 12.5V15a2 2 0 0 0 2 2h2"/></svg>白板</button>
+          <button role="tab" id="tab-study" aria-selected="false" aria-controls="view-study" tabindex="-1"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m3 6 1.7 1.7L8 4.5M11.5 6H21M3 13l1.7 1.7L8 11.5M11.5 13H21M3 20l1.7 1.7L8 18M11.5 20H21"/></svg>学习计划</button>
+        </div>
+        <a class="watch" href="media/guide.mp4" data-webm="media/guide.webm" data-caption="搜索卡片、移动白板上的便签，再勾选已完成的学习步骤。" aria-haspopup="dialog">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg> 观看演示 <span>0:22</span>
+        </a>
       </div>
       <div class="stage">
         <div id="view-cards" role="tabpanel" aria-labelledby="tab-cards">
@@ -146,6 +150,19 @@
         <h2>记住这一秒</h2>
         <p>使用 Chrome 或 Edge 扩展保存带播放时间的链接。支持 YouTube、兼容的 Vimeo 播放器以及在浏览器中直接打开的视频文件。</p>
       </article>
+      <details class="explain key-guide" id="shortcuts">
+        <summary>另外 6 个快捷键<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <div>
+          <dl>
+            <div><dt>搜索资料库</dt><dd aria-label="Ctrl K"><kbd class="ctrl">Ctrl</kbd><kbd>K</kbd></dd></div>
+            <div><dt>显示或隐藏项目树</dt><dd aria-label="Ctrl B"><kbd class="ctrl">Ctrl</kbd><kbd>B</kbd></dd></div>
+            <div><dt>在桌面应用中切换书架、列表和白板</dt><dd aria-label="Ctrl 1–3"><kbd class="ctrl">Ctrl</kbd><kbd>1–3</kbd></dd></div>
+            <div><dt>将所选内容复制为 Markdown</dt><dd aria-label="Shift M"><kbd>Shift</kbd><kbd>M</kbd></dd></div>
+            <div><dt>保存当前浏览器标签页</dt><dd aria-label="Alt Shift L"><kbd class="alt">Alt</kbd><kbd>Shift</kbd><kbd>L</kbd></dd></div>
+            <div><dt>保存标签页和截图</dt><dd aria-label="Alt Shift U"><kbd class="alt">Alt</kbd><kbd>Shift</kbd><kbd>U</kbd></dd></div>
+          </dl>
+        </div>
+      </details>
     </section>
     <section class="storage wrap" id="storage" aria-labelledby="storage-title">
     <div class="storage-intro">
@@ -195,7 +212,7 @@
         <p>智能体读取的资料可能会发送给它使用的模型。</p>
         <details class="explain" id="connect">
     <summary>连接指南<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
-    <div><ol><li>在终端运行第一栏中的命令。如果客户端使用 JSON，请将 polka 条目添加到客户端设置中。也可以把第二栏的提示词发给智能体。</li><li>新建对话，请智能体调用 <code>library_overview</code> 并告诉你资料总数。连接后，智能体可以读取和添加资料。</li></ol><a class="text-link" data-screen href="media/zh-cn/preferences.png"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg> 查看 MCP 设置</a></div>
+    <div><ol><li>将 Polka 中的提示词发给这台电脑上的智能体。应用已自动填入路径和资料库设置。</li><li>新建对话并询问“我的 Polka 里有多少条资料？”。智能体可以读取和添加资料。</li></ol><a class="text-link" data-screen href="media/zh-cn/preferences.png"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg> 查看 MCP 设置</a></div>
   </details>
       </div>
       <div class="prompt-area">
@@ -208,7 +225,7 @@
         </div>
         <div class="sample">
           <div class="prompt-text" aria-live="polite">
-            <p id="prompt-setup">请通过 MCP 的 <code>stdio</code> 方式连接 Polka（<code>--mcp</code>）。向我确认应用路径和 <code>POLKA_DATA</code> 的值（如已设置）。替换配置前先征得我同意，不要索取密钥。仅调用 <code>library_overview</code> 并报告资料数量。</p>
+            <p id="prompt-setup">找到已安装的 Polka，使用默认设置通过 MCP（<code>--mcp</code>）连接。如果已有连接，请直接使用。我的资料库里有多少条资料？</p>
             <p id="prompt-today" hidden>在 Polka 的今日清单中找到第一个未完成的步骤。15 分钟内我能完成什么？</p>
             <p id="prompt-sources" hidden>在 Polka 中找出三份关于虚幻引擎灯光的资料，附上各自的链接，并简要说明它们的用途。</p>
             <p id="prompt-study" hidden>根据我在 Polka 中收藏的 Lumen 资料，为我安排三个晚上的学习计划。每晚加一道实践练习，先给我看草稿。</p>
@@ -230,18 +247,18 @@
     </div>
     <div class="bench-grid" aria-live="polite" aria-atomic="true"><article class="timing">
       <h3><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v12H4zM8 20h8M12 17v3"/></svg>首张卡片显示用时</h3>
-      <div class="reading"><span data-series="0">0.39 <small>秒</small></span><span data-series="1">1.06 <small>秒</small></span><span data-series="2">1.13 <small>秒</small></span></div>
-      <div class="bars" aria-hidden="true"><label for="size-0" data-series="0" title="10,000 · 391.2 毫秒"><i style="height:34.59%"></i><span>10,000</span></label><label for="size-1" data-series="1" title="50,000 · 1,058.6 毫秒"><i style="height:93.59%"></i><span>50,000</span></label><label for="size-2" data-series="2" title="100,000 · 1,131.1 毫秒"><i style="height:100.00%"></i><span>100,000</span></label></div>
+      <div class="reading"><span data-series="0">0.33 <small>秒</small></span><span data-series="1">0.46 <small>秒</small></span><span data-series="2">0.65 <small>秒</small></span></div>
+      <div class="bars" aria-hidden="true"><label for="size-0" data-series="0" title="10,000 · 333.2 毫秒"><i style="height:51.09%"></i><span>10,000</span></label><label for="size-1" data-series="1" title="50,000 · 458.8 毫秒"><i style="height:70.35%"></i><span>50,000</span></label><label for="size-2" data-series="2" title="100,000 · 652.2 毫秒"><i style="height:100.00%"></i><span>100,000</span></label></div>
     </article>
     <article class="timing">
       <h3><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0ZM16 16l5 5"/></svg>从搜索到显示结果</h3>
-      <div class="reading"><span data-series="0">24.1 <small>毫秒</small></span><span data-series="1">30.3 <small>毫秒</small></span><span data-series="2">42.7 <small>毫秒</small></span></div>
-      <div class="bars" aria-hidden="true"><label for="size-0" data-series="0" title="10,000 · 24.1 毫秒"><i style="height:56.44%"></i><span>10,000</span></label><label for="size-1" data-series="1" title="50,000 · 30.3 毫秒"><i style="height:70.96%"></i><span>50,000</span></label><label for="size-2" data-series="2" title="100,000 · 42.7 毫秒"><i style="height:100.00%"></i><span>100,000</span></label></div>
+      <div class="reading"><span data-series="0">22.9 <small>毫秒</small></span><span data-series="1">30.9 <small>毫秒</small></span><span data-series="2">46.1 <small>毫秒</small></span></div>
+      <div class="bars" aria-hidden="true"><label for="size-0" data-series="0" title="10,000 · 22.9 毫秒"><i style="height:49.67%"></i><span>10,000</span></label><label for="size-1" data-series="1" title="50,000 · 30.9 毫秒"><i style="height:67.03%"></i><span>50,000</span></label><label for="size-2" data-series="2" title="100,000 · 46.1 毫秒"><i style="height:100.00%"></i><span>100,000</span></label></div>
     </article>
     <article class="timing">
       <h3><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12a2 2 0 0 1 2 2v10l-6 6H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm8 18v-6h6M8 8h8M8 12h5"/></svg>从粘贴到显示笔记</h3>
-      <div class="reading"><span data-series="0">54.4 <small>毫秒</small></span><span data-series="1">54.6 <small>毫秒</small></span><span data-series="2">66.7 <small>毫秒</small></span></div>
-      <div class="bars" aria-hidden="true"><label for="size-0" data-series="0" title="10,000 · 54.4 毫秒"><i style="height:81.56%"></i><span>10,000</span></label><label for="size-1" data-series="1" title="50,000 · 54.6 毫秒"><i style="height:81.86%"></i><span>50,000</span></label><label for="size-2" data-series="2" title="100,000 · 66.7 毫秒"><i style="height:100.00%"></i><span>100,000</span></label></div>
+      <div class="reading"><span data-series="0">52.1 <small>毫秒</small></span><span data-series="1">53.9 <small>毫秒</small></span><span data-series="2">62.8 <small>毫秒</small></span></div>
+      <div class="bars" aria-hidden="true"><label for="size-0" data-series="0" title="10,000 · 52.1 毫秒"><i style="height:82.96%"></i><span>10,000</span></label><label for="size-1" data-series="1" title="50,000 · 53.9 毫秒"><i style="height:85.83%"></i><span>50,000</span></label><label for="size-2" data-series="2" title="100,000 · 62.8 毫秒"><i style="height:100.00%"></i><span>100,000</span></label></div>
     </article></div>
     <details class="explain" id="method">
     <summary>测试方法<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>

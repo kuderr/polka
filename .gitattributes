@@ -10,4 +10,6 @@
 *.icns binary
 *.jpg binary
 *.webp binary
+*.mp4 binary
+*.webm binary
 docs/THIRD_PARTY.txt -whitespace

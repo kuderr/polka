@@ -207,8 +207,14 @@ async fn run<F>(job: F) -> Response
 where
     F: FnOnce() -> Result<Value> + Send + 'static,
 {
+    run_json(move || Ok(serde_json::to_vec(&job()?)?)).await
+}
+async fn run_json<F>(job: F) -> Response
+where
+    F: FnOnce() -> Result<Vec<u8>> + Send + 'static,
+{
     match spawn_blocking(job).await {
-        Ok(Ok(v)) => Json(v).into_response(),
+        Ok(Ok(body)) => ([(header::CONTENT_TYPE, "application/json")], body).into_response(),
         Ok(Err(e)) => error(&e.to_string()),
         Err(_) => error("Не удалось выполнить операцию"),
     }
@@ -219,6 +225,9 @@ async fn agent(State(lib): State<Shared>, Json(data): Json<agents::Action>) -> R
 async fn rpc(State(lib): State<Shared>, Json(data): Json<Request>) -> Response {
     if data.op == "watch" {
         return Json(lib.watch(data.since, &data.instance).await).into_response();
+    }
+    if matches!(data.op.as_str(), "state" | "navigation") {
+        return run_json(move || lib.catalog_bytes(&data)).await;
     }
     run(move || lib.execute(data)).await
 }

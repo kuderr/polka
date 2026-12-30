@@ -504,40 +504,8 @@ canvas {
   filter: blur(13px);
   transition: opacity 0.55s;
 }
-.replay {
-  display: grid;
-  place-items: center;
-  position: absolute;
-  bottom: 0;
-  right: 3%;
-  width: 37px;
-  height: 37px;
-  border-radius: 50%;
-  color: #5e6b62;
-  border: 1px solid var(--rule);
-  transition:
-    background-color 0.3s,
-    color 0.3s,
-    transform 0.55s var(--ease);
-}
-.folder:disabled .replay {
-  visibility: hidden;
-}
-.folder:enabled:is(:hover, :focus-visible) .replay {
-  background: #fff;
-  transform: rotate(-24deg);
-  color: var(--ink);
-}
 .folder:enabled:is(:hover, :focus-visible) .shadow {
   opacity: 0.8;
-}
-.folder.playing .replay svg {
-  animation: spin 1.2s linear infinite reverse;
-}
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
 }
 @keyframes arrive {
   from {
@@ -564,9 +532,42 @@ canvas {
   position: relative;
   scroll-margin-top: 12px;
 }
+.demo-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px 18px;
+  margin-bottom: 24px;
+}
+.watch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 43px;
+  border-radius: 999px;
+  padding: 0 15px;
+  font-size: 15px;
+  font-weight: 535;
+  letter-spacing: -0.02em;
+  color: var(--green);
+  transition: background-color 0.18s var(--ease);
+}
+.watch svg {
+  fill: currentColor;
+}
+.watch span {
+  color: var(--mid);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.watch:hover,
+.watch:focus-visible {
+  background: #e6eee6;
+}
 .chooser {
   width: fit-content;
-  margin: auto auto 24px;
+  max-width: 100%;
   padding: 5px;
   background: #e9ebe5;
   border-radius: 999px;
@@ -701,13 +702,33 @@ dialog[open] {
   width: min(94vw, 132dvh, 1700px);
   height: auto;
 }
+.viewer:has(video) {
+  width: min(94vw, max(240px, calc(160dvh - 304px)), 1280px);
+  border-radius: 0;
+  max-height: calc(100dvh - 104px);
+}
+.viewer video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 8 / 5;
+  background: #191c1b;
+  border-radius: 12px;
+}
+#tour-caption {
+  margin: 14px auto 0;
+  font-size: 14px;
+  line-height: 1.48;
+  text-align: center;
+  color: #fff;
+  text-wrap: balance;
+}
 body:has(dialog[open]) {
   overflow: hidden;
 }
 .keys {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: min(5vw, 75px);
+  gap: 30px min(5vw, 75px);
   padding: clamp(65px, 8.2vw, 118px) 0;
 }
 .shortcut {
@@ -1143,12 +1164,6 @@ kbd {
     width: 112%;
     margin: -4% -9% 0 -3%;
   }
-  .replay {
-    right: 7%;
-    bottom: -7%;
-    width: 32px;
-    height: 32px;
-  }
   .stage,
   .agents {
     border-radius: 26px;
@@ -1291,12 +1306,14 @@ kbd {
     width: min(99%, 422px);
     margin: 26px auto 0;
   }
-  .replay {
-    bottom: 0;
-    right: 2%;
+  .demo-toolbar {
+    margin-bottom: 16px;
+    gap: 3px 8px;
+  }
+  .watch {
+    font-size: 14px;
   }
   .chooser {
-    margin-bottom: 16px;
     padding: 4px;
   }
   .chooser button {
@@ -2154,6 +2171,63 @@ kbd {
 .explain dd + dt {
   margin-top: 16px;
 }
+.key-guide {
+  grid-column: 1 / -1;
+}
+.key-guide summary {
+  justify-content: flex-start;
+  gap: 8px;
+  min-height: 48px;
+}
+.key-guide dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 min(6vw, 72px);
+}
+.key-guide dl > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 0;
+  gap: 14px;
+}
+.key-guide dt {
+  font-size: 14px;
+  line-height: 1.4;
+  letter-spacing: -0.02em;
+  font-weight: 490;
+  margin: 0;
+}
+.key-guide dd {
+  display: flex;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.key-guide kbd {
+  font-size: 13px;
+  height: 29px;
+  min-width: 30px;
+  padding: 0 8px 2px;
+  border-radius: 7px;
+  box-shadow: inset 0 -2px 0 #e4e7e2;
+}
+@media (max-width: 920px) {
+  .key-guide dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .key-guide dl > div {
+    padding: 9px 0;
+  }
+}
+@media (max-width: 380px) {
+  .key-guide dl > div {
+    gap: 7px;
+  }
+  .key-guide kbd {
+    min-width: 24px;
+    padding: 0 6px 2px;
+  }
+}
 @supports not selector(:has(input:checked)) {
   .switcher {
     display: none;
@@ -2363,19 +2437,15 @@ kbd {
     animation: none !important;
     transition: none !important;
   }
-  .replay {
-    display: none;
-  }
 }
 @media print {
   .folder,
   .object,
-  .chooser,
+  .demo-toolbar,
   .hero-actions,
   .top-tools,
   .copy,
-  .header nav,
-  .replay {
+  .header nav {
     display: none;
   }
   .hero,

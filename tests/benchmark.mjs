@@ -15,8 +15,9 @@ const page = await browser.newPage({
   reducedMotion: 'reduce',
 })
 page.setDefaultTimeout(15000)
-const stressed = process.argv.includes('--load')
-const total = Number(process.env.POLKA_BENCH_ITEMS || 10000)
+const large = process.argv.includes('--large')
+const stressed = large || process.argv.includes('--load')
+const total = large ? 100000 : Number(process.env.POLKA_BENCH_ITEMS || 10000)
 const measure = async (f) => {
   const t = performance.now()
   await f()
@@ -75,7 +76,22 @@ try {
   bench.searchMatchingMs = median(queries)
   bench.openToFirstCardMs = await measure(async () => {
     await page.goto(server.url)
-    await page.locator('.material').first().waitFor()
+    // Locator retries back off in large steps. Sample the live viewport on
+    // animation frames instead and allow the first visible card to paint.
+    await page.waitForFunction(() => {
+      const first = document.querySelector('.material')
+      if (!first) return false
+      const box = first.getBoundingClientRect()
+      return (
+        box.width > 0 &&
+        box.bottom > 0 &&
+        box.top < innerHeight &&
+        getComputedStyle(first).visibility === 'visible'
+      )
+    })
+    await page.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
+    )
   })
   bench.cardsInDOM = await page.locator('.material').count()
   assert.ok(bench.cardsInDOM < 200)
@@ -144,10 +160,10 @@ try {
   }
   const expected = total + 5 + (bench.concurrentAdds || 0) + (bench.clipAdds || 0)
   assert.equal((await server.rpc('state')).items.length, expected)
-  const filename = stressed ? 'benchmark-load' : 'benchmark'
+  const filename = large ? 'benchmark-large' : stressed ? 'benchmark-load' : 'benchmark'
   await fs.writeFile(path.join(result, filename + '.json'), JSON.stringify(bench, null, 2) + '\n')
   console.log(JSON.stringify(bench))
-  if (stressed) await report(bench)
+  if (stressed) await report(bench, filename)
 } finally {
   await browser.close()
   await server.stop()
@@ -223,15 +239,15 @@ async function contention(server, folder, delta, rev, bench) {
   )
 }
 
-async function report(bench) {
+async function report(bench, filename) {
   const scale = bench.items / 10000
   // Shared VMs and ASAN/debug hosts can vary substantially. Fail on clear
   // regressions, keep the raw numbers for smaller changes in either direction.
   const metrics = [
     ['add10Ms', 'Add 10 cards · median', 250],
     ['add500Ms', 'Add 500 cards · median', 2000],
-    ['stateMs', 'Full snapshot', 3000 * scale],
-    ['openToFirstCardMs', 'Open to first card', 5000 * scale],
+    ['stateMs', 'Full snapshot', Math.min(8000, 3000 * scale)],
+    ['openToFirstCardMs', 'Open to first card', Math.min(12000, 5000 * scale)],
     ['firstSearchMs', 'First in-memory search', 500 * scale],
     ['searchMatchingMs', 'Repeated in-memory search · median', 125 * scale],
     ['searchEndToEndMs', 'Search through two animation frames · median', 500 * scale],
@@ -242,7 +258,7 @@ async function report(bench) {
   ]
   const rows = metrics.map(([key, label, limit]) => '| ' + label + ' | ' + bench[key] + ' | ' + limit + ' |')
   const md = [
-    '## Polka load check',
+    '## Polka load check · ' + bench.items + ' cards',
     '',
     bench.items +
       ' generated cards · ' +
@@ -270,7 +286,7 @@ async function report(bench) {
     'The limits flag large regressions. Hosted-runner timings vary.',
     '',
   ].join('\n')
-  await fs.writeFile(path.join(result, 'benchmark-load.md'), md)
+  await fs.writeFile(path.join(result, filename + '.md'), md)
   if (process.env.GITHUB_STEP_SUMMARY) await fs.appendFile(process.env.GITHUB_STEP_SUMMARY, md)
   const failures = metrics.filter(([key, , limit]) => !(bench[key] <= limit))
   assert.equal(

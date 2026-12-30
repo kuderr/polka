@@ -71,6 +71,7 @@ Para abrir la biblioteca de escritorio en el navegador, ve a **Ajustes → Bibli
 - **Copiar como Markdown** en el menú de una carpeta o lista copia los títulos y enlaces. Las listas de estudio incluyen casillas que indican el progreso. De las notas y los archivos solo se copia el título. Pulsa `Shift+M` para copiar las tarjetas seleccionadas.
 - Abre **Captura rápida** con `Ctrl+Shift+Space` desde cualquier aplicación mientras Polka esté en marcha. Para reunir varios enlaces, activa la captura del portapapeles durante cinco minutos. Revisa los enlaces antes de guardarlos.
 - Abre la **Búsqueda** con `Ctrl+K`. Usa `Ctrl+B` para mostrar el árbol de proyectos y `Ctrl+1/2/3` para cambiar entre el estante, la lista y el tablero en la aplicación de escritorio. En macOS, usa `⌘` en lugar de `Ctrl`. Personaliza los atajos en **Ajustes → Atajos de teclado**.
+- En **Ajustes → General → Tema**, elige **Claro** u **Oscuro**. Con **Del sistema**, Polka se adapta a la apariencia del dispositivo.
 
 ### Chrome y Edge
 

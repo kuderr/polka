@@ -88,6 +88,8 @@ try {
     await select(label)
     const expected = connectionFor(client, config)
     assert.equal(await code.textContent(), expected.text)
+    if (expected.kind === 'command')
+      assert.equal(await dialog.locator('.client-target span').first().textContent(), 'Пример команды')
     assert.ok(!expected.text.includes(db.key) && !expected.text.includes(db.clip))
     await button(expected.kind === 'command' ? 'Скопировать команду' : 'Скопировать JSON').click()
     assert.equal(await clipboard(), expected.text)
@@ -97,7 +99,10 @@ try {
     assert.equal(await dialog.locator('.prompt-code').textContent(), prompt)
     assert.ok(prompt.includes(expected.text) && prompt.endsWith(checkPrompt()))
     assert.ok(!prompt.includes(db.key) && !prompt.includes(db.clip))
-    assert.doesNotMatch(await dialog.locator('.agent-connect').innerText(), /--read-only|powershell/i)
+    const panel = await dialog.locator('.agent-connect').innerText()
+    assert.doesNotMatch(panel, /--read-only|powershell|POLKA_DATA|\benv\b|укажи путь|профил/i)
+    assert.ok(!panel.includes(db.base) && !panel.includes(db.root))
+    assert.match(panel, /агенту на компьютере с библиотекой/)
     await fits()
   }
   await page.evaluate(() => {

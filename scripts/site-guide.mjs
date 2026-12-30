@@ -39,8 +39,8 @@ export const guide = {
       test: 'Код теста',
     },
     connect: [
-      'Выполни команду из первого блока в терминале. Для клиента с JSON добавь запись polka в настройки клиента. Или отправь агенту промпт из второго блока.',
-      'Начни новый чат. Попроси агента вызвать library_overview и назвать число материалов. Подключённый агент может читать и добавлять материалы.',
+      'Отправь промпт из Polka агенту на этом компьютере. Приложение уже подставило путь и настройки библиотеки.',
+      'Открой новый чат и спроси «Сколько у меня материалов в Polka?». Агент может читать и добавлять материалы.',
     ],
     guide: {
       title: 'Первые шаги',
@@ -100,8 +100,8 @@ export const guide = {
       test: 'Test code',
     },
     connect: [
-      'Run the command from the first block in your terminal. For a JSON client, add the polka entry to its settings. You can also send your agent the prompt from the second block.',
-      'Start a new chat. Ask the agent to call library_overview and tell you how many items you have. A connected agent can read and add items.',
+      'Send the prompt from Polka to an agent on this computer. The app fills in its path and library settings.',
+      'Open a new chat and ask “How many items are in my Polka library?” The agent can read and add items.',
     ],
     guide: {
       title: 'Getting started',
@@ -161,8 +161,8 @@ export const guide = {
       test: 'Código de la prueba',
     },
     connect: [
-      'Ejecuta el comando del primer bloque en la terminal. Si tu cliente usa JSON, añade la entrada polka a su configuración. También puedes enviar al agente el prompt del segundo bloque.',
-      'Inicia un chat nuevo. Pide al agente que ejecute library_overview y te diga cuántos materiales hay. Una vez conectado, el agente puede leer y añadir materiales.',
+      'Envía el mensaje de Polka a un agente en este equipo. La aplicación ya incluye la ruta y los ajustes de la biblioteca.',
+      'Abre un chat nuevo y pregunta «¿Cuántos materiales tengo en Polka?». El agente puede leer y añadir materiales.',
     ],
     guide: {
       title: 'Primeros pasos',
@@ -222,8 +222,8 @@ export const guide = {
       test: 'Código do teste',
     },
     connect: [
-      'Execute o comando do primeiro bloco no terminal. Se o seu cliente usa JSON, adicione a entrada polka às configurações dele. Você também pode enviar ao agente o prompt do segundo bloco.',
-      'Inicie uma nova conversa. Peça ao agente que chame library_overview e informe quantos materiais há na biblioteca. Depois de conectado, o agente pode ler e adicionar materiais.',
+      'Envie o prompt do Polka a um agente neste computador. O aplicativo já inclui o caminho e os ajustes da biblioteca.',
+      'Abra uma nova conversa e pergunte “Quantos materiais tenho no Polka?”. O agente pode ler e adicionar materiais.',
     ],
     guide: {
       title: 'Primeiros passos',
@@ -283,8 +283,8 @@ export const guide = {
       test: 'Testcode',
     },
     connect: [
-      'Führe den Befehl aus dem ersten Block im Terminal aus. Nutzt dein Client JSON, füge polka in seine Einstellungen ein. Du kannst dem Agenten auch den Prompt aus dem zweiten Block schicken.',
-      'Starte einen neuen Chat. Bitte den Agenten, library_overview aufzurufen und dir die Anzahl der Inhalte zu nennen. Verbundene Agenten können Inhalte lesen und hinzufügen.',
+      'Sende den Prompt aus Polka an einen Agenten auf diesem Computer. Die App fügt den Pfad und die Bibliothekseinstellungen ein.',
+      'Öffne einen neuen Chat und frage „Wie viele Einträge habe ich in Polka?“. Der Agent kann Einträge lesen und hinzufügen.',
     ],
     guide: {
       title: 'Erste Schritte',
@@ -348,8 +348,8 @@ export const guide = {
       test: 'Code du test',
     },
     connect: [
-      'Exécutez la commande du premier bloc dans le terminal. Si votre client utilise JSON, ajoutez l’entrée polka à ses réglages. Vous pouvez aussi envoyer à l’agent le prompt du deuxième bloc.',
-      'Ouvrez une nouvelle conversation. Demandez à l’agent d’appeler library_overview et de vous indiquer le nombre d’éléments. Une fois connecté, l’agent peut lire et ajouter des éléments.',
+      'Envoyez le prompt de Polka à un agent sur cet ordinateur. L’application renseigne le chemin et les réglages de la bibliothèque.',
+      'Ouvrez une nouvelle conversation et demandez « Combien d’éléments ai-je dans Polka ? ». L’agent peut lire et ajouter des éléments.',
     ],
     guide: {
       title: 'Premiers pas',
@@ -409,8 +409,8 @@ export const guide = {
       test: 'テストコード',
     },
     connect: [
-      '最初の欄のコマンドをターミナルで実行します。JSON 対応のクライアントでは設定に polka の項目を追加します。2 番目の欄のプロンプトをエージェントに送る方法もあります。',
-      '新しいチャットで、エージェントに library_overview を呼び出して資料の件数を伝えるよう依頼します。接続したエージェントは資料の閲覧と追加ができます。',
+      'Polka でコピーしたプロンプトをこのパソコンのエージェントに送ります。アプリのパスとライブラリの設定は自動で入力されます。',
+      '新しいチャットで「Polka の資料は何件ありますか？」と質問してください。エージェントは資料の閲覧と追加ができます。',
     ],
     guide: {
       title: 'はじめに',
@@ -470,8 +470,8 @@ export const guide = {
       test: '测试代码',
     },
     connect: [
-      '在终端运行第一栏中的命令。如果客户端使用 JSON，请将 polka 条目添加到客户端设置中。也可以把第二栏的提示词发给智能体。',
-      '新建对话，请智能体调用 library_overview 并告诉你资料总数。连接后，智能体可以读取和添加资料。',
+      '将 Polka 中的提示词发给这台电脑上的智能体。应用已自动填入路径和资料库设置。',
+      '新建对话并询问“我的 Polka 里有多少条资料？”。智能体可以读取和添加资料。',
     ],
     guide: {
       title: '快速入门',

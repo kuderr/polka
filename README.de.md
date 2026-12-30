@@ -71,6 +71,7 @@ Die Windows-Programme sind nicht digital signiert. Die macOS-App wurde von Apple
 - Mit **Als Markdown kopieren** im Ordner- oder Listenmenü kopierst du Titel und Links. Bei Lernlisten werden die Kontrollkästchen samt aktuellem Stand übernommen, bei Notizen und Dateien nur die Titel. Mit `Shift+M` kopierst du die ausgewählten Karten.
 - Solange Polka läuft, öffnest du die **Schnelleingabe** mit `Ctrl+Shift+Space` aus jeder App. Starte eine fünfminütige Sitzung, um mehrere Links aus der Zwischenablage zu sammeln. Prüfe sie vor dem Speichern.
 - Mit `Ctrl+K` öffnest du die **Suche**. `Ctrl+B` blendet den Projektbaum ein oder aus. Mit `Ctrl+1/2/3` wechselst du in der Desktop-App zwischen Regal, Liste und Board. Unter macOS übernimmt `⌘` die Funktion von `Ctrl`. Unter **Einstellungen → Tastenkürzel** kannst du die Tasten neu belegen.
+- Unter **Einstellungen → Allgemein → Design** kannst du **Hell** oder **Dunkel** wählen. Mit **System** übernimmt Polka die Einstellung deines Geräts.
 
 ### Chrome und Edge
 

@@ -48,7 +48,20 @@ export const copy = {
         'Материал об освещении и три шага на сегодня',
       ],
     },
+    tour: {
+      play: 'Обзор',
+      caption: 'Найди карточку через поиск, перемести стикер на доске и отметь пройденный шаг в списке.',
+    },
     shortcuts: {
+      more: 'Ещё 6 сочетаний',
+      commands: [
+        'Поиск по библиотеке',
+        'Показать дерево проектов',
+        'Полка, список или доска в приложении',
+        'Скопировать выделенное в Markdown',
+        'Сохранить вкладку браузера',
+        'Сохранить вкладку со снимком',
+      ],
       label: 'Быстрые действия',
       capture: [
         'Поймай мысль',
@@ -72,7 +85,7 @@ export const copy = {
       label: 'Запросы для агента',
       setup: [
         'Подключить',
-        'Подключи Polka по MCP через stdio (--mcp). Уточни путь к программе и POLKA_DATA, если задана. Замены согласуй со мной. Не проси ключи. Вызови только library_overview и назови число материалов.',
+        'Найди установленную Polka и подключи её через MCP (--mcp) с настройками по умолчанию. Если она уже подключена, используй это подключение. Сколько материалов у меня на полке?',
       ],
       today: [
         'Сегодня',
@@ -166,7 +179,20 @@ export const copy = {
         'A lighting tutorial and a three-step study plan',
       ],
     },
+    tour: {
+      play: 'Watch demo',
+      caption: 'Search for a card, move a sticky note on the board and check off a study step.',
+    },
     shortcuts: {
+      more: '6 more shortcuts',
+      commands: [
+        'Search the library',
+        'Toggle the project tree',
+        'Shelf, list or board in the desktop app',
+        'Copy selection as Markdown',
+        'Save the current browser tab',
+        'Save the tab with a screenshot',
+      ],
       label: 'Quick actions',
       capture: [
         'Capture a thought',
@@ -190,7 +216,7 @@ export const copy = {
       label: 'Agent prompts',
       setup: [
         'Connect',
-        'Connect Polka via MCP over stdio (--mcp). Ask for the app path and POLKA_DATA if set. Confirm any replacements with me. Never ask for keys. Call only library_overview and report the item count.',
+        'Find the installed Polka app and connect it via MCP (--mcp) using the defaults. Reuse an existing connection if present. How many items are in my library?',
       ],
       today: [
         'Today',
@@ -284,7 +310,20 @@ export const copy = {
         'Un tutorial de iluminación y un plan de estudio de tres pasos',
       ],
     },
+    tour: {
+      play: 'Ver demo',
+      caption: 'Busca una tarjeta, mueve una nota en el tablero y marca un paso del plan como completado.',
+    },
     shortcuts: {
+      more: '6 atajos más',
+      commands: [
+        'Buscar en la biblioteca',
+        'Mostrar u ocultar el árbol de proyectos',
+        'Estante, lista o tablero en la app de escritorio',
+        'Copiar la selección como Markdown',
+        'Guardar la pestaña del navegador',
+        'Guardar la pestaña con una captura',
+      ],
       label: 'Acciones rápidas',
       capture: [
         'Apunta una idea',
@@ -308,7 +347,7 @@ export const copy = {
       label: 'Solicitudes para el agente',
       setup: [
         'Conectar',
-        'Conecta Polka por MCP vía stdio (--mcp). Pregúntame la ruta y el valor de POLKA_DATA si se usa. Consulta antes de reemplazar nada. No pidas claves. Llama solo a library_overview e indica el total de materiales.',
+        'Busca la aplicación Polka instalada y conéctala por MCP (--mcp) con los ajustes predeterminados. Si ya hay una conexión, úsala. ¿Cuántos materiales tengo en la biblioteca?',
       ],
       today: [
         'Hoy',
@@ -402,7 +441,20 @@ export const copy = {
         'Um tutorial de iluminação e um plano de estudo em três etapas',
       ],
     },
+    tour: {
+      play: 'Ver demo',
+      caption: 'Busque um cartão, mova uma nota no quadro e marque uma etapa de estudo como concluída.',
+    },
     shortcuts: {
+      more: 'Mais 6 atalhos',
+      commands: [
+        'Buscar na biblioteca',
+        'Mostrar ou ocultar a árvore de projetos',
+        'Estante, lista ou quadro no aplicativo',
+        'Copiar seleção como Markdown',
+        'Salvar a aba do navegador',
+        'Salvar a aba com uma captura de tela',
+      ],
       label: 'Ações rápidas',
       capture: [
         'Anote uma ideia',
@@ -426,7 +478,7 @@ export const copy = {
       label: 'Pedidos para o agente',
       setup: [
         'Conectar',
-        'Conecte o Polka por MCP via stdio (--mcp). Pergunte o caminho do app e o valor de POLKA_DATA, se definido. Confirme comigo antes de substituir algo. Não peça chaves. Chame apenas library_overview e informe o total de materiais.',
+        'Encontre o Polka instalado e conecte-o via MCP (--mcp) com as configurações padrão. Se já houver uma conexão, use-a. Quantos materiais tenho na biblioteca?',
       ],
       today: [
         'Hoje',
@@ -520,7 +572,21 @@ export const copy = {
         'Ein Tutorial zur Beleuchtung und ein Lernplan mit drei Schritten',
       ],
     },
+    tour: {
+      play: 'Demo ansehen',
+      caption:
+        'Suche eine Karte, verschiebe einen Notizzettel auf der Pinnwand und hake einen Lernschritt ab.',
+    },
     shortcuts: {
+      more: '6 weitere Tastenkürzel',
+      commands: [
+        'Bibliothek durchsuchen',
+        'Projektbaum ein- oder ausblenden',
+        'Regal, Liste oder Pinnwand in der Desktop-App',
+        'Auswahl als Markdown kopieren',
+        'Aktuellen Browser-Tab speichern',
+        'Tab mit Bildschirmfoto speichern',
+      ],
       label: 'Schnellzugriff',
       capture: [
         'Ideen festhalten',
@@ -544,7 +610,7 @@ export const copy = {
       label: 'Anfragen an den Agenten',
       setup: [
         'Verbinden',
-        'Verbinde Polka per MCP über stdio (--mcp). Frage nach App-Pfad und ggf. POLKA_DATA. Frage mich, bevor du etwas ersetzt. Fordere keine Schlüssel an. Rufe nur library_overview auf und nenne die Zahl der Einträge.',
+        'Finde die installierte Polka-App und verbinde sie mit den Standardeinstellungen über MCP (--mcp). Nutze eine bestehende Verbindung, falls vorhanden. Wie viele Einträge hat meine Bibliothek?',
       ],
       today: [
         'Heute',
@@ -638,7 +704,21 @@ export const copy = {
         'Un tutoriel sur l’éclairage et un plan d’étude en trois étapes',
       ],
     },
+    tour: {
+      play: 'Voir la démo',
+      caption:
+        'Recherchez une fiche, déplacez un pense-bête sur le tableau et cochez une étape du programme.',
+    },
     shortcuts: {
+      more: '6 autres raccourcis',
+      commands: [
+        'Rechercher dans la bibliothèque',
+        'Afficher ou masquer les projets',
+        'Étagère, liste ou tableau dans l’application',
+        'Copier la sélection en Markdown',
+        'Enregistrer l’onglet du navigateur',
+        'Enregistrer l’onglet avec une capture',
+      ],
       label: 'Actions rapides',
       capture: [
         'Notez une idée',
@@ -662,7 +742,7 @@ export const copy = {
       label: 'Demandes pour l’agent',
       setup: [
         'Connexion',
-        'Connecte Polka via MCP sur stdio (--mcp). Demande son chemin et, si nécessaire, POLKA_DATA. Consulte-moi avant tout remplacement. Ne demande aucune clé. Appelle seulement library_overview et indique le nombre d’éléments.',
+        'Trouve Polka sur cet appareil et connecte l’application via MCP (--mcp) avec les réglages par défaut. Réutilise la connexion si elle existe. Combien d’éléments contient ma bibliothèque ?',
       ],
       today: [
         'Aujourd’hui',
@@ -756,7 +836,20 @@ export const copy = {
         'ライティングの解説と 3 ステップの学習プラン',
       ],
     },
+    tour: {
+      play: '動画を見る',
+      caption: 'カードを検索し、ボード上で付箋を移動して、学習リストのステップを完了にします。',
+    },
     shortcuts: {
+      more: 'ほかのショートカット 6 件',
+      commands: [
+        'ライブラリを検索',
+        'プロジェクトツリーを表示・非表示',
+        'アプリで本棚・リスト・ボードを切り替え',
+        '選択項目を Markdown でコピー',
+        'ブラウザのタブを保存',
+        'スクリーンショット付きでタブを保存',
+      ],
       label: 'ショートカット',
       capture: [
         'ひらめきをメモ',
@@ -780,7 +873,7 @@ export const copy = {
       label: 'エージェントへの依頼例',
       setup: [
         '接続',
-        'Polka を MCP（stdio）で接続してください（--mcp）。パスと、設定済みなら POLKA_DATA の値を私に確認してください。上書きは事前に確認し、キーは求めず、library_overview だけを呼び出して資料の件数を教えてください。',
+        'インストール済みの Polka を見つけて、標準設定で MCP（--mcp）に接続してください。接続済みの場合はそのまま使ってください。ライブラリに資料は何件ありますか？',
       ],
       today: [
         '今日',
@@ -874,7 +967,17 @@ export const copy = {
         '灯光教程和分三步完成的学习计划',
       ],
     },
+    tour: { play: '观看演示', caption: '搜索卡片、移动白板上的便签，再勾选已完成的学习步骤。' },
     shortcuts: {
+      more: '另外 6 个快捷键',
+      commands: [
+        '搜索资料库',
+        '显示或隐藏项目树',
+        '在桌面应用中切换书架、列表和白板',
+        '将所选内容复制为 Markdown',
+        '保存当前浏览器标签页',
+        '保存标签页和截图',
+      ],
       label: '快捷操作',
       capture: [
         '随手记下想法',
@@ -895,7 +998,7 @@ export const copy = {
       label: '智能体提示词',
       setup: [
         '连接',
-        '请通过 MCP 的 stdio 方式连接 Polka（--mcp）。向我确认应用路径和 POLKA_DATA 的值（如已设置）。替换配置前先征得我同意，不要索取密钥。仅调用 library_overview 并报告资料数量。',
+        '找到已安装的 Polka，使用默认设置通过 MCP（--mcp）连接。如果已有连接，请直接使用。我的资料库里有多少条资料？',
       ],
       today: ['今天', '在 Polka 的今日清单中找到第一个未完成的步骤。15 分钟内我能完成什么？'],
       sources: ['资料', '在 Polka 中找出三份关于虚幻引擎灯光的资料，附上各自的链接，并简要说明它们的用途。'],

@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { tr } from './i18n'
 import { offerContext } from './ContextActions'
 import { copyOrSelect } from './ManualCopy'
-import { clientName, clients, connectionFor, setupPrompt, type McpClient } from './mcp'
+import { clientName, clients, connectionFor, launcherFor, setupPrompt, type McpClient } from './mcp'
 import { AgentIcon } from './AgentIcon'
 import type { Store } from './useLibrary'
 
@@ -100,16 +100,11 @@ function Snippet({
 }
 
 export function AgentConnection({ s, compact }: { s: Store; compact: boolean }) {
-  const { launcher, profile } = s.api.conn
   const [selected, choose] = useState(() => clientName(localStorage.getItem(preference)))
-  const options = {
-    command: launcher || 'polka-server',
-    windows: launcher ? /^[a-z]:|^\\\\/i.test(launcher) : /Win/.test(navigator.platform),
-    profile: launcher ? profile : undefined,
-    readOnly: false,
-  }
+  const options = launcherFor(s.api.conn, /Win/.test(navigator.platform))
   const current = connectionFor(selected, options)
   const cli = current.kind === 'command'
+  const commandTitle = s.api.conn.launcher ? tr('Команда подключения') : tr('Пример команды')
   const label = cli
     ? tr('Скопировать команду')
     : current.kind === 'json'
@@ -149,13 +144,17 @@ export function AgentConnection({ s, compact }: { s: Store; compact: boolean }) 
       )}
       <Snippet
         key={current.text}
-        title={cli ? tr('Команда подключения') : current.target}
+        title={cli ? commandTitle : current.target}
         icon={cli ? <Terminal /> : <FileCode2 />}
         text={current.text}
         label={label}
       />
       <p className="muted agent-hint">
-        {!launcher ? tr('Вместо polka-server укажи путь к Polka на компьютере с библиотекой.') : current.hint}
+        {s.api.conn.launcher
+          ? current.hint
+          : tr(
+              'Отправь промпт ниже агенту на компьютере с библиотекой. Там же можно скопировать готовые настройки из приложения Polka.'
+            )}
       </p>
       <Snippet
         key={prompt}

@@ -4,13 +4,14 @@ Polka includes a local Model Context Protocol (MCP) server written in Rust with 
 
 ## Quick start
 
-1. Open Polka or start the standalone server once to create the library or update its schema. Back up an existing library before you upgrade.
-2. Open **Settings → Agents · MCP** and choose your client from the list of icons. The default shortcut for Settings is `Ctrl+,` or `⌘+,`.
-3. To set up the client yourself, copy the first block. Run the command in a terminal, or merge the `polka` entry into your existing configuration if Polka shows JSON or TOML.
-4. To have an agent do the setup for you, use the second block, **Agent prompt**, instead. Send it to a trusted agent on the computer that stores your library. It includes the setup instructions and a check using `library_overview`.
-5. Restart the client if needed and open a new session in a trusted folder. To test the connection, ask “Call only `library_overview` in Polka and tell me the number of active items.”
+In the desktop app, open **Settings → Agents · MCP** and choose your client. Polka fills in the details for the local library you have open. Syncing through a cloud folder requires no extra setup.
 
-Copying a block leaves the client configuration unchanged. Check the executable path and any custom profile path before sharing it. The text contains no access keys or library contents. If you use the web app or connect the desktop app to a remote library, replace `polka-server` with the executable path on the computer that stores the library. If your browser or system blocks clipboard access, Polka selects the text for manual copying. If you move the executable, update its path in the client.
+Choose one way to connect.
+
+- **Ask your agent.** Copy **Agent prompt** and send it to a trusted agent on this computer. The prompt tells the agent to reuse a matching `polka` entry, ask before replacing a different one and leave other connections intact. It also asks the agent to check the connection with `library_overview`.
+- **Set it up yourself.** Copy the first block and run the command in a terminal. If you see JSON or TOML, merge the `polka` entry into your client’s configuration. Restart the client if needed, then ask in a new chat “Call only `library_overview` in Polka and tell me the number of active items.”
+
+Copying a block leaves the client configuration unchanged. The text includes local file paths but no access keys or library contents. If clipboard access is blocked, Polka selects the text for manual copying. For the web app or a remote library, see [Shared libraries](#shared-libraries).
 
 ### Access and privacy
 
@@ -24,7 +25,7 @@ If Claude Code or Gemini CLI lists the server but skips the check in an untruste
 
 ## Connection commands
 
-The Windows examples below assume Polka is installed in `C:\Apps\Polka`. For a local library, the desktop app uses the actual executable path and includes `POLKA_DATA` when launched with a custom profile. Run only the line for your client. Keep the quotes around `'--'` so PowerShell passes the argument separator through npm wrappers.
+These Windows examples use `C:\Apps\Polka`. Copy the command from the desktop app to use your actual installation. Keep the quotes around `'--'` so PowerShell passes the argument separator through npm wrappers.
 
 ```powershell
 codex mcp add polka '--' "C:\Apps\Polka\Polka.exe" --mcp
@@ -67,7 +68,11 @@ For **Cursor**, open `~/.cursor/mcp.json`. For **Claude Desktop**, open `claude_
 
 ### Shared libraries
 
-For a shared library, run MCP on the computer that stores the data. Point the client to the server executable and set `POLKA_DATA` to the same data directory if you use a custom profile. Switching to a remote library in the desktop app leaves the local MCP process connected to its local profile.
+Run MCP on the computer that stores the library. Open Polka or start the standalone server there once to create or update the library. Back up an existing library before upgrading.
+
+In the web app or when the desktop app connects to a remote library, `polka-server` is a placeholder. Send **Agent prompt** to an agent on the library computer. It asks the agent to find Polka there and leave the settings alone if the choice is unclear. For manual setup, use the server executable from the table above. Switching the desktop app to a remote library leaves previously configured local MCP connections unchanged.
+
+If you explicitly launched Polka with a custom `POLKA_DATA` directory, the desktop app includes it automatically for that local library. For a standalone server using a custom directory, give the MCP process the same setting.
 
 While the server is running, MCP needs loopback access to add items. The default address normally works. Keep key files, the data directory itself and the contents of `polka-mcp.session` private. The client needs only the executable path and, for a custom profile, the directory path.
 
@@ -127,4 +132,4 @@ The `create_board` example below uses placeholder folder and card IDs. Replace t
 
 Polka reads locally inside a SQLite transaction. When the app or standalone server owns the library, the MCP process sends writes to that instance over loopback using a separate temporary key. When the app and server are closed, the MCP process locks the library only for the duration of a write. If previews are enabled, Polka processes pending covers the next time it starts. Library backups preserve boards and custom card order. MCP permissions, keys and connection details stay out of the archive.
 
-If your client can list the tools but calls fail, check **Settings → Agents · MCP** for earlier restrictions. Verify the executable path and `POLKA_DATA`. If you just upgraded, quit the old version completely from the system tray, open the new one and restart your MCP client.
+If your client can list the tools but calls fail, check **Settings → Agents · MCP** for earlier restrictions. If you moved Polka, copy the updated command or configuration from the app. If you just upgraded, quit the old version completely from the system tray, open the new one and restart your MCP client.

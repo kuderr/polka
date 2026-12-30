@@ -330,45 +330,9 @@ pub(crate) fn list(db: &Connection, sql: &str, fields: &str) -> Result<Vec<Value
         .collect::<rusqlite::Result<_>>()?;
     Ok(result)
 }
-pub fn snapshot(db: &Connection, rev: u64) -> Result<Value> {
-    read_state(db, rev, None, false)
-}
+mod catalog;
+pub use catalog::snapshot;
 
-// The browser and the desktop ask for complete navigation but only changed cards.
-// A standalone export always calls snapshot() with no filter.
-fn read_state(db: &Connection, rev: u64, since: Option<u64>, navigation: bool) -> Result<Value> {
-    let filter = if let Some(s) = since {
-        format!("WHERE id IN (SELECT id FROM card_changes WHERE rev>{s})")
-    } else {
-        String::new()
-    };
-    let items = if navigation {
-        Vec::new()
-    } else {
-        list(db,&format!("SELECT id,ifnull(folder,0),kind,title,url,body,description,filename,attachment,cover,size,
-       CASE state WHEN 'cover_pending' THEN 'pending' WHEN 'cover_fetching' THEN 'fetching' ELSE state END,
-       created,updated,trashed,manual,original_cover FROM items {filter} ORDER BY id DESC"),
-       "id folder kind title url body description filename attachment cover size state created updated trashed manual originalCover")?
-    };
-    let mut result = json!({"rev":rev,"format":3,
-        "folders":list(db,"SELECT id,ifnull(parent,0),name FROM folders ORDER BY id","id parent name")?,
-        "items":items,
-        "plans":list(db,"SELECT id,name FROM plans ORDER BY id","id name")?,
-        "steps":list(db,"SELECT plan,item,position,done FROM steps ORDER BY plan,position","plan item position done")?,
-        "previews":previews(db)?,"agentMode":crate::agents::mode(db)?});
-    if !navigation {
-        crate::board::append(db, &mut result, false)?;
-    }
-    if let Some(s) = since {
-        let mut query=db.prepare("SELECT id FROM card_changes WHERE rev>? AND NOT EXISTS (SELECT 1 FROM items WHERE items.id=card_changes.id)")?;
-        let gone = query
-            .query_map([s as i64], |r| r.get::<_, i64>(0))?
-            .collect::<rusqlite::Result<Vec<_>>>()?;
-        result["removed"] = json!(gone);
-        result["delta"] = json!(true);
-    }
-    Ok(result)
-}
 pub fn previews(db: &Connection) -> Result<bool> {
     Ok(
         db.query_row("SELECT value FROM prefs WHERE name='previews'", [], |r| {
@@ -700,7 +664,6 @@ impl Library {
                 "Операция недоступна через MCP"
             );
         }
-        let rev = self.rev.load(Ordering::SeqCst);
         if req.op == "usages" {
             return crate::board::usages(&db, req.id);
         }
@@ -708,41 +671,7 @@ impl Library {
             return crate::board::load(&db, req.id);
         }
         if req.op == "state" || req.op == "navigation" {
-            let navigation = req.op == "navigation";
-            let (instance, _) = self.sync_token();
-            let same = req.instance == instance;
-            if req.since == rev && (!req.incremental || same) {
-                return Ok(json!({"rev":rev}));
-            }
-            if !req.incremental && !navigation {
-                return snapshot(&db, rev);
-            }
-            let partial = req.incremental
-                && same
-                && req.since > 0
-                && req.since < rev
-                && !navigation
-                && self.changes_valid.load(Ordering::SeqCst);
-            let mut view = read_state(&db, rev, partial.then_some(req.since), navigation)?;
-            view["instance"] = json!(instance);
-            // Older profiles only have the stable UI identity (id 1). The
-            // optional second row rotates when a folder snapshot is applied.
-            let generation: Option<String> = db
-                .query_row("SELECT identity FROM library_info WHERE id=2", [], |row| {
-                    row.get(0)
-                })
-                .optional()?;
-            if let Some(value) = generation {
-                view["generation"] = json!(value);
-            }
-            if navigation {
-                view["identity"] = json!(db.query_row(
-                    "SELECT identity FROM library_info WHERE id=1",
-                    [],
-                    |row| row.get::<_, String>(0)
-                )?);
-            }
-            return Ok(view);
+            return self.catalog_value(&db, &req);
         }
         check_generation(&db, &req.generation)?;
         let tx = db.transaction()?;

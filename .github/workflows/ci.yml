@@ -68,6 +68,8 @@ jobs:
           npm run test:extension
       - name: Measure 10,000 cards and concurrent saves
         run: npm run test:load
+      - name: Check startup and writes with 100,000 cards
+        run: npm run test:large
       - name: Keep load-test numbers
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -76,6 +78,8 @@ jobs:
           path: |
             tests/results/benchmark-load.json
             tests/results/benchmark-load.md
+            tests/results/benchmark-large.json
+            tests/results/benchmark-large.md
           retention-days: 14
           if-no-files-found: warn
       - name: Test the app in Chromium, Firefox and WebKit
