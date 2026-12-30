@@ -2,6 +2,15 @@
 
 ## Version 1.3
 
+### GitHub builds
+
+[Polka 1.3.0](https://github.com/kuderr/polka/releases/tag/v1.3.0) passed the [release workflow](https://github.com/kuderr/polka/actions/runs/52805298978) on Windows, Debian and macOS. After publication, we downloaded all nine assets and checked the SHA-256 manifest, the embedded extension against its ZIP, and all 397 source files against [the tag](https://github.com/kuderr/polka/tree/v1.3.0). A clean build from the published source ZIP produced an identical web client. Its JavaScript, documentation and website tests passed. The Linux CI runner passed 61 Rust tests, including a Unix-only test that rejects a symbolic link in place of a shared file.
+
+- **Windows x64.** Tests covered the portable application in WebView2, installation and launch, the standalone server and MCP. WebView2 verified the light and dark native frame preferences and quick capture. The native folder picker test created the first snapshot, checked attachments and disconnected the folder. The 100,000-card scroll test also passed with installed copies of Chrome and Edge using disposable profiles. The binaries are unsigned.
+- **macOS on Intel.** The runner mounted the DMG, checked the ad hoc signature and launched the app with a disposable profile. It also checked MCP and the WebKit client. Both the app and server contain Intel and Apple Silicon code. We did not test a launch on Apple Silicon, Gatekeeper after a browser download or an iCloud account. The application is not notarized.
+- **Linux x64.** The release workflow installed the DEB and saved a note in WebKitGTK. A Debian 12 guest under QEMU also ran the desktop and extension scenarios listed below. A separate WebKitGTK test checked System, Light and Dark in the settings window and the inherited theme in Quick capture.
+- **[GitHub Pages](https://github.com/kuderr/polka/actions/runs/52809970120).** The 104 deployed files matched the repository. Browser tests covered the automatic entry page, all eight languages and the download links. In a local Chromium run at 390 and 1,440 pixels wide, the Russian page initially transferred about 730 kB. Playing the folder animation fetched 31 additional frames, or seven with data saving enabled. Reduced motion required no extra frames. A clean CI runner checked the public site in Chromium. On the local Windows computer, antivirus software injected a script into the public page. The 22-second video loads only on request.
+
 ### Local checks
 
 On Windows x64 with Node.js 24 and Rust 1.101.0, 36 JavaScript unit tests and 60 Rust tests passed. Formatting and Clippy checks covered the full build and the standalone server. The Windows build produced a portable EXE and an NSIS installer.
@@ -56,6 +65,7 @@ A local `npm audit` and `cargo audit` reported no known vulnerabilities in the l
 
 #### Extension, live updates and desktop
 
+- In Chromium and Edge test profiles, replacing version 1.2 of the unpacked extension in the same folder and reloading it preserved the connection and enabled the video shortcut.
 - Separate Chromium and Microsoft Edge profiles on Windows were used to test the Manifest V3 extension and browser shortcut reassignment. Tests saved two different timestamps in a local WebM video, detected a duplicate and rejected links and titles that appeared to contain keys. YouTube and Vimeo tests used local simulations of their players. The optional permission grant for listing tabs was simulated. The sensitive data filter uses heuristics.
 - Each of the three browser engines ran the three-window CI scenario and a separate nine-tab check. One window subscribed to changes for the whole group. When it closed, another window took over. The tests confirmed that a draft survived a server restart and that updates appeared in all tabs.
 - Changes flowed in both directions between the 1.3 interface and a local server from the 1.2 release. When the `watch` command is unavailable, the window polls for updates.
@@ -93,6 +103,30 @@ A separate test opened a library of 10,000 cards in two windows and left an unfi
 - **MCP search.** Ten calls per configuration on the same 100,000-card sample compared the query with and without a creation-time index. The median for a first page without a filter fell from about 104 ms to 5 ms. A query matching only near the end still scanned most of the text and took about 313 ms. The index added 1.4 MiB on that sample. Tests checked the order of cards with equal timestamps.
 
 CI runs the 10,000-card case and a separate `npm run test:large` with 100,000 cards. Both runs export a ZIP after all writes, restore it into an empty profile and compare every card in order. The job summary and `load-test` artifact record timings, data volumes, the number of cards in the DOM and thresholds for major regressions. To repeat a larger run locally, use `npm run test:load` with `POLKA_BENCH_ITEMS=50000` or `POLKA_BENCH_ITEMS=100000` in the environment.
+
+#### GitHub Actions results
+
+The same version ran on three Ubuntu runners. Each run tested two library sizes with synthetic cards and eight concurrent writers. All times are in milliseconds. The last column in the first table shows the median for one batch of 40 cards to appear after submission through the extension module. Each run sent five such batches. Runner resources vary between jobs.
+
+| Workflow | Cards | First card | Search to visible result | Paste to visible note | Batch write, p95 | 40 extension cards |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| [CI](https://github.com/kuderr/polka/actions/runs/52799863732) | 10,000 | 246.2 | 49.8 | 66.4 | 9.9 | 84.0 |
+| [Release rehearsal](https://github.com/kuderr/polka/actions/runs/52799914072) | 10,000 | 251.0 | 50.0 | 66.7 | 10.7 | 85.9 |
+| [Release](https://github.com/kuderr/polka/actions/runs/52805298978) | 10,000 | 251.0 | 50.3 | 66.3 | 10.7 | 87.5 |
+| [CI](https://github.com/kuderr/polka/actions/runs/52799863732) | 100,000 | 667.9 | 100.1 | 83.3 | 22.9 | 102.6 |
+| [Release rehearsal](https://github.com/kuderr/polka/actions/runs/52799914072) | 100,000 | 670.7 | 99.9 | 83.4 | 22.8 | 99.7 |
+| [Release](https://github.com/kuderr/polka/actions/runs/52805298978) | 100,000 | 678.4 | 100.2 | 83.2 | 21.9 | 104.4 |
+
+The archive check runs after all edits. It measures the download of a ZIP and the upload and restore into a fresh profile in milliseconds. It then verifies all cards and their order separately.
+
+| Workflow | Cards in archive | Backup | Restore |
+| --- | ---: | ---: | ---: |
+| CI | 12,215 | 111.4 | 242.6 |
+| Release rehearsal | 12,215 | 111.8 | 243.3 |
+| Release | 12,215 | 110.5 | 242.6 |
+| CI | 102,215 | 615.9 | 2977.8 |
+| Release rehearsal | 102,215 | 544.8 | 2104.5 |
+| Release | 102,215 | 595.8 | 2083.3 |
 
 ## Version 1.2
 
