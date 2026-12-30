@@ -1,3 +1,4 @@
+import { tr } from './i18n.ts'
 import { useEffect, useRef, useState, useMemo, Fragment } from 'react'
 import { cn } from './lib/utils'
 import {
@@ -8,6 +9,9 @@ import {
   Folder,
   FolderInput,
   ImagePlus,
+  Network,
+  Presentation,
+  ChevronRight,
   Plus,
   RefreshCw,
   Trash2,
@@ -37,10 +41,13 @@ import {
   type Show,
 } from './ui'
 import type { Store } from './useLibrary'
+import type { Shelf } from './useShelf'
+import { matchesShortcut } from './shortcuts.ts'
+import { copyMarkdown } from './share'
 
-type Props = { s: Store; show: Show; panel: NonNullable<Panel> }
+type Props = { s: Store; show: Show; shelf: Shelf; panel: NonNullable<Panel> }
 // Radix keeps the portal alive until its exit animation ends.
-export function PanelStack({ panel, s, show }: { panel: Panel; s: Store; show: Show }) {
+export function PanelStack({ panel, s, show, shelf }: { panel: Panel; s: Store; show: Show; shelf: Shelf }) {
   const [last, hold] = useState<Panel>(panel)
   useEffect(() => {
     if (panel) {
@@ -54,11 +61,11 @@ export function PanelStack({ panel, s, show }: { panel: Panel; s: Store; show: S
   if (!active) return null
   return (
     <ModalVisible.Provider value={!!panel}>
-      <Panels key={active.type} panel={active} s={s} show={show} />
+      <Panels key={active.type} panel={active} s={s} show={show} shelf={shelf} />
     </ModalVisible.Provider>
   )
 }
-function Panels({ s, show, panel: p }: Props) {
+function Panels({ s, show, panel: p, shelf }: Props) {
   const close = () => show(null)
   const { lib } = s
   const [name, setName] = useState(
@@ -80,20 +87,21 @@ function Panels({ s, show, panel: p }: Props) {
   }
   if (p.type === 'add')
     return (
-      <Modal title="Добавить" close={close}>
+      <Modal title={tr('Добавить')} close={close}>
         <Capture s={s} close={close} collect={() => show({ type: 'collect' })} />
       </Modal>
     )
   if (p.type === 'collect') return <CollectPanel s={s} close={close} />
   if (p.type === 'settings') return <Settings s={s} close={close} />
   if (p.type === 'pickItems') return <PickItems s={s} close={close} />
+  if (p.type === 'uses') return <UsedIn key={p.id} s={s} shelf={shelf} show={show} id={p.id} back={p.back} />
   if (p.type === 'detail') {
     const it = lib.items.find((i) => i.id === p.id)
     return it ? (
       <Detail key={it.id} item={it} s={s} show={show} />
     ) : (
-      <Modal title="Материал недоступен" close={close}>
-        <Button onClick={close}>Закрыть</Button>
+      <Modal title={tr('Материал недоступен')} close={close}>
+        <Button onClick={close}>{tr('Закрыть')}</Button>
       </Modal>
     )
   }
@@ -101,12 +109,14 @@ function Panels({ s, show, panel: p }: Props) {
     const isPlan = p.type === 'plan',
       id = isPlan ? p.plan?.id : p.folder?.id
     const title = id
-      ? 'Изменить ' + (isPlan ? 'список' : 'папку')
+      ? isPlan
+        ? tr('Изменить список')
+        : tr('Изменить папку')
       : isPlan
-        ? 'Новый список'
+        ? tr('Новый список')
         : p.parent
-          ? 'Новая подпапка'
-          : 'Новый проект'
+          ? tr('Новая подпапка')
+          : tr('Новый проект')
     const submit = () =>
       op(async () => {
         const r = await s.rpc(isPlan ? 'plan' : 'folder', { name: name.trim(), folder, id: id ?? 0 })
@@ -125,8 +135,8 @@ function Panels({ s, show, panel: p }: Props) {
           <Input
             autoFocus
             maxLength={isPlan ? 80 : 90}
-            placeholder={isPlan ? 'Например, «Изучить Lumen»' : 'Например, Unreal Engine'}
-            aria-label="Название"
+            placeholder={isPlan ? tr('Например, «Изучить Lumen»') : tr('Например, Unreal Engine')}
+            aria-label={tr('Название')}
             value={name}
             onChange={(e) => setName(e.target.value)}
           />
@@ -134,14 +144,14 @@ function Panels({ s, show, panel: p }: Props) {
             <FolderSelect
               value={folder}
               change={setFolder}
-              root="В корне проектов"
+              root={tr('В корне проектов')}
               folders={lib.folders}
               exclude={id ? descend(lib.folders, id) : undefined}
               wide
             />
           )}
           <Button type="submit" className="justify-self-end" disabled={!name.trim() || busy}>
-            {id ? 'Сохранить' : 'Создать'}
+            {id ? tr('Сохранить') : tr('Создать')}
           </Button>
         </form>
       </Modal>
@@ -152,16 +162,16 @@ function Panels({ s, show, panel: p }: Props) {
     const passed = (n: string) => alias(n).includes(alias(filter))
     const choices = plans
       ? lib.plans.map((plan) => ({ ...plan, depth: 0 }))
-      : [{ id: 0, name: 'Входящие', depth: 0 }, ...tree(lib.folders)]
+      : [{ id: 0, name: tr('Входящие'), depth: 0 }, ...tree(lib.folders)]
     const pick = (id: number) =>
       op(async () => {
         const result = plans ? await s.addPlan(p.ids, id) : await s.move(p.ids, id)
         if (result) close()
       })
     return (
-      <Modal title={plans ? 'В список изучения' : 'Переместить'} close={close} width="sm:max-w-sm">
+      <Modal title={plans ? tr('В список изучения') : tr('Переместить')} close={close} width="sm:max-w-sm">
         {choices.length > 7 && (
-          <Input placeholder="Найти…" value={filter} onChange={(e) => setFilter(e.target.value)} />
+          <Input placeholder={tr('Найти…')} value={filter} onChange={(e) => setFilter(e.target.value)} />
         )}
         <div className="max-h-[42vh] overflow-y-auto">
           {choices
@@ -199,11 +209,11 @@ function Panels({ s, show, panel: p }: Props) {
           }}
         >
           <Input
-            placeholder={plans ? 'Новый список' : 'Новая папка'}
+            placeholder={plans ? tr('Новый список') : tr('Новая папка')}
             value={name}
             onChange={(e) => setName(e.target.value)}
           />
-          <Button size="icon" aria-label="Создать и добавить" disabled={!name.trim() || busy}>
+          <Button size="icon" aria-label={tr('Создать и добавить')} disabled={!name.trim() || busy}>
             <Plus />
           </Button>
         </form>
@@ -212,18 +222,20 @@ function Panels({ s, show, panel: p }: Props) {
   }
   const msg =
     p.type === 'remove'
-      ? 'Безвозвратно удалить выбранные материалы? Восстановить их можно будет только из копии.'
+      ? tr('Безвозвратно удалить выбранные материалы? Восстановить их можно будет только из копии.')
       : p.type === 'deletePlan'
-        ? 'Сами материалы останутся в библиотеке.'
-        : 'Материалы, подпапки и доски перейдут на уровень выше. Материалы из корневого проекта перейдут во «Входящие».'
+        ? tr('Сами материалы останутся в библиотеке.')
+        : tr(
+            'Материалы, подпапки и доски перейдут на уровень выше. Материалы из корневого проекта перейдут во «Входящие».'
+          )
   return (
     <Modal
       title={
         p.type === 'remove'
-          ? 'Удалить навсегда?'
+          ? tr('Удалить навсегда?')
           : p.type === 'deletePlan'
-            ? 'Удалить список?'
-            : 'Удалить папку?'
+            ? tr('Удалить список?')
+            : tr('Удалить папку?')
       }
       description={msg}
       close={close}
@@ -231,7 +243,7 @@ function Panels({ s, show, panel: p }: Props) {
     >
       <div className="flex gap-2 justify-end">
         <Button variant="ghost" onClick={close}>
-          Отмена
+          {tr('Отмена')}
         </Button>
         <Button
           disabled={busy}
@@ -247,7 +259,7 @@ function Panels({ s, show, panel: p }: Props) {
             })
           }
         >
-          Удалить
+          {tr('Удалить')}
         </Button>
       </div>
     </Modal>
@@ -272,10 +284,10 @@ function PickItems({ s, close }: { s: Store; close: () => void }) {
     work(false)
   }
   return (
-    <Modal title={'Добавить в «' + label(lib, place) + '»'} close={close} width="sm:max-w-lg">
+    <Modal title={tr('Добавить в «{name}»', { name: label(lib, place) })} close={close} width="sm:max-w-lg">
       <Input
-        aria-label="Поиск материалов"
-        placeholder="Название, папка или заметка"
+        aria-label={tr('Поиск материалов')}
+        placeholder={tr('Название, папка или заметка')}
         value={query}
         autoFocus
         onChange={(e) => {
@@ -291,7 +303,7 @@ function PickItems({ s, close }: { s: Store; close: () => void }) {
       <div className="picker-results">
         {!matches.length && (
           <p className="muted text-center p-7">
-            {query ? 'Ничего не найдено' : 'Здесь появятся материалы, которых ещё нет в списке.'}
+            {query ? tr('Ничего не найдено') : tr('Здесь появятся материалы, которых ещё нет в списке.')}
           </p>
         )}
         {matches.slice(0, limit).map((i) => {
@@ -316,14 +328,15 @@ function PickItems({ s, close }: { s: Store; close: () => void }) {
         })}
         {matches.length > limit && (
           <Button variant="ghost" className="w-full" onClick={() => more(limit + 40)}>
-            Ещё
+            {tr('Ещё')}
           </Button>
         )}
       </div>
       <div className="flex items-center justify-between gap-3">
-        <span className="muted">Шаги добавятся в порядке выбора</span>
+        <span className="muted">{tr('Шаги добавятся в порядке выбора')}</span>
         <Button disabled={!choice.length || busy} onClick={() => submit(choice)}>
-          Добавить{choice.length ? ' · ' + choice.length : ''}
+          {tr('Добавить')}
+          {choice.length ? ' · ' + choice.length : ''}
         </Button>
       </div>
     </Modal>
@@ -387,7 +400,7 @@ function Detail({ item: i, s, show }: { item: Item; s: Store; show: Show }) {
       () => s.rpc('edit', { id, title, body, version, url: url.trim() }),
       () => {
         edit(false)
-        toast.success('Изменения сохранены')
+        toast.success(tr('Изменения сохранены'))
       }
     )
     busy(false)
@@ -395,23 +408,23 @@ function Detail({ item: i, s, show }: { item: Item; s: Store; show: Show }) {
   const close = () => (large ? zoom(false) : editing && dirty ? ask(true) : show(null))
   const download = () =>
     void s.run(async () => {
-      if (await s.api.download(i.attachment, i.filename)) toast.success('Файл сохранён')
+      if (await s.api.download(i.attachment, i.filename)) toast.success(tr('Файл сохранён'))
     })
   const inPlan = s.lib.steps.some((st) => st.item === id && st.plan === 1)
   const flag = s.lib.folders.find((f) => f.id === i.folder)
   if (reading && type) return <Reader item={i} api={s.api} close={() => read(false)} download={download} />
   if (large) return <ImageViewer key={i.cover} api={s.api} item={i} close={close} />
   return (
-    <Modal title={editing ? 'Изменить материал' : i.title} close={close} width="sm:max-w-[600px]">
+    <Modal title={editing ? tr('Изменить материал') : i.title} close={close} width="sm:max-w-[600px]">
       {editing ? (
         <div className="grid gap-3">
           <label className="grid gap-1.5 text-sm">
-            Название
+            {tr('Название')}
             <Input maxLength={500} autoFocus value={title} onChange={(e) => setTitle(e.target.value)} />
           </label>
           {i.url && (
             <label className="grid gap-1.5 text-sm">
-              Ссылка
+              {tr('Ссылка')}
               <Input
                 type="url"
                 maxLength={16383}
@@ -422,25 +435,28 @@ function Detail({ item: i, s, show }: { item: Item; s: Store; show: Show }) {
             </label>
           )}
           <label className="grid gap-1.5 text-sm">
-            Заметка
+            {tr('Заметка')}
             <Textarea
               className="min-h-36 max-h-[45vh]"
               value={body}
-              placeholder="Что запомнить, куда вернуться…"
+              placeholder={tr('Что запомнить, куда вернуться…')}
               onChange={(e) => setBody(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) void apply()
+                if (matchesShortcut(e.nativeEvent, 'save')) {
+                  e.preventDefault()
+                  void apply()
+                }
               }}
             />
           </label>
           {cancel && (
             <div className="flex items-center gap-2 text-sm">
-              <span>Отменить правки?</span>
+              <span>{tr('Отменить правки?')}</span>
               <Button variant="destructive" size="sm" onClick={() => show(null)}>
-                Да, закрыть
+                {tr('Да, закрыть')}
               </Button>
               <Button variant="ghost" size="sm" onClick={() => ask(false)}>
-                Нет
+                {tr('Нет')}
               </Button>
             </div>
           )}
@@ -452,17 +468,17 @@ function Detail({ item: i, s, show }: { item: Item; s: Store; show: Show }) {
                 ask(false)
               }}
             >
-              Отмена
+              {tr('Отмена')}
             </Button>
             <Button disabled={!valid || saving} onClick={apply}>
-              Сохранить
+              {tr('Сохранить')}
             </Button>
           </div>
         </div>
       ) : (
         <>
           {!!i.cover && (
-            <button className="zoomable" aria-label="Увеличить изображение" onClick={() => zoom(true)}>
+            <button className="zoomable" aria-label={tr('Увеличить изображение')} onClick={() => zoom(true)}>
               <Preview api={s.api} it={i} large />
             </button>
           )}
@@ -478,11 +494,14 @@ function Detail({ item: i, s, show }: { item: Item; s: Store; show: Show }) {
               }}
             >
               <Folder className="size-3.5" />
-              {flag?.name ?? 'Входящие'}
+              {flag?.name ?? tr('Входящие')}
             </button>
             <time
               className="ml-auto"
-              title={'Добавлено ' + fullDate(i.created) + ' · Изменено ' + fullDate(i.updated)}
+              title={tr('Добавлено {date} · Изменено {updated}', {
+                date: fullDate(i.created),
+                updated: fullDate(i.updated),
+              })}
             >
               {shortDate(i.created)}
             </time>
@@ -503,22 +522,26 @@ function Detail({ item: i, s, show }: { item: Item; s: Store; show: Show }) {
                 <SourceButton item={i} />
                 {type && (
                   <Button onClick={() => read(true)}>
-                    {type === 'pdf' ? 'Открыть PDF' : type === 'text' ? 'Читать' : 'Воспроизвести'}
+                    {type === 'pdf'
+                      ? tr('Открыть PDF')
+                      : type === 'text'
+                        ? tr('Читать')
+                        : tr('Воспроизвести')}
                   </Button>
                 )}
                 {!!i.attachment && (
                   <Button variant={type ? 'outline' : 'default'} onClick={download}>
                     <Download />
-                    Сохранить файл
+                    {tr('Сохранить файл')}
                   </Button>
                 )}
                 <Button variant="outline" onClick={() => edit(true)}>
-                  {i.body ? 'Изменить' : 'Добавить заметку'}
+                  {i.body ? tr('Изменить') : tr('Добавить заметку')}
                 </Button>
               </div>
               <div className="flex items-center ml-auto">
                 <IconButton
-                  label={inPlan ? 'Убрать из «На сегодня»' : 'На сегодня'}
+                  label={inPlan ? tr('Убрать из «На сегодня»') : tr('На сегодня')}
                   className={cn(inPlan && 'text-foreground bg-muted')}
                   onClick={() =>
                     inPlan
@@ -531,37 +554,47 @@ function Detail({ item: i, s, show }: { item: Item; s: Store; show: Show }) {
                 <Menu
                   items={[
                     {
-                      name: 'В другой список',
+                      name: tr('В другой список'),
                       icon: <ClipboardList />,
                       on: () => show({ type: 'pickPlan', ids: [id] }),
                     },
                     {
-                      name: 'Переместить',
+                      name: tr('Переместить'),
                       icon: <FolderInput />,
                       on: () => show({ type: 'move', ids: [id] }),
                     },
                     !!i.url && {
-                      name: 'Скопировать ссылку',
+                      name: tr('Скопировать ссылку'),
                       icon: <Copy />,
                       on: () =>
                         void s.run(
                           () => copy(i.url),
-                          () => toast.success('Ссылка скопирована')
+                          () => toast.success(tr('Ссылка скопирована'))
                         ),
                     },
-                    { name: 'Загрузить обложку', icon: <ImagePlus />, on: () => up.current?.click() },
+                    {
+                      name: tr('Где используется'),
+                      icon: <Network />,
+                      on: () => show({ type: 'uses', id, back: true }),
+                    },
+                    {
+                      name: tr('Скопировать как Markdown'),
+                      icon: <Copy />,
+                      on: () => void copyMarkdown([i]),
+                    },
+                    { name: tr('Загрузить обложку'), icon: <ImagePlus />, on: () => up.current?.click() },
                     !!i.url && {
-                      name: 'Обновить превью',
+                      name: tr('Обновить превью'),
                       icon: <RefreshCw />,
                       on: () =>
                         void s.run(
                           () => s.rpc('retry', { id }),
-                          () => toast.success('Загружаю данные')
+                          () => toast.success(tr('Загружаю данные'))
                         ),
                     },
                     'line',
                     {
-                      name: 'В корзину',
+                      name: tr('В корзину'),
                       warn: true,
                       icon: <Trash2 />,
                       on: () => void s.trash([id]).then((r) => r && show(null)),
@@ -572,7 +605,7 @@ function Detail({ item: i, s, show }: { item: Item; s: Store; show: Show }) {
                   type="file"
                   hidden
                   ref={up}
-                  aria-label="Обложка"
+                  aria-label={tr('Обложка')}
                   accept="image/png,image/jpeg,image/webp,image/gif,image/bmp"
                   onChange={(e) => {
                     const f = e.target.files?.[0]
@@ -581,7 +614,7 @@ function Detail({ item: i, s, show }: { item: Item; s: Store; show: Show }) {
                     void s.run(async () => {
                       await s.api.upload(f, { folder: 0, plan: 0 }, id)
                       await s.refresh(s.api)
-                      toast.success('Обложка изменена')
+                      toast.success(tr('Обложка изменена'))
                     })
                   }}
                 />
@@ -590,10 +623,117 @@ function Detail({ item: i, s, show }: { item: Item; s: Store; show: Show }) {
           ) : (
             <Button onClick={() => void s.trash([id], false).then((r) => r && show(null))}>
               <Undo2 />
-              Восстановить
+              {tr('Восстановить')}
             </Button>
           )}
         </>
+      )}
+    </Modal>
+  )
+}
+
+function UsedIn({
+  s,
+  shelf,
+  show,
+  id,
+  back,
+}: Pick<Props, 's' | 'shelf' | 'show'> & { id: number; back?: boolean }) {
+  const { lib, api } = s
+  const [used, setUsed] = useState<Set<number>>()
+  const [error, setError] = useState('')
+  const [attempt, retry] = useState(0)
+  const item = lib.items.find((i) => i.id === id)
+  const steps = new Map(lib.steps.filter((st) => st.item === id).map((st) => [st.plan, st]))
+  const boards = lib.boards || []
+  const revisions = boards.map((b) => b.id + '-' + b.version).join(',')
+  useEffect(() => {
+    let active = true
+    setError('')
+    if (boards.length) {
+      setUsed(undefined)
+      void api.rpc<{ boards: number[] }>('usages', { id }).then(
+        (r) => {
+          if (active) setUsed(new Set(r.boards))
+        },
+        (err) => {
+          if (active) setError(explain(err))
+        }
+      )
+    } else setUsed(new Set())
+    return () => {
+      active = false
+    }
+  }, [api, id, revisions, attempt])
+  const folder = item?.folder ?? 0
+  const folderPlace = folder ? { type: 'folder' as const, id: folder } : { type: 'inbox' as const, id: 0 }
+  const scopeName = (scope: number) =>
+    label(lib, { type: scope === -1 ? 'inbox' : scope === 0 ? 'all' : 'folder', id: scope })
+  const jump = (fn: () => void) => {
+    show(null)
+    fn()
+  }
+  return (
+    <Modal
+      title={tr('Где используется')}
+      description={item?.title}
+      close={() => show(back ? { type: 'detail', id } : null)}
+      width="sm:max-w-md references-panel"
+    >
+      {!item || item.trashed ? (
+        <p className="muted">{tr('Материал недоступен')}</p>
+      ) : (
+        <div className="reference-places">
+          <button onClick={() => jump(() => shelf.visitShelf(folderPlace, id))}>
+            <Folder />
+            <span>
+              {label(lib, folderPlace)}
+              <small>{tr('Папка')}</small>
+            </span>
+            <ChevronRight />
+          </button>
+          {lib.plans
+            .filter((p) => steps.has(p.id))
+            .map((p) => (
+              <button key={p.id} onClick={() => jump(() => s.go({ type: 'plan', id: p.id }, id))}>
+                <ClipboardList />
+                <span>
+                  {p.name}
+                  <small>{steps.get(p.id)?.done ? tr('Изучено') : tr('Список')}</small>
+                </span>
+                <ChevronRight />
+              </button>
+            ))}
+          {boards
+            .filter((b) => used?.has(b.id))
+            .map((b) => (
+              <button key={b.id} onClick={() => jump(() => shelf.visit(b, id))}>
+                <Presentation />
+                <span>
+                  {b.name}
+                  <small>
+                    {tr('Доска ·') + ' '}
+                    {scopeName(b.scope)}
+                  </small>
+                </span>
+                <ChevronRight />
+              </button>
+            ))}
+          {error ? (
+            <div role="alert" className="grid gap-1">
+              <span className="muted">{error}</span>
+              <Button variant="outline" onClick={() => retry((n) => n + 1)}>
+                {tr('Повторить')}
+              </Button>
+            </div>
+          ) : !used ? (
+            <p role="status" className="muted">
+              {tr('Ищем доски…')}
+            </p>
+          ) : !used.size && !steps.size ? (
+            <p className="muted">{tr('Материала пока нет на досках и в списках.')}</p>
+          ) : null}
+        </div>
       )}
     </Modal>
   )

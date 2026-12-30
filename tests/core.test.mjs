@@ -193,3 +193,19 @@ test('a late read or failure cannot write after cancellation or stop a later ses
   await flush()
   assert.equal(c.value.drafts.length, 0)
 })
+test('search reuses unchanged cards, respects edits and follows parent folder renames', () => {
+  const folders = [
+    { id: 1, parent: 0, name: 'Уроки' },
+    { id: 2, parent: 1, name: 'テスト' },
+  ]
+  const item = { id: 1, folder: 2, title: 'Café', body: 'Берём' }
+  const query = (text, record = item) => filterItems([record], text, folders).length
+  assert.equal(query('cafe\u0301 УРОКИ тест'), 0)
+  assert.equal(query('cafe\u0301 УРОКИ テスト берем'), 1)
+  folders[0].name = 'Guides'
+  assert.equal(query('Уроки'), 0)
+  assert.equal(query('Guides'), 1)
+  assert.equal(query('Café', { ...item, title: 'Tea' }), 0)
+  assert.equal(query('Tea', { ...item, title: 'Tea' }), 1)
+  assert.equal(query('Guides', { ...item, folder: 0 }), 0)
+})

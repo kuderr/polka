@@ -1,61 +1,79 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Polka · Браузер</title>
+    <title data-msg="title">Polka</title>
     <link rel="stylesheet" href="options.css" />
   </head>
   <body>
     <main>
-      <h1><img src="32.png" alt="" />Polka</h1>
+      <h1><img src="32.png" alt="" width="32" height="32" />Polka</h1>
       <section>
-        <h2>Подключение</h2>
-        <p>В Polka открой «Настройки» → «Расширение» и нажми «Скопировать подключение».</p>
-        <form id="link">
-          <input
-            id="key"
-            disabled
-            type="password"
-            placeholder="Вставь подключение"
-            autocomplete="off"
-            aria-label="Подключение"
-            required
-          /><button id="connect" disabled>Подключить</button>
-        </form>
-        <p id="server"></p>
-        <button class="sub" hidden disabled id="unlink">Отключить</button>
+        <h2 data-msg="connection"></h2>
+        <div id="pairing">
+          <p data-msg="connectHelp"></p>
+          <form id="link">
+            <input
+              id="key"
+              disabled
+              type="password"
+              data-placeholder="pasteConnection"
+              autocomplete="off"
+              data-label="connection"
+              required
+            />
+            <button id="connect" disabled data-msg="connect"></button>
+          </form>
+        </div>
+        <div id="paired" class="line" hidden>
+          <p id="server"></p>
+          <button type="button" class="sub" disabled id="unlink" data-msg="disconnect"></button>
+        </div>
         <p id="connection" role="status"></p>
       </section>
       <section>
-        <h2>Сохранение</h2>
-        <p>
-          Нажми значок Polka или <kbd>Alt ⇧ L</kbd>, чтобы добавить страницу во «Входящие». Для снимка видимой
-          части страницы нажми <kbd>Alt ⇧ U</kbd>. На Mac вместо Alt используй Option.
-        </p>
-        <p>
-          Выделенную цитату или ссылку можно сохранить через контекстное меню. Сочетания меняются в настройках
-          расширений браузера.
-        </p>
+        <div class="line">
+          <h2 data-msg="shortcuts"></h2>
+          <button id="customize" type="button" class="text">
+            <span data-msg="customize"></span><span aria-hidden="true"> ↗</span>
+          </button>
+        </div>
+        <dl id="commands">
+          <div>
+            <dt data-msg="save"></dt>
+            <dd><kbd data-command="_execute_action"></kbd></dd>
+          </div>
+          <div>
+            <dt data-msg="screenshot"></dt>
+            <dd><kbd data-command="screenshot"></kbd></dd>
+          </div>
+          <div>
+            <dt data-msg="moment"></dt>
+            <dd><kbd data-command="moment"></kbd></dd>
+          </div>
+          <div>
+            <dt data-msg="collection"></dt>
+            <dd><kbd data-command="collection"></kbd></dd>
+          </div>
+        </dl>
+        <p id="shortcutHelp" role="status"></p>
+        <p data-msg="saveHelp"></p>
+        <p data-msg="videoHelp"></p>
       </section>
-      <section>
-        <h2>Вкладки этого окна</h2>
-        <p>Получи список, отметь нужные страницы и сохрани их вместе.</p>
-        <button id="list" class="sub" disabled>Выбрать вкладки</button>
+      <section id="batch" hidden>
+        <h2 data-msg="tabs"></h2>
+        <p data-msg="tabHelp"></p>
+        <button id="list" class="sub" disabled data-msg="chooseTabs"></button>
         <div id="filters" hidden>
-          <input
-            type="search"
-            id="search"
-            placeholder="Поиск по названию или адресу"
-            aria-label="Поиск вкладок"
-          />
+          <input type="search" id="search" data-placeholder="search" data-label="searchTabs" />
           <div class="scope">
-            <label><input id="toggle" type="checkbox" />Выбрать все</label>
+            <label><input id="toggle" type="checkbox" /><span data-msg="selectAll"></span></label>
             <span id="counter" role="status"></span>
           </div>
         </div>
         <div id="tabs"></div>
-        <button hidden id="send">Добавить выбранные</button>
+        <button hidden id="send" data-msg="send"></button>
         <p role="status" id="status"></p>
       </section>
     </main>

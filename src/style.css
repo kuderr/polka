@@ -666,11 +666,6 @@
   left: 10px;
   top: 24px;
 }
-.more {
-  display: flex;
-  justify-content: center;
-  padding: 18px;
-}
 .empty {
   display: flex;
   flex-direction: column;

@@ -1,20 +1,42 @@
+import { tr, language } from './i18n.ts'
 import type { Item, Place } from './model'
 
 export const sortNames = {
-  manual: 'Вручную',
-  recent: 'Сначала новые',
-  old: 'Сначала старые',
-  updated: 'По изменению',
-  title: 'По названию',
-  reverse: 'От Я до А',
-  kind: 'По типу',
-  size: 'По размеру',
+  get manual() {
+    return tr('Вручную')
+  },
+  get recent() {
+    return tr('Сначала новые')
+  },
+  get old() {
+    return tr('Сначала старые')
+  },
+  get updated() {
+    return tr('По изменению')
+  },
+  get title() {
+    return tr('По названию')
+  },
+  get reverse() {
+    return tr('От Я до А')
+  },
+  get kind() {
+    return tr('По типу')
+  },
+  get size() {
+    return tr('По размеру')
+  },
 }
 export type Sort = keyof typeof sortNames
 export type ShelfView = 'grid' | 'list' | 'board'
 export const scopeOf = (p: Place) => (p.type === 'folder' ? p.id : p.type === 'inbox' ? -1 : 0)
-const collator = new Intl.Collator('ru', { numeric: true, sensitivity: 'base' })
+let activeLocale = language()
+let collator = new Intl.Collator(activeLocale, { numeric: true, sensitivity: 'base' })
 export function ordered(items: Item[], sort: Sort, order: number[] = []): Item[] {
+  if (activeLocale !== language()) {
+    activeLocale = language()
+    collator = new Intl.Collator(activeLocale, { numeric: true, sensitivity: 'base' })
+  }
   const title = (a: Item, b: Item) => collator.compare(a.title, b.title)
   const recent = (a: Item, b: Item) => b.created - a.created || b.id - a.id
   switch (sort) {
@@ -58,8 +80,23 @@ export function range(ids: number[], anchor: number, focus: number, include: Ite
   else for (let i = Math.min(a, b); i <= Math.max(a, b); i++) next.add(ids[i])
   return next
 }
-const dates = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'short', year: 'numeric' })
+// Reuse the two formatters across rows and rerenders. Creating them for each
+// tooltip is considerably slower than formatting the dates themselves.
+function createDates() {
+  const locale = language()
+  return {
+    locale,
+    short: new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric' }),
+    full: new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeStyle: 'short' }),
+  }
+}
+let formatter = createDates()
+function dates() {
+  if (formatter.locale !== language()) formatter = createDates()
+  return formatter
+}
 export const shortDate = (time: number) =>
-  dates.format(time).replace(/\.? \d{4} г\.$/, (v) => ' ' + v.match(/\d{4}/)?.[0])
-export const fullDate = (time: number) =>
-  new Date(time).toLocaleString('ru', { dateStyle: 'long', timeStyle: 'short' })
+  dates()
+    .short.format(time)
+    .replace(/\.? (\d{4}) г\.$/, ' $1')
+export const fullDate = (time: number) => dates().full.format(time)

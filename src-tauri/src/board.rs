@@ -172,6 +172,38 @@ pub fn migrate(db: &mut Connection) -> Result<()> {
         CREATE TABLE IF NOT EXISTS shelf_order(scope INTEGER PRIMARY KEY, version INTEGER NOT NULL, ids TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS library_info(id INTEGER PRIMARY KEY, identity TEXT NOT NULL);
         PRAGMA user_version=3;")?;
+    // A derived reverse index. Keep it out of snapshots and rebuild it when opening
+    // a pre-index v3 library. The triggers also cover restore and older clients.
+    let indexed: bool = tx.query_row(
+        "SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE type='table' AND name='board_cards')",
+        [],
+        |row| row.get(0),
+    )?;
+    tx.execute_batch(
+        "CREATE TABLE IF NOT EXISTS board_cards(
+            board INTEGER NOT NULL REFERENCES boards(id) ON DELETE CASCADE,
+            item INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE,
+            PRIMARY KEY(board,item)) WITHOUT ROWID;
+         CREATE INDEX IF NOT EXISTS boards_by_card ON board_cards(item);
+         CREATE TRIGGER IF NOT EXISTS index_board AFTER INSERT ON boards BEGIN
+             INSERT INTO board_cards(board,item)
+             SELECT new.id, json_extract(n.value,'$.item') FROM json_each(new.scene,'$.nodes') n
+                WHERE json_extract(n.value,'$.kind')='card';
+         END;
+         CREATE TRIGGER IF NOT EXISTS reindex_board AFTER UPDATE OF scene ON boards BEGIN
+             DELETE FROM board_cards WHERE board=old.id;
+             INSERT INTO board_cards(board,item)
+             SELECT new.id, json_extract(n.value,'$.item') FROM json_each(new.scene,'$.nodes') n
+                WHERE json_extract(n.value,'$.kind')='card';
+         END;",
+    )?;
+    if !indexed {
+        tx.execute_batch(
+            "INSERT INTO board_cards(board,item)
+             SELECT b.id, json_extract(n.value,'$.item') FROM boards b, json_each(b.scene,'$.nodes') n
+             WHERE json_extract(n.value,'$.kind')='card';",
+        )?;
+    }
     tx.execute(
         "INSERT OR IGNORE INTO library_info VALUES (1,?)",
         [uuid::Uuid::new_v4().simple().to_string()],
@@ -179,6 +211,15 @@ pub fn migrate(db: &mut Connection) -> Result<()> {
     tx.commit()?;
     Ok(())
 }
+pub fn usages(db: &Connection, item: i64) -> Result<Value> {
+    ensure!(id_exists(db, item)?, "Материал недоступен");
+    let mut q = db.prepare_cached("SELECT board FROM board_cards WHERE item=? ORDER BY board")?;
+    let boards = q
+        .query_map([item], |row| row.get(0))?
+        .collect::<rusqlite::Result<Vec<i64>>>()?;
+    Ok(json!({"boards":boards}))
+}
+
 pub fn append(db: &Connection, result: &mut Value, full: bool) -> Result<()> {
     let mut q = db.prepare(if full {
         "SELECT id,scope,name,version,scene FROM boards ORDER BY id"

@@ -1,13 +1,52 @@
-import { send, summary, parseAddress, usable } from './bridge.js'
+import { message, send, summary, parseAddress, usable } from './bridge.js'
 const $ = (id) => document.getElementById(id)
-function report(id, t, err = false) {
-  $(id).textContent = t
+document.documentElement.lang = chrome.i18n.getUILanguage()
+for (const el of document.querySelectorAll('[data-msg]')) el.textContent = message(el.dataset.msg)
+for (const el of document.querySelectorAll('[data-label]'))
+  el.setAttribute('aria-label', message(el.dataset.label))
+for (const el of document.querySelectorAll('[data-placeholder]'))
+  el.placeholder = message(el.dataset.placeholder)
+
+function report(id, text, err = false) {
+  $(id).textContent = text
   $(id).classList.toggle('bad', err)
 }
+
+const edge =
+  /Edg\//.test(navigator.userAgent) ||
+  navigator.userAgentData?.brands.some(({ brand }) => brand === 'Microsoft Edge')
+const shortcutPage = (edge ? 'edge' : 'chrome') + '://extensions/shortcuts'
+$('customize').onclick = async () => {
+  try {
+    await chrome.tabs.create({ url: shortcutPage })
+  } catch {
+    report('shortcutHelp', message('openShortcuts', shortcutPage))
+  }
+}
+
+async function bindings() {
+  try {
+    const commands = await chrome.commands.getAll()
+    for (const key of document.querySelectorAll('[data-command]')) {
+      const shortcut = commands.find((c) => c.name === key.dataset.command)?.shortcut
+      key.textContent = shortcut || message('unassigned')
+      key.classList.toggle('inactive', !shortcut)
+    }
+  } catch {
+    report('shortcutHelp', message('openShortcuts', shortcutPage))
+  }
+}
+window.addEventListener('focus', bindings)
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) void bindings()
+})
+void bindings()
+
 const read = async () => {
   const { cfg, lastError } = await chrome.storage.local.get(['cfg', 'lastError'])
-  $('unlink').hidden = !cfg
-  report('server', cfg ? 'Подключение · ' + cfg.base : '')
+  $('paired').hidden = $('batch').hidden = !cfg
+  $('pairing').hidden = !!cfg
+  report('server', cfg?.base || '')
   if (lastError) report('connection', lastError, true)
 }
 function connecting(busy) {
@@ -18,42 +57,49 @@ $('link').onsubmit = async (e) => {
   e.preventDefault()
   if ($('connect').disabled) return
   connecting(true)
-  report('connection', 'Проверяем подключение…')
+  report('connection', message('checking'))
+  let cfg
   try {
-    const cfg = parseAddress($('key').value)
+    cfg = parseAddress($('key').value)
     if (
       cfg.base.startsWith('https://') &&
       !(await chrome.permissions.request({ origins: [cfg.base + '/*'] }))
     )
-      throw Error('Нет разрешения на подключение к серверу')
+      throw Error(message('noServerPermission'))
     await send([], cfg)
-    const previous = (await chrome.storage.local.get('cfg')).cfg
-    if (previous?.base !== cfg.base) {
-      clearTabs()
-      await forget(previous)
-    }
     await chrome.storage.local.set({ cfg, lastError: '' })
+    cfg = undefined
     $('key').value = ''
     await read()
-    report('connection', 'Polka подключена')
+    report('connection', message('connected'))
   } catch (e) {
+    await forget(cfg)
     report('connection', e.message, true)
   } finally {
     connecting(false)
   }
 }
 $('unlink').onclick = async () => {
-  const { cfg } = await chrome.storage.local.get('cfg')
-  await chrome.storage.local.remove(['cfg', 'lastError'])
-  clearTabs()
-  await forget(cfg)
-  await read()
-  report('connection', 'Подключение удалено')
+  connecting(true)
+  try {
+    const { cfg } = await chrome.storage.local.get('cfg')
+    await chrome.storage.local.remove(['cfg', 'lastError'])
+    clearTabs()
+    await forget(cfg)
+    await read()
+    report('connection', message('disconnected'))
+  } catch (err) {
+    report('connection', err.message, true)
+  } finally {
+    connecting(false)
+    if (!$('pairing').hidden) $('key').focus()
+  }
 }
 async function forget(cfg) {
   if (cfg?.base.startsWith('https://'))
     await chrome.permissions.remove({ origins: [cfg.base + '/*'] }).catch(() => {})
 }
+
 const tabs = []
 function clearTabs() {
   $('tabs').replaceChildren()
@@ -70,7 +116,7 @@ function update() {
   $('toggle').disabled = !visible.length
   $('toggle').checked = !!visible.length && chosen === visible.length
   $('toggle').indeterminate = chosen > 0 && chosen < visible.length
-  $('counter').textContent = 'Выбрано ' + total + ' из ' + tabs.length
+  $('counter').textContent = message('selected', [String(total), String(tabs.length)])
   $('send').disabled = !total
 }
 $('toggle').onchange = () => {
@@ -83,9 +129,11 @@ $('search').oninput = () => {
   update()
 }
 $('list').onclick = async () => {
+  if ($('list').disabled) return
+  $('list').disabled = true
   try {
     if (!(await chrome.permissions.request({ permissions: ['tabs'] })))
-      throw Error('Доступ к вкладкам не разрешён.')
+      throw Error(message('noTabPermission'))
     let records
     try {
       records = await chrome.tabs.query({ currentWindow: true })
@@ -116,14 +164,16 @@ $('list').onclick = async () => {
     }
     $('send').hidden = $('filters').hidden = !tabs.length
     update()
-    report('status', tabs.length ? '' : 'В этом окне нет обычных веб-страниц.')
+    report('status', tabs.length ? '' : message('noTabs'))
   } catch (err) {
     report('status', err.message, true)
+  } finally {
+    $('list').disabled = false
   }
 }
 $('send').onclick = async () => {
   const selected = tabs.filter((t) => t.box.checked)
-  if (!selected.length) return report('status', 'Выбери хотя бы одну вкладку.')
+  if (!selected.length) return report('status', message('selectFirst'))
   for (const field of document.querySelectorAll('button,input')) field.disabled = true
   let count = 0,
     repeated = 0
@@ -149,7 +199,7 @@ $('send').onclick = async () => {
 try {
   await read()
 } catch {
-  report('connection', 'Не удалось прочитать настройки. Подключи Polka заново.', true)
+  report('connection', message('settingsError'), true)
 }
 connecting(false)
-if ($('unlink').hidden) $('key').focus()
+if (!$('pairing').hidden) $('key').focus()

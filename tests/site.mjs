@@ -5,6 +5,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import { dir, result } from './fixture.mjs'
 
+import { copy, locales, pagePath, picturePath } from '../scripts/site-languages.mjs'
 const root = path.join(dir, 'site')
 const prefix = '/polka/'
 const live = process.argv.includes('--deployed')
@@ -27,7 +28,9 @@ const browser = await engine.launch({
   headless: true,
 })
 console.log(engineName, browser.version())
-const url = live ? 'https://kuderr.github.io/polka/' : 'https://polka.example' + prefix
+const publicBase = 'https://kuderr.github.io/polka/'
+const url = live ? publicBase : 'https://polka.example' + prefix
+const route = (lang) => (lang === 'ru' ? '' : pagePath(lang))
 await fs.mkdir(result, { recursive: true })
 const failures = []
 async function tab(width, height, lang = 'ru', options = {}) {
@@ -70,7 +73,7 @@ async function tab(width, height, lang = 'ru', options = {}) {
       },
     })
   })
-  await page.goto(url + (lang === 'en' ? 'en.html' : ''), { waitUntil: 'load' })
+  await page.goto(url + route(lang), { waitUntil: 'load' })
   if (options.javaScriptEnabled !== false) {
     await page.evaluate(async () => {
       await document.fonts.ready
@@ -86,6 +89,7 @@ try {
       [390, 844, 'ru'],
       [768, 900, 'ru'],
       [1200, 820, 'en'],
+      ...locales.filter((l) => !['ru', 'en'].includes(l)).map((lang) => [1200, 820, lang]),
     ]) {
       const page = await tab(width, height, lang)
       await page.evaluate(async () => {
@@ -101,29 +105,65 @@ try {
           }),
         ])
       )
-      await page.screenshot({ path: path.join(result, 'site-' + width + '.png') })
+      await page.screenshot({
+        path: path.join(result, 'site-' + width + (!['ru', 'en'].includes(lang) ? '-' + lang : '') + '.png'),
+      })
       if ([390, 1440].includes(width))
         await page.screenshot({ path: path.join(result, 'site-full-' + width + '.png'), fullPage: true })
       await page.close()
     }
   } else if (share) {
     assert(!live)
-    for (const lang of ['ru', 'en']) {
+    for (const lang of locales) {
       const page = await tab(1200, 630, lang)
       await page.addStyleTag({
         content: `.header{height:100px}.header nav,.top-tools,.hero-actions,.meta,.replay,.version,main>section:not(.hero),.footer{display:none}.brand{margin-top:42px;font-size:33px}.brand img{width:48px;height:48px}.hero{padding:0;margin-top:-15px}.lead{margin-top:-55px}.lead p{font-size:21px}.object{width:110%;margin-left:-6%}h1{font-size:73px}`,
       })
-      await page.screenshot({ path: path.join(root, 'media/share-' + lang + '.png') })
+      await page.evaluate(async () => {
+        await document.fonts.ready
+        const title = document.querySelector('h1')
+        if (title.clientHeight > 2.15 * parseFloat(getComputedStyle(title).lineHeight))
+          throw Error('Headline wraps on social preview · ' + document.documentElement.lang)
+      })
+      await page.screenshot({ path: path.join(root, 'media/share-' + lang.toLowerCase() + '.png') })
       await page.close()
     }
   } else {
+    assert.deepEqual(locales, ['ru', 'en', 'es', 'pt-BR', 'de', 'fr', 'ja', 'zh-CN'])
     const widths = live
       ? [390, 1440]
-      : [320, 360, 375, 390, 430, 510, 640, 760, 768, 900, 960, 1024, 1131, 1280, 1440, 1920]
-    for (const lang of ['ru', 'en']) {
+      : [320, 360, 375, 381, 390, 430, 510, 640, 760, 761, 768, 900, 960, 961, 1024, 1131, 1280, 1440, 1920]
+    for (const lang of locales) {
       const page = await tab(1440, 920, lang, { platform: 'Win32' })
       assert.equal(await page.locator('html').getAttribute('lang'), lang)
-      assert((await page.locator('#get span').innerText()).includes('Windows'))
+      assert.equal(await page.title(), copy[lang].title)
+      assert.equal(
+        await page.locator('meta[name=description]').getAttribute('content'),
+        copy[lang].description
+      )
+      assert((await page.locator('.lang').getAttribute('aria-label')).includes(copy[lang].short))
+      assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'), publicBase + route(lang))
+      const alternates = await page
+        .locator('link[rel=alternate]')
+        .evaluateAll((els) => Object.fromEntries(els.map((a) => [a.hreflang, a.href])))
+      for (const locale of locales) assert.equal(alternates[locale], publicBase + route(locale))
+      assert.equal(alternates['x-default'], publicBase)
+      assert.equal(await page.locator('.languages a[aria-current]').getAttribute('lang'), lang)
+      assert.equal(await page.locator('.languages a').count(), locales.length)
+      assert.equal(await page.locator('meta[property="og:locale"]').getAttribute('content'), copy[lang].og)
+      const social = 'media/share-' + lang.toLowerCase() + '.png'
+      assert.equal(
+        await page.locator('meta[property="og:image"]').getAttribute('content'),
+        publicBase + social
+      )
+      const socialSize = await page.evaluate(async (src) => {
+        const image = new Image()
+        image.src = src
+        await image.decode()
+        return [image.naturalWidth, image.naturalHeight]
+      }, social)
+      assert.deepEqual(socialSize, [1200, 630])
+      assert.equal(await page.locator('#get span').innerText(), copy[lang].hero.os.replace('{os}', 'Windows'))
       assert((await page.locator('#get').getAttribute('href')).endsWith('/Polka.exe'))
       assert.equal(await page.locator('.folder').isDisabled(), true)
       const broken = await page.evaluate(() =>
@@ -138,21 +178,39 @@ try {
         const layout = await page.evaluate(() => {
           const problems = []
           if (document.documentElement.scrollWidth > innerWidth) problems.push('page overflows')
+          const nav = document.getElementById('nav').getBoundingClientRect()
+          if (nav.width && nav.right > document.querySelector('.top-tools').getBoundingClientRect().left - 8)
+            problems.push('navigation overlaps')
           const headline = document.querySelector('h1')
           if (headline.clientHeight / parseFloat(getComputedStyle(headline).lineHeight) > 2.15)
             problems.push('headline wraps')
           for (const el of document.querySelectorAll(
-            'h1,.primary,.platforms,.files a,.platform,.prompts button,.chooser button,.sample,.keys kbd,.agents,.agent-text,.header a,.hero p'
+            'h1,h2,.primary,.platforms,.files a,.platform,.prompts button,.chooser button,.sample,.keys kbd,.agents,.agent-text,.header a,.hero p,.language summary,.meta,.prompt-text code,.copy'
           )) {
             if (!el.offsetWidth) continue
             const r = el.getBoundingClientRect()
-            if (r.left < -1 || r.right > innerWidth + 1 || el.scrollWidth > el.clientWidth + 3)
+            if (
+              r.left < -1 ||
+              r.right > innerWidth + 1 ||
+              el.scrollWidth > (el.clientWidth || el.offsetWidth) + 3
+            )
               problems.push(el.tagName + '.' + el.className)
           }
           return problems
         })
         assert.deepEqual(layout, [], lang + ' at ' + width + 'px · ' + layout.join(', '))
       }
+      await page.setViewportSize({ width: 320, height: 656 })
+      await page.locator('.lang').focus()
+      await page.keyboard.press('ArrowDown')
+      await page.waitForSelector('.languages a:focus')
+      const picker = await page.locator('.languages').boundingBox()
+      assert(picker?.x >= 0 && picker.x + picker.width <= 320)
+      await page.keyboard.press('End')
+      assert.equal(await page.locator('.languages a:focus').getAttribute('lang'), locales.at(-1))
+      await page.keyboard.press('Escape')
+      assert(await page.locator('.lang').evaluate((button) => button === document.activeElement))
+      assert(!(await page.locator('.language').evaluate((menu) => menu.open)))
       await page.setViewportSize({ width: 390, height: 844 })
       await page.locator('.menu').click()
       await page.locator('#nav a').first().waitFor({ state: 'visible' })
@@ -174,6 +232,7 @@ try {
           const image = document.querySelector('#view-' + id + ' img')
           return image.complete && image.naturalWidth === 1440 && image.naturalHeight === 900
         }, slug)
+        assert.equal(await active.locator('img').getAttribute('src'), picturePath(lang, slug))
         await active.locator('img').evaluate((img) => img.decode())
         await active.locator('button').click()
         await page.locator('dialog[open] img').waitFor()
@@ -183,15 +242,26 @@ try {
         await page.locator('#tab-' + slug).focus()
       }
       await page.setViewportSize({ width: 1270, height: 840 })
-      for (const key of ['today', 'sources', 'study', 'board']) {
+      const setup = await page.locator('#prompt-setup').textContent()
+      assert(setup.includes('--mcp --read-only') && setup.includes('library_overview'))
+      assert(setup.includes('POLKA_DATA'))
+      assert(!/access\.key|capture\.key|bearer |https?:\/\//i.test(setup))
+      for (const key of ['setup', 'today', 'sources', 'study', 'board']) {
         await page.locator('.prompts [aria-controls="prompt-' + key + '"]').click()
         await page.locator('.copy').click()
         await page.locator('.copy.done').waitFor()
-        assert.equal(
-          await page.evaluate(() => window.copiedText),
-          await page.locator('#prompt-' + key).innerText()
-        )
+        assert.equal(await page.evaluate(() => window.copiedText), copy[lang].agents[key][1])
       }
+      // Browsers can deny the clipboard even on HTTPS. Keep the full prompt selected for manual copy.
+      await page.evaluate(() => {
+        navigator.clipboard.writeText = async () => {
+          throw new Error('Permission denied')
+        }
+      })
+      await page.locator('.prompts [aria-controls="prompt-setup"]').click()
+      await page.locator('.copy').click()
+      assert.equal(await page.locator('.copy span').innerText(), copy[lang].agents.selected)
+      assert.equal(await page.evaluate(() => window.getSelection().toString()), setup)
       assert.equal(await page.locator('.downloads a[href*="/download/"]').count(), 8)
       assert(
         (await page.locator('#source a:last-child').getAttribute('href')).endsWith(
@@ -204,14 +274,47 @@ try {
         ),
         0
       )
+      const next = locales[(locales.indexOf(lang) + 1) % locales.length]
       await page.locator('.lang').click()
-      await page.waitForFunction((lang) => document.documentElement.lang !== lang, lang)
+      await page.locator('.languages a[lang="' + next + '"]').click()
+      await page.waitForURL(url + pagePath(next) + '#demo')
+      assert.equal(await page.locator('html').getAttribute('lang'), next)
+      assert.equal(await page.evaluate(() => localStorage.getItem('polka.site.language')), next)
       console.log(lang, widths.length, 'widths · screenshots, menu, keyboard, clipboard, links')
       await page.close()
     }
+    const preference = await tab(1280, 800)
+    await preference.locator('.lang').click()
+    await preference.locator('.languages a[lang="es"]').click()
+    await preference.waitForURL(url + 'es.html')
+    await preference.goto(url + '#downloads', { waitUntil: 'commit' })
+    await preference.waitForURL(url + 'es.html#downloads')
+    await preference.goto(url + '?lang=pt#agents', { waitUntil: 'commit' })
+    await preference.waitForURL(url + 'pt-br.html#agents')
+    await preference.goto(url + 'en.html')
+    assert.equal(await preference.locator('html').getAttribute('lang'), 'en')
+    await preference.addInitScript(() =>
+      Object.defineProperty(window, 'localStorage', {
+        get: () => {
+          throw new Error('Storage disabled')
+        },
+      })
+    )
+    await preference.goto(url)
+    assert.equal(await preference.locator('html').getAttribute('lang'), 'ru')
+    await preference.locator('.lang').click()
+    await preference.locator('.languages a[lang="ja"]').click()
+    await preference.waitForURL(url + 'ja.html')
+    await preference.close()
+
     const mac = await tab(1280, 800, 'ru', { platform: 'MacIntel', reducedMotion: 'no-preference' })
     assert((await mac.locator('#get').getAttribute('href')).endsWith('.dmg'))
     assert.equal(await mac.locator('.ctrl').first().innerText(), '⌘')
+    assert.deepEqual(await mac.locator('.shortcut').last().locator('kbd').allTextContents(), [
+      '⌥',
+      'Shift',
+      'V',
+    ])
     await mac.locator('.folder').click()
     await mac.locator('canvas:not([hidden])').waitFor({ state: 'visible', timeout: live ? 30000 : 10000 })
     await mac.waitForFunction(
@@ -253,6 +356,10 @@ try {
     const noJS = await tab(360, 780, 'ru', { javaScriptEnabled: false })
     assert.equal(await noJS.locator('#get').getAttribute('href'), '#downloads')
     assert.equal(await noJS.locator('.files a').count(), 8)
+    await noJS.locator('.lang').click()
+    await noJS.locator('.languages a[lang="zh-CN"]').click()
+    await noJS.waitForURL(url + 'zh-cn.html')
+    assert.equal(await noJS.locator('html').getAttribute('lang'), 'zh-CN')
     await noJS.close()
     console.log('Windows, macOS, Linux and mobile suggestions · animation · static fallback')
   }

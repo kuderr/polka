@@ -1,6 +1,7 @@
 // On a new version, keep the previous Pages deployment until the tag is public.
 import { readFile, appendFile } from 'node:fs/promises'
 import { strict as assert } from 'node:assert'
+import { locales, pagePath } from './site-languages.mjs'
 const repo = 'kuderr/polka'
 const { version } = JSON.parse(await readFile('package.json', 'utf8'))
 const { GH_TOKEN, GITHUB_OUTPUT } = process.env
@@ -17,10 +18,10 @@ if (!latest || latest.tag_name !== 'v' + version) {
 } else {
   assert(!latest.draft && !latest.prerelease)
   const files = new Set(latest.assets.filter((f) => f.state === 'uploaded' && f.size > 0).map((f) => f.name))
-  for (const page of ['site/index.html', 'site/en.html', 'README.md', 'README.en.md']) {
+  for (const page of [...locales.map((lang) => 'site/' + pagePath(lang)), 'README.md', 'README.en.md']) {
     const source = await readFile(page, 'utf8')
     const links = [...source.matchAll(/\/releases\/latest\/download\/([\w.-]+)/g)]
-    if (page.startsWith('site/')) assert.equal(links.length, 8)
+    if (page.startsWith('site/')) assert.equal(new Set(links.map(([, name]) => name)).size, 8, page)
     for (const [, name] of links) assert(files.has(name), page + ' points to a missing asset · ' + name)
   }
   assert(files.has('Polka-Source.zip'))

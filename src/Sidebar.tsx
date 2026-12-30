@@ -1,3 +1,4 @@
+import { tr } from './i18n.ts'
 import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react'
 import {
   ChevronRight,
@@ -20,6 +21,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { Input } from '@/components/ui/input'
 import { cn } from './lib/utils'
 import { Hint, IconButton, Menu, type Show, type Panel, type Actions } from './ui'
+import { withShortcut } from './shortcuts.ts'
 import {
   chain,
   alias,
@@ -27,7 +29,6 @@ import {
   tree,
   dropped,
   all,
-  cmdKey,
   type Place,
   type BoardInfo,
   type Destination,
@@ -85,18 +86,18 @@ export function Sidebar(props: Props) {
     return (
       <Dialog open={open} onOpenChange={(v) => !v && close()}>
         <DialogContent className="drawer mobile-drawer" showCloseButton={false}>
-          <DialogTitle className="sr-only">Библиотека</DialogTitle>
-          <DialogDescription className="sr-only">Проекты, доски и списки</DialogDescription>
+          <DialogTitle className="sr-only">{tr('Библиотека')}</DialogTitle>
+          <DialogDescription className="sr-only">{tr('Проекты, доски и списки')}</DialogDescription>
           <SidebarBody {...props} />
         </DialogContent>
       </Dialog>
     )
   return (
-    <aside className="drawer desktop-drawer" aria-label="Библиотека" inert={!open} aria-hidden={!open}>
+    <aside className="drawer desktop-drawer" aria-label={tr('Библиотека')} inert={!open} aria-hidden={!open}>
       <SidebarBody {...props} />
       <div
         role="separator"
-        aria-label="Ширина панели"
+        aria-label={tr('Ширина панели')}
         tabIndex={0}
         aria-orientation="vertical"
         aria-valuenow={Math.round(width)}
@@ -271,18 +272,18 @@ function SidebarBody({ s, show, wide, close, open, paste, visit, visitShelf, act
     const options: Actions = folder
       ? [
           {
-            name: 'Создать подпапку',
+            name: tr('Создать подпапку'),
             icon: <FolderPlus />,
             on: () => panel({ type: 'folder', parent: folder.id }),
           },
           {
-            name: 'Переименовать или перенести',
+            name: tr('Переименовать или перенести'),
             icon: <PenLine />,
             on: () => panel({ type: 'folder', parent: folder.parent, folder }),
           },
           'line',
           {
-            name: 'Удалить папку',
+            name: tr('Удалить папку'),
             warn: true,
             icon: <Trash2 />,
             on: () => panel({ type: 'deleteFolder', id: p.id }),
@@ -290,9 +291,9 @@ function SidebarBody({ s, show, wide, close, open, paste, visit, visitShelf, act
         ]
       : plan
         ? [
-            { name: 'Переименовать', icon: <PenLine />, on: () => panel({ type: 'plan', plan }) },
+            { name: tr('Переименовать'), icon: <PenLine />, on: () => panel({ type: 'plan', plan }) },
             {
-              name: 'Удалить список',
+              name: tr('Удалить список'),
               icon: <Trash2 />,
               warn: true,
               on: () => panel({ type: 'deletePlan', id: p.id }),
@@ -312,7 +313,7 @@ function SidebarBody({ s, show, wide, close, open, paste, visit, visitShelf, act
             <button
               className="tree-fold"
               aria-expanded={open}
-              aria-label={(open ? 'Свернуть ' : 'Раскрыть ') + name}
+              aria-label={(open ? tr('Свернуть') + ' ' : tr('Раскрыть') + ' ') + name}
               onClick={() => toggle(p.id)}
             >
               <ChevronRight />
@@ -341,7 +342,9 @@ function SidebarBody({ s, show, wide, close, open, paste, visit, visitShelf, act
           {icon}
           <span>{name}</span>
         </button>
-        {!!options.length && <Menu label={'Действия · ' + name} items={options} className="tree-more" />}
+        {!!options.length && (
+          <Menu label={tr('Действия ·') + ' ' + name} items={options} className="tree-more" />
+        )}
       </div>
     )
   }
@@ -373,8 +376,8 @@ function SidebarBody({ s, show, wide, close, open, paste, visit, visitShelf, act
           <div className="drawer-search">
             <Search />
             <Input
-              placeholder="Папка или список"
-              aria-label="Поиск по папкам и спискам"
+              placeholder={tr('Папка или список')}
+              aria-label={tr('Поиск по папкам и спискам')}
               ref={input}
               value={query}
               onChange={(e) => search(e.target.value)}
@@ -388,7 +391,7 @@ function SidebarBody({ s, show, wide, close, open, paste, visit, visitShelf, act
               }}
             />
             <IconButton
-              label="Очистить фильтр"
+              label={tr('Очистить фильтр')}
               className="size-6"
               onClick={() => {
                 setFiltering(false)
@@ -400,9 +403,9 @@ function SidebarBody({ s, show, wide, close, open, paste, visit, visitShelf, act
           </div>
         ) : (
           <>
-            <span>Библиотека</span>
+            <span>{tr('Библиотека')}</span>
             <IconButton
-              label="Найти папку или список"
+              label={tr('Найти папку или список')}
               className="size-7"
               onClick={() => {
                 setFiltering(true)
@@ -414,8 +417,8 @@ function SidebarBody({ s, show, wide, close, open, paste, visit, visitShelf, act
           </>
         )}
         {!wide && (
-          <Hint label={'Скрыть панель · ' + cmdKey() + ' B'}>
-            <button className="tree-hide" onClick={close} aria-label="Скрыть панель">
+          <Hint label={withShortcut(tr('Скрыть панель'), 'sidebar')}>
+            <button className="tree-hide" onClick={close} aria-label={tr('Скрыть панель')}>
               <PanelLeftClose />
             </button>
           </Hint>
@@ -428,10 +431,10 @@ function SidebarBody({ s, show, wide, close, open, paste, visit, visitShelf, act
         {boardRows(-1, 1)}
         {(!q || !!matches.size) &&
           group(
-            'Проекты',
+            tr('Проекты'),
             !!q || projects,
             () => setProjects(!projects),
-            'Новый проект',
+            tr('Новый проект'),
             () => panel({ type: 'folder', parent: 0 })
           )}
         {(!!q || projects) &&
@@ -452,18 +455,18 @@ function SidebarBody({ s, show, wide, close, open, paste, visit, visitShelf, act
           })}
         {!rows.length && !q && projects && (
           <button className="tree-empty" onClick={() => panel({ type: 'folder', parent: 0 })}>
-            Создать первый проект
+            {tr('Создать первый проект')}
           </button>
         )}
         {(!q || !!lists.length) &&
           group(
-            'Списки',
+            tr('Списки'),
             !!q || plans,
             () => {
               setPlans(!plans)
               localStorage.setItem('polka.plans', plans ? 'closed' : 'open')
             },
-            'Новый список',
+            tr('Новый список'),
             () => panel({ type: 'plan' })
           )}
         {(!!q || plans) && lists.map((pl) => nav({ type: 'plan', id: pl.id }, <ClipboardList />))}
@@ -471,12 +474,12 @@ function SidebarBody({ s, show, wide, close, open, paste, visit, visitShelf, act
           !matches.size &&
           !lists.length &&
           !(lib.boards ?? []).some((b) => alias(b.name).includes(q)) && (
-            <p className="tree-empty">Ничего не найдено</p>
+            <p className="tree-empty">{tr('Ничего не найдено')}</p>
           )}
       </div>
       <div className="drawer-bottom">
         {nav({ type: 'trash', id: 0 }, <Trash2 />)}
-        <IconButton label="Настройки" className="size-8" onClick={() => panel({ type: 'settings' })}>
+        <IconButton label={tr('Настройки')} className="size-8" onClick={() => panel({ type: 'settings' })}>
           <Settings2 />
         </IconButton>
       </div>

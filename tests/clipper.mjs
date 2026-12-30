@@ -1,0 +1,258 @@
+// All playheads, URLs and responses here are synthetic. Previews are disabled on the test server.
+import path from 'node:path'
+import fs from 'node:fs/promises'
+import assert from 'node:assert/strict'
+import { chromium } from 'playwright-core'
+import { atTime, readTime } from '../extension/video.js'
+import { wait } from './fixture.mjs'
+
+export async function checkLocales(ext) {
+  const locales = ['de', 'en', 'es', 'fr', 'ja', 'pt_BR', 'ru', 'zh_CN']
+  const all = await Promise.all(
+    locales.map(async (locale) =>
+      JSON.parse(await fs.readFile(path.join(ext, '_locales', locale, 'messages.json'), 'utf8'))
+    )
+  )
+  const manifest = JSON.parse(await fs.readFile(path.join(ext, 'manifest.json'), 'utf8'))
+  assert.equal(manifest.default_locale, 'en')
+  assert.equal(manifest.commands.moment.suggested_key.default, 'Alt+Shift+V')
+  assert.deepEqual(manifest.host_permissions, ['http://127.0.0.1/*', 'http://localhost/*'])
+  assert(!manifest.content_scripts)
+  const keys = Object.keys(all[0]).sort()
+  const sources = await Promise.all(
+    ['manifest.json', 'options.html', 'options.js', 'bridge.js', 'background.js', 'video.js'].map((name) =>
+      fs.readFile(path.join(ext, name), 'utf8')
+    )
+  )
+  for (const key of keys) {
+    assert(
+      sources.some(
+        (s) =>
+          s.includes("'" + key + "'") || s.includes('="' + key + '"') || s.includes('__MSG_' + key + '__')
+      ),
+      'Unused extension translation ' + key
+    )
+  }
+  for (const [i, locale] of locales.entries()) {
+    const data = all[i]
+    assert.deepEqual(Object.keys(data).sort(), keys, locale)
+    assert(data.description.message.length <= 132)
+    for (const key of keys) {
+      const entry = data[key]
+      assert(entry.message.trim(), key)
+      if (locale !== 'ru') assert(!/[а-яё]/i.test(entry.message), locale + ' ' + key)
+      assert.deepEqual(entry.placeholders, all[0][key].placeholders, key)
+      const seen = [...entry.message.matchAll(/\$(\w+)\$/g)].map((m) => m[1]).sort()
+      assert.deepEqual(seen, Object.keys(entry.placeholders ?? {}).sort(), locale + ' ' + key)
+    }
+  }
+}
+
+export async function checkOptions(ctx, page, worker, msg) {
+  assert.equal(await page.title(), await msg('title'))
+  assert.equal(
+    await page.locator('html').getAttribute('lang'),
+    await worker.evaluate(() => chrome.i18n.getUILanguage())
+  )
+  const commands = await worker.evaluate(() => chrome.commands.getAll())
+  const expected = new Set(['_execute_action', 'screenshot', 'moment', 'collection'])
+  assert.deepEqual(new Set(commands.map((c) => c.name)), expected)
+  const unassigned = await msg('unassigned')
+  for (const c of commands) {
+    const row = page.locator('[data-command="' + c.name + '"]')
+    await row.waitFor()
+    assert.equal(await row.innerText(), c.shortcut || unassigned)
+  }
+  // Remap in this test's disposable Chromium profile. Only returning focus is
+  // simulated because headless Chromium treats every tab as focused.
+  const moment = commands.find((c) => c.name === 'moment')
+  assert.equal(moment.description, await msg('moment'))
+  const opened = ctx.waitForEvent('page')
+  await page.locator('#customize').click()
+  const settings = await opened
+  await settings.waitForURL('chrome://extensions/shortcuts')
+  await settings.getByRole('button', { name: moment.description }).click()
+  await settings.keyboard.press('Alt+Shift+g')
+  const remapped = await page.waitForFunction(async (before) => {
+    const { shortcut } = (await chrome.commands.getAll()).find((c) => c.name === 'moment')
+    return shortcut && shortcut !== before ? shortcut : null
+  }, moment.shortcut)
+  await settings.close()
+  await page.bringToFront()
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+  await page.waitForFunction(
+    (value) => document.querySelector('[data-command="moment"]').textContent === value,
+    await remapped.jsonValue()
+  )
+  for (const width of [320, 375, 1024]) {
+    await page.setViewportSize({ width, height: 800 })
+    assert(
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      'Options overflow at ' + width
+    )
+  }
+}
+
+// A tiny real WebM from Playwright's own video recorder. No media downloads or checked-in clips.
+async function createMovie(root) {
+  const browser = await chromium.launch({ channel: 'chromium' })
+  try {
+    const size = { width: 200, height: 136 }
+    const page = await browser.newPage({ viewport: size, recordVideo: { dir: root, size } })
+    const video = page.video()
+    await page.setContent('<body style="background:#3c8559;color:white">Polka</body>')
+    await wait(2100)
+    await page.setContent('<body style="background:#66aa90">Video test</body>')
+    await wait(220)
+    await page.close()
+    return await fs.readFile(await video.path())
+  } finally {
+    await browser.close()
+  }
+}
+
+export async function checkVideo(ctx, page, worker, server) {
+  const before = (await server.rpc('state')).items.length
+  const yt = 'https://www.youtube.com/watch?v=AbCde123_45'
+  for (const url of [
+    yt + '&start=2&t=10#t=20',
+    'https://youtu.be/AbCde123_45?si=public&list=PLdemo',
+    'https://m.youtube.com/shorts/AbCde123_45',
+    'https://www.youtube-nocookie.com/embed/AbCde123_45',
+  ]) {
+    assert.deepEqual(atTime(url, 90.99), { url: yt + '&t=90', label: '1:30' })
+  }
+  assert.deepEqual(atTime('https://vimeo.com/123456#t=8s', 3724.25), {
+    url: 'https://vimeo.com/123456#t=1h2m4s',
+    label: '1:02:04',
+  })
+  assert.equal(
+    atTime('https://player.vimeo.com/video/123?quality=hd', 42).url,
+    'https://player.vimeo.com/video/123?quality=hd#t=42s'
+  )
+  for (const url of [
+    'https://youtube.com.invalid/watch?v=AbCde123_45',
+    'https://example.org',
+    'file:///demo.mp4',
+    'https://vimeo.com/',
+    'https://www.youtube.com/',
+  ])
+    assert.equal(atTime(url, 42), null)
+  for (const value of [-1, Infinity, NaN, null]) assert.equal(atTime(yt, value), null)
+  const asset = 'https://media.example.test/movie.webm'
+  assert.equal(atTime(asset + '?quality=hd&h=720#t=18', 93, true).url, asset + '?quality=hd&h=720#t=93')
+  for (const url of [
+    asset + '?sig=%23synthetic',
+    asset + '?X-Amz-Signature=synthetic',
+    asset + '?X-Goog-Credential=synthetic',
+    asset + '?download=1&%74oken=synthetic',
+    asset + '?redirect=https%3A%2F%2Fdemo.test%2F%3Fsig%3Dsynthetic',
+    asset + '?next=%2523clip%253Dsynthetic',
+    asset + '#access_token=synthetic',
+    yt + '&api_key=synthetic',
+    'https://vimeo.com/123/hidden',
+    'https://player.vimeo.com/video/123?h=hidden',
+  ])
+    assert.equal(atTime(url, 42, true), null, 'Never save a private video link')
+  const body = await createMovie(server.root)
+  const movie = server.base + '/demo.webm'
+  await ctx.route(movie, async (route) => {
+    const from = Number(/^bytes=(\d+)/.exec(route.request().headers().range)?.[1] ?? 0)
+    await route.fulfill({
+      status: 206,
+      contentType: 'video/webm',
+      body: body.subarray(from),
+      headers: {
+        'accept-ranges': 'bytes',
+        'content-range': 'bytes ' + from + '-' + (body.length - 1) + '/' + body.length,
+      },
+    })
+  })
+  const tab = await ctx.newPage()
+  const capture = async () => {
+    const [active] = await worker.evaluate(() => chrome.tabs.query({ active: true, currentWindow: true }))
+    return page.evaluate(async (active) => {
+      const { videoEntry } = await import('./video.js')
+      const { send } = await import('./bridge.js')
+      const entry = await videoEntry(active)
+      return { entry, reply: await send([entry]) }
+    }, active)
+  }
+  await tab.goto(movie)
+  await tab.bringToFront()
+  await tab.waitForFunction(() => document.querySelector('video')?.readyState >= 2)
+  await tab.evaluate(() => {
+    const video = document.querySelector('video')
+    video.pause()
+    video.currentTime = 1.6
+    document.title = 'The Secret: A video tutorial'
+  })
+  const { entry, reply } = await capture()
+  assert.equal(entry.url, movie + '#t=1')
+  assert.match(entry.title, /^0:01 · /)
+  assert.deepEqual(reply, { count: 1, repeated: 0 })
+  assert.deepEqual((await capture()).reply, { count: 0, repeated: 1 })
+  await tab.evaluate(() => {
+    document.querySelector('video').currentTime = 2.1
+  })
+  assert.equal((await capture()).entry.url, movie + '#t=2')
+  const moments = (await server.rpc('state')).items.filter((i) => i.url.startsWith(movie))
+  assert.deepEqual(
+    moments.map((i) => i.url),
+    [movie + '#t=2', movie + '#t=1']
+  )
+  // Private access details must not reach the library or appear in an error.
+  const privacy = await worker.evaluate(() => chrome.i18n.getMessage('privateVideo'))
+  const secret = 'a7'.repeat(32)
+  const blocked = async () =>
+    assert.rejects(capture, (e) => e.message.includes(privacy) && !e.message.includes(secret))
+  await tab.goto(movie + '#%63lip%3D' + secret)
+  await blocked()
+  await tab.goto(movie)
+  for (const title of ['Demo ' + secret, '100% done · ?%74oken%3Dsynthetic']) {
+    await tab.evaluate((value) => {
+      document.title = value
+    }, title)
+    await page.waitForFunction(
+      async (value) => (await chrome.tabs.query({ active: true, currentWindow: true }))[0]?.title === value,
+      title
+    )
+    await blocked()
+  }
+  assert.equal((await server.rpc('state')).items.length, before + 2)
+  // Exercise the same injected function against a local player and an ad.
+  const player = server.base + '/player-test'
+  await ctx.route(player, (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: '<video width="220" height="140" src="' + movie + '"></video>',
+    })
+  )
+  await tab.goto(player)
+  await tab.waitForFunction(() => document.querySelector('video')?.readyState >= 2)
+  await tab.evaluate(() => {
+    document.querySelector('video').currentTime = 1.2
+  })
+  const request = { expected: tab.url(), kind: 'youtube' }
+  assert.equal(Math.floor((await tab.evaluate(readTime, request)).time), 1)
+  await tab.evaluate(() => document.body.classList.add('ad-interrupting'))
+  assert.equal((await tab.evaluate(readTime, request)).error, 'waitForAd')
+  assert.equal((await tab.evaluate(readTime, { ...request, expected: movie })).error, 'changedPage')
+  const unsupported = await worker.evaluate(() => chrome.i18n.getMessage('unsupportedVideo'))
+  await assert.rejects(capture, (e) => e.message.includes(unsupported))
+  // Serve a synthetic cross-origin Vimeo player locally. No Vimeo resources are fetched.
+  await ctx.route('https://player.vimeo.com/**', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: '<script>onmessage=e=>{ if(e.data.method==="getCurrentTime") e.source.postMessage({method:e.data.method, value:42.25},e.origin) }</script>',
+    })
+  )
+  await tab.setContent('<iframe src="https://player.vimeo.com/video/123"></iframe>')
+  assert.equal((await tab.evaluate(readTime, { ...request, kind: 'vimeo', id: '123' })).time, 42.25)
+  assert.equal((await server.rpc('state')).items.length, before + 2)
+  await tab.close()
+  await page.bringToFront()
+  console.log(
+    'VIDEO PASS · local WebM, two saved positions, duplicate, private links and titles, unsupported page, YouTube, Vimeo and ad guard'
+  )
+}

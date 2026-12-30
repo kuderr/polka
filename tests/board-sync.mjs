@@ -7,7 +7,11 @@ const db = await start(await fresh())
 const browser = await launchBrowser()
 const problems = []
 async function open() {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 840 }, reducedMotion: 'reduce' })
+  const page = await browser.newPage({
+    locale: 'ru-RU',
+    viewport: { width: 1280, height: 840 },
+    reducedMotion: 'reduce',
+  })
   page.on('pageerror', (err) => problems.push(err.message))
   page.setDefaultTimeout(4600)
   await page.goto(await db.link())

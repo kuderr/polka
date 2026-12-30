@@ -1,3 +1,4 @@
+import { tr } from './i18n.ts'
 import React, { useEffect, useRef, useState } from 'react'
 import {
   Check,
@@ -65,6 +66,7 @@ export type Panel =
   | { type: 'move' | 'pickPlan' | 'remove'; ids: number[] }
   | { type: 'deleteFolder' | 'deletePlan'; id: number }
   | { type: 'detail'; id: number }
+  | { type: 'uses'; id: number; back?: boolean }
   | null
 export type Show = (p: Panel) => void
 export function Hint({ label, children }: { label: string; children: Node }) {
@@ -106,7 +108,7 @@ export function IconButton({
 export function Menu({
   children,
   items,
-  label = 'Ещё',
+  label = tr('Ещё'),
   className,
   open,
   onOpenChange,
@@ -169,12 +171,14 @@ export function Modal({
   children,
   width,
   description,
+  onKeyDownCapture,
 }: {
   title: string
   close: () => void
   children: Node
   width?: string
   description?: string
+  onKeyDownCapture?: React.KeyboardEventHandler<HTMLDivElement>
 }) {
   return (
     <Dialog
@@ -183,7 +187,10 @@ export function Modal({
         if (!v) close()
       }}
     >
-      <DialogContent className={cn('rounded-2xl p-5 sm:p-6 max-h-[92dvh] overflow-y-auto gap-4', width)}>
+      <DialogContent
+        onKeyDownCapture={onKeyDownCapture}
+        className={cn('rounded-2xl p-5 sm:p-6 max-h-[92dvh] overflow-y-auto gap-4', width)}
+      >
         <DialogTitle className="pr-7 text-base tracking-[-.02em] wrap-anywhere">{title}</DialogTitle>
         <DialogDescription className={description ? '' : 'sr-only'}>{description ?? title}</DialogDescription>
         {children}
@@ -195,7 +202,7 @@ export function FolderSelect({
   folders,
   value,
   change,
-  root = 'Входящие',
+  root = tr('Входящие'),
   exclude,
   wide = false,
 }: {
@@ -209,7 +216,7 @@ export function FolderSelect({
   return (
     <label className={cn('folder-select', wide && 'wide')}>
       {value ? <Folder /> : <Inbox />}
-      <select aria-label="Папка" value={value} onChange={(e) => change(Number(e.target.value))}>
+      <select aria-label={tr('Папка')} value={value} onChange={(e) => change(Number(e.target.value))}>
         <option value="0">{root}</option>
         {tree(folders)
           .filter((f) => !exclude?.has(f.id))
@@ -263,7 +270,7 @@ export function Navigator({ s, show }: { s: Store; show: Show }) {
         }}
       >
         <PopoverTrigger asChild>
-          <Button variant="ghost" className="brand min-w-0" aria-label="Polka · Библиотека и проекты">
+          <Button variant="ghost" className="brand min-w-0" aria-label={tr('Polka · Библиотека и проекты')}>
             <img width="27" height="27" alt="" src="/mark.svg" />
             <span>Polka</span>
             <ChevronDown className="text-muted-foreground size-3.5" />
@@ -276,8 +283,8 @@ export function Navigator({ s, show }: { s: Store; show: Show }) {
         >
           {lib.folders.length + lib.plans.length > 7 && (
             <Input
-              placeholder="Найти папку или список"
-              aria-label="Найти папку или список"
+              placeholder={tr('Найти папку или список')}
+              aria-label={tr('Найти папку или список')}
               value={filter}
               onChange={(e) => setFilter(e.target.value)}
             />
@@ -285,9 +292,9 @@ export function Navigator({ s, show }: { s: Store; show: Show }) {
           {nav(all, <Library />)}
           {nav({ type: 'inbox', id: 0 }, <Inbox />)}
           <div className="nav-head">
-            Проекты
+            {tr('Проекты')}
             <IconButton
-              label="Новый проект"
+              label={tr('Новый проект')}
               className="size-7"
               onClick={() => {
                 setOpen(false)
@@ -307,7 +314,7 @@ export function Navigator({ s, show }: { s: Store; show: Show }) {
               <div key={f.id} className="folder-nav-row">
                 {link}
                 <button
-                  aria-label={(shown ? 'Свернуть · ' : 'Развернуть · ') + f.name}
+                  aria-label={(shown ? tr('Свернуть ·') + ' ' : tr('Развернуть ·') + ' ') + f.name}
                   aria-expanded={shown}
                   onClick={() => {
                     const n = new Set(expanded)
@@ -330,13 +337,13 @@ export function Navigator({ s, show }: { s: Store; show: Show }) {
               }}
             >
               <Plus />
-              Создать проект
+              {tr('Создать проект')}
             </button>
           )}
           <div className="nav-head">
-            Списки изучения
+            {tr('Списки изучения')}
             <IconButton
-              label="Новый список"
+              label={tr('Новый список')}
               className="size-7"
               onClick={() => {
                 setOpen(false)
@@ -357,14 +364,14 @@ export function Navigator({ s, show }: { s: Store; show: Show }) {
             }}
           >
             <Settings2 />
-            Настройки
+            {tr('Настройки')}
           </button>
         </PopoverContent>
       </Popover>
       {path.length > 0 && (
         <div className="crumbs">
           <ChevronRight />
-          <button onClick={() => s.go(all)}>Проекты</button>
+          <button onClick={() => s.go(all)}>{tr('Проекты')}</button>
           {path.slice(-3, -1).map((f) => (
             <React.Fragment key={f.id}>
               <ChevronRight />
@@ -486,7 +493,7 @@ export function Preview({
           {!small && <span>{source(i)}</span>}
         </div>
       )}
-      {pending && !small && <span className="pending" aria-label="Получаем данные" role="status" />}
+      {pending && !small && <span className="pending" aria-label={tr('Получаем данные')} role="status" />}
     </div>
   )
 }
@@ -495,7 +502,7 @@ export function SourceButton({ item: i }: { item: Item }) {
   return (
     <Button onClick={() => openLink(i.url).catch((e) => toast.error(explain(e)))}>
       <ExternalLink />
-      Открыть источник
+      {tr('Открыть источник')}
     </Button>
   )
 }

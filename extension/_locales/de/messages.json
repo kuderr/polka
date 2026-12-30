@@ -1,0 +1,196 @@
+{
+  "product": {
+    "message": "Polka — In der Bibliothek speichern"
+  },
+  "description": {
+    "message": "Speichere Seiten, Zitate, Screenshots, Videolinks mit Zeitangabe und ausgewählte Tabs in deiner Polka-Bibliothek."
+  },
+  "action": {
+    "message": "Zu Polka hinzufügen"
+  },
+  "save": {
+    "message": "Seite speichern"
+  },
+  "screenshot": {
+    "message": "Seite mit Screenshot speichern"
+  },
+  "moment": {
+    "message": "Video ab aktueller Position speichern"
+  },
+  "collection": {
+    "message": "Mehrere Tabs auswählen"
+  },
+  "quote": {
+    "message": "Auswahl mit Quelllink speichern"
+  },
+  "link": {
+    "message": "Link speichern"
+  },
+  "image": {
+    "message": "Bildadresse speichern"
+  },
+  "settings": {
+    "message": "Polka-Einstellungen"
+  },
+  "title": {
+    "message": "Polka · Browsererweiterung"
+  },
+  "connection": {
+    "message": "Verbindung"
+  },
+  "connectHelp": {
+    "message": "Öffne in Polka „Einstellungen“ → „Erweiterung“, kopiere die Verbindungsdaten und füge sie hier ein."
+  },
+  "pasteConnection": {
+    "message": "Verbindungsdaten einfügen"
+  },
+  "connect": {
+    "message": "Verbinden"
+  },
+  "disconnect": {
+    "message": "Trennen"
+  },
+  "shortcuts": {
+    "message": "Tastenkürzel"
+  },
+  "customize": {
+    "message": "Tasten ändern"
+  },
+  "unassigned": {
+    "message": "Nicht belegt"
+  },
+  "openShortcuts": {
+    "message": "Öffne zum Ändern der Tasten $address$.",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "saveHelp": {
+    "message": "Mit dem Polka-Symbol speicherst du die Seite im Eingang. Zitate und Links kannst du per Rechtsklick speichern."
+  },
+  "videoHelp": {
+    "message": "Auf YouTube, Vimeo und in direkt geöffneten Videodateien kannst du einen Link zur aktuellen Sekunde speichern. Das Video bleibt auf der Website."
+  },
+  "tabs": {
+    "message": "Tabs in diesem Fenster"
+  },
+  "tabHelp": {
+    "message": "Wähle die Seiten aus, die du zusammen speichern möchtest. Der Tab-Zugriff wird nur zum Erstellen der Liste benötigt."
+  },
+  "chooseTabs": {
+    "message": "Tabs auswählen"
+  },
+  "search": {
+    "message": "Nach Titel oder URL suchen"
+  },
+  "searchTabs": {
+    "message": "Tabs durchsuchen"
+  },
+  "selectAll": {
+    "message": "Alle auswählen"
+  },
+  "send": {
+    "message": "Auswahl hinzufügen"
+  },
+  "checking": {
+    "message": "Verbindung wird geprüft…"
+  },
+  "connected": {
+    "message": "Mit Polka verbunden"
+  },
+  "disconnected": {
+    "message": "Verbindung getrennt"
+  },
+  "selected": {
+    "message": "$chosen$ von $total$ ausgewählt",
+    "placeholders": {
+      "chosen": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "added": {
+    "message": "Hinzugefügt · $count$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "repeated": {
+    "message": "Schon gespeichert · $count$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "updated": {
+    "message": "Karte aktualisiert"
+  },
+  "noTabPermission": {
+    "message": "Zugriff auf Tabs verweigert."
+  },
+  "noServerPermission": {
+    "message": "Erlaube der Erweiterung den Zugriff auf diesen Server."
+  },
+  "noTabs": {
+    "message": "Dieses Fenster enthält keine Webseiten zum Speichern."
+  },
+  "selectFirst": {
+    "message": "Wähle mindestens einen Tab aus."
+  },
+  "settingsError": {
+    "message": "Einstellungen konnten nicht gelesen werden. Verbinde Polka erneut."
+  },
+  "invalidAddress": {
+    "message": "Kopiere die Verbindungsdaten für die Erweiterung aus den Polka-Einstellungen."
+  },
+  "invalidKey": {
+    "message": "Prüfe den Verbindungsschlüssel."
+  },
+  "tooLarge": {
+    "message": "Der Text oder Screenshot ist zu groß."
+  },
+  "quoteFull": {
+    "message": "Die Notiz ist voll. Speichere das Zitat separat."
+  },
+  "needPage": {
+    "message": "Öffne eine normale HTTP- oder HTTPS-Seite."
+  },
+  "notConfirmed": {
+    "message": "Polka hat das Speichern nicht bestätigt. Versuche es erneut."
+  },
+  "connectFirst": {
+    "message": "Verbinde Polka zuerst in den Einstellungen der Erweiterung."
+  },
+  "unavailable": {
+    "message": "Polka ist nicht erreichbar. Öffne die App und versuche es erneut."
+  },
+  "openTab": {
+    "message": "Öffne den Tab für den Screenshot."
+  },
+  "changedPage": {
+    "message": "Die Seite hat sich geändert. Versuche es erneut."
+  },
+  "unsupportedVideo": {
+    "message": "Öffne das Video auf YouTube, Vimeo oder direkt als Videodatei."
+  },
+  "waitForAd": {
+    "message": "Versuche es nach der Werbung erneut."
+  },
+  "videoNotReady": {
+    "message": "Starte ein Video und versuche es erneut. Livestreams werden nicht unterstützt."
+  },
+  "videoAccess": {
+    "message": "Die Wiedergabeposition ist nicht verfügbar. Öffne das Video in einem eigenen Tab."
+  },
+  "privateVideo": {
+    "message": "Der Videolink oder der Titel enthält möglicherweise Zugangsdaten. Öffne einen öffentlichen Link und versuche es erneut."
+  }
+}

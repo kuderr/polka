@@ -1,4 +1,5 @@
-// Relative performance smoke test. Never touches the normal profile or public network.
+// Run against a temporary library and loopback only. --load adds contention,
+// delta correctness and generous CI guardrails, not a hardware performance claim.
 import { launchBrowser, pasteText } from './browser.mjs'
 import { start, fresh, wait, result } from './fixture.mjs'
 import { filterItems } from '../src/model.ts'
@@ -7,9 +8,14 @@ import path from 'node:path'
 import assert from 'node:assert/strict'
 const server = await start(await fresh())
 const browser = await launchBrowser()
-const page = await browser.newPage({ viewport: { width: 1250, height: 840 }, reducedMotion: 'reduce' })
+const page = await browser.newPage({
+  locale: 'ru-RU',
+  viewport: { width: 1250, height: 840 },
+  reducedMotion: 'reduce',
+})
 page.setDefaultTimeout(15000)
-const total = 10000
+const stressed = process.argv.includes('--load')
+const total = Number(process.env.POLKA_BENCH_ITEMS || 10000)
 const measure = async (f) => {
   const t = performance.now()
   await f()
@@ -27,6 +33,10 @@ const sample = (i) => ({
 })
 const bench = { items: total }
 try {
+  assert.ok(
+    Number.isInteger(total) && total >= 10000 && total <= 100000,
+    'Use 10,000 to 100,000 synthetic items'
+  )
   await server.rpc('previews', { done: false })
   const collection = Array.from({ length: total }, (_, i) => sample(i))
   const folder = (await server.rpc('folder', { name: 'Программа' })).id
@@ -43,9 +53,10 @@ try {
   bench.add500Ms = median(batches)
   let library
   bench.stateMs = await measure(async () => {
-    library = await server.rpc('state')
+    library = await server.rpc('state', { incremental: true })
   })
   assert.equal(library.items.length, total)
+  bench.stateBytes = Buffer.byteLength(JSON.stringify(library))
   const queries = []
   for (let i = 0; i < 15; i++)
     queries.push(
@@ -55,6 +66,7 @@ try {
         assert.equal(hits[0].title, sample(8374).title)
       })
     )
+  bench.firstSearchMs = queries.shift()
   bench.searchMatchingMs = median(queries)
   bench.openToFirstCardMs = await measure(async () => {
     await page.goto(server.url)
@@ -83,7 +95,7 @@ try {
   await page.keyboard.press('Escape')
   await paint()
   const updates = []
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 5; i++) {
     updates.push(
       await measure(async () => {
         await pasteText(page, 'Быстрая заметка ' + i)
@@ -93,10 +105,145 @@ try {
     )
   }
   bench.newNoteEndToEndMs = median(updates)
-  assert.equal((await server.rpc('state')).items.length, total + 3)
-  await fs.writeFile(path.join(result, 'benchmark.json'), JSON.stringify(bench, null, 2))
+  const delta = async (since) => server.rpc('state', { incremental: true, since, instance: library.instance })
+  const notes = await delta(library.rev)
+  assert.equal(notes.delta, true)
+  assert.equal(notes.items.length, 5, 'A small edit must not refetch the whole library')
+  bench.fiveNoteBytes = Buffer.byteLength(JSON.stringify(notes))
+  assert.ok(bench.fiveNoteBytes < 32768)
+  assert.deepEqual(await delta(notes.rev), { rev: notes.rev })
+  if (stressed) await contention(server, folder, delta, notes.rev, bench)
+  const expected = total + 5 + (bench.concurrentAdds || 0)
+  assert.equal((await server.rpc('state')).items.length, expected)
+  const filename = stressed ? 'benchmark-load' : 'benchmark'
+  await fs.writeFile(path.join(result, filename + '.json'), JSON.stringify(bench, null, 2) + '\n')
   console.log(JSON.stringify(bench))
+  if (stressed) await report(bench)
 } finally {
   await browser.close()
   await server.stop()
+}
+
+async function contention(server, folder, delta, rev, bench) {
+  const workers = 8
+  const rounds = 10
+  const batch = 25
+  const writes = []
+  const ids = new Set()
+  let current = rev
+  const received = new Set()
+  const poll = async () => {
+    const d = await delta(current)
+    if (d.rev === current) return
+    assert.ok(d.rev > current && d.delta, 'A second client must receive incremental updates')
+    current = d.rev
+    for (const item of d.items) {
+      assert.ok(!received.has(item.id), 'A card appeared twice in the stream')
+      received.add(item.id)
+    }
+  }
+  bench.writers = workers
+  bench.concurrentMs = await measure(async () => {
+    // Each wave includes the same URL in eight transactions. Exactly one
+    // transaction may create that link. The other seven must see a duplicate.
+    for (let n = 0; n < rounds; n++) {
+      const group = Array.from({ length: workers }, (_, i) => async () => {
+        const items = Array.from({ length: batch }, (_, j) => ({
+          body: 'Window ' + i + ' · ' + n + ' · ' + j,
+        }))
+        items.push({ url: 'https://example.test/common/' + n })
+        let r
+        writes.push(
+          await measure(async () => {
+            r = await server.rpc('add', { items, folder })
+          })
+        )
+        assert.equal(r.count + r.duplicates.length, batch + 1)
+        assert.ok(r.ids.length === batch || r.ids.length === batch + 1)
+        for (const id of r.ids) ids.add(id)
+        return r
+      })
+      const results = await Promise.all([...group.map((fn) => fn()), poll()])
+      results.pop()
+      const duplicates = results.flatMap((r) => r.duplicates)
+      assert.equal(duplicates.length, workers - 1)
+      assert.equal(new Set(duplicates).size, 1)
+      assert.ok(ids.has(duplicates[0]))
+    }
+    await poll()
+  })
+  bench.writeP95Ms = writes.sort((a, b) => a - b)[Math.ceil(writes.length * 0.95) - 1]
+  bench.concurrentAdds = ids.size
+  assert.equal(ids.size, rounds * (batch * workers + 1))
+  assert.deepEqual(received, ids)
+  const quick = await server.rpc('navigation', { incremental: true })
+  assert.equal(quick.items.length, 0)
+  bench.navigationBytes = Buffer.byteLength(JSON.stringify(quick))
+  assert.ok(bench.navigationBytes < 16384)
+  // This invalid entry is deliberately second. The first insert must roll
+  // back without becoming visible in the incremental stream or full state.
+  await assert.rejects(
+    server.rpc('add', { folder, items: [{ body: 'rollback check' }, {}] }),
+    /Напишите текст/
+  )
+  assert.deepEqual(await delta(current), { rev: current })
+  assert.ok(
+    (await server.rpc('state', { since: current, instance: 'another-process', incremental: true })).items
+      .length > bench.concurrentAdds,
+    'After an instance change, the second client must receive a full snapshot'
+  )
+}
+
+async function report(bench) {
+  const scale = bench.items / 10000
+  // Shared VMs and ASAN/debug hosts can vary substantially. Fail on clear
+  // regressions, keep the raw numbers for smaller changes in either direction.
+  const metrics = [
+    ['add10Ms', 'Add 10 cards · median', 250],
+    ['add500Ms', 'Add 500 cards · median', 2000],
+    ['stateMs', 'Full snapshot', 3000 * scale],
+    ['openToFirstCardMs', 'Open to first card', 5000 * scale],
+    ['firstSearchMs', 'First in-memory search', 500 * scale],
+    ['searchMatchingMs', 'Repeated in-memory search · median', 125 * scale],
+    ['searchEndToEndMs', 'Search through two animation frames · median', 500 * scale],
+    ['newNoteEndToEndMs', 'Paste to painted note · median', 750 * scale],
+    ['writeP95Ms', 'Eight simultaneous writers · p95 per batch', 1500],
+    ['concurrentMs', 'All concurrent writes and delta checks', 20000],
+  ]
+  const rows = metrics.map(([key, label, limit]) => '| ' + label + ' | ' + bench[key] + ' | ' + limit + ' |')
+  const md = [
+    '## Polka load check',
+    '',
+    bench.items +
+      ' generated cards · ' +
+      bench.cardsInDOM +
+      ' initial cards in the DOM · ' +
+      bench.concurrentAdds +
+      ' new cards from ' +
+      bench.writers +
+      ' writers and one reader.',
+    '',
+    '| Scenario | ms | CI limit (ms) |',
+    '| --- | ---: | ---: |',
+    ...rows,
+    '',
+    'Snapshot ' +
+      bench.stateBytes +
+      ' bytes · five-note delta ' +
+      bench.fiveNoteBytes +
+      ' bytes · quick-capture navigation ' +
+      bench.navigationBytes +
+      ' bytes.',
+    '',
+    'The limits flag large regressions. Hosted-runner timings vary.',
+    '',
+  ].join('\n')
+  await fs.writeFile(path.join(result, 'benchmark-load.md'), md)
+  if (process.env.GITHUB_STEP_SUMMARY) await fs.appendFile(process.env.GITHUB_STEP_SUMMARY, md)
+  const failures = metrics.filter(([key, , limit]) => !(bench[key] <= limit))
+  assert.equal(
+    failures.length,
+    0,
+    failures.map(([key, label, limit]) => label + ' ' + bench[key] + ' ms > ' + limit + ' ms').join(', ')
+  )
 }

@@ -1,3 +1,4 @@
+import { tr } from './i18n.ts'
 // Produce text for the user to copy. Never run the commands or include an
 // application connection object, URL or bearer key in another client's config.
 export const clients = {
@@ -9,7 +10,7 @@ export const clients = {
   gemini: 'Gemini CLI',
   copilot: 'Copilot CLI',
   opencode: 'OpenCode',
-  json: 'Другой · JSON',
+  json: 'JSON',
 }
 export type McpClient = keyof typeof clients
 export type Launcher = {
@@ -18,8 +19,10 @@ export type Launcher = {
   readOnly: boolean
   profile?: string
 }
-export const checkPrompt =
-  'Проверь подключение к Polka. Вызови только library_overview и сообщи число активных материалов и уровень доступа. Ничего не меняй.'
+export const checkPrompt = () =>
+  tr(
+    'Проверь подключение к Polka. Вызови только library_overview и сообщи число активных материалов и уровень доступа. Ничего не меняй.'
+  )
 
 export function clientName(id: string | null): McpClient {
   return id && Object.hasOwn(clients, id) ? (id as McpClient) : 'codex'
@@ -33,12 +36,12 @@ export function connectionFor(client: McpClient, { command, windows, readOnly, p
     kind: 'json' as const,
     text: JSON.stringify(data, null, 2),
     target,
-    hint: 'Добавь запись polka к существующим серверам и перезапусти клиент.',
+    hint: tr('Добавь запись polka к существующим серверам и перезапусти клиент.'),
   })
   const terminal = (text: string, hint: string) => ({
     kind: 'command' as const,
     text,
-    target: windows ? 'PowerShell' : 'Терминал',
+    target: windows ? 'PowerShell' : tr('Терминал'),
     hint,
   })
   const quote = (s: string) => {
@@ -63,7 +66,7 @@ export function connectionFor(client: McpClient, { command, windows, readOnly, p
     const raw = JSON.stringify({ name: 'polka', ...stdio })
     return terminal(
       'code --add-mcp ' + quote(windows ? raw.replaceAll('"', '\\"') : raw),
-      'Открой «MCP: List Servers» в палитре команд и выбери polka.'
+      tr('Открой «MCP: List Servers» в палитре команд и выбери polka.')
     )
   }
   if (!plain) {
@@ -98,7 +101,7 @@ export function connectionFor(client: McpClient, { command, windows, readOnly, p
             '\nargs = ' +
             JSON.stringify(args) +
             (profile ? '\n[mcp_servers.polka.env]\nPOLKA_DATA = ' + JSON.stringify(profile) : ''),
-          hint: 'Добавь секцию polka, сохрани файл и открой новый чат.',
+          hint: tr('Добавь секцию polka, сохрани файл и открой новый чат.'),
         }
     }
   }
@@ -106,28 +109,51 @@ export function connectionFor(client: McpClient, { command, windows, readOnly, p
     case 'codex':
       return terminal(
         'codex mcp add polka' + envFlag + ' -- ' + run,
-        'Выполни команду один раз и открой новый чат Codex.'
+        tr('Выполни команду один раз и открой новый чат Codex.')
       )
     case 'claude':
       return terminal(
         'claude mcp add --scope user --transport stdio polka' + envFlag + ' -- ' + run,
-        'В новом сеансе Claude Code проверь /mcp. Попробуй /polka:today.'
+        tr('В новом сеансе Claude Code проверь /mcp. Попробуй /polka:today.')
       )
     case 'gemini':
       // Gemini consumes the executable before its "--" argument separator.
       return terminal(
         'gemini mcp add --scope user' + envFlag + ' polka ' + quote(command) + ' -- ' + flags,
-        'В доверенной папке проверь подключение через gemini mcp list.'
+        tr('В доверенной папке проверь подключение через gemini mcp list.')
       )
     case 'copilot':
       return terminal(
         'copilot mcp add' + envFlag + ' polka -- ' + run,
-        'Проверь подключение через copilot mcp get polka.'
+        tr('Проверь подключение через copilot mcp get polka.')
       )
     case 'opencode':
       return terminal(
         'opencode mcp add polka' + envFlag + ' -- ' + run,
-        'Выполни в нужном проекте. Проверь через opencode mcp list.'
+        tr('Выполни в нужном проекте. Проверь через opencode mcp list.')
       )
   }
+}
+
+// Include only the stdio recipe. No network credentials, bearer tokens or library contents.
+export function setupPrompt(id: McpClient, launcher: Launcher) {
+  const item = connectionFor(id, launcher)
+  const target = id === 'json' ? 'MCP' : clients[id]
+  const instructions = [
+    tr('Подключи локальный MCP-сервер Polka по stdio.') + ' ' + target + ' · ' + item.target,
+    tr(
+      'Сохрани остальные серверы. Если polka уже подключена иначе, сначала уточни, что заменить. Не меняй права библиотеки и не запрашивай ключи.'
+    ),
+    launcher.command === 'polka-server'
+      ? tr(
+          'Найди установленную Polka на компьютере с библиотекой. Если путь или профиль неизвестен, спроси меня.'
+        )
+      : '',
+    item.kind === 'command'
+      ? tr('Проверь путь и выполни команду один раз.')
+      : tr('Объедини эту запись с текущей конфигурацией.'),
+  ]
+    .filter(Boolean)
+    .join('\n')
+  return [instructions, item.text, checkPrompt()].join('\n\n')
 }

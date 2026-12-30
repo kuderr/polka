@@ -1,0 +1,196 @@
+{
+  "product": {
+    "message": "Polka — ライブラリに保存"
+  },
+  "description": {
+    "message": "ページ、引用、スクリーンショット、再生位置付きの動画リンク、選んだタブを個人の Polka ライブラリに保存できます。"
+  },
+  "action": {
+    "message": "Polka に追加"
+  },
+  "save": {
+    "message": "ページを保存"
+  },
+  "screenshot": {
+    "message": "スクリーンショット付きで保存"
+  },
+  "moment": {
+    "message": "現在の再生位置で動画を保存"
+  },
+  "collection": {
+    "message": "複数のタブを選択"
+  },
+  "quote": {
+    "message": "選択したテキストをリンク付きで保存"
+  },
+  "link": {
+    "message": "リンクを保存"
+  },
+  "image": {
+    "message": "画像の URL を保存"
+  },
+  "settings": {
+    "message": "Polka の設定"
+  },
+  "title": {
+    "message": "Polka · ブラウザ拡張機能"
+  },
+  "connection": {
+    "message": "接続"
+  },
+  "connectHelp": {
+    "message": "Polka の「設定」→「拡張機能」で接続情報をコピーし、ここに貼り付けてください。"
+  },
+  "pasteConnection": {
+    "message": "接続情報を貼り付け"
+  },
+  "connect": {
+    "message": "接続"
+  },
+  "disconnect": {
+    "message": "接続を解除"
+  },
+  "shortcuts": {
+    "message": "キーボード ショートカット"
+  },
+  "customize": {
+    "message": "変更する"
+  },
+  "unassigned": {
+    "message": "未設定"
+  },
+  "openShortcuts": {
+    "message": "変更するには $address$ を開いてください。",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "saveHelp": {
+    "message": "Polka のアイコンでページを受信トレイに保存します。引用やリンクは右クリックで保存できます。"
+  },
+  "videoHelp": {
+    "message": "YouTube、Vimeo、直接開いた動画ファイルの現在の再生位置をリンクとして保存できます。動画自体はサイトに残ります。"
+  },
+  "tabs": {
+    "message": "このウィンドウのタブ"
+  },
+  "tabHelp": {
+    "message": "まとめて保存するページを選べます。タブへのアクセスは一覧の取得時のみ必要です。"
+  },
+  "chooseTabs": {
+    "message": "タブを選択"
+  },
+  "search": {
+    "message": "タイトルまたは URL で検索"
+  },
+  "searchTabs": {
+    "message": "タブを検索"
+  },
+  "selectAll": {
+    "message": "すべて選択"
+  },
+  "send": {
+    "message": "選択したタブを追加"
+  },
+  "checking": {
+    "message": "接続を確認中…"
+  },
+  "connected": {
+    "message": "Polka に接続しました"
+  },
+  "disconnected": {
+    "message": "接続を解除しました"
+  },
+  "selected": {
+    "message": "$total$ 件中 $chosen$ 件を選択",
+    "placeholders": {
+      "chosen": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "added": {
+    "message": "追加 · $count$ 件",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "repeated": {
+    "message": "保存済み · $count$ 件",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "updated": {
+    "message": "カードを更新しました"
+  },
+  "noTabPermission": {
+    "message": "タブへのアクセスが拒否されました。"
+  },
+  "noServerPermission": {
+    "message": "このサーバーへの接続を許可してください。"
+  },
+  "noTabs": {
+    "message": "このウィンドウに保存できるウェブページはありません。"
+  },
+  "selectFirst": {
+    "message": "タブを 1 つ以上選んでください。"
+  },
+  "settingsError": {
+    "message": "設定を読み込めません。Polka に再接続してください。"
+  },
+  "invalidAddress": {
+    "message": "Polka の設定から拡張機能用の接続情報をコピーしてください。"
+  },
+  "invalidKey": {
+    "message": "接続キーを確認してください。"
+  },
+  "tooLarge": {
+    "message": "テキストまたはスクリーンショットが大きすぎます。"
+  },
+  "quoteFull": {
+    "message": "ノートの容量が足りません。引用を別のノートに保存してください。"
+  },
+  "needPage": {
+    "message": "通常の HTTP または HTTPS ページを開いてください。"
+  },
+  "notConfirmed": {
+    "message": "保存を確認できませんでした。もう一度お試しください。"
+  },
+  "connectFirst": {
+    "message": "拡張機能の設定で Polka に接続してください。"
+  },
+  "unavailable": {
+    "message": "Polka に接続できません。アプリを開いてもう一度お試しください。"
+  },
+  "openTab": {
+    "message": "キャプチャするタブを開いてください。"
+  },
+  "changedPage": {
+    "message": "ページが変わりました。もう一度お試しください。"
+  },
+  "unsupportedVideo": {
+    "message": "YouTube、Vimeo、または動画ファイルを直接開いてください。"
+  },
+  "waitForAd": {
+    "message": "広告終了後にもう一度お試しください。"
+  },
+  "videoNotReady": {
+    "message": "動画を再生してもう一度お試しください。ライブ配信には対応していません。"
+  },
+  "videoAccess": {
+    "message": "再生位置を取得できません。動画を別のタブで開いてください。"
+  },
+  "privateVideo": {
+    "message": "動画のリンクまたはタイトルにアクセス情報が含まれている可能性があります。公開リンクを開いてもう一度お試しください。"
+  }
+}

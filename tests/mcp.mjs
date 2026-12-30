@@ -13,7 +13,11 @@ let ui
 async function watchUI() {
   const { launchBrowser } = await import('./browser.mjs')
   const browser = await launchBrowser()
-  const page = await browser.newPage({ viewport: { width: 1370, height: 840 }, reducedMotion: 'reduce' })
+  const page = await browser.newPage({
+    locale: 'ru-RU',
+    viewport: { width: 1370, height: 840 },
+    reducedMotion: 'reduce',
+  })
   page.setDefaultTimeout(10500)
   const errors = []
   page.on('pageerror', (e) => errors.push(e.message))

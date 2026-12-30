@@ -438,11 +438,69 @@
 body:has(.shelf-selection) [data-sonner-toaster][data-y-position='bottom'] {
   bottom: 94px;
 }
-body:has(.preferences) [data-sonner-toaster][data-y-position='bottom'] {
-  left: calc((100vw - 680px) / 2);
-}
-@media (max-width: 1060px) {
+/* On narrow screens Sonner positions toasts from the mobile safe inset.
+   Only move the toaster when there is room beside the settings drawer. */
+@media (min-width: 1061px) {
   body:has(.preferences) [data-sonner-toaster][data-y-position='bottom'] {
-    left: 50%;
+    left: calc((100vw - 680px) / 2);
   }
+}
+.references-panel > p {
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.reference-places {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+}
+.reference-places > button {
+  display: flex;
+  text-align: start;
+  gap: 12px;
+  align-items: center;
+  padding: 9px 10px;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 500;
+  min-width: 0;
+}
+.reference-places > button:hover {
+  background: var(--muted);
+}
+.reference-places > button span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.reference-places > button small {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted-foreground);
+}
+.reference-places > button svg {
+  width: 16px;
+  height: 16px;
+  color: var(--muted-foreground);
+}
+.reference-places > p {
+  margin: 10px;
+}
+/* Equal-height rows keep the scrollbar accurate while offscreen cards are
+   unmounted. Smaller shelves retain natural title heights. */
+[data-windowed] {
+  overflow-anchor: none;
+}
+[data-windowed] .mat-title {
+  min-height: 2lh;
+}
+.density-small .mat-list[data-windowed] .mat-title {
+  min-height: 1lh;
+}
+.material-body {
+  scroll-margin-block: 84px;
 }

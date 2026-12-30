@@ -67,6 +67,14 @@ try {
     ctx.pages().find((p) => p.url().includes('tauri.localhost') && !p.url().includes('capture='))
   )
   watch(main)
+  // Hosted Windows workers can have a narrower screen than the default app
+  // window. Exercise the wide sidebar layout even on those virtual displays.
+  if ((await main.evaluate(() => innerWidth)) < 1120) await main.setViewportSize({ width: 1160, height: 800 })
+  await main.locator('.app-shell').waitFor()
+  if ((await main.locator('html').getAttribute('lang')) !== 'ru') {
+    await main.evaluate(() => localStorage.setItem('polka.language', 'ru'))
+    await main.reload()
+  }
   const b = (name, page = main) => page.getByRole('button', { name, exact: true })
   await b('Попробовать на примере Unreal Engine').waitFor()
   const init = await main.evaluate(async () => {
@@ -139,6 +147,8 @@ try {
     await main.keyboard.press('Control+3')
     await b('Разложить 6 карточек').click()
     await main.waitForFunction(() => document.querySelectorAll('.node-card').length === 6)
+    const drawer = main.locator('.drawer-toggle')
+    if ((await drawer.getAttribute('aria-expanded')) === 'false') await drawer.click()
     await main.locator('.tree-board .tree-target').first().waitFor()
     await shot(main, 'board')
     await main.keyboard.press('Control+1')
@@ -182,12 +192,19 @@ try {
       window.__TAURI_INTERNALS__.invoke('extension_folder', { reveal: false })
     )
     assert.equal(path.dirname(folder), path.join(root, 'store'))
-    for (const name of await fs.readdir(path.join(dir, 'extension'))) {
+    const extension = path.join(dir, 'extension')
+    const files = await fs.readdir(extension, { recursive: true, withFileTypes: true })
+    for (const entry of files.filter((item) => item.isFile())) {
+      const file = path.join(entry.parentPath, entry.name)
       assert.deepEqual(
-        await fs.readFile(path.join(folder, name)),
-        await fs.readFile(path.join(dir, 'extension', name))
+        await fs.readFile(path.join(folder, path.relative(extension, file))),
+        await fs.readFile(file)
       )
     }
+    assert.deepEqual(
+      await fs.readFile(path.join(folder, 'LICENSE')),
+      await fs.readFile(path.join(dir, 'LICENSE'))
+    )
     const saveMode = process.env.POLKA_TEST_WINDOWS_SAVE
     if (saveMode === '1' || saveMode === 'manual') {
       const output = path.join(root, 'native-backup.zip')
@@ -235,24 +252,51 @@ try {
     }
     await b('Горячие клавиши').click()
     await main.getByText('Вставить на полку', { exact: true }).waitFor()
+    const bind = async (id, key) => {
+      const row = main.locator('[data-shortcut="' + id + '"]')
+      await row.locator('.shortcut-record').click()
+      await row.locator('[aria-pressed=true]').waitFor()
+      await main.keyboard.press(key)
+      await row.locator('.shortcut-record[aria-pressed=false]').waitFor()
+    }
+    await bind('quick', 'Control+Shift+F8')
+    await main.waitForFunction(() => localStorage.getItem('polka.shortcut') === 'CommandOrControl+Shift+F8')
     await b('Выключен').click()
     await main.waitForFunction(() => localStorage.getItem('polka.shortcut') === '')
     await main.locator('.key-presets button').first().click()
     await main.waitForFunction(
       () => localStorage.getItem('polka.shortcut') === 'CommandOrControl+Shift+Space'
     )
+    await bind('save', 'Control+Shift+Enter')
+    await main.waitForFunction(
+      () => JSON.parse(localStorage.getItem('polka.shortcuts') || '{}').save === 'Mod+Shift+Enter'
+    )
+    await b('Основные').click()
+    const language = main.locator('.language-pref select')
+    await language.selectOption('en')
+    await b('Shortcuts').waitFor()
     await main.keyboard.press('Escape')
     await main.getByRole('dialog').waitFor({ state: 'hidden' })
     await invoke(main, 'quick')
     quick = await waitFor(() => ctx.pages().find((p) => p.url().includes('capture=1')))
     watch(quick)
-    const input = quick.getByLabel('Ссылки или заметка')
+    const input = quick.getByLabel('Links or note')
     await input.waitFor()
     assert.equal(await invoke(main, 'can_switch'), false)
     await input.fill('Быстрый ввод из Tauri')
     await shot(quick, 'capture')
-    await quick.keyboard.press('Control+Enter')
-    await waitFor(() => quick.isClosed(), 4000)
+    await quick.keyboard.press('Control+Shift+Enter')
+    await waitFor(() => quick.isClosed(), 6500)
+    await main.keyboard.press('Control+,')
+    await language.selectOption('ru')
+    await b('Горячие клавиши').click()
+    await main.locator('[data-shortcut="save"] .shortcut-reset').click()
+    await main.waitForFunction(() => !localStorage.getItem('polka.shortcuts'))
+    await main.keyboard.press('Escape')
+    await main.getByRole('dialog').waitFor({ state: 'hidden' })
+    console.log(
+      'PREFERENCES PASS · change system shortcut, reset, change language and save from a second WebView with remapped keys'
+    )
     await b('Главное меню').click()
     await main.getByRole('menuitem', { name: 'Входящие', exact: true }).click()
     await b('Быстрый ввод из Tauri').waitFor({ timeout: 8500 })

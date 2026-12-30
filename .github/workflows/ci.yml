@@ -64,6 +64,18 @@ jobs:
           npm exec -- playwright-core install --with-deps chromium firefox webkit --no-shell
           npm run test:server
           npm run test:extension
+      - name: Measure 10,000 cards and concurrent saves
+        run: npm run test:load
+      - name: Keep load-test numbers
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: load-test
+          path: |
+            tests/results/benchmark-load.json
+            tests/results/benchmark-load.md
+          retention-days: 14
+          if-no-files-found: warn
       - name: Test the app in Chromium, Firefox and WebKit
         run: |
           for engine in chromium firefox webkit; do

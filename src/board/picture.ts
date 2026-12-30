@@ -1,3 +1,4 @@
+import { tr } from '../i18n.ts'
 import { getBezierPath, Position } from '@xyflow/react'
 import { save, type Api } from '../api'
 import { source, type Item } from '../model'
@@ -94,14 +95,14 @@ async function preview(ctx: Paint, it: Item, api: Api, n: Block) {
 }
 export async function savePicture(file: BoardFile, items: Item[], api: Api) {
   const { nodes, edges } = file.scene
-  if (!nodes.length) throw Error('На доске пока ничего нет')
+  if (!nodes.length) throw Error(tr('На доске пока ничего нет'))
   const box = bounds(nodes, 72)
   const scale = Math.min(2, 8192 / box.width, 8192 / box.height, Math.sqrt(16e6 / (box.width * box.height)))
   const canvas = document.createElement('canvas')
   canvas.width = Math.ceil(box.width * scale)
   canvas.height = Math.ceil(box.height * scale)
   const ctx = canvas.getContext('2d')
-  if (!ctx) throw Error('Не удалось подготовить изображение')
+  if (!ctx) throw Error(tr('Не удалось подготовить изображение'))
   ctx.fillStyle = '#f8f9f8'
   ctx.fillRect(0, 0, canvas.width, canvas.height)
   ctx.scale(scale, scale)
@@ -169,7 +170,7 @@ export async function savePicture(file: BoardFile, items: Item[], api: Api) {
       else {
         ctx.fillStyle = '#65696a'
         ctx.font = '14px sans-serif'
-        words(ctx, 'В корзине', w / 2, h / 2, w - 15, 18, 1, true)
+        words(ctx, tr('В корзине'), w / 2, h / 2, w - 15, 18, 1, true)
       }
     } else if (n.kind === 'ink') {
       ctx.fill(new Path2D(inkPath(n.points || [], n.weight || 4)))
@@ -210,7 +211,7 @@ export async function savePicture(file: BoardFile, items: Item[], api: Api) {
     ctx.restore()
   }
   const blob = await new Promise<Blob>((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject(Error('Не удалось создать PNG'))), 'image/png')
+    canvas.toBlob((b) => (b ? resolve(b) : reject(Error(tr('Не удалось создать PNG')))), 'image/png')
   )
   canvas.width = canvas.height = 0
   return save(blob, 'Polka - ' + file.name.replace(/[^\p{L}\p{N} _.-]/gu, '_') + '.png')

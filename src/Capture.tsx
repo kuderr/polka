@@ -1,3 +1,4 @@
+import { tr } from './i18n.ts'
 import { useEffect, useRef, useState } from 'react'
 import { FolderPlus, Layers, LoaderCircle, Paperclip, Square, X } from 'lucide-react'
 import { toast } from 'sonner'
@@ -8,7 +9,8 @@ import { Switch } from '@/components/ui/switch'
 import { Checkbox } from '@/components/ui/checkbox'
 import { closeQuick, explain, native, quickMode } from './api'
 import { dest, type Store } from './useLibrary'
-import { parseInput, type Entry, size, cmdKey } from './model'
+import { parseInput, type Entry, size } from './model'
+import { matchesShortcut, shortcutLabel } from './shortcuts.ts'
 import { draftName, isFile, type Draft } from './collect'
 import { FolderSelect, IconButton, Modal } from './ui'
 import { cn } from './lib/utils'
@@ -80,7 +82,7 @@ export function Capture({
     setError('')
     try {
       if (quickMode && remoteAtOpen !== localStorage.getItem('polka.remote'))
-        throw Error('Библиотека изменилась. Скопируй ввод и открой окно заново.')
+        throw Error(tr('Библиотека изменилась. Скопируй ввод и открой окно заново.'))
       let id = folder
       if (creating && name.trim()) {
         id = (await s.rpc('folder', { name, folder })).id
@@ -100,7 +102,7 @@ export function Capture({
         setFiles([])
         setAsNote(false)
         localStorage.setItem('polka.quick', String(id))
-        await closeQuick().catch(() => toast.success('Сохранено в Polka'))
+        await closeQuick().catch(() => toast.success(tr('Сохранено в Polka')))
       } else close()
     } catch (e) {
       setError(explain(e))
@@ -119,14 +121,19 @@ export function Capture({
           receive(Array.from(e.dataTransfer.files))
         }
       }}
-      onKeyDown={(e) => {
-        if (e.nativeEvent.isComposing) return
+      onKeyDownCapture={(e) => {
+        if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229 || e.repeat) return
         if (e.key === 'Escape' && quickMode) void closeQuick()
         if (
-          e.key === 'Enter' &&
-          (e.ctrlKey ||
-            e.metaKey ||
-            (!e.shiftKey && e.target === input.current && entries.length > 0 && entries.every((x) => x.url)))
+          matchesShortcut(e.nativeEvent, 'save') ||
+          (e.key === 'Enter' &&
+            !e.shiftKey &&
+            !e.altKey &&
+            !e.ctrlKey &&
+            !e.metaKey &&
+            e.target === input.current &&
+            entries.length > 0 &&
+            entries.every((x) => x.url))
         ) {
           e.preventDefault()
           void submit()
@@ -144,14 +151,14 @@ export function Capture({
             receive(Array.from(e.clipboardData.files))
           }
         }}
-        placeholder="Вставь ссылки, скриншот или напиши заметку…"
-        aria-label="Ссылки или заметка"
+        placeholder={tr('Вставь ссылки, скриншот или напиши заметку…')}
+        aria-label={tr('Ссылки или заметка')}
         className="entry"
       />
       {parseInput(text).some((x) => x.url) && (
         <label className="text-xs text-muted-foreground flex items-center gap-2">
           <Checkbox checked={asNote} onCheckedChange={(v) => setAsNote(!!v)} />
-          Сохранить одним текстом
+          {tr('Сохранить одним текстом')}
         </label>
       )}
       {files.length > 0 && (
@@ -162,7 +169,7 @@ export function Capture({
               <span className="truncate flex-1">{f.name}</span>
               <span className="text-xs text-muted-foreground">{size(f.size)}</span>
               <IconButton
-                label="Исключить файл"
+                label={tr('Исключить файл')}
                 className="size-7"
                 onClick={() => setFiles(files.filter((_, k) => k !== i))}
               >
@@ -185,21 +192,23 @@ export function Capture({
       <div className="flex gap-1 flex-wrap items-center">
         <Button variant="ghost" size="sm" onClick={() => file.current?.click()}>
           <Paperclip />
-          Файлы
+          {tr('Файлы')}
         </Button>
         {collect && (
           <Button variant="ghost" size="sm" onClick={collect} disabled={!!count}>
             <Layers />
-            {native ? 'Сбор из буфера' : 'Пакетный ввод'}
+            {native ? tr('Сбор из буфера') : tr('Пакетный ввод')}
           </Button>
         )}
         {!quickMode && (
-          <span className="text-xs ml-auto text-muted-foreground hidden sm:block">{cmdKey()} + Enter</span>
+          <span className="text-xs ml-auto text-muted-foreground hidden sm:block">
+            {shortcutLabel('save')}
+          </span>
         )}
       </div>
       {creating && (
         <Input
-          placeholder={folder ? 'Новая подпапка' : 'Новый проект'}
+          placeholder={folder ? tr('Новая подпапка') : tr('Новый проект')}
           autoFocus
           value={name}
           onChange={(e) => setName(e.target.value)}
@@ -208,8 +217,8 @@ export function Capture({
       )}
       {!!targetPlan && (
         <label className="text-sm flex items-center gap-2">
-          <Checkbox checked onCheckedChange={() => setTarget(0)} />В список «
-          {s.lib.plans.find((p) => p.id === targetPlan)?.name}»
+          <Checkbox checked onCheckedChange={() => setTarget(0)} />
+          {tr('В список «{name}»', { name: s.lib.plans.find((p) => p.id === targetPlan)?.name || '' })}
         </label>
       )}
       {error && (
@@ -221,7 +230,7 @@ export function Capture({
         <div className="flex items-center min-w-0 max-w-full">
           <FolderSelect folders={s.lib.folders} value={folder} change={setFolder} />
           <IconButton
-            label={creating ? 'Без новой папки' : 'Создать здесь папку'}
+            label={creating ? tr('Без новой папки') : tr('Создать здесь папку')}
             className="size-8"
             onClick={() => create(!creating)}
           >
@@ -230,7 +239,7 @@ export function Capture({
         </div>
         <Button disabled={!count || saving} onClick={submit} className="ml-auto">
           {saving && <LoaderCircle className="animate-spin" />}
-          {saving && s.uploading ? s.uploading : 'Добавить' + (count > 1 ? ' · ' + count : '')}
+          {saving && s.uploading ? s.uploading : tr('Добавить') + (count > 1 ? ' · ' + count : '')}
         </Button>
       </div>
     </div>
@@ -253,16 +262,6 @@ export function CollectPanel({ s, close }: { s: Store; close: () => void }) {
   const webDrafts = parseInput(typed)
   const drafts = native ? v.drafts : webDrafts
   const selected = drafts.filter((_, i) => !excluded.has(i))
-  useEffect(() => {
-    function confirm(e: KeyboardEvent) {
-      if (!busy && selected.length && !e.isComposing && (e.ctrlKey || e.metaKey) && e.key === 'Enter') {
-        e.preventDefault()
-        void save()
-      }
-    }
-    document.addEventListener('keydown', confirm)
-    return () => document.removeEventListener('keydown', confirm)
-  })
   async function save() {
     if (busy || !selected.length) return
     c.stop()
@@ -285,12 +284,18 @@ export function CollectPanel({ s, close }: { s: Store; close: () => void }) {
   }
   return (
     <Modal
-      title={native ? 'Сбор из буфера' : 'Пакетный ввод'}
+      onKeyDownCapture={(e) => {
+        if (!busy && selected.length && matchesShortcut(e.nativeEvent, 'save')) {
+          e.preventDefault()
+          void save()
+        }
+      }}
+      title={native ? tr('Сбор из буфера') : tr('Пакетный ввод')}
       close={close}
       description={
         native
-          ? 'Новые копирования остаются в памяти до твоего подтверждения. Сеанс длится пять минут.'
-          : 'Вставь ссылки, разделённые пробелами или переносами строк. Сними отметки с ненужных.'
+          ? tr('Новые копирования остаются в памяти до твоего подтверждения. Сеанс длится пять минут.')
+          : tr('Вставь ссылки, разделённые пробелами или переносами строк. Сними отметки с ненужных.')
       }
     >
       {native ? (
@@ -298,10 +303,14 @@ export function CollectPanel({ s, close }: { s: Store; close: () => void }) {
           <div className="flex justify-between items-center gap-2">
             <span className="font-medium">
               {v.until
-                ? 'Идёт сбор · ' + Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
+                ? tr('Идёт сбор ·') +
+                  ' ' +
+                  Math.floor(seconds / 60) +
+                  ':' +
+                  String(seconds % 60).padStart(2, '0')
                 : mode === 'links'
-                  ? 'Только ссылки'
-                  : 'Ссылки, текст и снимки'}
+                  ? tr('Только ссылки')
+                  : tr('Ссылки, текст и снимки')}
             </span>
             <Button
               size="sm"
@@ -312,26 +321,29 @@ export function CollectPanel({ s, close }: { s: Store; close: () => void }) {
               {v.until ? (
                 <>
                   <Square />
-                  Остановить
+                  {tr('Остановить')}
                 </>
               ) : v.drafts.length ? (
-                'Продолжить'
+                tr('Продолжить')
               ) : (
-                'Начать сбор'
+                tr('Начать сбор')
               )}
             </Button>
           </div>
           {!v.until && (
             <label className="flex gap-3 justify-between items-center text-sm mt-3">
-              Также текст и скриншоты
+              {tr('Также текст и скриншоты')}
               <Switch checked={mode === 'all'} onCheckedChange={(v) => setMode(v ? 'all' : 'links')} />
             </label>
           )}
-          {mode === 'all' && <p className="muted mt-2">Не копируй пароли и личные данные во время сбора.</p>}
+          {mode === 'all' && (
+            <p className="muted mt-2">{tr('Не копируй пароли и личные данные во время сбора.')}</p>
+          )}
           {v.until ? (
             <p className="muted mt-2">
-              Переключайся между окнами и копируй {mode === 'all' ? 'материалы' : 'ссылки'}. Это окно можно
-              свернуть.
+              {mode === 'all'
+                ? tr('Копируй материалы в других приложениях. Это окно можно свернуть.')
+                : tr('Копируй ссылки в других приложениях. Это окно можно свернуть.')}
             </p>
           ) : (
             v.status && <p className="muted mt-2">{v.status}</p>
@@ -344,7 +356,7 @@ export function CollectPanel({ s, close }: { s: Store; close: () => void }) {
             write(e.target.value)
             setExcluded(new Set())
           }}
-          aria-label="Подборка ссылок"
+          aria-label={tr('Подборка ссылок')}
           placeholder="https://…"
           autoFocus
         />
@@ -382,11 +394,11 @@ export function CollectPanel({ s, close }: { s: Store; close: () => void }) {
                 setExcluded(new Set())
               }}
             >
-              Сбросить
+              {tr('Сбросить')}
             </Button>
           )}
-          <Button disabled={!selected.length || busy} title={cmdKey() + ' + Enter'} onClick={save}>
-            {busy ? 'Сохраняю…' : 'Сохранить' + (selected.length ? ' · ' + selected.length : '')}
+          <Button disabled={!selected.length || busy} title={shortcutLabel('save')} onClick={save}>
+            {busy ? tr('Сохраняю…') : tr('Сохранить') + (selected.length ? ' · ' + selected.length : '')}
           </Button>
         </div>
       </div>

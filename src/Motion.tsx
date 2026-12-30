@@ -18,7 +18,7 @@ type GridProps = {
   list: boolean
   layout: string
   location: string
-  count: number
+  viewport?: { start: number; before: number; after: number }
 }
 type Snapshot = Map<number, { box: DOMRect; ghost?: HTMLElement; changed: boolean }>
 const visible = (box: DOMRect) => box.top < window.innerHeight + 120 && box.bottom > -120
@@ -27,10 +27,11 @@ const visible = (box: DOMRect) => box.top < window.innerHeight + 120 && box.bott
 export class MotionGrid extends Component<GridProps, object, Snapshot | null> {
   root = createRef<HTMLDivElement>()
   getSnapshotBeforeUpdate(prev: GridProps): Snapshot | null {
-    const { items, count, layout, list, location } = this.props
+    const { items, viewport, layout, list, location } = this.props
     if (
       !this.root.current ||
       location !== prev.location ||
+      viewport?.start !== prev.viewport?.start ||
       list !== prev.list ||
       reduced() ||
       !Element.prototype.animate
@@ -39,11 +40,10 @@ export class MotionGrid extends Component<GridProps, object, Snapshot | null> {
     if (
       prev.layout === layout &&
       (items === prev.items ||
-        (items.length === prev.items.length &&
-          items.slice(0, prev.count).every((it, k) => it === prev.items[k])))
+        (items.length === prev.items.length && items.every((it, k) => it === prev.items[k])))
     )
       return null
-    const next = new Map(items.slice(0, count).map((it) => [it.id, it]))
+    const next = new Map(items.map((it) => [it.id, it]))
     const result: Snapshot = new Map()
     for (const [k, child] of Array.from(this.root.current.children).entries()) {
       const id = prev.items[k]?.id
@@ -141,6 +141,13 @@ export class MotionGrid extends Component<GridProps, object, Snapshot | null> {
         key={this.props.location + this.props.list}
         ref={this.root}
         className={this.props.list ? 'mat-list' : 'mat-grid'}
+        data-windowed={this.props.viewport ? '' : undefined}
+        style={
+          this.props.viewport && {
+            paddingTop: this.props.viewport.before,
+            paddingBottom: this.props.viewport.after,
+          }
+        }
       >
         {this.props.children}
       </div>

@@ -1,3 +1,4 @@
+import { tr, language } from './i18n.ts'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { explain } from './api'
@@ -41,6 +42,7 @@ export function useShelf(s: Store) {
         (saved ? 'manual' : (readSort(localStorage.getItem('polka.sort')) ?? 'recent')))
   const sort = preferred === 'manual' && (!!query || isTrash) ? 'recent' : preferred
   const folder = lib.folders.find((f) => p.type === 'folder' && f.id === p.id)
+  const locale = language()
   const grid = useMemo(() => {
     const ids = folder && !query ? descend(lib.folders, folder.id) : null
     let items = lib.items.filter(
@@ -52,7 +54,7 @@ export function useShelf(s: Store) {
     )
     if (query) items = filterItems(items, query, lib.folders)
     return ordered(items, sort, order)
-  }, [lib.items, lib.folders, p, query, kind, sort, order])
+  }, [lib.items, lib.folders, p, query, kind, sort, order, locale])
   const ids = useMemo(() => grid.map((i) => i.id), [grid])
   useEffect(() => {
     // Selection belongs to visible cards, including those outside the virtual window.
@@ -89,14 +91,14 @@ export function useShelf(s: Store) {
     }
     select(new Set())
   }
-  function visitShelf(destination: Place) {
+  function visitShelf(destination: Place, focus = 0) {
     // The tree gives folders and their boards separate destinations.
     if (destination.type !== 'plan' && destination.type !== 'trash') {
       boardMode(-1, 'polka.board.' + lib.identity + '.' + scopeOf(destination))
     }
-    s.go(destination)
+    s.go(destination, focus)
   }
-  function visit(b: BoardInfo) {
+  function visit(b: BoardInfo, focus = 0) {
     const key = 'polka.board.' + lib.identity + '.' + b.scope
     boardMode(b.id, key)
     localStorage.setItem(key + '.last', String(b.id))
@@ -105,7 +107,8 @@ export function useShelf(s: Store) {
         ? { type: 'inbox', id: 0 }
         : b.scope
           ? { type: 'folder', id: b.scope }
-          : { type: 'all', id: 0 }
+          : { type: 'all', id: 0 },
+      focus
     )
   }
   function chooseBoard(id: number) {
@@ -138,9 +141,9 @@ export function useShelf(s: Store) {
       const changed = await saveOrder(s.api, lib.identity, { scope, ids: values, version })
       await s.refresh()
       if (undo)
-        toast.success('Порядок сохранён', {
+        toast.success(tr('Порядок сохранён'), {
           id: 'order-' + context,
-          action: { label: 'Отменить', onClick: () => void commit(undo.ids, changed.version, undo.sort) },
+          action: { label: tr('Отменить'), onClick: () => void commit(undo.ids, changed.version, undo.sort) },
         })
     } catch (error) {
       chooseSort(oldSort)

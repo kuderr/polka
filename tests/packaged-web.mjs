@@ -18,7 +18,11 @@ const url =
 let browser
 try {
   browser = await launchBrowser()
-  const page = await browser.newPage({ viewport: { width: 1240, height: 800 }, reducedMotion: 'reduce' })
+  const page = await browser.newPage({
+    locale: 'ru-RU',
+    viewport: { width: 1240, height: 800 },
+    reducedMotion: 'reduce',
+  })
   page.setDefaultTimeout(9500)
   const errors = []
   page.on('pageerror', (err) => errors.push(err.message))

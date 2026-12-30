@@ -15,7 +15,11 @@ async function shot(name) {
 }
 try {
   await server.rpc('previews', { done: false })
-  const ctx = await browser.newContext({ viewport: { width: 1250, height: 840 }, reducedMotion: 'reduce' })
+  const ctx = await browser.newContext({
+    locale: 'ru-RU',
+    viewport: { width: 1250, height: 840 },
+    reducedMotion: 'reduce',
+  })
   page = await ctx.newPage()
   page.on('pageerror', (e) => {
     errors.push(e.message)

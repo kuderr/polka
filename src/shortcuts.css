@@ -1,0 +1,114 @@
+.preferences .shortcut-intro {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+.preferences .shortcut-confirm {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 13px;
+  flex-wrap: wrap;
+  width: 100%;
+}
+.shortcut-confirm span {
+  margin-right: auto;
+}
+.shortcut-list {
+  margin: -5px -7px;
+}
+.shortcut-line {
+  display: flex;
+  align-items: center;
+  border-radius: 8px;
+}
+.shortcut-line:hover,
+.shortcut-item[data-listening] .shortcut-line {
+  background: var(--settings-panel);
+}
+.shortcut-record {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+  min-height: 39px;
+  flex: 1;
+  gap: 10px;
+  min-width: 0;
+  padding: 5px 7px;
+  border-radius: inherit;
+}
+.shortcut-record span,
+.shortcut-static dt {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.preferences .shortcut-record kbd {
+  max-width: 64%;
+  white-space: normal;
+  justify-content: center;
+  text-align: center;
+  flex-shrink: 0;
+  overflow-wrap: anywhere;
+  display: inline-block;
+  line-height: 1.4;
+  padding: 4px 8px;
+}
+.shortcut-record[aria-pressed='true'] kbd {
+  background: var(--foreground);
+  color: var(--background);
+}
+.shortcut-reset {
+  display: grid;
+  place-items: center;
+  height: 32px;
+  width: 32px;
+  color: var(--muted-foreground);
+  border-radius: 7px;
+}
+.shortcut-reset:hover {
+  background: var(--muted);
+  color: var(--foreground);
+}
+.shortcut-reset svg {
+  height: 14px;
+  width: 14px;
+}
+.shortcut-item button:focus-visible,
+.shortcut-touch select:focus-visible,
+.key-presets button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -1px;
+}
+.shortcut-error {
+  color: var(--destructive);
+  font-size: 12px;
+  padding: 4px 7px;
+  overflow-wrap: anywhere;
+}
+.shortcut-touch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-block: 6px;
+}
+.shortcut-touch select,
+.shortcut-touch button {
+  background: var(--background);
+  color: var(--foreground);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 13px;
+  padding: 8px;
+  min-height: 40px;
+}
+.shortcut-touch button[aria-pressed='true'] {
+  background-color: var(--foreground);
+  color: var(--background);
+}
+@media (pointer: coarse) {
+  .shortcut-record,
+  .shortcut-reset {
+    min-height: 44px;
+  }
+}

@@ -1,3 +1,4 @@
+import { tr } from './i18n.ts'
 import { useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent } from 'react'
 import {
   ArrowDown,
@@ -15,6 +16,7 @@ import {
   FolderPlus,
   Inbox,
   Layers,
+  Network,
   LoaderCircle,
   PenLine,
   Plus,
@@ -30,6 +32,7 @@ import { cn } from './lib/utils'
 import { IconButton, Menu, Preview, SourceButton, type Show, type Actions } from './ui'
 import { LinkedText } from './Panels'
 import { copy, openLink } from './api'
+import { copyMarkdown } from './share'
 import type { Draft } from './collect'
 import { source, size, moveOrder, cmdKey, dropped, type Item, type Folder, type Step } from './model'
 import type { Store } from './useLibrary'
@@ -38,6 +41,7 @@ export type Props = { s: Store; show: Show }
 import { range, shortDate, fullDate, type Sort } from './shelf'
 import { acceptsMaterials, beginDrag, dragKind, dragIds } from './drag'
 import { MotionGrid } from './Motion'
+import { useCardWindow } from './useCardWindow'
 import type { Shelf } from './useShelf'
 function toggle(s: Store, id: number) {
   const n = new Set(s.selected)
@@ -97,17 +101,17 @@ export function FolderBar({
       ))}
       {kids.length > 8 && (
         <Button variant="ghost" onClick={() => setMore(!more)}>
-          {more ? 'Свернуть' : 'Ещё ' + (kids.length - 8)}
+          {more ? tr('Свернуть') : tr('Ещё {count}', { count: kids.length - 8 })}
         </Button>
       )}
       <Button
-        aria-label={parent ? 'Новая подпапка' : 'Новый проект'}
+        aria-label={parent ? tr('Новая подпапка') : tr('Новый проект')}
         className="folder-button text-muted-foreground shadow-none"
         variant="outline"
         onClick={() => show({ type: 'folder', parent })}
       >
         <Plus />
-        {!kids.length && (parent ? 'Подпапка' : 'Проект')}
+        {!kids.length && (parent ? tr('Подпапка') : tr('Проект'))}
       </Button>
     </div>
   )
@@ -118,10 +122,10 @@ export function Empty({ s, show, searching = false }: { s: Store; show: Show; se
     return (
       <div className="empty small-empty">
         {searching ? <Search /> : <Trash2 />}
-        <h2>{searching ? 'Ничего не найдено' : 'Корзина пуста'}</h2>
+        <h2>{searching ? tr('Ничего не найдено') : tr('Корзина пуста')}</h2>
         {searching && (
           <Button variant="outline" onClick={() => s.search('')}>
-            Сбросить поиск
+            {tr('Сбросить поиск')}
           </Button>
         )}
       </div>
@@ -156,40 +160,42 @@ export function Empty({ s, show, searching = false }: { s: Store; show: Show; se
       )}
       <h2>
         {start
-          ? 'Что будем изучать?'
+          ? tr('Что будем изучать?')
           : plan
-            ? 'Список пока пуст'
+            ? tr('Список пока пуст')
             : t === 'inbox'
-              ? 'Во входящих пока пусто'
-              : 'Добавь первый материал'}
+              ? tr('Во входящих пока пусто')
+              : tr('Добавь первый материал')}
       </h2>
       <p>
         {plan
-          ? 'Выбери материалы на полке или добавь новые.'
-          : 'Вставь ссылку или скриншот через ' + cmdKey() + ' + V. Можно просто перетащить файлы сюда.'}
+          ? tr('Выбери материалы на полке или добавь новые.')
+          : tr('Вставь ссылку или скриншот через {keys}. Можно просто перетащить файлы сюда.', {
+              keys: cmdKey() + ' + V',
+            })}
       </p>
       <div className="flex items-center justify-center flex-wrap gap-2">
         <Button onClick={() => show({ type: 'add' })}>
           <Plus />
-          Добавить
+          {tr('Добавить')}
         </Button>
         {plan ? (
           <Button variant="outline" onClick={() => show({ type: 'pickItems' })}>
-            Выбрать с полки
+            {tr('Выбрать с полки')}
           </Button>
         ) : (
           t !== 'inbox' && (
             <Button variant="outline" onClick={() => show({ type: 'folder', parent: s.place.id })}>
               <FolderPlus />
-              {t === 'folder' ? 'Подпапка' : 'Создать проект'}
+              {t === 'folder' ? tr('Подпапка') : tr('Создать проект')}
             </Button>
           )
         )}
       </div>
       {start && (
         <Button variant="ghost" size="sm" className="demo-btn" disabled={s.openingDemo} onClick={s.example}>
-          {s.openingDemo ? <LoaderCircle className="animate-spin" /> : <Layers />}Попробовать на примере
-          Unreal Engine
+          {s.openingDemo ? <LoaderCircle className="animate-spin" /> : <Layers />}
+          {tr('Попробовать на примере Unreal Engine')}
         </Button>
       )}
     </div>
@@ -201,45 +207,52 @@ export function Selection({ s, show, shelf }: Props & { shelf: Shelf }) {
     trash = s.place.type === 'trash'
   return (
     <div className="selection shelf-selection">
-      <span>Выбрано {arr.length}</span>
+      <span>{tr('Выбрано {count}', { count: arr.length })}</span>
       <Button variant="ghost" size="sm" onClick={() => s.select(new Set(ids))}>
-        Все
+        {tr('Все')}
       </Button>
       {trash ? (
         <>
           <Button variant="ghost" size="sm" onClick={() => s.trash(arr, false)}>
             <Undo2 />
-            Вернуть
+            {tr('Вернуть')}
           </Button>
-          <IconButton label="Удалить навсегда" onClick={() => show({ type: 'remove', ids: arr })}>
+          <IconButton label={tr('Удалить навсегда')} onClick={() => show({ type: 'remove', ids: arr })}>
             <Trash2 />
           </IconButton>
         </>
       ) : (
         <>
           {shelf.canBoard && (
-            <IconButton label="На доску" onClick={() => shelf.toBoard(arr)}>
+            <IconButton label={tr('На доску')} onClick={() => shelf.toBoard(arr)}>
               <Presentation />
             </IconButton>
           )}
-          <IconButton label="В список" onClick={() => show({ type: 'pickPlan', ids: arr })}>
+          <IconButton label={tr('В список')} onClick={() => show({ type: 'pickPlan', ids: arr })}>
             <ClipboardList />
           </IconButton>
-          <IconButton label="Переместить" onClick={() => show({ type: 'move', ids: arr })}>
+          <IconButton label={tr('Переместить')} onClick={() => show({ type: 'move', ids: arr })}>
             <FolderInput />
           </IconButton>
-          <IconButton label="В корзину" onClick={() => s.trash(arr)}>
+          <IconButton
+            label={tr('Скопировать как Markdown')}
+            onClick={() => void copyMarkdown(shelf.grid.filter((item) => s.selected.has(item.id)))}
+          >
+            <Copy />
+          </IconButton>
+          <IconButton label={tr('В корзину')} onClick={() => s.trash(arr)}>
             <Trash2 />
           </IconButton>
         </>
       )}
-      <IconButton label="Снять выделение" onClick={() => s.select(new Set())}>
+      <IconButton label={tr('Снять выделение')} onClick={() => s.select(new Set())}>
         <X />
       </IconButton>
     </div>
   )
 }
 type Controls = {
+  today: Set<number>
   group: number[]
   shelf: Shelf
   mark: (id: number, multi: boolean, shift: boolean) => void
@@ -254,51 +267,67 @@ function Card({ i, s, show, list, controls }: Props & { i: Item; list: boolean; 
     selected = s.selected.has(id),
     ids = selected && s.selected.size > 1 ? controls.group : [id]
   const [menu, setMenu] = useState(false)
-  const inPlan = s.lib.steps.some((st) => st.item === i.id && st.plan === 1)
+  const inPlan = controls.today.has(i.id)
   const details = () => show({ type: 'detail', id })
   const items: Actions = i.trashed
     ? [
-        { name: 'Восстановить', icon: <Undo2 />, on: () => void s.trash(ids, false) },
-        { name: 'Удалить навсегда', warn: true, icon: <Trash2 />, on: () => show({ type: 'remove', ids }) },
+        { name: tr('Восстановить'), icon: <Undo2 />, on: () => void s.trash(ids, false) },
+        {
+          name: tr('Удалить навсегда'),
+          warn: true,
+          icon: <Trash2 />,
+          on: () => show({ type: 'remove', ids }),
+        },
       ]
     : [
         !!i.url && {
-          name: 'Открыть источник',
+          name: tr('Открыть источник'),
           icon: <ExternalLink />,
           on: () => void s.run(() => openLink(i.url)),
         },
-        { name: 'Открыть карточку', icon: <PenLine />, on: details },
+        { name: tr('Открыть карточку'), icon: <PenLine />, on: details },
+        ids.length === 1 && {
+          name: tr('Где используется'),
+          icon: <Network />,
+          on: () => show({ type: 'uses', id }),
+        },
+        {
+          name: tr('Скопировать как Markdown'),
+          icon: <Copy />,
+          on: () =>
+            void copyMarkdown(ids.length === 1 ? [i] : shelf.grid.filter((item) => s.selected.has(item.id))),
+        },
         !!i.url && {
-          name: 'Скопировать ссылку',
+          name: tr('Скопировать ссылку'),
           icon: <Copy />,
           on: () =>
             void s.run(
               () => copy(i.url),
-              () => toast.success('Скопировано')
+              () => toast.success(tr('Скопировано'))
             ),
         },
         'line',
         {
-          name: inPlan ? 'Убрать из «На сегодня»' : 'На сегодня',
+          name: inPlan ? tr('Убрать из «На сегодня»') : tr('На сегодня'),
           icon: <ClipboardList />,
           on: () => (inPlan ? void s.run(() => s.rpc('removeSteps', { plan: 1, ids })) : void s.addPlan(ids)),
         },
-        shelf.canBoard && { name: 'На доску', icon: <Presentation />, on: () => shelf.toBoard(ids) },
-        { name: 'В другой список', icon: <Plus />, on: () => show({ type: 'pickPlan', ids }) },
-        { name: 'Переместить', icon: <FolderInput />, on: () => show({ type: 'move', ids }) },
+        shelf.canBoard && { name: tr('На доску'), icon: <Presentation />, on: () => shelf.toBoard(ids) },
+        { name: tr('В другой список'), icon: <Plus />, on: () => show({ type: 'pickPlan', ids }) },
+        { name: tr('Переместить'), icon: <FolderInput />, on: () => show({ type: 'move', ids }) },
         shelf.canArrange &&
           !ids.includes(shelf.ids[0]) && {
-            name: 'В начало',
+            name: tr('В начало'),
             icon: <ArrowUpToLine />,
             on: () => shelf.arrange(ids, shelf.ids[0], false),
           },
         {
-          name: selected ? 'Снять выделение' : 'Выбрать',
+          name: selected ? tr('Снять выделение') : tr('Выбрать'),
           icon: <SquareCheck />,
           on: () => mark(id, true, false),
         },
         'line',
-        { name: 'В корзину', icon: <Trash2 />, on: () => void s.trash(ids), warn: true },
+        { name: tr('В корзину'), icon: <Trash2 />, on: () => void s.trash(ids), warn: true },
       ]
   return (
     <article
@@ -318,21 +347,26 @@ function Card({ i, s, show, list, controls }: Props & { i: Item; list: boolean; 
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) forget()
       }}
       onDrop={(e) => drop(e, id)}
-      onDragEnd={forget}
     >
       <div
         className="material-surface"
         draggable={!i.trashed}
         onDragStart={(e) => {
           const root = e.currentTarget.closest('article')
-          if (root)
-            requestAnimationFrame(() => {
-              if (root.matches(':active') || document.body.classList.contains('item-dragging'))
-                root.classList.add('carrying')
-            })
-          document.body.classList.add('item-dragging')
           e.dataTransfer.effectAllowed = 'copyMove'
-          beginDrag(e.dataTransfer, 'items', ids)
+          const drag = beginDrag(e, 'items', ids)
+          document.body.classList.add('item-dragging')
+          const frame = requestAnimationFrame(() => root?.classList.add('carrying'))
+          drag.addEventListener(
+            'abort',
+            () => {
+              cancelAnimationFrame(frame)
+              root?.classList.remove('carrying')
+              document.body.classList.remove('item-dragging')
+              forget()
+            },
+            { once: true }
+          )
           e.dataTransfer.setData('text/plain', i.url || i.body || i.title)
         }}
       >
@@ -348,12 +382,15 @@ function Card({ i, s, show, list, controls }: Props & { i: Item; list: boolean; 
         {list && (
           <>
             <span className="list-folder">
-              {s.lib.folders.find((f) => f.id === i.folder)?.name || 'Входящие'}
+              {s.lib.folders.find((f) => f.id === i.folder)?.name || tr('Входящие')}
             </span>
             <span className="list-size">{i.size ? size(i.size) : '—'}</span>
             <time
               className="list-date"
-              title={'Добавлено ' + fullDate(i.created) + ' · Изменено ' + fullDate(i.updated)}
+              title={tr('Добавлено {date} · Изменено {updated}', {
+                date: fullDate(i.created),
+                updated: fullDate(i.updated),
+              })}
             >
               {shortDate(shelf.sort === 'updated' ? i.updated : i.created)}
             </time>
@@ -376,14 +413,14 @@ function Card({ i, s, show, list, controls }: Props & { i: Item; list: boolean; 
         {i.url && !i.trashed && !s.selected.size && (
           <IconButton
             className="size-8"
-            label="Открыть источник"
+            label={tr('Открыть источник')}
             onClick={() => void s.run(() => openLink(i.url))}
           >
             <ExternalLink />
           </IconButton>
         )}
         <Menu
-          label={'Действия · ' + i.title}
+          label={tr('Действия ·') + ' ' + i.title}
           items={items}
           open={menu}
           onOpenChange={setMenu}
@@ -393,7 +430,7 @@ function Card({ i, s, show, list, controls }: Props & { i: Item; list: boolean; 
       {!!s.selected.size && (
         <button
           className="select-card"
-          aria-label="Выбрать карточку"
+          aria-label={tr('Выбрать карточку')}
           aria-pressed={selected}
           onClick={(e) => mark(id, e.ctrlKey || e.metaKey, e.shiftKey)}
         >
@@ -413,20 +450,12 @@ export function Grid({ s, show, shelf, layout }: Props & { shelf: Shelf; layout:
     if (last.current) delete last.current.dataset.drop
     last.current = null
   }
-  useEffect(() => {
-    function stop() {
-      forget()
+  useEffect(
+    () => () => {
       document.body.classList.remove('item-dragging')
-      document.querySelectorAll('.carrying').forEach((el) => el.classList.remove('carrying'))
-    }
-    window.addEventListener('dragend', stop, true)
-    window.addEventListener('drop', stop, true)
-    return () => {
-      stop()
-      window.removeEventListener('dragend', stop, true)
-      window.removeEventListener('drop', stop, true)
-    }
-  }, [])
+    },
+    []
+  )
   function mark(id: number, multi: boolean, shift: boolean) {
     if (shift) {
       if (!anchor.current || !ids.includes(anchor.current))
@@ -462,15 +491,13 @@ export function Grid({ s, show, shelf, layout }: Props & { shelf: Shelf; layout:
     if (e.altKey && shelf.canArrange) {
       const moving = s.selected.has(id) ? [...s.selected] : [id]
       shelf.arrange(moving, target, by > 0)
+      s.target(id)
       return
     }
     if (!anchor.current) anchor.current = id
     if (e.shiftKey) mark(target, e.ctrlKey || e.metaKey, true)
     else anchor.current = target
-    if (index >= amount) limit(index + 60)
-    requestAnimationFrame(() =>
-      parent.querySelector<HTMLButtonElement>('[data-itemid="' + target + '"] .material-body')?.focus()
-    )
+    s.target(target)
   }
   const after = (e: DragEvent<HTMLElement>) => {
     const rect = e.currentTarget.getBoundingClientRect()
@@ -497,7 +524,12 @@ export function Grid({ s, show, shelf, layout }: Props & { shelf: Shelf; layout:
     const moving = dragIds(e.dataTransfer)
     shelf.arrange(moving, id, after(e))
   }
+  const today = useMemo(
+    () => new Set(s.lib.steps.filter((step) => step.plan === 1).map((step) => step.item)),
+    [s.lib.steps]
+  )
   const controls = {
+    today,
     shelf,
     mark,
     keyboard,
@@ -515,57 +547,40 @@ export function Grid({ s, show, shelf, layout }: Props & { shelf: Shelf; layout:
       </button>
     )
   }
-  const [amount, limit] = useState(60)
-  const bottom = useRef<HTMLDivElement>(null)
+  const location = s.place.type + '-' + s.place.id + '-' + s.query + '-' + shelf.kind
+  const { grid, start, end, viewport } = useCardWindow(ids, list, layout, location, s.targetItem, s.target)
+  const visible = useMemo(() => (viewport ? items.slice(start, end) : items), [items, start, end, !!viewport])
   useEffect(() => {
-    limit(60)
     anchor.current = 0
-  }, [s.place, s.query, list])
-  useEffect(() => {
-    if (!bottom.current || amount >= items.length) return
-    const observer = new IntersectionObserver(
-      (x) => {
-        if (x[0].isIntersecting) limit((n) => n + 60)
-      },
-      { rootMargin: '500px' }
-    )
-    observer.observe(bottom.current)
-    return () => observer.disconnect()
-  }, [amount, items.length])
+  }, [location, list])
   const empty = !items.length
   return (
     <>
       {empty && <Empty s={s} show={show} searching={!!s.query} />}
       {list && !empty && (
         <div className="list-head">
-          <span className="list-title">{heading('Название', 'title', 'reverse')}</span>
-          <span className="list-folder">Папка</span>
-          <span className="list-size">{heading('Размер', 'size')}</span>
+          <span className="list-title">{heading(tr('Название'), 'title', 'reverse')}</span>
+          <span className="list-folder">{tr('Папка')}</span>
+          <span className="list-size">{heading(tr('Размер'), 'size')}</span>
           <span className="list-date">
             {shelf.sort === 'updated'
-              ? heading('Изменено', 'updated', 'recent')
-              : heading('Добавлено', 'recent', 'old')}
+              ? heading(tr('Изменено'), 'updated', 'recent')
+              : heading(tr('Добавлено'), 'recent', 'old')}
           </span>
         </div>
       )}
       <MotionGrid
         list={list}
-        count={amount}
+        ref={grid}
+        viewport={viewport}
         layout={layout}
-        location={s.place.type + '-' + s.place.id + '-' + s.query + '-' + shelf.kind}
-        items={items}
+        location={location}
+        items={visible}
       >
-        {items.slice(0, amount).map((i) => (
+        {visible.map((i) => (
           <Card key={i.id} {...{ i, s, show, list, controls }} />
         ))}
       </MotionGrid>
-      {amount < items.length && (
-        <div ref={bottom} className="more">
-          <Button variant="ghost" onClick={() => limit((n) => n + 60)}>
-            Показать ещё
-          </Button>
-        </div>
-      )}
       {!!s.selected.size && <Selection s={s} show={show} shelf={shelf} />}
     </>
   )
@@ -580,6 +595,12 @@ export function Study({ s, show }: Props) {
   const steps = lib.steps.filter((st) => st.plan === plan)
   const visible = steps.filter((st) => mapping.has(st.item))
   const [pick, set] = useState<number>()
+  useEffect(() => {
+    if (s.targetItem) {
+      set(s.targetItem)
+      s.target(0)
+    }
+  }, [s.targetItem])
   const current = visible.find((v) => v.item === pick) ?? visible.find((v) => !v.done) ?? visible.at(-1)
   const side = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -631,7 +652,7 @@ export function Study({ s, show }: Props) {
       <div className="study-main">
         {(item.cover || !item.body) && (
           <button
-            aria-label="Открыть карточку"
+            aria-label={tr('Открыть карточку')}
             className="study-cover"
             onClick={() => show({ type: 'detail', id: item.id })}
           >
@@ -648,17 +669,17 @@ export function Study({ s, show }: Props) {
             {current.done ? (
               <>
                 <Undo2 />
-                Вернуть к изучению
+                {tr('Вернуть к изучению')}
               </>
             ) : (
               <>
                 <Check />
-                Изучено
+                {tr('Изучено')}
               </>
             )}
           </Button>
           <Button variant="ghost" onClick={() => show({ type: 'detail', id: item.id })}>
-            {item.attachment ? 'Файл' : 'Карточка'}
+            {item.attachment ? tr('Файл') : tr('Карточка')}
           </Button>
         </div>
         {item.body && (
@@ -670,8 +691,8 @@ export function Study({ s, show }: Props) {
       </div>
       <div className="study-side" ref={side}>
         <div className="flex justify-between items-center muted px-2 mb-2">
-          <span>Порядок изучения</span>
-          <span>{left ? 'Осталось ' + left : 'Всё изучено'}</span>
+          <span>{tr('Порядок изучения')}</span>
+          <span>{left ? tr('Осталось {count}', { count: left }) : tr('Всё изучено')}</span>
         </div>
         {visible.map((step, k) => {
           const i = mapping.get(step.item)!
@@ -681,7 +702,7 @@ export function Study({ s, show }: Props) {
               key={i.id}
               draggable
               onDragOver={(e) => e.preventDefault()}
-              onDragStart={(e) => beginDrag(e.dataTransfer, 'step', [i.id])}
+              onDragStart={(e) => beginDrag(e, 'step', [i.id])}
               onDrop={(e) => {
                 e.stopPropagation()
                 e.preventDefault()
@@ -691,7 +712,7 @@ export function Study({ s, show }: Props) {
             >
               <Checkbox
                 className="rounded-full size-5"
-                aria-label={'Изучено · ' + i.title}
+                aria-label={tr('Изучено ·') + ' ' + i.title}
                 checked={!!step.done}
                 onCheckedChange={() => done(step)}
               />
@@ -701,22 +722,22 @@ export function Study({ s, show }: Props) {
               </button>
               <Menu
                 className="size-7"
-                label={'Изменить шаг · ' + i.title}
+                label={tr('Изменить шаг ·') + ' ' + i.title}
                 items={[
                   {
-                    name: 'Выше',
+                    name: tr('Выше'),
                     icon: <ChevronUp />,
                     disabled: k === 0,
                     on: () => reorder(i.id, visible[k - 1].item),
                   },
                   {
-                    name: 'Ниже',
+                    name: tr('Ниже'),
                     icon: <ChevronDown />,
                     disabled: k === visible.length - 1,
                     on: () => reorder(i.id, visible[k + 1].item),
                   },
                   {
-                    name: 'Убрать из списка',
+                    name: tr('Убрать из списка'),
                     icon: <X />,
                     on: () => void s.run(() => s.rpc('removeSteps', { plan, ids: [i.id] })),
                   },
@@ -731,7 +752,7 @@ export function Study({ s, show }: Props) {
           onClick={() => show({ type: 'pickItems' })}
         >
           <Plus />
-          Выбрать с полки
+          {tr('Выбрать с полки')}
         </Button>
       </div>
     </div>

@@ -1,0 +1,196 @@
+{
+  "product": {
+    "message": "Polka — 保存到资料库"
+  },
+  "description": {
+    "message": "将网页、摘录、截图、带时间戳的视频链接和选中的标签页保存到个人 Polka 资料库。"
+  },
+  "action": {
+    "message": "添加到 Polka"
+  },
+  "save": {
+    "message": "保存网页"
+  },
+  "screenshot": {
+    "message": "保存网页并截图"
+  },
+  "moment": {
+    "message": "从当前播放位置保存视频"
+  },
+  "collection": {
+    "message": "选择多个标签页"
+  },
+  "quote": {
+    "message": "保存选中内容和来源链接"
+  },
+  "link": {
+    "message": "保存链接"
+  },
+  "image": {
+    "message": "保存图片链接"
+  },
+  "settings": {
+    "message": "Polka 设置"
+  },
+  "title": {
+    "message": "Polka · 浏览器扩展"
+  },
+  "connection": {
+    "message": "连接"
+  },
+  "connectHelp": {
+    "message": "在 Polka 中打开“设置”→“扩展程序”，复制连接信息并粘贴到此处。"
+  },
+  "pasteConnection": {
+    "message": "粘贴连接信息"
+  },
+  "connect": {
+    "message": "连接"
+  },
+  "disconnect": {
+    "message": "断开连接"
+  },
+  "shortcuts": {
+    "message": "快捷键"
+  },
+  "customize": {
+    "message": "更改快捷键"
+  },
+  "unassigned": {
+    "message": "未设置"
+  },
+  "openShortcuts": {
+    "message": "打开 $address$ 即可更改快捷键。",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "saveHelp": {
+    "message": "点击 Polka 图标将网页存到收件箱。右键点击即可保存摘录或链接。"
+  },
+  "videoHelp": {
+    "message": "可为 YouTube、Vimeo 和直接打开的视频文件保存指向当前播放位置的链接。视频仍保留在原网站。"
+  },
+  "tabs": {
+    "message": "当前窗口的标签页"
+  },
+  "tabHelp": {
+    "message": "选择要一起保存的网页。仅在获取列表时需要访问标签页。"
+  },
+  "chooseTabs": {
+    "message": "选择标签页"
+  },
+  "search": {
+    "message": "按标题或网址搜索"
+  },
+  "searchTabs": {
+    "message": "搜索标签页"
+  },
+  "selectAll": {
+    "message": "全选"
+  },
+  "send": {
+    "message": "添加所选标签页"
+  },
+  "checking": {
+    "message": "正在检查连接…"
+  },
+  "connected": {
+    "message": "已连接到 Polka"
+  },
+  "disconnected": {
+    "message": "已断开连接"
+  },
+  "selected": {
+    "message": "已选 $chosen$ 项，共 $total$ 项",
+    "placeholders": {
+      "chosen": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "added": {
+    "message": "已添加 · $count$ 项",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "repeated": {
+    "message": "已存在 · $count$ 项",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "updated": {
+    "message": "卡片已更新"
+  },
+  "noTabPermission": {
+    "message": "无权访问标签页。"
+  },
+  "noServerPermission": {
+    "message": "请允许扩展程序连接此服务器。"
+  },
+  "noTabs": {
+    "message": "此窗口中没有可保存的网页。"
+  },
+  "selectFirst": {
+    "message": "请至少选择一个标签页。"
+  },
+  "settingsError": {
+    "message": "无法读取设置。请重新连接 Polka。"
+  },
+  "invalidAddress": {
+    "message": "请从 Polka 设置中复制扩展程序的连接信息。"
+  },
+  "invalidKey": {
+    "message": "请检查连接密钥。"
+  },
+  "tooLarge": {
+    "message": "文本或截图过大。"
+  },
+  "quoteFull": {
+    "message": "笔记已满。请单独保存摘录。"
+  },
+  "needPage": {
+    "message": "请打开普通的 HTTP 或 HTTPS 网页。"
+  },
+  "notConfirmed": {
+    "message": "Polka 未确认保存。请重试。"
+  },
+  "connectFirst": {
+    "message": "请先在扩展程序设置中连接 Polka。"
+  },
+  "unavailable": {
+    "message": "无法连接 Polka。请打开应用后重试。"
+  },
+  "openTab": {
+    "message": "请切换到要截图的标签页。"
+  },
+  "changedPage": {
+    "message": "页面已变化。请重试。"
+  },
+  "unsupportedVideo": {
+    "message": "请在 YouTube、Vimeo 中打开视频，或直接打开视频文件。"
+  },
+  "waitForAd": {
+    "message": "请在广告结束后重试。"
+  },
+  "videoNotReady": {
+    "message": "请先播放视频，然后重试。不支持直播。"
+  },
+  "videoAccess": {
+    "message": "无法读取播放位置。请在单独的标签页中打开视频。"
+  },
+  "privateVideo": {
+    "message": "视频链接或标题中可能包含访问凭据。请打开公开链接后重试。"
+  }
+}

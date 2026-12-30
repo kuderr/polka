@@ -113,6 +113,56 @@ pub fn canonical(s: &str) -> Result<(String, String)> {
     }
     Ok((source, url.to_string()))
 }
+// YouTube accepts both seconds and h/m/s values. Compare these without
+// changing stored keys: archives from earlier releases may contain multiple
+// distinct, annotated cards for the same second. Never merge those on restore.
+fn playhead(value: &str) -> Option<u64> {
+    if !value.is_empty() && value.bytes().all(|c| c.is_ascii_digit()) {
+        return value.parse().ok();
+    }
+    let mut rest = value;
+    let mut result = 0u64;
+    for (unit, multiplier) in [('h', 3600), ('m', 60), ('s', 1)] {
+        if let Some((digits, tail)) = rest.split_once(unit) {
+            if digits.is_empty() || !digits.bytes().all(|c| c.is_ascii_digit()) {
+                return None;
+            }
+            result = result.checked_add(digits.parse::<u64>().ok()?.checked_mul(multiplier)?)?;
+            rest = tail;
+        }
+    }
+    (!value.is_empty() && rest.is_empty()).then_some(result)
+}
+
+fn find_url(db: &Connection, key: &str) -> Result<Option<i64>> {
+    let exact = db
+        .prepare_cached("SELECT id FROM items WHERE canonical=? AND canonical<>'' AND trashed=0")?
+        .query_row([key], |r| r.get(0))
+        .optional()?;
+    if exact.is_some() {
+        return Ok(exact);
+    }
+    let Some((video, offset)) = key.strip_prefix("youtube:").and_then(|s| s.split_once(':')) else {
+        return Ok(None);
+    };
+    let Some(second) = playhead(offset) else {
+        return Ok(None);
+    };
+    // youtube_id has validated the ID. GLOB uses the canonical index for this
+    // literal prefix and never interprets '_' in an ID as a wildcard.
+    let mut q = db.prepare_cached(
+        "SELECT id,canonical FROM items WHERE canonical<>'' AND trashed=0 AND canonical GLOB ? ORDER BY id"
+    )?;
+    let mut rows = q.query([format!("youtube:{video}:*")])?;
+    while let Some(row) = rows.next()? {
+        let other: String = row.get(1)?;
+        if other.splitn(3, ':').nth(2).and_then(playhead) == Some(second) {
+            return Ok(Some(row.get(0)?));
+        }
+    }
+    Ok(None)
+}
+
 fn opt(id: i64) -> Option<i64> {
     (id > 0).then_some(id)
 }
@@ -527,6 +577,9 @@ impl Library {
             );
         }
         let rev = self.rev.load(Ordering::SeqCst);
+        if req.op == "usages" {
+            return crate::board::usages(&db, req.id);
+        }
         if req.op == "board" {
             return crate::board::load(&db, req.id);
         }
@@ -581,17 +634,12 @@ impl Library {
                     let link = item.url.trim();
                     let (kind, source, canonical, state) = if !link.is_empty() {
                         let (url, canon) = canonical(link)?;
-                        if let Some(id) = tx
-                            .query_row(
-                                "SELECT id FROM items WHERE canonical=? AND canonical<>'' AND trashed=0",
-                                [&canon],
-                                |r| r.get(0),
-                            )
-                            .optional()?
-                        {
+                        if let Some(id) = find_url(&tx, &canon)? {
                             duplicates.push(id);
                             ordered.push(id);
-                            if req.agent { continue; }
+                            if req.agent {
+                                continue;
+                            }
                             if !screenshots[idx].0.is_empty() {
                                 tx.execute("UPDATE items SET cover=?1,manual=manual|2,updated=max(updated+1,?3),original_cover=?4 WHERE id=?2",params![screenshots[idx].0,id,now(),screenshots[idx].1])?;
                             }
@@ -696,6 +744,12 @@ impl Library {
                 ensure!(req.body.len() <= MB, "Текст длиннее 1 МБ");
                 if !req.url.trim().is_empty() {
                     let (url, canonical) = canonical(&req.url)?;
+                    if canonical.starts_with("youtube:") {
+                        ensure!(
+                            find_url(&tx, &canonical)?.is_none_or(|found| found == id),
+                            "Такая ссылка уже есть на полке"
+                        );
+                    }
                     let auto = previews(&tx)?;
                     tx.execute(
                         "UPDATE items SET url=?1, canonical=?2, description='',

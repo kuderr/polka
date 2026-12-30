@@ -22,6 +22,47 @@ struct Local {
     profile: Option<String>,
 }
 
+struct TrayLabels {
+    actions: [MenuItem<tauri::Wry>; 3],
+    capture: std::sync::Mutex<&'static str>,
+}
+
+#[tauri::command]
+fn set_language(
+    app: tauri::AppHandle,
+    labels: tauri::State<'_, TrayLabels>,
+    locale: String,
+) -> Result<(), String> {
+    let [open, add, quit, capture] = match locale.as_str() {
+        "ru" => [
+            "Открыть Polka",
+            "Быстро добавить",
+            "Выйти",
+            "Добавить в Polka",
+        ],
+        "es" => ["Abrir Polka", "Captura rápida", "Salir", "Añadir a Polka"],
+        "pt-BR" => ["Abrir Polka", "Captura rápida", "Sair", "Adicionar à Polka"],
+        "fr" => ["Ouvrir Polka", "Ajout rapide", "Quitter", "Ajouter à Polka"],
+        "de" => [
+            "Polka öffnen",
+            "Schnell hinzufügen",
+            "Beenden",
+            "Zu Polka hinzufügen",
+        ],
+        "ja" => ["Polka を開く", "クイック追加", "終了", "Polka に追加"],
+        "zh-CN" => ["打开 Polka", "快速添加", "退出", "添加到 Polka"],
+        _ => ["Open Polka", "Quick capture", "Quit", "Add to Polka"],
+    };
+    *labels.capture.lock().unwrap_or_else(|e| e.into_inner()) = capture;
+    if let Some(window) = app.get_webview_window("capture") {
+        window.set_title(capture).map_err(|e| e.to_string())?;
+    }
+    for (item, text) in labels.actions.iter().zip([open, add, quit]) {
+        item.set_text(text).map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
 #[tauri::command]
 fn bootstrap(state: tauri::State<'_, Local>) -> Local {
     state.inner().clone()
@@ -44,12 +85,14 @@ async fn quick(app: tauri::AppHandle) -> Result<(), String> {
         let _ = w.emit("polka-focus", ());
         return Ok(());
     }
+    let labels = app.state::<TrayLabels>();
+    let title = *labels.capture.lock().unwrap_or_else(|e| e.into_inner());
     WebviewWindowBuilder::new(
         &app,
         "capture",
         WebviewUrl::App("index.html?capture=1".into()),
     )
-    .title("Добавить в Polka")
+    .title(title)
     .inner_size(530., 292.)
     .min_inner_size(370., 240.)
     .always_on_top(true)
@@ -216,6 +259,7 @@ fn main() {
         )
         .invoke_handler(tauri::generate_handler![
             bootstrap,
+            set_language,
             quick,
             show_library,
             can_switch,
@@ -247,6 +291,10 @@ fn main() {
             let insert = MenuItem::with_id(app, "quick", "Быстро добавить", true, None::<&str>)?;
             let exit = MenuItem::with_id(app, "exit", "Выйти", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&show, &insert, &exit])?;
+            app.manage(TrayLabels {
+                actions: [show, insert, exit],
+                capture: std::sync::Mutex::new("Добавить в Polka"),
+            });
             let tray = TrayIconBuilder::new()
                 .tooltip("Polka")
                 .icon(app.default_window_icon().unwrap().clone())

@@ -1,3 +1,4 @@
+import { tr } from './i18n.ts'
 import type { Api } from './api'
 import type { Library, ShelfOrder } from './model'
 
@@ -74,7 +75,7 @@ export async function resumeOrder(api: Api, initial: Library, notify: (message: 
     const latest = await api.state().catch(() => initial)
     const result = latest.orders?.find((o) => o.scope === draft.scope)
     if (!result || !sameOrder(result, draft))
-      notify('Не удалось восстановить перемещение. Показан сохранённый порядок.')
+      notify(tr('Не удалось восстановить перемещение. Показан сохранённый порядок.'))
     return latest
   }
 }

@@ -1,0 +1,196 @@
+{
+  "product": {
+    "message": "Polka — Enregistrer dans la bibliothèque"
+  },
+  "description": {
+    "message": "Enregistrez des pages, citations, captures, liens vidéo horodatés et onglets dans votre bibliothèque Polka."
+  },
+  "action": {
+    "message": "Ajouter à Polka"
+  },
+  "save": {
+    "message": "Enregistrer la page"
+  },
+  "screenshot": {
+    "message": "Enregistrer la page avec une capture"
+  },
+  "moment": {
+    "message": "Enregistrer la vidéo à cet instant"
+  },
+  "collection": {
+    "message": "Sélectionner plusieurs onglets"
+  },
+  "quote": {
+    "message": "Enregistrer la sélection avec sa source"
+  },
+  "link": {
+    "message": "Enregistrer le lien"
+  },
+  "image": {
+    "message": "Enregistrer le lien de l’image"
+  },
+  "settings": {
+    "message": "Paramètres de Polka"
+  },
+  "title": {
+    "message": "Polka · Extension de navigateur"
+  },
+  "connection": {
+    "message": "Connexion"
+  },
+  "connectHelp": {
+    "message": "Dans Polka, ouvrez Réglages → Extension. Copiez les données de connexion et collez-les ici."
+  },
+  "pasteConnection": {
+    "message": "Collez les données de connexion"
+  },
+  "connect": {
+    "message": "Connecter"
+  },
+  "disconnect": {
+    "message": "Déconnecter"
+  },
+  "shortcuts": {
+    "message": "Raccourcis clavier"
+  },
+  "customize": {
+    "message": "Modifier les raccourcis"
+  },
+  "unassigned": {
+    "message": "Non attribué"
+  },
+  "openShortcuts": {
+    "message": "Ouvrez $address$ pour modifier les raccourcis.",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "saveHelp": {
+    "message": "L’icône Polka enregistre la page dans la boîte de réception. Un clic droit permet d’ajouter une citation ou un lien."
+  },
+  "videoHelp": {
+    "message": "Sur YouTube, Vimeo ou dans un fichier vidéo ouvert directement, enregistrez un lien vers la position actuelle. La vidéo reste sur le site."
+  },
+  "tabs": {
+    "message": "Onglets de cette fenêtre"
+  },
+  "tabHelp": {
+    "message": "Choisissez les pages à enregistrer ensemble. L’accès aux onglets sert uniquement à en obtenir la liste."
+  },
+  "chooseTabs": {
+    "message": "Choisir les onglets"
+  },
+  "search": {
+    "message": "Rechercher par titre ou URL"
+  },
+  "searchTabs": {
+    "message": "Rechercher des onglets"
+  },
+  "selectAll": {
+    "message": "Tout sélectionner"
+  },
+  "send": {
+    "message": "Ajouter la sélection"
+  },
+  "checking": {
+    "message": "Vérification de la connexion…"
+  },
+  "connected": {
+    "message": "Connexion à Polka établie"
+  },
+  "disconnected": {
+    "message": "Connexion supprimée"
+  },
+  "selected": {
+    "message": "$chosen$ sur $total$ sélectionnés",
+    "placeholders": {
+      "chosen": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "added": {
+    "message": "Ajouts · $count$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "repeated": {
+    "message": "Déjà enregistrés · $count$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "updated": {
+    "message": "Fiche mise à jour"
+  },
+  "noTabPermission": {
+    "message": "L’accès aux onglets a été refusé."
+  },
+  "noServerPermission": {
+    "message": "Autorisez l’extension à se connecter à ce serveur."
+  },
+  "noTabs": {
+    "message": "Cette fenêtre ne contient aucune page web à enregistrer."
+  },
+  "selectFirst": {
+    "message": "Choisissez au moins un onglet."
+  },
+  "settingsError": {
+    "message": "Impossible de lire les paramètres. Reconnectez Polka."
+  },
+  "invalidAddress": {
+    "message": "Copiez les données de connexion de l’extension dans les réglages de Polka."
+  },
+  "invalidKey": {
+    "message": "Vérifiez la clé de connexion."
+  },
+  "tooLarge": {
+    "message": "Le texte ou la capture dépasse la taille maximale."
+  },
+  "quoteFull": {
+    "message": "La note est pleine. Enregistrez la citation séparément."
+  },
+  "needPage": {
+    "message": "Ouvrez une page web HTTP ou HTTPS classique."
+  },
+  "notConfirmed": {
+    "message": "Polka n’a pas confirmé l’enregistrement. Réessayez."
+  },
+  "connectFirst": {
+    "message": "Connectez d’abord Polka dans les paramètres de l’extension."
+  },
+  "unavailable": {
+    "message": "Connexion à Polka impossible. Ouvrez l’application et réessayez."
+  },
+  "openTab": {
+    "message": "Ouvrez l’onglet à capturer."
+  },
+  "changedPage": {
+    "message": "La page a changé. Réessayez."
+  },
+  "unsupportedVideo": {
+    "message": "Ouvrez la vidéo sur YouTube, Vimeo ou directement sous forme de fichier vidéo."
+  },
+  "waitForAd": {
+    "message": "Réessayez après la publicité."
+  },
+  "videoNotReady": {
+    "message": "Lancez une vidéo et réessayez. Les directs ne sont pas pris en charge."
+  },
+  "videoAccess": {
+    "message": "Position de lecture inaccessible. Ouvrez la vidéo dans un onglet séparé."
+  },
+  "privateVideo": {
+    "message": "Le lien ou le titre de la vidéo peut contenir des identifiants. Ouvrez un lien public et réessayez."
+  }
+}

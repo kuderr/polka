@@ -7,7 +7,11 @@ import assert from 'node:assert/strict'
 const archive = await fs.readFile(process.argv[2])
 const server = await start(await fresh())
 const browser = await launchBrowser()
-const page = await browser.newPage({ viewport: { width: 1160, height: 800 }, reducedMotion: 'reduce' })
+const page = await browser.newPage({
+  locale: 'ru-RU',
+  viewport: { width: 1160, height: 800 },
+  reducedMotion: 'reduce',
+})
 page.setDefaultTimeout(5000)
 async function shot(name) {
   await page.evaluate(() => document.fonts.ready)

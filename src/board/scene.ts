@@ -1,3 +1,4 @@
+import { tr } from '../i18n.ts'
 import { getStroke } from 'perfect-freehand'
 
 export type Shape = 'rect' | 'ellipse' | 'diamond'
@@ -39,17 +40,39 @@ export const uid = () => {
 }
 export const round = (n: number) => Math.round(n * 10) / 10
 export const tones: Record<Tone, [string, string, string]> = {
-  ink: ['Графит', '#59636a', '#d7dde0'],
-  paper: ['Бумага', '#fffefd', '#465057'],
-  yellow: ['Лимон', '#ffeca2', '#f7dc81'],
-  rose: ['Розовый', '#ffd0d5', '#ffbdc5'],
-  mint: ['Мята', '#bcead3', '#a0e3c2'],
-  blue: ['Небо', '#c5defe', '#a6ccfd'],
-  lilac: ['Сирень', '#dfd1fe', '#d7bffa'],
-  orange: ['Оранжевый', '#da7525', '#f6a855'],
-  red: ['Коралловый', '#dc5858', '#ff8381'],
-  green: ['Зелёный', '#289666', '#57bf90'],
-  violet: ['Фиолетовый', '#8160df', '#b194ff'],
+  get ink(): [string, string, string] {
+    return [tr('Графит'), '#59636a', '#d7dde0']
+  },
+  get paper(): [string, string, string] {
+    return [tr('Бумага'), '#fffefd', '#465057']
+  },
+  get yellow(): [string, string, string] {
+    return [tr('Лимон'), '#ffeca2', '#f7dc81']
+  },
+  get rose(): [string, string, string] {
+    return [tr('Розовый'), '#ffd0d5', '#ffbdc5']
+  },
+  get mint(): [string, string, string] {
+    return [tr('Мята'), '#bcead3', '#a0e3c2']
+  },
+  get blue(): [string, string, string] {
+    return [tr('Небо'), '#c5defe', '#a6ccfd']
+  },
+  get lilac(): [string, string, string] {
+    return [tr('Сирень'), '#dfd1fe', '#d7bffa']
+  },
+  get orange(): [string, string, string] {
+    return [tr('Оранжевый'), '#da7525', '#f6a855']
+  },
+  get red(): [string, string, string] {
+    return [tr('Коралловый'), '#dc5858', '#ff8381']
+  },
+  get green(): [string, string, string] {
+    return [tr('Зелёный'), '#289666', '#57bf90']
+  },
+  get violet(): [string, string, string] {
+    return [tr('Фиолетовый'), '#8160df', '#b194ff']
+  },
 }
 export const fills: Tone[] = ['yellow', 'mint', 'blue', 'lilac', 'rose', 'paper']
 export const pens: Tone[] = ['ink', 'green', 'orange', 'red', 'violet']
@@ -200,13 +223,13 @@ export function duplicate(scene: Scene, ids: Set<string>) {
 }
 export function sceneLimit(scene: Scene) {
   if (scene.nodes.length > 3000 || scene.edges.length > 5000)
-    return 'Создай ещё одну доску для следующих материалов'
+    return tr('Создай ещё одну доску для следующих материалов')
   let total = 0
   for (const n of scene.nodes) {
     total += n.points?.length || 0
     if (Math.abs(n.x) > 1e6 || Math.abs(n.y) > 1e6 || n.w > 16384 || n.h > 16384)
-      return 'Вынеси крупную схему на отдельную доску'
+      return tr('Вынеси крупную схему на отдельную доску')
   }
-  if (total > 200000) return 'На этой доске много штрихов. Продолжи на новой доске.'
+  if (total > 200000) return tr('На этой доске много штрихов. Продолжи на новой доске.')
   return ''
 }

@@ -11,7 +11,7 @@ body {
 }
 main {
   width: min(590px, 90%);
-  margin: 65px auto;
+  margin: clamp(20px, 5vh, 58px) auto;
 }
 h1,
 form,
@@ -34,6 +34,7 @@ section {
 p {
   color: #62686b;
   margin: 10px 0 14px;
+  overflow-wrap: anywhere;
 }
 button,
 input {
@@ -55,6 +56,7 @@ button {
 }
 button:disabled {
   opacity: 0.5;
+  cursor: wait;
 }
 #key {
   flex: 1;
@@ -112,10 +114,11 @@ label {
   color: #246548;
 }
 .bad {
-  color: #be3d40 !important;
+  color: #ae3032 !important;
 }
 kbd {
   white-space: nowrap;
+  color: inherit;
   font-size: 13px;
   border: 1px solid #ddd;
   border-radius: 5px;
@@ -128,13 +131,96 @@ input[type='checkbox'] {
   height: 17px;
   flex-shrink: 0;
 }
+p:empty,
+#tabs:empty {
+  display: none;
+}
+.line,
+#commands > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.line {
+  flex-wrap: wrap;
+}
+.text {
+  color: inherit;
+  background: none;
+  padding: 3px 0;
+  font-size: 14px;
+}
+.text:hover {
+  text-decoration: underline;
+}
+#paired {
+  margin-top: 12px;
+}
+#server {
+  margin: 0;
+  flex: 1;
+  min-width: 10rem;
+}
+#commands {
+  font-size: 14px;
+}
+#commands > div {
+  padding: 5px 0;
+}
+dd {
+  margin: 0;
+  text-align: right;
+}
+#commands + p,
+[data-msg='saveHelp'],
+[data-msg='videoHelp'] {
+  font-size: 14px;
+}
+kbd {
+  font-family: inherit;
+  font-variant-numeric: tabular-nums;
+}
+kbd.inactive {
+  white-space: normal;
+  background: none;
+  border-color: transparent;
+  color: #62686b;
+  padding: 0;
+}
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid #27845f;
+  outline-offset: 3px;
+}
+button:not(.text):enabled:hover {
+  filter: brightness(1.12);
+}
+@media (max-width: 480px) {
+  #link {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .scope {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+  main {
+    margin-top: 24px;
+  }
+}
 @media (prefers-color-scheme: dark) {
   body {
     color: #eee;
     background: #16181b;
   }
-  p {
+  p,
+  kbd.inactive {
     color: #bcc0c3;
+  }
+  .bad {
+    color: #ff9a94 !important;
   }
   section,
   label {

@@ -1,6 +1,7 @@
 // Run npm exec -- playwright-core install chromium --no-shell first.
 import { chromium } from 'playwright-core'
 import { start, fresh, wait, result, dir } from './fixture.mjs'
+import { checkOptions, checkVideo, checkLocales } from './clipper.mjs'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import assert from 'node:assert/strict'
@@ -8,6 +9,7 @@ const server = await start(await fresh()),
   ext = path.join(dir, 'extension')
 let ctx
 try {
+  await checkLocales(ext)
   await server.rpc('previews', { done: false })
   ctx = await chromium.launchPersistentContext(path.join(server.root, 'chromium'), {
     channel: 'chromium',
@@ -19,7 +21,7 @@ try {
       '--no-default-browser-check',
     ],
   })
-  ctx.setDefaultTimeout(6000)
+  ctx.setDefaultTimeout(process.env.GITHUB_ACTIONS ? 12000 : 6000)
   const worker = ctx.serviceWorkers()[0] || (await ctx.waitForEvent('serviceworker'))
   const id = new URL(worker.url()).hostname
   const options = 'chrome-extension://' + id + '/options.html'
@@ -46,16 +48,21 @@ try {
   assert.ok(await page.locator('#link button').isDisabled())
   await page.evaluate(() => window.finishInitialRead())
   await page.waitForFunction(() => !document.getElementById('key').disabled)
+  const msg = (key, values) =>
+    worker.evaluate(([id, args]) => chrome.i18n.getMessage(id, args), [key, values])
+  await checkOptions(ctx, page, worker, msg)
   const use = async (v) => {
     await page.locator('#key').fill(v)
     await page.locator('#link button').click()
   }
+  await use('invalid')
+  await page.getByText(await msg('invalidAddress'), { exact: true }).waitFor()
   await use(server.base + '/#clip=' + server.key)
-  await page.locator('#connection.bad').waitFor()
-  assert.equal(await page.locator('#connection').innerText(), 'Проверьте ключ подключения')
+  await page.getByText(await msg('invalidKey'), { exact: true }).waitFor()
+  assert.ok(await page.locator('#connection.bad').isVisible())
   assert.equal(await worker.evaluate(async () => !!(await chrome.storage.local.get('cfg')).cfg), false)
   await use(server.base + '/#clip=' + server.clip)
-  await page.getByText('Polka подключена').waitFor()
+  await page.getByText(await msg('connected')).waitFor()
   await page.screenshot({ path: path.join(result, 'extension.png') })
   assert.equal(await page.locator('#key').inputValue(), '')
   assert.equal(await worker.evaluate(async () => !!(await chrome.storage.local.get('cfg')).cfg), true)
@@ -84,18 +91,18 @@ try {
   const boxes = page.locator('#tabs input')
   await boxes.first().waitFor()
   assert.equal(await boxes.count(), 2)
-  await page.getByLabel('Поиск вкладок').fill('пример=нет')
+  await page.getByLabel(await msg('searchTabs')).fill('пример=нет')
   assert.equal(await page.locator('#tabs input:visible').count(), 0)
-  await page.getByLabel('Поиск вкладок').fill('example=2')
+  await page.getByLabel(await msg('searchTabs')).fill('example=2')
   await page.locator('#toggle').check()
   assert.equal(await boxes.first().isChecked(), false)
   assert.equal(await boxes.nth(1).isChecked(), true)
-  await page.getByLabel('Поиск вкладок').fill('')
+  await page.getByLabel(await msg('searchTabs')).fill('')
   await page.locator('#toggle').check()
-  assert.equal(await page.locator('#counter').innerText(), 'Выбрано 2 из 2')
+  assert.equal(await page.locator('#counter').innerText(), await msg('selected', ['2', '2']))
   await page.screenshot({ path: path.join(result, 'extension-tabs.png') })
   await page.locator('#send').click()
-  await page.locator('#status').getByText('Добавлено · 2').waitFor()
+  await page.getByText(await msg('added', '2'), { exact: true }).waitFor()
   const r = await server.rpc('state')
   assert.equal(r.items.length, 2)
   assert.ok(r.items.every((i) => i.kind === 'link' && !i.folder))
@@ -113,12 +120,13 @@ try {
   assert.equal(update.length, 2)
   assert.ok(update[0].cover)
   assert.equal(update[0].body, 'Цитата для проверки')
+  await checkVideo(ctx, page, worker, server)
   await page.locator('#unlink').click()
-  await page.getByText('Подключение удалено').waitFor()
+  await page.getByText(await msg('disconnected')).waitFor()
   assert.equal(await worker.evaluate(async () => !!(await chrome.storage.local.get('cfg')).cfg), false)
   assert.deepEqual(messages, [])
   console.log(
-    'EXTENSION PASS · real MV3 worker, delayed storage, wrong/full vs scoped key, selected tabs, duplicate with quote and screenshot payload, unlink. Optional tabs grant simulated.'
+    'EXTENSION PASS · real MV3 worker, browser shortcut remap, delayed storage, wrong/full vs scoped key, selected tabs, duplicate with quote and screenshot payload, unlink. Optional tabs grant simulated.'
   )
 } finally {
   await ctx?.close()

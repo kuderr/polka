@@ -1,3 +1,4 @@
+import { tr } from '../i18n.ts'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import {
   Check,
@@ -28,11 +29,21 @@ import './board.css'
 export type BoardProps = { s: Store; shelf: Shelf; show: Show; blocked: boolean }
 type Prompt = 'create' | 'rename' | 'copy' | 'delete' | 'reload'
 const titles = {
-  create: 'Новая доска',
-  rename: 'Переименовать доску',
-  copy: 'Сохранить копию',
-  delete: 'Удалить доску?',
-  reload: 'Открыть версию из библиотеки?',
+  get create() {
+    return tr('Новая доска')
+  },
+  get rename() {
+    return tr('Переименовать доску')
+  },
+  get copy() {
+    return tr('Сохранить копию')
+  },
+  get delete() {
+    return tr('Удалить доску?')
+  },
+  get reload() {
+    return tr('Открыть версию из библиотеки?')
+  },
 }
 export default function Board(props: BoardProps) {
   const { s, shelf } = props
@@ -81,7 +92,7 @@ export default function Board(props: BoardProps) {
           if (alive.current && local === current.current && f.id !== id) shelf.chooseBoard(f.id)
           void s.refresh()
         })
-        if (local.recover()) toast('Открыт локальный черновик')
+        if (local.recover()) toast(tr('Открыт локальный черновик'))
         current.current = local
         loaded.current = request
         load(local)
@@ -101,7 +112,7 @@ export default function Board(props: BoardProps) {
       <div className="loading-board">
         <p>{error}</p>
         <Button variant="outline" onClick={() => retry((n) => n + 1)}>
-          Повторить
+          {tr('Повторить')}
         </Button>
       </div>
     )
@@ -134,7 +145,7 @@ function Workspace({
     setName(
       p === 'rename'
         ? state.name
-        : uniqueName(p === 'copy' ? state.name.slice(0, 77) + ' · копия' : 'Доска', boards)
+        : uniqueName(p === 'copy' ? state.name.slice(0, 77) + ' ' + tr('· копия') : tr('Доска'), boards)
     )
     ask(p)
   }
@@ -153,7 +164,7 @@ function Workspace({
         doc.discard()
         await s.refresh()
         shelf.chooseBoard(boards.find((b) => b.id !== doc.file.id)?.id ?? 0)
-        toast.success('Доска удалена. Материалы остались на полке.')
+        toast.success(tr('Доска удалена. Материалы остались на полке.'))
       } else if (prompt === 'rename') {
         if (!(await doc.rename(title))) return
       } else {
@@ -183,17 +194,17 @@ function Workspace({
         return savePicture(doc.file, s.lib.items, s.api)
       },
       (ok) => {
-        if (ok) toast.success('Доска сохранена в PNG')
+        if (ok) toast.success(tr('Доска сохранена в PNG'))
       }
     )
     setExport(false)
   }
   const status =
     state.phase === 'pending' || state.phase === 'saving'
-      ? 'Сохранение…'
+      ? tr('Сохранение…')
       : state.id
-        ? 'Все изменения сохранены'
-        : 'Сохранится после первого действия'
+        ? tr('Все изменения сохранены')
+        : tr('Сохранится после первого действия')
   const confirm = prompt === 'delete' || prompt === 'reload'
   return (
     <div className="board-frame">
@@ -207,13 +218,13 @@ function Workspace({
               on: () => shelf.chooseBoard(b.id),
             })),
             !!boards.length && 'line',
-            { name: 'Новая доска', icon: <Plus />, on: () => modal('create') },
+            { name: tr('Новая доска'), icon: <Plus />, on: () => modal('create') },
           ]}
         >
           <Button
             size="sm"
             variant="ghost"
-            aria-label={'Выбрать доску · ' + state.name}
+            aria-label={tr('Выбрать доску ·') + ' ' + state.name}
             className="board-chooser"
           >
             <span className="truncate">{state.name}</span>
@@ -221,15 +232,20 @@ function Workspace({
           </Button>
         </Menu>
         <Menu
-          label="Действия с доской"
+          label={tr('Действия с доской')}
           className="size-8"
           items={[
-            { name: 'Переименовать', icon: <PenLine />, on: () => modal('rename') },
-            { name: 'Создать копию', icon: <Copy />, on: () => modal('copy') },
-            { name: 'Сохранить в PNG', icon: <Download />, on: () => void picture(), disabled: exporting },
+            { name: tr('Переименовать'), icon: <PenLine />, on: () => modal('rename') },
+            { name: tr('Создать копию'), icon: <Copy />, on: () => modal('copy') },
+            {
+              name: tr('Сохранить в PNG'),
+              icon: <Download />,
+              on: () => void picture(),
+              disabled: exporting,
+            },
             'line',
             {
-              name: 'Привязка к сетке',
+              name: tr('Привязка к сетке'),
               checked: snap,
               icon: <Grid3X3 />,
               on: () => {
@@ -238,7 +254,12 @@ function Workspace({
               },
             },
             !!state.id && 'line',
-            !!state.id && { name: 'Удалить доску', icon: <Trash2 />, warn: true, on: () => modal('delete') },
+            !!state.id && {
+              name: tr('Удалить доску'),
+              icon: <Trash2 />,
+              warn: true,
+              on: () => modal('delete'),
+            },
           ]}
         />
         <Hint label={conflict ? state.reason : status}>
@@ -258,14 +279,14 @@ function Workspace({
           <span>{state.reason}</span>
           {state.phase === 'failed' && (
             <Button size="sm" variant="outline" onClick={() => void doc.flush()}>
-              Повторить
+              {tr('Повторить')}
             </Button>
           )}
           <Button size="sm" onClick={() => modal('copy')}>
-            Сохранить копию
+            {tr('Сохранить копию')}
           </Button>
           <Button size="sm" variant="ghost" onClick={() => modal('reload')}>
-            Открыть из библиотеки
+            {tr('Открыть из библиотеки')}
           </Button>
         </div>
       )}
@@ -290,16 +311,17 @@ function Workspace({
             {confirm ? (
               <p className="muted">
                 {prompt === 'delete'
-                  ? 'Рисунки, связи и заметки на доске «' +
-                    state.name +
-                    '» будут удалены. Карточки останутся в библиотеке.'
-                  : 'Местные изменения на этой доске будут потеряны. Сначала можно сохранить копию.'}
+                  ? tr(
+                      'Рисунки, связи и заметки на доске «{name}» будут удалены. Карточки останутся в библиотеке.',
+                      { name: state.name }
+                    )
+                  : tr('Местные изменения на этой доске будут потеряны. Сначала можно сохранить копию.')}
               </p>
             ) : (
               <Input
                 autoFocus
                 required
-                aria-label="Название доски"
+                aria-label={tr('Название доски')}
                 maxLength={96}
                 value={name}
                 onFocus={(e) => e.target.select()}
@@ -308,7 +330,7 @@ function Workspace({
             )}
             <div className="flex justify-end gap-2">
               <Button type="button" disabled={busy} onClick={() => ask(undefined)} variant="outline">
-                Отмена
+                {tr('Отмена')}
               </Button>
               <Button
                 type="submit"
@@ -316,12 +338,12 @@ function Workspace({
                 disabled={busy || (!confirm && !name.trim())}
               >
                 {prompt === 'delete'
-                  ? 'Удалить'
+                  ? tr('Удалить')
                   : prompt === 'reload'
-                    ? 'Открыть'
+                    ? tr('Открыть')
                     : prompt === 'create'
-                      ? 'Создать'
-                      : 'Сохранить'}
+                      ? tr('Создать')
+                      : tr('Сохранить')}
               </Button>
             </div>
           </form>

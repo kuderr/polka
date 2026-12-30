@@ -1,3 +1,4 @@
+import { tr } from '../i18n.ts'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   ArrowRight,
@@ -29,25 +30,14 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover'
 import { Hint, IconButton, Preview } from '../ui'
-import { filterItems, source, cmdKey, type Item } from '../model'
+import { filterItems, source, type Item } from '../model'
+import { shortcutLabel, withShortcut } from '../shortcuts.ts'
 import type { Store } from '../useLibrary'
 import { fills, pens, tones, isShape, type Tone, type Tool, type Shape, type Wire } from './scene'
 import type { GraphActions } from './useGraph'
 import type { Shelf } from '../useShelf'
 import { beginDrag } from '../drag'
 
-export const tools: Partial<Record<string, Tool>> = {
-  KeyV: 'select',
-  KeyH: 'pan',
-  KeyN: 'note',
-  KeyT: 'text',
-  KeyP: 'ink',
-  KeyR: 'rect',
-  KeyO: 'ellipse',
-  KeyD: 'diamond',
-  KeyC: 'connect',
-  KeyE: 'erase',
-}
 export const icons: Record<Tool, ReactNode> = {
   select: <MousePointer2 />,
   pan: <Hand />,
@@ -61,16 +51,36 @@ export const icons: Record<Tool, ReactNode> = {
   erase: <Eraser />,
 }
 export const toolNames: Record<Tool, string> = {
-  select: 'Указатель',
-  pan: 'Рука',
-  note: 'Стикер',
-  text: 'Текст',
-  ink: 'Карандаш',
-  rect: 'Прямоугольник',
-  ellipse: 'Эллипс',
-  diamond: 'Ромб',
-  connect: 'Связь',
-  erase: 'Ластик',
+  get select() {
+    return tr('Указатель')
+  },
+  get pan() {
+    return tr('Рука')
+  },
+  get note() {
+    return tr('Стикер')
+  },
+  get text() {
+    return tr('Текст')
+  },
+  get ink() {
+    return tr('Карандаш')
+  },
+  get rect() {
+    return tr('Прямоугольник')
+  },
+  get ellipse() {
+    return tr('Эллипс')
+  },
+  get diamond() {
+    return tr('Ромб')
+  },
+  get connect() {
+    return tr('Связь')
+  },
+  get erase() {
+    return tr('Ластик')
+  },
 }
 function ToolButton({
   name,
@@ -173,9 +183,7 @@ export function Tools({
     <ToolButton
       key={v}
       name={toolNames[v]}
-      shortcut={Object.keys(tools)
-        .find((k) => tools[k] === v)
-        ?.slice(-1)}
+      shortcut={shortcutLabel(v)}
       active={tool === v && !insert}
       click={() => choose(v)}
     >
@@ -184,11 +192,16 @@ export function Tools({
   )
   return (
     <>
-      <div className="board-toolbar glass-bar" role="toolbar" aria-label="Инструменты доски">
+      <div className="board-toolbar glass-bar" role="toolbar" aria-label={tr('Инструменты доски')}>
         {toolButton('select')}
         {toolButton('pan')}
         <i />
-        <ToolButton name="Добавить с полки" shortcut="A" active={insert} click={toggle}>
+        <ToolButton
+          name={tr('Добавить с полки')}
+          shortcut={shortcutLabel('picker')}
+          active={insert}
+          click={toggle}
+        >
           <LayoutGrid />
         </ToolButton>
         {toolButton('note')}
@@ -198,8 +211,8 @@ export function Tools({
             <button
               aria-pressed={isShape(tool)}
               className="board-action shapes"
-              title="Фигуры"
-              aria-label="Фигуры"
+              title={tr('Фигуры')}
+              aria-label={tr('Фигуры')}
             >
               {icons[isShape(tool) ? tool : shape]}
             </button>
@@ -209,6 +222,7 @@ export function Tools({
               <ToolButton
                 key={k}
                 name={toolNames[k]}
+                shortcut={shortcutLabel(k)}
                 click={() => {
                   pop(false)
                   pick(k)
@@ -226,16 +240,16 @@ export function Tools({
       </div>
       <div className="board-history glass-bar">
         <ToolButton
-          name="Отменить действие"
-          shortcut={cmdKey() + ' Z'}
+          name={tr('Отменить действие')}
+          shortcut={shortcutLabel('undo')}
           click={() => g.history()}
           disabled={!g.canUndo}
         >
           <Undo2 />
         </ToolButton>
         <ToolButton
-          name="Повторить действие"
-          shortcut={cmdKey() + ' Shift Z'}
+          name={tr('Повторить действие')}
+          shortcut={shortcutLabel('redo')}
           click={() => g.history(true)}
           disabled={!g.canRedo}
         >
@@ -243,22 +257,22 @@ export function Tools({
         </ToolButton>
       </div>
       <div className="board-zoom glass-bar">
-        <ToolButton name="Уменьшить" shortcut="−" click={() => zoomBy(-1)}>
+        <ToolButton name={tr('Уменьшить')} shortcut={shortcutLabel('zoomOut')} click={() => zoomBy(-1)}>
           <Minus />
         </ToolButton>
         <button
           className="zoom-value"
-          title="Вернуть масштаб 100%"
-          aria-label={'Масштаб ' + Math.round(zoom * 100) + '%. Вернуть 100%'}
+          title={withShortcut(tr('Вернуть масштаб 100%'), 'resetZoom')}
+          aria-label={tr('Масштаб {zoom}%. Вернуть 100%', { zoom: Math.round(zoom * 100) })}
           onClick={() => zoomBy(0)}
         >
           {Math.round(zoom * 100)}%
         </button>
-        <ToolButton name="Увеличить" shortcut="+" click={() => zoomBy(1)}>
+        <ToolButton name={tr('Увеличить')} shortcut={shortcutLabel('zoomIn')} click={() => zoomBy(1)}>
           <Plus />
         </ToolButton>
         <i />
-        <ToolButton name="Вместить доску" shortcut="Shift 1" click={fit}>
+        <ToolButton name={tr('Вместить доску')} shortcut={shortcutLabel('fit')} click={fit}>
           <Maximize2 />
         </ToolButton>
       </div>
@@ -269,7 +283,12 @@ export function Tools({
             <>
               <i />
               {[3, 6, 11].map((n) => (
-                <ToolButton key={n} name={'Перо ' + n} active={weight === n} click={() => penSize(n)}>
+                <ToolButton
+                  key={n}
+                  name={tr('Перо') + ' ' + n}
+                  active={weight === n}
+                  click={() => penSize(n)}
+                >
                   <span className="pen-size" style={{ width: n + 1, height: n + 1 }} />
                 </ToolButton>
               ))}
@@ -278,18 +297,18 @@ export function Tools({
           {editable && wire && (
             <>
               <i />
-              <ToolButton name="Подписать связь" click={() => caption(wire)}>
+              <ToolButton name={tr('Подписать связь')} click={() => caption(wire)}>
                 <PenLine />
               </ToolButton>
               <ToolButton
-                name="Пунктир"
+                name={tr('Пунктир')}
                 active={!!wire.dashed}
                 click={() => g.update({}, { dashed: !wire.dashed })}
               >
                 <span className="dashed-sample" />
               </ToolButton>
               <ToolButton
-                name="Стрелка"
+                name={tr('Стрелка')}
                 active={!wire.plain}
                 click={() => g.update({}, { plain: !wire.plain })}
               >
@@ -301,16 +320,20 @@ export function Tools({
             <>
               {block && <i />}
               {block && nodes.length === 1 && block.kind !== 'ink' && (
-                <ToolButton name="Изменить текст" click={() => g.edit(block.id)}>
+                <ToolButton name={tr('Изменить текст')} click={() => g.edit(block.id)}>
                   <PenLine />
                 </ToolButton>
               )}
               {block && (
-                <ToolButton name="Дублировать" shortcut={cmdKey() + ' D'} click={g.clone}>
+                <ToolButton name={tr('Дублировать')} shortcut={shortcutLabel('duplicate')} click={g.clone}>
                   <Copy />
                 </ToolButton>
               )}
-              <ToolButton name="Убрать с доски" shortcut="Delete" click={() => g.remove()}>
+              <ToolButton
+                name={tr('Убрать с доски')}
+                shortcut={shortcutLabel('remove')}
+                click={() => g.remove()}
+              >
                 <Trash2 />
               </ToolButton>
             </>
@@ -319,10 +342,12 @@ export function Tools({
       )}
       {tool === 'connect' && (
         <div className="board-hint">
-          {connecting ? 'Теперь выбери второй блок' : 'Выбери два блока по очереди'}
+          {connecting ? tr('Теперь выбери второй блок') : tr('Выбери два блока по очереди')}
         </div>
       )}
-      {tool === 'erase' && <div className="board-hint">Нажми на объект, чтобы убрать его с доски</div>}
+      {tool === 'erase' && (
+        <div className="board-hint">{tr('Нажми на объект, чтобы убрать его с доски')}</div>
+      )}
     </>
   )
 }
@@ -364,7 +389,7 @@ export function ShelfPicker({
   return (
     <aside
       className="board-picker glass-bar"
-      aria-label="Материалы для доски"
+      aria-label={tr('Материалы для доски')}
       onKeyDown={(e) => {
         if (e.key === 'Escape') {
           e.preventDefault()
@@ -378,8 +403,8 @@ export function ShelfPicker({
       }}
     >
       <div className="board-picker-head">
-        <strong>С полки</strong>
-        <IconButton label="Закрыть материалы" className="size-7" onClick={close}>
+        <strong>{tr('С полки')}</strong>
+        <IconButton label={tr('Закрыть материалы')} className="size-7" onClick={close}>
           <X />
         </IconButton>
       </div>
@@ -387,8 +412,8 @@ export function ShelfPicker({
         <Search />
         <Input
           ref={input}
-          placeholder="Найти материал"
-          aria-label="Найти материал"
+          placeholder={tr('Найти материал')}
+          aria-label={tr('Найти материал')}
           value={query}
           onChange={(e) => {
             search(e.target.value)
@@ -399,10 +424,10 @@ export function ShelfPicker({
       {shelf.scope !== 0 && !!shelf.grid.length && (
         <div className="picker-switch">
           <button aria-pressed={!all} onClick={() => entire(false)}>
-            {shelf.scope === -1 ? 'Входящие' : 'Эта папка'}
+            {shelf.scope === -1 ? tr('Входящие') : tr('Эта папка')}
           </button>
           <button aria-pressed={all} onClick={() => entire(true)}>
-            Вся библиотека
+            {tr('Вся библиотека')}
           </button>
         </div>
       )}
@@ -415,31 +440,36 @@ export function ShelfPicker({
         }}
       >
         {!found.length && (
-          <span className="muted">{query ? 'Ничего не найдено' : 'На полке пока пусто'}</span>
+          <span className="muted">{query ? tr('Ничего не найдено') : tr('На полке пока пусто')}</span>
         )}
         {found.slice(0, count).map((i) => (
           <button
             key={i.id}
             className="board-match"
             aria-pressed={checked.has(i.id)}
-            title={placed.has(i.id) ? 'Показать на доске' : i.title}
+            title={placed.has(i.id) ? tr('Показать на доске') : i.title}
             onClick={() => choose(i)}
             draggable
             onDragStart={(e) => {
               e.dataTransfer.effectAllowed = 'copy'
-              beginDrag(e.dataTransfer, 'board', checked.has(i.id) ? [...checked] : [i.id])
+              beginDrag(e, 'board', checked.has(i.id) ? [...checked] : [i.id])
             }}
           >
             <Preview it={i} api={s.api} small />
             <span>
               <strong>{i.title}</strong>
-              <small>{placed.has(i.id) ? 'На доске' : source(i)}</small>
+              <small>{placed.has(i.id) ? tr('На доске') : source(i)}</small>
             </span>
             {checked.has(i.id) ? <Check /> : placed.has(i.id) ? <Maximize2 /> : <Plus />}
           </button>
         ))}
       </div>
-      {checked.size > 0 && <Button onClick={() => add([...checked])}>Разместить · {checked.size}</Button>}
+      {checked.size > 0 && (
+        <Button onClick={() => add([...checked])}>
+          {tr('Разместить ·') + ' '}
+          {checked.size}
+        </Button>
+      )}
     </aside>
   )
 }

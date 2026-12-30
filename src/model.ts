@@ -1,3 +1,5 @@
+import { tr } from './i18n.ts'
+import { containsAccessData } from '../extension/privacy.js'
 export type Folder = { id: number; parent: number; name: string }
 export type Plan = { id: number; name: string }
 export type Step = { plan: number; item: number; position: number; done: number }
@@ -90,13 +92,16 @@ export function dropped(data: DataTransfer): Array<Entry | File> {
     .filter((x) => x && !x.startsWith('#'))
   return parseInput(uris.join('\n') || data.getData('text/plain'))
 }
+export function containsSecret(text: string) {
+  return containsAccessData(text, /\bvimeo\.com\//i.test(text))
+}
 export function sensitive(text: string) {
+  // An automatic collection session is stricter than an explicit export or bookmark.
   return (
     text.length > 65536 ||
     /^(?:\d{4,8}|[a-z0-9+/_=-]{32,})$/i.test(text.trim()) ||
-    /(?:password|пароль|secret|access[_ -]?token|bearer)\s*[:= ]|-----BEGIN [\w ]*PRIVATE KEY|(?:^|\s)(?:sk-|ghp_|github_pat_|xox[bp]-)\S{10,}|[?&#](?:key|clip|pass|token|access_token|auth|code|sig|signature|x-amz-signature)=/i.test(
-      text
-    )
+    /secret\s*[:= ]/i.test(text) ||
+    containsSecret(text)
   )
 }
 export function excerpt(i: Item) {
@@ -130,21 +135,21 @@ export function source(i: Item) {
     const host = domain(i.url)
     return host.endsWith('.chatgpt.site') ? 'chatgpt.site' : host
   }
-  if (i.kind === 'note') return 'Заметка'
+  if (i.kind === 'note') return tr('Заметка')
   return (
     (i.kind === 'image'
-      ? 'Изображение'
+      ? tr('Изображение')
       : i.filename.includes('.')
         ? i.filename.split('.').at(-1)?.toUpperCase()
-        : 'Файл') +
+        : tr('Файл')) +
     ' · ' +
     size(i.size)
   )
 }
 export function size(bytes: number) {
-  if (bytes < 1024) return bytes + ' Б'
-  if (bytes < 1024 * 1024) return Math.ceil(bytes / 1024) + ' КБ'
-  return (bytes / 1048576).toFixed(1) + ' МБ'
+  if (bytes < 1024) return bytes + ' ' + tr('Б')
+  if (bytes < 1024 * 1024) return Math.ceil(bytes / 1024) + ' ' + tr('КБ')
+  return (bytes / 1048576).toFixed(1) + ' ' + tr('МБ')
 }
 export function chain(folders: Folder[], id: number) {
   const result: Folder[] = []
@@ -188,32 +193,55 @@ export function tree(folders: Folder[]) {
 }
 export function label(lib: Library, p: Place): string {
   return p.type === 'all'
-    ? 'Все материалы'
+    ? tr('Все материалы')
     : p.type === 'inbox'
-      ? 'Входящие'
+      ? tr('Входящие')
       : p.type === 'trash'
-        ? 'Корзина'
+        ? tr('Корзина')
         : p.type === 'folder'
-          ? (lib.folders.find((f) => f.id === p.id)?.name ?? 'Папка')
-          : (lib.plans.find((f) => f.id === p.id)?.name ?? 'План')
+          ? (lib.folders.find((f) => f.id === p.id)?.name ?? tr('Папка'))
+          : (lib.plans.find((f) => f.id === p.id)?.name ?? tr('План'))
 }
 export function alias(t: string) {
-  return t.toLowerCase().replaceAll('ё', 'е')
+  return t.normalize().toLowerCase().replaceAll('ё', 'е')
+}
+// applyChanges preserves object identity only for unchanged cards. Keep that
+// index across keystrokes, but resolve folder names independently on each query
+// because a parent rename does not replace its cards.
+const searchText = new WeakMap<Item, string>()
+function searchable(item: Item) {
+  let text = searchText.get(item)
+  if (text === undefined) {
+    text = alias([item.title, item.body, item.url, item.description, item.filename].join(' '))
+    // Do not retain a second full copy of very long notes.
+    if (text.length <= 32768) searchText.set(item, text)
+  }
+  return text
 }
 export function filterItems(items: Item[], query: string, folders: Folder[]) {
   const q = alias(query.trim()).split(/\s+/).filter(Boolean)
   if (!q.length) return items
-  const names = new Map(
-    folders.map((f) => [
-      f.id,
-      chain(folders, f.id)
-        .map((x) => x.name)
-        .join(' '),
-    ])
-  )
+  const byId = new Map(folders.map((f) => [f.id, f]))
+  const paths = new Map<number, string>()
+  function folderPath(id: number) {
+    if (!id) return ''
+    const saved = paths.get(id)
+    if (saved !== undefined) return saved
+    const names: string[] = []
+    const seen = new Set<number>()
+    for (let folder = byId.get(id); folder && !seen.has(folder.id); folder = byId.get(folder.parent)) {
+      seen.add(folder.id)
+      names.push(folder.name)
+    }
+    const path = alias(names.join(' '))
+    paths.set(id, path)
+    return path
+  }
   return items.filter((it) => {
-    const s = alias([it.title, it.body, it.url, it.description, it.filename, names.get(it.folder)].join(' '))
-    return q.every((t) => s.includes(t))
+    const text = searchable(it)
+    const folder = folderPath(it.folder)
+    for (const word of q) if (!text.includes(word) && !folder.includes(word)) return false
+    return true
   })
 }
 export function moveOrder(ids: number[], source: number, target: number) {

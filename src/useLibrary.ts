@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { language, tr, translatedError } from './i18n.ts'
 import { toast } from 'sonner'
 import { type Api, connect, explain, native, quickMode, readClipboard, registerKey } from './api'
 import {
@@ -49,7 +50,10 @@ export function useLibrary(
   const [hotkeyError, setHotkeyError] = useState('')
   const [uploading, setUploading] = useState('')
   const current = useRef(empty)
-  const go = useCallback((p: Place) => {
+  // A one-shot navigation target. It is intentionally not persisted with the place.
+  const [targetItem, target] = useState(0)
+  const go = useCallback((p: Place, focus = 0) => {
+    target(focus)
     setPlace(p)
     search('')
     select(new Set())
@@ -138,7 +142,7 @@ export function useLibrary(
     const listeners = import('@tauri-apps/api/event').then(({ listen }) =>
       Promise.all([
         listen('polka-pause', () => {
-          if (collector.value.until) collector.stop('Сбор приостановлен при закрытии окна')
+          if (collector.value.until) collector.stop(tr('Сбор приостановлен при закрытии окна'))
         }),
         listen('polka-refresh', () => {
           window.dispatchEvent(new Event('focus'))
@@ -151,7 +155,7 @@ export function useLibrary(
     }
   }, [])
   const rpc = async (op: string, args: Record<string, unknown> = {}) => {
-    if (!api) throw Error('Соединение не установлено')
+    if (!api) throw Error(tr('Соединение не установлено'))
     const result = await api.rpc(op, args)
     await refresh(api)
     return result
@@ -168,19 +172,22 @@ export function useLibrary(
   }
   const savedToast = useRef<string | number | undefined>(undefined)
   function undo(ids: number[], message: string, destination: Destination) {
-    const discard = { label: 'Отменить', onClick: () => void run(() => rpc('trash', { ids, trashed: true })) }
+    const discard = {
+      label: tr('Отменить'),
+      onClick: () => void run(() => rpc('trash', { ids, trashed: true })),
+    }
     const organize = ids.length > 0 && !destination.folder && !destination.plan && lib.folders.length > 0
     savedToast.current = toast.success(message, {
       cancel: organize ? discard : undefined,
       action: organize
-        ? { label: 'В папку', onClick: () => relocate(ids) }
+        ? { label: tr('В папку'), onClick: () => relocate(ids) }
         : ids.length
           ? discard
           : undefined,
     })
   }
   async function submit(data: Draft[], d = dest(place), silent = false) {
-    if (!api || !data.length) throw Error('Добавь ссылку, текст или файл')
+    if (!api || !data.length) throw Error(tr('Добавь ссылку, текст или файл'))
     const links = data.filter((it): it is Entry => !isFile(it))
     const files = data.filter(isFile)
     const saved: number[] = [],
@@ -204,7 +211,7 @@ export function useLibrary(
       }
       let n = 0
       for (const f of files) {
-        setUploading('Загрузка ' + ++n + ' из ' + files.length)
+        setUploading(tr('Загрузка {index} из {total}', { index: ++n, total: files.length }))
         try {
           collect(await api.upload(f, d))
         } catch (e) {
@@ -219,14 +226,15 @@ export function useLibrary(
     if (!silent && !quickMode && (saved.length || duplicates.length)) {
       // The newest paste goes in front, with a fresh timer and its own actions.
       if (savedToast.current !== undefined) toast.dismiss(savedToast.current)
-      let msg = saved.length ? 'Добавлено · ' + saved.length : 'Уже на полке'
-      if (duplicates.length && saved.length) msg += '  ·  Повторов ' + duplicates.length
-      if (d.plan && !saved.length) msg = 'В списке · ' + duplicates.length
+      let msg = saved.length ? tr('Добавлено ·') + ' ' + saved.length : tr('Уже на полке')
+      if (duplicates.length && saved.length)
+        msg += ' · ' + tr('Повторов {count}', { count: duplicates.length })
+      if (d.plan && !saved.length) msg = tr('В списке ·') + ' ' + duplicates.length
       if (!d.plan && saved.length && d.folder)
         msg += '  /  ' + (lib.folders.find((f) => f.id === d.folder)?.name || '')
       if (!saved.length && duplicates.length === 1)
         savedToast.current = toast.success(msg, {
-          action: { label: 'Открыть', onClick: () => reveal(duplicates[0]) },
+          action: { label: tr('Открыть'), onClick: () => reveal(duplicates[0]) },
         })
       else undo(saved, msg, d)
     }
@@ -244,10 +252,12 @@ export function useLibrary(
         select(new Set())
         if (!origins?.length && origins) return
         toast.success(
-          'Перемещено в «' + (lib.folders.find((f) => f.id === folder)?.name || 'Входящие') + '»',
+          tr('Перемещено в «{name}»', {
+            name: lib.folders.find((f) => f.id === folder)?.name || tr('Входящие'),
+          }),
           {
             action: origins
-              ? { label: 'Отменить', onClick: () => void run(() => rpc('moveBack', { folder, origins })) }
+              ? { label: tr('Отменить'), onClick: () => void run(() => rpc('moveBack', { folder, origins })) }
               : undefined,
           }
         )
@@ -259,9 +269,9 @@ export function useLibrary(
       () => rpc('trash', { ids, trashed }),
       () => {
         select(new Set())
-        toast.success(trashed ? 'В корзине' : 'Восстановлено', {
+        toast.success(trashed ? tr('В корзине') : tr('Восстановлено'), {
           action: {
-            label: 'Отменить',
+            label: tr('Отменить'),
             onClick: () => void run(() => rpc('trash', { ids, trashed: !trashed })),
           },
         })
@@ -274,8 +284,10 @@ export function useLibrary(
       (r) => {
         select(new Set())
         toast.success(
-          r.count ? 'Добавлено в «' + label(lib, { type: 'plan', id: plan }) + '»' : 'Уже в этом списке',
-          { action: { label: 'Перейти', onClick: () => go({ type: 'plan', id: plan }) } }
+          r.count
+            ? tr('Добавлено в «{name}»', { name: label(view, { type: 'plan', id: plan }) })
+            : tr('Уже в этом списке'),
+          { action: { label: tr('Перейти'), onClick: () => go({ type: 'plan', id: plan }) } }
         )
       }
     )
@@ -287,45 +299,45 @@ export function useLibrary(
     await run(async () => {
       const create = async (name: string, folder = 0) => (await api.rpc('folder', { name, folder })).id
       const parent = await create('Unreal Engine')
-      const folder = await create('Свет и атмосфера', parent)
+      const folder = await create(tr('Свет и атмосфера'), parent)
       // Keep the sample folders in the same order on every platform.
       const light = await create('Lumen', folder)
-      const fog = await create('Туман', folder)
-      const refs = await create('Референсы', folder)
+      const fog = await create(tr('Туман'), folder)
+      const refs = await create(tr('Референсы'), folder)
       const root = 'https://dev.epicgames.com/documentation/en-us/unreal-engine/'
       const sample = [
         {
-          title: 'Графы и события в Blueprints',
+          title: tr('Графы и события в Blueprints'),
           url: root + 'blueprints-visual-scripting-in-unreal-engine',
           folder: refs,
           cover: 'nodes',
         },
         {
-          title: 'Холодный рассвет',
-          body: 'Оставить холодный дальний план и более тёплый передний. Проверить силуэт деревьев.',
+          title: tr('Холодный рассвет'),
+          body: tr('Оставить холодный дальний план и более тёплый передний. Проверить силуэт деревьев.'),
           folder: refs,
           cover: 'morning',
         },
         {
-          title: 'Материалы в Unreal Engine',
+          title: tr('Материалы в Unreal Engine'),
           url: root + 'unreal-engine-materials',
           folder: light,
           cover: 'spheres',
         },
         {
-          title: 'Проверить в сцене',
-          body: 'Сравнить свет до и после включения Lumen с одной камеры.',
+          title: tr('Проверить в сцене'),
+          body: tr('Сравнить свет до и после включения Lumen с одной камеры.'),
           folder: light,
           cover: '',
         },
         {
-          title: 'Освещение с Lumen',
+          title: tr('Освещение с Lumen'),
           url: root + 'lumen-global-illumination-and-reflections-in-unreal-engine',
           folder: light,
           cover: 'hall',
         },
         {
-          title: 'Туман в хвойном лесу',
+          title: tr('Туман в хвойном лесу'),
           url: root + 'volumetric-fog-in-unreal-engine',
           folder: fog,
           cover: 'forest',
@@ -344,25 +356,38 @@ export function useLibrary(
       }
       await api.rpc('addSteps', { plan: 1, ids: [ids[4], ids[5], ids[3]] })
       go({ type: 'folder', id: folder })
-      toast.success('Пример готов. Три шага в списке «На сегодня».')
+      toast.success(tr('Пример готов. Три шага в списке «На сегодня».'))
     })
     await refresh(api, true)
     setDemo(false)
   }
+  const locale = language()
+  const view = useMemo(
+    () =>
+      locale === 'ru'
+        ? lib
+        : {
+            ...lib,
+            plans: lib.plans.map((pl) => (pl.id === 1 ? { ...pl, name: tr('На сегодня') } : pl)),
+          },
+    [lib, locale]
+  )
   return {
     api: api!,
-    error,
+    error: translatedError(error),
     offline,
-    lib,
+    lib: view,
     place,
     go,
+    targetItem,
+    target,
     selected,
     select,
     query,
     search,
     session,
     collector,
-    hotkeyError,
+    hotkeyError: translatedError(hotkeyError),
     setHotkeyError,
     uploading,
     refresh,

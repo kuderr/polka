@@ -1,3 +1,4 @@
+import { tr, translatedError } from './i18n.ts'
 import { invoke, isTauri } from '@tauri-apps/api/core'
 import type { Destination, Library, Outcome } from './model'
 import { webURL } from './model'
@@ -24,12 +25,12 @@ export function safeEndpoint(raw: string) {
     u.search ||
     u.hash
   )
-    throw new Error('Для сервера укажи адрес HTTPS без пути')
+    throw new Error(tr('Для сервера укажи адрес HTTPS без пути'))
   return u.origin
 }
 export async function switchServer(conn: Connection | null) {
   if (native && !(await invoke<boolean>('can_switch')))
-    throw Error('Заверши быстрый ввод, затем смени библиотеку.')
+    throw Error(tr('Заверши быстрый ввод, затем смени библиотеку.'))
   if (conn) localStorage.setItem('polka.remote', JSON.stringify(conn))
   else localStorage.removeItem('polka.remote')
   localStorage.removeItem('polka.place')
@@ -52,7 +53,7 @@ export async function connect() {
       cache: 'no-store',
       redirect: 'error',
     })
-    if (!r.ok) throw Error('Ссылка устарела. Открой сайт заново из настроек Polka.')
+    if (!r.ok) throw Error(tr('Ссылка устарела. Открой сайт заново из настроек Polka.'))
     const { key } = await r.json()
     localStorage.setItem(keyName, key)
   }
@@ -79,12 +80,14 @@ export function client(conn: Connection) {
       })
       if (!r.ok) {
         const j = await r.json().catch(() => ({}))
-        throw Error(j.error || (r.status === 413 ? 'Слишком большой файл' : 'Ошибка сервера ' + r.status))
+        throw Error(
+          j.error || (r.status === 413 ? tr('Слишком большой файл') : tr('Ошибка сервера') + ' ' + r.status)
+        )
       }
       return r
     } catch (e) {
       if (e instanceof TypeError || controller.signal.aborted)
-        throw Error('Не удалось связаться с Polka. Проверь подключение.')
+        throw Error(tr('Не удалось связаться с Polka. Проверь подключение.'))
       throw e
     } finally {
       clearTimeout(timer)
@@ -127,9 +130,9 @@ export function client(conn: Connection) {
       ).json()
     },
     async media(hash: string, signal?: AbortSignal) {
-      if (!/^[a-f0-9]{64}$/.test(hash)) throw Error('Нет файла')
+      if (!/^[a-f0-9]{64}$/.test(hash)) throw Error(tr('Нет файла'))
       const r = await request('/api/media/' + hash, { signal })
-      if (signal?.aborted) throw new Error('Прервано')
+      if (signal?.aborted) throw new Error(tr('Прервано'))
       return r.blob()
     },
     async download(hash: string, name: string) {
@@ -174,7 +177,7 @@ export async function save(blob: Blob, name: string) {
   return true
 }
 export async function openLink(url: string) {
-  if (!webURL(url)) throw Error('Неверная ссылка')
+  if (!webURL(url)) throw Error(tr('Неверная ссылка'))
   if (native) {
     const { openUrl } = await import('@tauri-apps/plugin-opener')
     await openUrl(url)
@@ -185,16 +188,38 @@ export async function copy(s: string) {
   else await navigator.clipboard.writeText(s)
 }
 export function explain(err: unknown) {
-  return err instanceof Error ? err.message : String(err)
+  return translatedError(err instanceof Error ? err.message : String(err))
 }
-export async function registerKey(key: string) {
-  if (!native || quickMode) return
-  const g = await import('@tauri-apps/plugin-global-shortcut')
-  await g.unregisterAll()
-  if (key)
-    await g.register(key, (e) => {
-      if (e.state === 'Pressed') void invoke('quick')
-    })
+let registered: string | undefined
+let registration = Promise.resolve()
+export function registerKey(key: string) {
+  if (!native || quickMode) return Promise.resolve()
+  // Serialize startup and edits. Keep the working shortcut until the
+  // operating system accepts its replacement, including on a failed edit.
+  const task = registration.then(async () => {
+    const g = await import('@tauri-apps/plugin-global-shortcut')
+    if (registered === undefined) {
+      await g.unregisterAll()
+      registered = ''
+    }
+    if (key === registered) return
+    if (key)
+      await g.register(key, (e) => {
+        if (e.state !== 'Pressed' || registered !== key) return
+        if (document.hasFocus() && !window.dispatchEvent(new Event('polka-quick-key', { cancelable: true })))
+          return
+        void invoke('quick')
+      })
+    try {
+      if (registered) await g.unregister(registered)
+    } catch (error) {
+      if (key) await g.unregister(key).catch(() => {})
+      throw error
+    }
+    registered = key
+  })
+  registration = task.catch(() => {})
+  return task
 }
 export async function readClipboard(includeImage: boolean): Promise<string | File> {
   const { readImage, readText } = await import('@tauri-apps/plugin-clipboard-manager')
@@ -212,7 +237,7 @@ export async function readClipboard(includeImage: boolean): Promise<string | Fil
     canvas.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(pixels), width, height), 0, 0)
     const png = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
     return png
-      ? new File([png], 'Снимок ' + new Date().toISOString().replaceAll(':', '-') + '.png', {
+      ? new File([png], tr('Снимок') + ' ' + new Date().toISOString().replaceAll(':', '-') + '.png', {
           type: 'image/png',
         })
       : ''

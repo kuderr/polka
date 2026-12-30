@@ -20,7 +20,17 @@ assets!(
     "bridge.js",
     "options.css",
     "options.html",
-    "options.js"
+    "options.js",
+    "video.js",
+    "privacy.js",
+    "_locales/en/messages.json",
+    "_locales/ru/messages.json",
+    "_locales/es/messages.json",
+    "_locales/pt_BR/messages.json",
+    "_locales/de/messages.json",
+    "_locales/fr/messages.json",
+    "_locales/ja/messages.json",
+    "_locales/zh_CN/messages.json",
 );
 
 pub fn zip() -> Result<Vec<u8>> {
@@ -43,6 +53,15 @@ pub fn unpack(root: &Path) -> Result<PathBuf> {
         );
         for &(name, data) in FILES {
             let path = out.join(name);
+            // Reject redirected locale directories as well as edited files.
+            for parent in path.ancestors().skip(1).take_while(|p| *p != out) {
+                ensure!(
+                    parent
+                        .symlink_metadata()
+                        .is_ok_and(|f| f.is_dir() && !f.is_symlink()),
+                    "Путь для расширения занят"
+                );
+            }
             ensure!(
                 path.symlink_metadata()
                     .is_ok_and(|f| f.is_file() && f.len() == data.len() as u64)
@@ -53,7 +72,11 @@ pub fn unpack(root: &Path) -> Result<PathBuf> {
     } else {
         let staging = tempfile::tempdir_in(root)?;
         for &(name, data) in FILES {
-            std::fs::write(staging.path().join(name), data)?;
+            let path = staging.path().join(name);
+            if let Some(parent) = path.parent() {
+                std::fs::create_dir_all(parent)?;
+            }
+            std::fs::write(path, data)?;
         }
         std::fs::rename(staging.path(), &out)?;
     }
@@ -77,9 +100,9 @@ mod tests {
             assert_eq!(b, data);
             assert_eq!(std::fs::read(dir.join(name)).unwrap(), b);
         }
-        let manifest = dir.join("manifest.json");
-        std::fs::write(&manifest, "edited").unwrap();
+        let locale = dir.join("_locales/ja/messages.json");
+        std::fs::write(&locale, "edited").unwrap();
         assert!(super::unpack(root.path()).is_err());
-        assert_eq!(std::fs::read_to_string(manifest).unwrap(), "edited");
+        assert_eq!(std::fs::read_to_string(locale).unwrap(), "edited");
     }
 }

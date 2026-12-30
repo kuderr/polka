@@ -1,3 +1,4 @@
+import { tr } from './i18n.ts'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { ArrowLeft, Download, LoaderCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -69,11 +70,11 @@ export function Reader({
   }, [api, item.attachment, type])
   const loading = (
     <div className="grid place-items-center min-h-28">
-      <LoaderCircle aria-label="Открываю файл" className="animate-spin text-muted-foreground" />
+      <LoaderCircle aria-label={tr('Открываю файл')} className="animate-spin text-muted-foreground" />
     </div>
   )
   const failed = () =>
-    error('Формат не воспроизводится в этом окне. Можно сохранить файл и открыть в плеере.')
+    error(tr('Формат не воспроизводится в этом окне. Можно сохранить файл и открыть в плеере.'))
   return (
     <Modal
       title={item.title}
@@ -112,11 +113,12 @@ export function Reader({
       )}
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <Button variant="ghost" onClick={close}>
-          <ArrowLeft />К карточке
+          <ArrowLeft />
+          {tr('К карточке')}
         </Button>
         <Button variant="outline" onClick={download}>
           <Download />
-          Сохранить файл
+          {tr('Сохранить файл')}
         </Button>
       </div>
     </Modal>

@@ -1,12 +1,16 @@
 import assert from 'node:assert/strict'
 import { launchBrowser } from './browser.mjs'
 import path from 'node:path'
-import { checkPrompt, clients, connectionFor } from '../src/mcp.ts'
+import { checkPrompt, clients, connectionFor, setupPrompt } from '../src/mcp.ts'
 import { fresh, result, start } from './fixture.mjs'
 
 const db = await start(await fresh())
 const browser = await launchBrowser()
-const page = await browser.newPage({ viewport: { width: 1280, height: 806 }, reducedMotion: 'reduce' })
+const page = await browser.newPage({
+  locale: 'ru-RU',
+  viewport: { width: 1280, height: 806 },
+  reducedMotion: 'reduce',
+})
 page.setDefaultTimeout(7500)
 const errors = []
 page.on('pageerror', (e) => errors.push(e.message))
@@ -22,6 +26,7 @@ await page.addInitScript(() => {
   Object.defineProperty(navigator, 'clipboard', {
     value: {
       writeText: async (text) => {
+        if (window.refuseCopy) throw new DOMException('Permission denied', 'NotAllowedError')
         window.copiedText = text
       },
     },
@@ -63,11 +68,37 @@ try {
       assert.ok(!expected.text.includes(db.key) && !expected.text.includes(db.clip))
       await button(expected.kind === 'command' ? 'Скопировать команду' : 'Скопировать JSON').click()
       assert.equal(await clipboard(), expected.text)
+      await button('Скопировать промпт').click()
+      const prompt = await clipboard()
+      assert.equal(prompt, setupPrompt(client, { command: 'polka-server', windows, readOnly }))
+      assert.ok(prompt.includes(expected.text) && prompt.includes('library_overview'))
+      assert.ok(!prompt.includes(db.key) && !prompt.includes(db.clip))
+      assert.equal(prompt.includes('--read-only'), readOnly)
       await fits()
     }
   }
+  await page.evaluate(() => {
+    window.refuseCopy = true
+  })
+  await button('Скопировать промпт').click()
+  const field = page.getByRole('textbox', { name: 'Скопируй выделенный текст' })
+  await field.waitFor()
+  assert.equal(
+    await field.inputValue(),
+    setupPrompt('json', { command: 'polka-server', windows, readOnly: true })
+  )
+  await page.waitForFunction(
+    () =>
+      document.activeElement?.selectionEnd === document.activeElement?.value?.length &&
+      document.activeElement?.selectionStart === 0
+  )
+  await page.keyboard.press('Escape')
+  await field.waitFor({ state: 'hidden' })
+  await page.evaluate(() => {
+    window.refuseCopy = false
+  })
   await button('Запрос для проверки').click()
-  assert.equal(await clipboard(), checkPrompt)
+  assert.equal(await clipboard(), checkPrompt())
   assert.equal((await db.rpc('state')).rev, rev)
   await button('Claude Code').click()
   await page.keyboard.press('Escape')

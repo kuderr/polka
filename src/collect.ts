@@ -1,3 +1,4 @@
+import { tr } from './i18n.ts'
 import { parseInput, sensitive, type Entry } from './model.ts'
 
 export type Draft = Entry | File
@@ -29,7 +30,7 @@ export class Collector {
     this.value = { ...this.value, ...update }
     this.callback(this.value)
   }
-  stop(reason = 'Сбор остановлен') {
+  stop(reason = tr('Сбор остановлен')) {
     this.guard++
     clearTimeout(this.timer)
     this.seen.clear()
@@ -48,7 +49,7 @@ export class Collector {
   start(mode: 'links' | 'all', duration = 5 * 60 * 1000) {
     this.stop('')
     if (this.value.drafts.length >= 100) {
-      this.stop('Собрано 100 материалов')
+      this.stop(tr('Собрано 100 материалов'))
       return
     }
     for (const draft of this.value.drafts)
@@ -59,13 +60,13 @@ export class Collector {
       baseline = true
     const poll = async () => {
       if (id !== this.guard) return
-      if (Date.now() >= this.value.until) return this.stop('Время сбора истекло')
+      if (Date.now() >= this.value.until) return this.stop(tr('Время сбора истекло'))
       try {
         const sample = await this.reader(mode === 'all')
         if (id !== this.guard) return
         const key = await fingerprint(sample)
         if (id !== this.guard) return
-        if (Date.now() >= this.value.until) return this.stop('Время сбора истекло')
+        if (Date.now() >= this.value.until) return this.stop(tr('Время сбора истекло'))
         if (!baseline && key && key !== previous) {
           const candidates: Draft[] = typeof sample === 'string' ? parseInput(sample) : [sample]
           const drafts = this.value.drafts.slice()
@@ -76,7 +77,7 @@ export class Collector {
             if (this.seen.has(uid)) continue
             if (isFile(d)) {
               if (this.bytes + d.size > 48 * 1024 * 1024) {
-                this.stop('Достигнут лимит изображений')
+                this.stop(tr('Достигнут лимит изображений'))
                 return
               }
               this.fileKeys.set(d, key)
@@ -87,12 +88,12 @@ export class Collector {
             if (drafts.length >= 100) break
           }
           this.put({ drafts })
-          if (drafts.length >= 100) return this.stop('Собрано 100 материалов')
+          if (drafts.length >= 100) return this.stop(tr('Собрано 100 материалов'))
         }
         previous = key
         baseline = false
       } catch {
-        if (id === this.guard) this.stop('Чтение буфера недоступно')
+        if (id === this.guard) this.stop(tr('Чтение буфера недоступно'))
         return
       }
       if (id === this.guard) this.timer = setTimeout(poll, mode === 'all' ? 680 : 270)

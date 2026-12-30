@@ -104,6 +104,48 @@ fn urls_keep_meaning_and_omit_trackers_only_for_matching() -> Result<()> {
     Ok(())
 }
 #[test]
+fn youtube_seconds_share_one_card_but_old_annotations_survive_restore() -> Result<()> {
+    let (_dir, db) = open();
+    let t = |time: &str| format!("https://youtu.be/AbCde123_45?t={time}");
+    let first = add(&db, json!([{"url":t("1m34s"),"title":"Lighting"}]))?["ids"][0].clone();
+    for offset in ["94", "94s", "01m34s", "0h1m34s"] {
+        assert_eq!(
+            add(&db, json!([{"url":t(offset)}]))?["duplicates"],
+            json!([first])
+        );
+    }
+    let next = add(&db, json!([{"url":t("95")},{"url":t("1h3m8s")}]))?;
+    assert_eq!(next["count"], 2);
+    assert_eq!(add(&db, json!([{"url":t("3788")}]))?["count"], 0);
+    assert!(call(
+        &db,
+        json!({"op":"edit","id":next["ids"][0],"title":"Other","url":t("94")})
+    )
+    .is_err());
+    for v in ["94s1m", "18446744073709551615h", "1m34s1s", "", "94x"] {
+        assert_eq!(add(&db, json!([{"url":t(v)}]))?["count"], 1);
+    }
+    // A previous version was able to save both spellings in one library.
+    let mut old = snapshot(&db);
+    let mut parallel = old["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|it| it["id"] == first)
+        .unwrap()
+        .clone();
+    parallel["id"] = json!(200);
+    parallel["url"] = json!(t("94"));
+    parallel["body"] = json!("My other notes");
+    old["items"].as_array_mut().unwrap().push(parallel);
+    let (_dir2, restored) = open();
+    backup::restore(restored.clone(), archive(&old, &[]))?;
+    assert_eq!(snapshot(&restored)["items"][0]["body"], "My other notes");
+    assert_eq!(add(&restored, json!([{"url":t("94s")}]))?["count"], 0);
+    Ok(())
+}
+
+#[test]
 fn storage_is_exclusive_and_keys_survive_restart() -> Result<()> {
     let (dir, db) = open();
     assert!(Library::open(dir.path().into()).is_err());
@@ -376,6 +418,10 @@ fn shelf_and_boards_survive_upgrade_backup_and_concurrent_writes() -> Result<()>
     assert_eq!(contents(&db), contents(&restored));
     assert_ne!(snapshot(&db)["identity"], snapshot(&restored)["identity"]);
     assert_eq!(content, call(&restored, read.clone())?);
+    assert_eq!(
+        call(&restored, json!({"op":"usages","id":1}))?["boards"],
+        json!([1])
+    );
     call(&db, json!({"op":"trash","ids":[1],"trashed":true}))?;
     assert_eq!(content, call(&db, read.clone())?);
     call(&db, json!({"op":"purge","ids":[1]}))?;
@@ -460,4 +506,42 @@ async fn busy_desktop_port_falls_back_to_a_browser_compatible_loopback_address()
     assert!(bound.ip().is_loopback());
     assert_ne!(bound.port(), address.port());
     assert!(crate::browser_port(bound.port()));
+}
+
+#[test]
+fn card_usages_are_indexed_after_upgrade_and_follow_the_scene() -> Result<()> {
+    let (dir, db) = open();
+    add(&db, json!([{"body":"Red"},{"body":"Green"}]))?;
+    let mut req = json!({"op":"saveBoard","name":"Root","scene":{"nodes":[
+        {"id":"a","kind":"card","w":200,"h":180,"item":1}
+    ],"edges":[]}});
+    let board = call(&db, req.clone())?;
+    drop(db);
+    // Simulate a v3 library whose boards predate the optional index.
+    {
+        let sql = rusqlite::Connection::open(dir.path().join("polka.sqlite"))?;
+        sql.execute_batch(
+            "DROP TRIGGER index_board; DROP TRIGGER reindex_board; DROP TABLE board_cards;",
+        )?;
+    }
+    let db = Library::open(dir.path().into())?;
+    let lookup = |id| call(&db, json!({"op":"usages","id":id}));
+    let before = snapshot(&db)["rev"].clone();
+    assert_eq!(lookup(1)?["boards"], json!([1]));
+    assert_eq!(lookup(2)?["boards"], json!([]));
+    assert_eq!(snapshot(&db)["rev"], before);
+    req["id"] = board["id"].clone();
+    req["version"] = board["version"].clone();
+    req["scene"]["nodes"][0]["item"] = json!(2);
+    let next = call(&db, req.clone())?;
+    assert_eq!(lookup(1)?["boards"], json!([]));
+    assert_eq!(lookup(2)?["boards"], json!([1]));
+    assert!(call(&db, req).is_err());
+    call(
+        &db,
+        json!({"op":"deleteBoard","id":1,"version":next["version"]}),
+    )?;
+    assert_eq!(lookup(2)?["boards"], json!([]));
+    assert!(lookup(99).is_err());
+    Ok(())
 }

@@ -11,7 +11,11 @@ const drops = new WeakMap<DataTransfer, Drag>()
 
 // Some WebKit hosts pass only standard text formats to drop, even in the same window.
 // Keep the original IDs in memory for just this gesture. Never infer them from plain text.
-export function beginDrag(data: DataTransfer, kind: Kind, ids: number[]) {
+export function beginDrag(
+  { dataTransfer: data, currentTarget }: Pick<React.DragEvent, 'dataTransfer' | 'currentTarget'>,
+  kind: Kind,
+  ids: number[]
+) {
   data.setData(types[kind], ids.join(','))
   const drag = { kind, ids }
   active = drag
@@ -24,9 +28,13 @@ export function beginDrag(data: DataTransfer, kind: Kind, ids: number[]) {
     active = undefined
     stop.abort()
   }
+  // A virtual row can leave the document before dragend. Its event then
+  // never reaches the window, so listen on the original node as well.
+  currentTarget.addEventListener('dragend', end, { signal: stop.signal })
   for (const event of ['dragend', 'drop', 'dragstart', 'pointerdown', 'pagehide']) {
     window.addEventListener(event, end, { capture: true, signal: stop.signal })
   }
+  return stop.signal
 }
 
 export function dragKind(data: DataTransfer): Kind | undefined {

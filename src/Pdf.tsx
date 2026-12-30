@@ -1,3 +1,4 @@
+import { tr } from './i18n.ts'
 import { useEffect, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, Minus, Plus } from 'lucide-react'
 import {
@@ -43,8 +44,8 @@ export default function Pdf({ file, error }: { file: Blob; error: (msg: string) 
         if (active)
           error(
             e?.name === 'PasswordException'
-              ? 'Файл защищён паролем. Открой его в своей программе для PDF.'
-              : 'Этот PDF не удалось показать. Можно сохранить оригинал.'
+              ? tr('Файл защищён паролем. Открой его в своей программе для PDF.')
+              : tr('Этот PDF не удалось показать. Можно сохранить оригинал.')
           )
       })
     return () => {
@@ -77,7 +78,7 @@ export default function Pdf({ file, error }: { file: Blob; error: (msg: string) 
         }
       })
       .catch(() => {
-        if (!cancelled) error('Не удалось показать страницу. Можно сохранить исходный файл.')
+        if (!cancelled) error(tr('Не удалось показать страницу. Можно сохранить исходный файл.'))
       })
     return () => {
       cancelled = true
@@ -96,29 +97,29 @@ export default function Pdf({ file, error }: { file: Blob; error: (msg: string) 
       className="min-w-0"
     >
       <div className="flex items-center justify-center flex-wrap gap-2 pb-3">
-        <IconButton label="Предыдущая страница" onClick={() => move(page - 1)} disabled={page <= 1}>
+        <IconButton label={tr('Предыдущая страница')} onClick={() => move(page - 1)} disabled={page <= 1}>
           <ChevronLeft />
         </IconButton>
         <span className="text-sm tabular-nums" aria-live="polite">
           {page} / {doc?.numPages || '…'}
         </span>
         <IconButton
-          label="Следующая страница"
+          label={tr('Следующая страница')}
           onClick={() => move(page + 1)}
           disabled={!doc || page >= doc.numPages}
         >
           <ChevronRight />
         </IconButton>
         <span className="border-l h-5 mx-2" />
-        <IconButton label="Уменьшить" onClick={() => zoom(size - 0.25)} disabled={size <= 0.75}>
+        <IconButton label={tr('Уменьшить')} onClick={() => zoom(size - 0.25)} disabled={size <= 0.75}>
           <Minus />
         </IconButton>
         <span className="muted tabular-nums">{Math.round(size * 100)}%</span>
-        <IconButton label="Увеличить" onClick={() => zoom(size + 0.25)} disabled={size >= 1.75}>
+        <IconButton label={tr('Увеличить')} onClick={() => zoom(size + 0.25)} disabled={size >= 1.75}>
           <Plus />
         </IconButton>
       </div>
-      <div ref={box} className="pdf-page" tabIndex={0} aria-label="Страница PDF" aria-busy={working}>
+      <div ref={box} className="pdf-page" tabIndex={0} aria-label={tr('Страница PDF')} aria-busy={working}>
         <canvas ref={screen} style={{ width: size * 100 + '%' }} />
       </div>
     </div>

@@ -1,3 +1,4 @@
+import { tr } from './i18n.ts'
 import { useEffect, useState } from 'react'
 import { ArrowLeft, Download, LoaderCircle, ZoomIn, ZoomOut } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -13,7 +14,7 @@ function bitmap(b: Uint8Array) {
   if (ascii(0, 3) === 'GIF') return 'gif'
   if (ascii(0, 4) === 'RIFF' && ascii(8, 4) === 'WEBP') return 'webp'
   if (ascii(0, 2) === 'BM') return 'bmp'
-  throw Error('Нет изображения для просмотра')
+  throw Error(tr('Нет изображения для просмотра'))
 }
 
 export function ImageViewer({ api, item, close }: { api: Api; item: Item; close: () => void }) {
@@ -68,10 +69,10 @@ export function ImageViewer({ api, item, close }: { api: Api; item: Item; close:
           {problem}
         </p>
       )}
-      <div className="image-viewer" tabIndex={0} role="region" aria-label="Изображение">
+      <div className="image-viewer" tabIndex={0} role="region" aria-label={tr('Изображение')}>
         {src ? (
           <button
-            aria-label={actual ? 'Вписать в окно' : 'Увеличить до 100%'}
+            aria-label={actual ? tr('Вписать в окно') : tr('Увеличить до 100%')}
             className={actual ? 'actual' : ''}
             onClick={() => zoom(!actual)}
           >
@@ -80,7 +81,7 @@ export function ImageViewer({ api, item, close }: { api: Api; item: Item; close:
               alt={item.title}
               onLoad={(e) => measure(e.currentTarget.naturalWidth)}
               style={actual ? { width } : undefined}
-              onError={() => error('Не удалось показать изображение')}
+              onError={() => error(tr('Не удалось показать изображение'))}
             />
           </button>
         ) : (
@@ -89,14 +90,15 @@ export function ImageViewer({ api, item, close }: { api: Api; item: Item; close:
       </div>
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <Button size="sm" variant="ghost" onClick={close}>
-          <ArrowLeft />К карточке
+          <ArrowLeft />
+          {tr('К карточке')}
         </Button>
         <div className="flex items-center gap-1">
           <Button size="sm" variant="ghost" disabled={!width} onClick={() => zoom(!actual)}>
             {actual ? (
               <>
                 <ZoomOut />
-                Вписать
+                {tr('Вписать')}
               </>
             ) : (
               <>
@@ -109,11 +111,11 @@ export function ImageViewer({ api, item, close }: { api: Api; item: Item; close:
             size="sm"
             disabled={!src}
             variant="outline"
-            aria-label="Сохранить изображение"
+            aria-label={tr('Сохранить изображение')}
             onClick={download}
           >
             <Download />
-            <span className="hidden sm:inline">Сохранить</span>
+            <span className="hidden sm:inline">{tr('Сохранить')}</span>
           </Button>
         </div>
       </div>

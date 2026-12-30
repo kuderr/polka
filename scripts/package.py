@@ -32,13 +32,19 @@ SERVERS = {
 }
 DESKTOP = ['Polka.exe', 'Polka-Setup.exe', 'Polka-linux-amd64.deb', 'Polka-macOS-universal.dmg']
 EXTENSION = ['manifest.json', '32.png', '128.png', 'background.js', 'bridge.js',
-             'options.css', 'options.html', 'options.js']
+             'options.css', 'options.html', 'options.js', 'video.js', 'privacy.js',
+             *[f'_locales/{lang}/messages.json' for lang in ('en', 'ru', 'es', 'pt_BR', 'de', 'fr', 'ja', 'zh_CN')]]
 
 
 def check_version() -> None:
     with open(APP / 'Cargo.toml', 'rb') as f:
         package = tomllib.load(f)['package']
     rust = package['version']
+    with open(APP / 'Cargo.lock', 'rb') as f:
+        rust_lock = next(p['version'] for p in tomllib.load(f)['package'] if p['name'] == package['name'])
+    extension_root = ROOT / 'extension'
+    if set(EXTENSION) != {p.relative_to(extension_root).as_posix() for p in extension_root.rglob('*') if p.is_file()}:
+        raise ValueError('Check extension assets against the explicit release list')
     npm = json.loads((ROOT / 'package.json').read_text('utf-8'))
     npm_lock = json.loads((ROOT / 'package-lock.json').read_text('utf-8'))
     if (package['license'] != 'MIT' or npm['license'] != 'MIT' or npm_lock['packages']['']['license'] != 'MIT'
@@ -46,8 +52,8 @@ def check_version() -> None:
         raise ValueError('Check the MIT license and package metadata')
     app = json.loads((APP / 'tauri.conf.json').read_text('utf-8'))['version']
     lock = npm_lock['version']
-    if not VERSION == rust == app == lock:
-        raise ValueError(f'Version mismatch: {VERSION}, {rust}, {app}, {lock}')
+    if not VERSION == rust == rust_lock == app == lock == npm_lock['packages']['']['version']:
+        raise ValueError(f'Version mismatch: {VERSION}, {rust}, {rust_lock}, {app}, {lock}')
     if os.environ.get('GITHUB_REF_TYPE') == 'tag' and os.environ.get('GITHUB_REF_NAME') != 'v' + VERSION:
         raise ValueError(f'Expected tag v{VERSION}')
     print(f'Building Polka {VERSION}', flush=True)

@@ -53,6 +53,16 @@
   -moz-osx-font-smoothing: grayscale;
   -webkit-text-size-adjust: 100%;
 }
+/* Use the system's native CJK typography without extra web font downloads. */
+:root:lang(ja) {
+  font-family:
+    Inter, 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', 'Yu Gothic', Meiryo, 'Noto Sans CJK JP', system-ui,
+    sans-serif;
+  line-break: strict;
+}
+:root:lang(zh) {
+  font-family: Inter, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif;
+}
 * {
   box-sizing: border-box;
 }
@@ -81,7 +91,8 @@ button {
   display: none !important;
 }
 button,
-a {
+a,
+summary {
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
 }
@@ -100,7 +111,8 @@ canvas {
   outline-offset: 5px;
 }
 a,
-button {
+button,
+summary {
   transition:
     background-color 0.22s,
     color 0.22s,
@@ -191,10 +203,72 @@ nav,
 .top-tools {
   gap: 22px;
 }
-.top-tools .lang {
+.language {
+  position: relative;
+}
+.lang {
+  cursor: pointer;
+  list-style: none;
+  gap: 6px;
+  min-height: 42px;
+  color: #3c413f;
   font-size: 13px;
   font-weight: 590;
   letter-spacing: 0.01em;
+  border-radius: 8px;
+}
+.lang::-webkit-details-marker {
+  display: none;
+}
+.lang svg:last-child {
+  margin-left: -3px;
+  transition: transform 0.2s;
+}
+.language[open] .lang {
+  color: var(--green);
+}
+.language[open] .lang svg:last-child {
+  transform: rotate(180deg);
+}
+.languages {
+  position: absolute;
+  right: -12px;
+  top: calc(100% + 4px);
+  display: grid;
+  min-width: 205px;
+  gap: 1px;
+  padding: 7px;
+  max-height: calc(100vh - 108px);
+  max-height: calc(100dvh - 108px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: #fff;
+  border: 1px solid var(--rule);
+  border-radius: 17px;
+  box-shadow: 0 12px 30px #2839291a;
+  animation: appear 0.24s var(--ease);
+}
+.language .languages a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 41px;
+  padding: 7px 12px;
+  gap: 14px;
+  line-height: 1.35;
+  border-radius: 10px;
+  font-size: 14px;
+  letter-spacing: -0.012em;
+}
+.languages a:hover {
+  background: var(--bg);
+}
+.languages a:focus-visible {
+  outline-offset: -2px;
+}
+.language a[aria-current] {
+  color: var(--green);
+  background: #ecf4ec;
 }
 .top-tools .github {
   gap: 8px;
@@ -224,6 +298,7 @@ nav,
   padding: clamp(21px, 2.1vw, 36px) 0 clamp(40px, 3.8vw, 69px);
 }
 .lead {
+  min-width: 0;
   position: relative;
   z-index: 1;
   width: fit-content;
@@ -274,6 +349,33 @@ h1 em {
   position: relative;
   white-space: nowrap;
 }
+h1:is(:lang(ja), :lang(zh)) {
+  line-height: 1.17;
+  letter-spacing: -0.024em;
+  word-spacing: normal;
+}
+h1:is(:lang(ja), :lang(zh)) em {
+  font-style: normal;
+  font-weight: 650;
+  letter-spacing: 0;
+  font-family:
+    'Yu Mincho', 'Hiragino Mincho ProN', 'Songti SC', 'Noto Serif CJK JP', 'Noto Serif CJK SC', SimSun, serif;
+}
+:is(:lang(ja), :lang(zh))
+  :is(
+    .lead p,
+    .keys h2,
+    .keys p,
+    .intro p,
+    .agent-text p,
+    .agents h2,
+    .downloads h2,
+    .prompt-text,
+    figcaption
+  ) {
+  letter-spacing: normal;
+  line-height: 1.55;
+}
 .stroke {
   color: var(--mint);
   position: absolute;
@@ -297,6 +399,7 @@ h1 em {
   text-wrap: pretty;
 }
 .hero-actions {
+  flex-wrap: wrap;
   gap: clamp(16px, 2.1vw, 31px);
   margin-top: 32px;
 }
@@ -712,6 +815,10 @@ kbd {
 .agents :focus-visible {
   outline-color: var(--mint);
 }
+.prompt-area {
+  container-type: inline-size;
+  min-width: 0;
+}
 .prompts {
   gap: 4px;
   flex-wrap: wrap;
@@ -719,13 +826,11 @@ kbd {
 }
 .prompts button {
   color: #b7c1bc;
-  font:
-    14px/1.3 ui-monospace,
-    Consolas,
-    monospace;
-  padding: 0 16px;
-  min-height: 36px;
-  letter-spacing: -0.03em;
+  font-size: 14px;
+  line-height: 1.3;
+  padding: 0 12px;
+  min-height: 38px;
+  letter-spacing: -0.02em;
 }
 .prompts button:hover {
   color: white;
@@ -750,9 +855,18 @@ kbd {
 .prompt-text {
   display: grid;
   align-items: start;
-  font-size: clamp(17px, 1.5vw, 21px);
+  font-size: clamp(16px, 1.35vw, 19px);
+  overflow-wrap: anywhere;
   letter-spacing: -0.028em;
   line-height: 1.45;
+}
+.prompt-text code {
+  white-space: nowrap;
+  font:
+    0.85em ui-monospace,
+    Consolas,
+    monospace;
+  color: #c2f2d4;
 }
 .prompt-text p,
 .prompt-text p[hidden] {
@@ -765,7 +879,9 @@ kbd {
 }
 .copy {
   width: fit-content;
+  max-width: 100%;
   gap: 7px;
+  text-align: left;
   color: #e8ede8;
   font-size: 14px;
   font-weight: 510;
@@ -797,7 +913,8 @@ kbd {
   max-width: 365px;
 }
 .sub-links {
-  gap: 24px;
+  flex-wrap: wrap;
+  gap: 12px 24px;
   margin-top: 24px;
 }
 .platform {
@@ -1042,6 +1159,9 @@ kbd {
   }
   .lang {
     padding-inline: 5px;
+  }
+  .languages {
+    right: -36px;
   }
   .menu {
     display: flex;
@@ -1352,6 +1472,30 @@ kbd {
     padding-inline: 9px;
   }
 }
+.hero-actions {
+  row-gap: 0;
+}
+@container (max-width: 425px) {
+  .prompts {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 2px;
+  }
+  .prompts button {
+    padding: 0 2px;
+    grid-column: span 2;
+    font-size: 13px;
+  }
+  .prompts button:nth-child(4) {
+    grid-column: 2 / span 2;
+  }
+}
+@container (max-width: 285px) {
+  .prompts button {
+    font-size: 12px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   :root {
     scroll-behavior: auto;

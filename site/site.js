@@ -1,14 +1,83 @@
 'use strict'
 const $ = (selector) => document.querySelector(selector)
 const all = (selector) => [...document.querySelectorAll(selector)]
-const english = document.documentElement.lang === 'en'
-const t = (ru, en) => (english ? en : ru)
-if (!english && new URLSearchParams(location.search).get('lang') === 'en') {
-  location.replace('en.html' + location.hash)
+// Keep explicit links shareable. Only visits to the root use the saved choice.
+// All navigation targets come from the page's own static language links.
+function languageMenu() {
+  const panel = $('.language')
+  const toggle = $('.lang')
+  const list = $('.languages')
+  const choices = all('.languages a')
+  const key = 'polka.site.language'
+  const requested = new URLSearchParams(location.search).get('lang')
+  let preferred = requested
+  if (!requested && location.pathname.endsWith('/')) {
+    try {
+      preferred = localStorage.getItem(key)
+    } catch {
+      /* Storage is optional. */
+    }
+  }
+  if (preferred) {
+    const code = preferred.toLowerCase().replace('_', '-')
+    const match =
+      choices.find((a) => a.lang.toLowerCase() === code) ??
+      choices.find((a) => a.lang.toLowerCase().split('-')[0] === code.split('-')[0])
+    if (match && match.lang !== document.documentElement.lang) {
+      location.replace(match.href + location.hash)
+      return
+    }
+  }
+
+  function close(restore = false) {
+    panel.open = false
+    if (restore) toggle.focus({ preventScroll: true })
+  }
+  for (const choice of choices) {
+    choice.addEventListener('click', (event) => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return
+      try {
+        localStorage.setItem(key, choice.lang)
+      } catch {
+        /* The anchor still works with blocked storage. */
+      }
+      if (choice.lang === document.documentElement.lang) {
+        event.preventDefault()
+        close(true)
+      } else {
+        choice.hash = location.hash
+      }
+    })
+  }
+  for (const type of ['focusin', 'click'])
+    document.addEventListener(type, (event) => {
+      if (panel.open && !panel.contains(event.target)) close()
+    })
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && panel.open) close(true)
+  })
+  panel.addEventListener('keydown', (event) => {
+    if (event.metaKey || event.ctrlKey || event.altKey) return
+    const index = choices.indexOf(event.target)
+    const next = {
+      ArrowDown: index + 1,
+      ArrowUp: index === -1 ? choices.length - 1 : index - 1,
+      Home: 0,
+      End: choices.length - 1,
+    }[event.key]
+    if (next === undefined || (!panel.open && ['Home', 'End'].includes(event.key))) return
+    event.preventDefault()
+    panel.open = true
+    choices[(next + choices.length) % choices.length].focus({ preventScroll: true })
+    if (list.scrollHeight > list.clientHeight) {
+      document.activeElement.scrollIntoView({ block: 'nearest', behavior: 'instant' })
+    }
+  })
 }
+languageMenu()
 
 function suggestBuild() {
-  const os = navigator.userAgentData?.platform || navigator.platform
+  const os = navigator.userAgentData?.platform || navigator.platform || ''
   const desktop =
     !/(Android|iPhone|iPad|iPod|CrOS)/i.test(navigator.userAgent) &&
     !(os.startsWith('Mac') && navigator.maxTouchPoints > 1)
@@ -25,10 +94,10 @@ function suggestBuild() {
     const anchor = $('#' + platform[0] + ' .files a')
     anchor.classList.add('recommended')
     $('#get').href = anchor.href
-    $('#get span').textContent = t('Скачать для ', 'Download for ') + platform[1]
+    $('#get span').textContent = $('#get').dataset.platform.replace('{os}', platform[1])
   } else {
-    $('.platforms').href = $('#source .files a:last-child').href
-    $('.platforms').firstChild.textContent = t('Исходники ', 'Source ZIP ')
+    $('.platforms').href = $('#source .files a').href
+    $('.platforms').firstChild.textContent = $('.platforms').dataset.source + ' '
   }
   if (desktop && /^Mac/i.test(os)) {
     for (const key of all('.ctrl')) key.textContent = '⌘'
@@ -42,6 +111,7 @@ suggestBuild()
 const menu = $('.menu')
 const nav = $('#nav')
 function openMenu(open) {
+  if (open) $('.language').open = false
   nav.classList.toggle('open', open)
   menu.setAttribute('aria-expanded', String(open))
 }
@@ -139,14 +209,14 @@ copy.addEventListener('click', async () => {
     await navigator.clipboard.writeText(selected.textContent)
     if (selected.hidden) return
     copy.classList.add('done')
-    label.textContent = t('Скопировано', 'Copied')
+    label.textContent = copy.dataset.copied
   } catch {
     if (selected.hidden) return
     const range = document.createRange()
     range.selectNodeContents(selected)
     window.getSelection().removeAllRanges()
     window.getSelection().addRange(range)
-    label.textContent = t('Выделено · Ctrl/Cmd+C', 'Selected · Ctrl/Cmd+C')
+    label.textContent = copy.dataset.selected
   }
   feedback = setTimeout(resetCopy, 2400)
 })

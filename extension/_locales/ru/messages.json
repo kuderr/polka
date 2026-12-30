@@ -1,0 +1,196 @@
+{
+  "product": {
+    "message": "Polka — сохранить на полку"
+  },
+  "description": {
+    "message": "Сохраняй страницы, цитаты, снимки, ссылки на моменты видео и выбранные вкладки в личную библиотеку Polka."
+  },
+  "action": {
+    "message": "Добавить в Polka"
+  },
+  "save": {
+    "message": "Сохранить страницу"
+  },
+  "screenshot": {
+    "message": "Сохранить страницу со снимком"
+  },
+  "moment": {
+    "message": "Сохранить видео с текущей секунды"
+  },
+  "collection": {
+    "message": "Выбрать несколько вкладок"
+  },
+  "quote": {
+    "message": "Сохранить выделение со ссылкой"
+  },
+  "link": {
+    "message": "Сохранить ссылку"
+  },
+  "image": {
+    "message": "Сохранить адрес изображения"
+  },
+  "settings": {
+    "message": "Параметры Polka"
+  },
+  "title": {
+    "message": "Polka · Расширение браузера"
+  },
+  "connection": {
+    "message": "Подключение"
+  },
+  "connectHelp": {
+    "message": "Открой в Polka «Настройки» → «Расширение», скопируй подключение и вставь сюда."
+  },
+  "pasteConnection": {
+    "message": "Вставь подключение"
+  },
+  "connect": {
+    "message": "Подключить"
+  },
+  "disconnect": {
+    "message": "Отключить"
+  },
+  "shortcuts": {
+    "message": "Горячие клавиши"
+  },
+  "customize": {
+    "message": "Изменить сочетания"
+  },
+  "unassigned": {
+    "message": "Не назначено"
+  },
+  "openShortcuts": {
+    "message": "Чтобы изменить сочетания, открой $address$.",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "saveHelp": {
+    "message": "Значок Polka сохраняет страницу во «Входящие». Цитату или ссылку можно добавить правой кнопкой мыши."
+  },
+  "videoHelp": {
+    "message": "Для YouTube, Vimeo и открытых напрямую видеофайлов можно сохранить ссылку на текущую секунду. Само видео остаётся на сайте."
+  },
+  "tabs": {
+    "message": "Вкладки этого окна"
+  },
+  "tabHelp": {
+    "message": "Отметь страницы для добавления. Доступ к вкладкам нужен только на время получения списка."
+  },
+  "chooseTabs": {
+    "message": "Выбрать вкладки"
+  },
+  "search": {
+    "message": "Поиск по названию или адресу"
+  },
+  "searchTabs": {
+    "message": "Поиск вкладок"
+  },
+  "selectAll": {
+    "message": "Выбрать все"
+  },
+  "send": {
+    "message": "Добавить выбранные"
+  },
+  "checking": {
+    "message": "Проверяем подключение…"
+  },
+  "connected": {
+    "message": "Polka подключена"
+  },
+  "disconnected": {
+    "message": "Подключение удалено"
+  },
+  "selected": {
+    "message": "Выбрано $chosen$ из $total$",
+    "placeholders": {
+      "chosen": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "added": {
+    "message": "Добавлено · $count$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "repeated": {
+    "message": "Уже на полке · $count$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "updated": {
+    "message": "Карточка обновлена"
+  },
+  "noTabPermission": {
+    "message": "Доступ к вкладкам не разрешён."
+  },
+  "noServerPermission": {
+    "message": "Разреши расширению подключаться к этому серверу."
+  },
+  "noTabs": {
+    "message": "В этом окне нет обычных веб-страниц."
+  },
+  "selectFirst": {
+    "message": "Выбери хотя бы одну вкладку."
+  },
+  "settingsError": {
+    "message": "Не удалось прочитать настройки. Подключи Polka заново."
+  },
+  "invalidAddress": {
+    "message": "Скопируй именно подключение для расширения из настроек Polka."
+  },
+  "invalidKey": {
+    "message": "Проверьте ключ подключения"
+  },
+  "tooLarge": {
+    "message": "Текст или снимок слишком большой."
+  },
+  "quoteFull": {
+    "message": "В заметке не хватает места для новой цитаты. Добавь её отдельно."
+  },
+  "needPage": {
+    "message": "Нужна обычная веб-страница HTTP или HTTPS."
+  },
+  "notConfirmed": {
+    "message": "Polka не подтвердила добавление. Повтори попытку."
+  },
+  "connectFirst": {
+    "message": "Сначала подключи Polka в параметрах расширения."
+  },
+  "unavailable": {
+    "message": "Нет связи с Polka. Открой приложение и повтори."
+  },
+  "openTab": {
+    "message": "Открой вкладку для снимка."
+  },
+  "changedPage": {
+    "message": "Страница изменилась. Повтори попытку."
+  },
+  "unsupportedVideo": {
+    "message": "Открой видео на YouTube, Vimeo или напрямую как видеофайл."
+  },
+  "waitForAd": {
+    "message": "Повтори после окончания рекламы."
+  },
+  "videoNotReady": {
+    "message": "Запусти обычное видео и повтори. Прямые трансляции не поддерживаются."
+  },
+  "videoAccess": {
+    "message": "Не удалось прочитать время. Открой видео в отдельной вкладке."
+  },
+  "privateVideo": {
+    "message": "В ссылке или заголовке видео может быть ключ доступа. Открой общедоступную ссылку и повтори."
+  }
+}

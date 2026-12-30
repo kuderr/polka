@@ -1,0 +1,123 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {
+  actions,
+  bindingIssue,
+  codeFor,
+  decodeBindings,
+  defaults,
+  displayKeys,
+  fromGlobal,
+  matchesShortcut,
+  resolveShortcut,
+  standardQuick,
+  toGlobal,
+} from '../src/shortcuts.ts'
+
+const key = (code, mods = {}) => ({ code, ...mods })
+
+test('Physical bindings are stable across layouts, modifiers and legacy desktop presets', () => {
+  const latin = key('KeyK', { key: 'k', ctrlKey: true })
+  const cyrillic = key('KeyK', { key: 'л', ctrlKey: true })
+  assert.equal(codeFor(latin, false), codeFor(cyrillic, false))
+  assert.equal(codeFor(key('KeyK', { metaKey: true }), true), 'Mod+KeyK')
+  assert.equal(codeFor(latin, true), 'Ctrl+KeyK')
+  assert.equal(codeFor(key('KeyK', { metaKey: true }), false), '')
+  assert.equal(displayKeys('Mod+Alt+KeyU', true), '⌘ + ⌥ + U')
+  assert.equal(displayKeys('Mod+Comma', false), 'Ctrl + ,')
+  assert.equal(displayKeys('Mod+Digit1', false), 'Ctrl + 1')
+  for (const prior of [
+    'CommandOrControl+Shift+Space',
+    'Alt+Shift+S',
+    'CommandOrControl+Shift+B',
+    'Alt+Shift+P',
+    '',
+  ]) {
+    assert.equal(toGlobal(fromGlobal(prior)), prior)
+  }
+  assert.equal(toGlobal(standardQuick), 'CommandOrControl+Shift+Space')
+})
+
+test('All default shortcuts have a single owner on desktop and web', () => {
+  for (const native of [true, false]) {
+    const keys = defaults(native)
+    assert.equal(new Set(Object.values(keys)).size, actions.length)
+    for (const id of actions) {
+      assert.equal(bindingIssue(id, keys[id], keys, native ? standardQuick : '', native), undefined, id)
+    }
+    assert.equal(bindingIssue('quick', standardQuick, keys, '', native), undefined)
+  }
+  const web = defaults(false)
+  assert.equal(web.add, 'Shift+KeyN')
+  assert.equal(web.board, 'Shift+KeyB')
+  assert.equal(web.markdown, 'Shift+KeyM')
+  for (const key of [
+    'Mod+KeyN',
+    'Mod+Digit3',
+    'Mod+KeyW',
+    'Alt+Shift+KeyV',
+    'Mod+Shift+KeyC',
+    'Mod+KeyV',
+    'Mod+Space',
+    'Alt+F4',
+  ]) {
+    assert.equal(bindingIssue('search', key, web, '', false).issue, 'reserved', key)
+  }
+  assert.equal(bindingIssue('quick', 'Alt+KeyG', web, '', true).issue, 'global')
+  assert.equal(bindingIssue('quick', 'F18', web, '', true), undefined)
+  assert.equal(bindingIssue('save', 'KeyG', web, '', false).issue, 'modifier')
+  for (const combo of ['Mod+Delete', 'Ctrl+Delete', 'Mod+Shift+Delete', 'Mod+KeyX', 'Mod+Shift+KeyV']) {
+    assert.equal(bindingIssue('save', combo, web, '', false).issue, 'reserved', combo)
+  }
+  for (const combo of ['Space', 'Shift+Space', 'Alt+Shift+Space', 'Mod+Shift+Space']) {
+    assert.equal(bindingIssue('add', combo, web, '', false).issue, 'reserved', combo)
+  }
+  assert.equal(bindingIssue('remove', 'KeyG', web, '', false).issue, 'modifier')
+  assert.equal(bindingIssue('search', 'Unidentified', web, '', false).issue, 'unsupported')
+  assert.equal(bindingIssue('settings', 'KeyC', web, '', false).other, 'connect')
+  assert.equal(bindingIssue('search', 'Mod+KeyY', web, '', false).other, 'redo')
+  assert.equal(bindingIssue('select', 'Shift+Equal', web, '', false).other, 'zoomIn')
+  assert.equal(bindingIssue('save', 'Mod+KeyS', web, '', false), undefined)
+  assert.equal(bindingIssue('search', standardQuick, web, standardQuick, true).other, 'quick')
+})
+
+test('Preferences validate the final map, including swaps, unbound actions and damaged storage', () => {
+  const keys = defaults(false)
+  const read = (edits) => decodeBindings(JSON.stringify(edits), false)
+  const edits = { search: 'Shift+KeyK', select: 'KeyH', pan: 'KeyV', zoomIn: '', picker: 'Shift+Equal' }
+  assert.deepEqual(read(edits), { ...keys, ...edits })
+  const freedAlias = read({ redo: 'KeyJ', picker: 'Mod+KeyY' })
+  assert.equal(freedAlias.picker, 'Mod+KeyY')
+  assert.equal(bindingIssue('redo', keys.redo, freedAlias, '', false).other, 'picker')
+  assert.deepEqual(decodeBindings('{', false), keys)
+  for (const corrupt of [
+    { search: 'KeyH' },
+    { add: false },
+    { save: 'KeyA' },
+    { picker: 'Shift+Equal' },
+    { picker: 'Mod+KeyV' },
+    { quick: 'Space' },
+    { search: '__proto__' },
+    ['Mod+KeyW'],
+    null,
+  ]) {
+    assert.deepEqual(read(corrupt), keys)
+  }
+})
+
+test('Composing, auto-repeat, prevented events and extra modifiers never run a destructive action', () => {
+  assert.equal(resolveShortcut(key('Delete')), 'remove')
+  for (const flags of [
+    { ctrlKey: true },
+    { isComposing: true },
+    { keyCode: 229 },
+    { repeat: true },
+    { defaultPrevented: true },
+    { getModifierState: () => true },
+  ]) {
+    assert.equal(resolveShortcut(key('Delete', flags)), undefined)
+  }
+  assert(matchesShortcut(key('KeyM', { shiftKey: true }), 'markdown'))
+  assert(!matchesShortcut(key('KeyM', { shiftKey: true, altKey: true }), 'markdown'))
+  assert(matchesShortcut(key('Minus', { repeat: true }), 'zoomOut'))
+})

@@ -1,10 +1,13 @@
-import { useEffect, lazy, Suspense, useRef, useState } from 'react'
+import { useEffect, lazy, Suspense, useRef, useState, useSyncExternalStore } from 'react'
 import { createRoot } from 'react-dom/client'
+import { invoke } from '@tauri-apps/api/core'
+import { tr, language, languageState, startLanguage, watchLanguage } from './i18n.ts'
 import { toast, Toaster } from 'sonner'
 import {
   ArrowLeft,
   ChevronDown,
   ClipboardList,
+  Copy,
   FileUp,
   FolderPlus,
   Inbox,
@@ -36,8 +39,11 @@ import { SignIn, setTheme } from './Settings'
 import { Grid, Study, FolderBar } from './views'
 import { useLibrary, dest } from './useLibrary'
 import { explain, native, quickMode, openLink } from './api'
-import { all, label, isEditable, cmdKey, parseInput, dropped, type Destination } from './model'
+import { all, label, isEditable, parseInput, dropped, type Destination } from './model'
+import { resolveShortcut, useShortcuts, withShortcut } from './shortcuts.ts'
 import type { Draft } from './collect'
+import { copyMarkdown } from './share'
+import { ManualCopy } from './ManualCopy'
 import './style.css'
 import './sidebar.css'
 import './shelf.css'
@@ -50,6 +56,11 @@ matchMedia('(prefers-color-scheme:dark)').addEventListener('change', () =>
   setTheme(localStorage.getItem('polka.theme') || 'system')
 )
 function App() {
+  const languageKey = useSyncExternalStore(watchLanguage, languageState)
+  useEffect(() => {
+    if (native && !quickMode) void invoke('set_language', { locale: language() }).catch(() => {})
+  }, [languageKey])
+  useShortcuts()
   const [panel, show] = useState<Panel>(null),
     [drag, setDrag] = useState(false),
     [searching, setSearch] = useState(false)
@@ -85,8 +96,8 @@ function App() {
     try {
       const r = await s.submit(data, d)
       if (r.failed.length)
-        toast.error(r.reason + ' · Не сохранено ' + r.failed.length, {
-          action: { label: 'Повторить', onClick: () => void paste(r.failed, d) },
+        toast.error(r.reason + ' · ' + tr('Не сохранено {count}', { count: r.failed.length }), {
+          action: { label: tr('Повторить'), onClick: () => void paste(r.failed, d) },
           duration: 12000,
         })
     } catch (e) {
@@ -112,6 +123,9 @@ function App() {
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if (
+        e.isComposing ||
+        e.keyCode === 229 ||
+        e.defaultPrevented ||
         panel ||
         !lib.rev ||
         quickMode ||
@@ -120,8 +134,8 @@ function App() {
         )
       )
         return
-      const cmd = e.ctrlKey || e.metaKey
-      if (cmd && e.code === 'KeyB' && !isEditable(e.target)) {
+      const action = resolveShortcut(e)
+      if (action === 'sidebar' && !isEditable(e.target)) {
         e.preventDefault()
         toggleSidebar()
         return
@@ -132,33 +146,38 @@ function App() {
         else if (searching) clear()
         return
       }
-      if (cmd && e.code === 'KeyK') {
+      if (isEditable(e.target)) return
+      if (action === 'search') {
         e.preventDefault()
         find()
         return
       }
-      if (isEditable(e.target)) return
-      if (cmd && !e.altKey && !e.shiftKey && e.code === 'Comma') {
+      if (action === 'settings') {
         e.preventDefault()
         show({ type: 'settings' })
         return
       }
-      if (cmd && e.code === 'KeyN') {
+      if (action === 'add') {
         e.preventDefault()
         show({ type: 'add' })
-      }
-      if (cmd && !e.altKey && !e.shiftKey && ['Digit1', 'Digit2', 'Digit3'].includes(e.code) && !plan) {
-        if (e.code === 'Digit3' && !shelf.canBoard) return
-        e.preventDefault()
-        shelf.changeView((['grid', 'list', 'board'] as const)[Number(e.code.slice(-1)) - 1])
         return
       }
-      if (onBoard) return
-      if (cmd && e.code === 'KeyA' && !plan && grid.length) {
+      if (!plan && (action === 'grid' || action === 'list' || action === 'board')) {
+        if (action === 'board' && !shelf.canBoard) return
         e.preventDefault()
-        select(new Set(grid.map((i) => i.id)))
+        shelf.changeView(action)
+        return
       }
-      if (e.key === 'Delete' && selected.size && !isTrash) {
+      if (onBoard || plan) return
+      if (action === 'selectAll' && grid.length) {
+        e.preventDefault()
+        select(new Set(shelf.ids))
+      }
+      if (action === 'markdown' && selected.size && !isTrash) {
+        e.preventDefault()
+        void copyMarkdown(grid.filter((i) => selected.has(i.id)))
+      }
+      if (action === 'remove' && e.code !== 'Backspace' && selected.size && !isTrash) {
         e.preventDefault()
         void s.trash([...selected])
       }
@@ -200,17 +219,17 @@ function App() {
   const inPlan = !!plan && !query
   const active = !!session.until || !!session.drafts.length
   const more = [
-    { name: 'Создать проект', icon: <FolderPlus />, on: () => show({ type: 'folder', parent: 0 }) },
-    { name: 'Новый список', icon: <ClipboardList />, on: () => show({ type: 'plan' }) },
+    { name: tr('Создать проект'), icon: <FolderPlus />, on: () => show({ type: 'folder', parent: 0 }) },
+    { name: tr('Новый список'), icon: <ClipboardList />, on: () => show({ type: 'plan' }) },
     {
-      name: native ? 'Сбор из буфера' : 'Пакетный ввод',
+      name: native ? tr('Сбор из буфера') : tr('Пакетный ввод'),
       icon: <Layers />,
       on: () => show({ type: 'collect' }),
     },
     'line',
-    { name: 'Входящие', icon: <Inbox />, on: () => go({ type: 'inbox', id: 0 }) },
-    { name: 'Корзина', icon: <Trash2 />, on: () => go({ type: 'trash', id: 0 }) },
-    { name: 'Настройки', icon: <Settings2 />, on: () => show({ type: 'settings' }) },
+    { name: tr('Входящие'), icon: <Inbox />, on: () => go({ type: 'inbox', id: 0 }) },
+    { name: tr('Корзина'), icon: <Trash2 />, on: () => go({ type: 'trash', id: 0 }) },
+    { name: tr('Настройки'), icon: <Settings2 />, on: () => show({ type: 'settings' }) },
   ] as const
   const page = label(lib, p)
   const back = folder?.parent ? { type: 'folder' as const, id: folder.parent } : all
@@ -242,12 +261,12 @@ function App() {
     >
       <header className="app-header">
         <div className="top-inner">
-          <Hint label={(opened ? 'Скрыть панель' : 'Показать панель') + ' · ' + cmdKey() + ' B'}>
+          <Hint label={withShortcut(opened ? tr('Скрыть панель') : tr('Показать панель'), 'sidebar')}>
             <Button
               className="drawer-toggle text-muted-foreground"
               size="icon"
               variant="ghost"
-              aria-label={opened ? 'Скрыть панель' : 'Показать панель'}
+              aria-label={opened ? tr('Скрыть панель') : tr('Показать панель')}
               aria-expanded={opened}
               onClick={() => toggleSidebar()}
             >
@@ -258,8 +277,8 @@ function App() {
             <div className="quick-search">
               <Search />
               <Input
-                placeholder={isTrash ? 'Поиск в корзине' : 'Поиск по всей библиотеке'}
-                aria-label="Поиск по всей библиотеке"
+                placeholder={isTrash ? tr('Поиск в корзине') : tr('Поиск по всей библиотеке')}
+                aria-label={tr('Поиск по всей библиотеке')}
                 ref={searchField}
                 value={query}
                 onKeyDown={(e) => {
@@ -280,7 +299,7 @@ function App() {
                 }}
                 autoFocus
               />
-              <IconButton label="Закрыть поиск" onClick={clear}>
+              <IconButton label={tr('Закрыть поиск')} onClick={clear}>
                 <X />
               </IconButton>
             </div>
@@ -289,10 +308,10 @@ function App() {
           )}
           <div className="top-actions">
             {!searching && (
-              <Hint label={'Поиск · ' + cmdKey() + ' K'}>
+              <Hint label={withShortcut(tr('Поиск'), 'search')}>
                 <Button
                   variant="ghost"
-                  aria-label="Поиск"
+                  aria-label={tr('Поиск')}
                   onClick={find}
                   size="icon"
                   className="text-muted-foreground"
@@ -309,7 +328,7 @@ function App() {
                 onClick={() => show({ type: 'collect' })}
               >
                 <Layers />
-                {session.until ? 'Сбор' : 'Черновики'} · {session.drafts.length}
+                {session.until ? tr('Сбор') : tr('Черновики')} · {session.drafts.length}
               </Button>
             )}
             {!searching && !active && (
@@ -320,14 +339,19 @@ function App() {
                 onClick={() => go({ type: 'plan', id: 1 })}
               >
                 <ClipboardList />
-                На сегодня
+                {tr('На сегодня')}
               </Button>
             )}
-            <Button onClick={() => show({ type: 'add' })} className="add-btn" aria-label="Добавить">
+            <Button
+              onClick={() => show({ type: 'add' })}
+              className="add-btn"
+              aria-label={tr('Добавить')}
+              title={withShortcut(tr('Добавить'), 'add')}
+            >
               <Plus />
-              <span>Добавить</span>
+              <span>{tr('Добавить')}</span>
             </Button>
-            <Menu label="Главное меню" items={[...more]} />
+            <Menu label={tr('Главное меню')} items={[...more]} />
           </div>
         </div>
       </header>
@@ -349,7 +373,7 @@ function App() {
             <div className="warning" role="alert">
               {s.offline}{' '}
               <button className="underline" onClick={() => s.refresh()}>
-                Повторить
+                {tr('Повторить')}
               </button>
             </div>
           )}
@@ -366,41 +390,47 @@ function App() {
           <div className="page-title">
             <div className="page-label">
               {p.type !== 'all' && !query && (
-                <IconButton label="Назад" onClick={() => go(back)}>
+                <IconButton label={tr('Назад')} onClick={() => go(back)}>
                   <ArrowLeft />
                 </IconButton>
               )}
-              <h1>{query ? 'Поиск' : page}</h1>
+              <h1>{query ? tr('Поиск') : page}</h1>
               {!query && folder && (
                 <Menu
-                  label="Изменить папку"
+                  label={tr('Изменить папку')}
                   items={[
                     {
-                      name: 'Переименовать или перенести',
+                      name: tr('Переименовать или перенести'),
                       icon: <PenLine />,
                       on: () => show({ type: 'folder', folder, parent: folder.parent }),
                     },
                     {
-                      name: 'Создать подпапку',
+                      name: tr('Создать подпапку'),
                       icon: <FolderPlus />,
                       on: () => show({ type: 'folder', parent: folder.id }),
                     },
+                    !onBoard &&
+                      !!grid.length && {
+                        name: tr('Скопировать как Markdown'),
+                        icon: <Copy />,
+                        on: () => void copyMarkdown(grid),
+                      },
                     {
-                      name: 'Удалить папку',
+                      name: tr('Удалить папку'),
                       warn: true,
                       icon: <Trash2 />,
                       on: () => show({ type: 'deleteFolder', id: folder.id }),
                     },
                   ]}
                 >
-                  <Button size="icon-sm" variant="ghost" aria-label="Действия с папкой">
+                  <Button size="icon-sm" variant="ghost" aria-label={tr('Действия с папкой')}>
                     <ChevronDown className="text-muted-foreground" />
                   </Button>
                 </Menu>
               )}
               {inPlan && (
                 <Menu
-                  label="Списки"
+                  label={tr('Списки')}
                   items={[
                     ...lib.plans.map((pl) => ({
                       name: pl.name,
@@ -408,21 +438,30 @@ function App() {
                       on: () => go({ type: 'plan', id: pl.id }),
                     })),
                     'line',
-                    { name: 'Новый список', icon: <Plus />, on: () => show({ type: 'plan' }) },
+                    { name: tr('Новый список'), icon: <Plus />, on: () => show({ type: 'plan' }) },
+                    lib.steps.some((step) => step.plan === plan.id) && {
+                      name: tr('Скопировать как Markdown'),
+                      icon: <Copy />,
+                      on: () =>
+                        void copyMarkdown(
+                          lib.items,
+                          lib.steps.filter((step) => step.plan === plan.id)
+                        ),
+                    },
                     plan.id !== 1 && {
-                      name: 'Переименовать',
+                      name: tr('Переименовать'),
                       icon: <PenLine />,
                       on: () => show({ type: 'plan', plan }),
                     },
                     plan.id !== 1 && {
-                      name: 'Удалить список',
+                      name: tr('Удалить список'),
                       icon: <Trash2 />,
                       warn: true,
                       on: () => show({ type: 'deletePlan', id: plan.id }),
                     },
                   ]}
                 >
-                  <Button variant="ghost" size="icon-sm" aria-label="Выбрать список">
+                  <Button variant="ghost" size="icon-sm" aria-label={tr('Выбрать список')}>
                     <ChevronDown />
                   </Button>
                 </Menu>
@@ -431,13 +470,13 @@ function App() {
             {!inPlan && (!!lib.items.length || shelf.canBoard) && (
               <div className="view-options">
                 {!onBoard && !!lib.items.length && <ShelfOptions s={s} shelf={shelf} />}
-                <div className="view-toggle" role="group" aria-label="Вид материалов">
+                <div className="view-toggle" role="group" aria-label={tr('Вид материалов')}>
                   {(['grid', 'list', 'board'] as ShelfView[])
                     .filter((mode) => mode !== 'board' || shelf.canBoard)
                     .map((mode, i) => {
-                      const title = ['Полка', 'Список', 'Доска'][i]
+                      const title = [tr('Полка'), tr('Список'), tr('Доска')][i]
                       return (
-                        <Hint key={mode} label={title + ' · ' + cmdKey() + ' ' + (i + 1)}>
+                        <Hint key={mode} label={withShortcut(title, mode)}>
                           <button
                             aria-label={title}
                             aria-pressed={shelf.mode === mode}
@@ -493,9 +532,9 @@ function App() {
             <Study key={plan.id} s={s} show={show} />
           ) : kind && !grid.length ? (
             <div className="empty small-empty">
-              <h2>Здесь нет таких материалов</h2>
+              <h2>{tr('Здесь нет таких материалов')}</h2>
               <Button variant="outline" onClick={() => pick('')}>
-                Показать все типы
+                {tr('Показать все типы')}
               </Button>
             </div>
           ) : (
@@ -503,11 +542,12 @@ function App() {
           )}
         </main>
       </div>
-      <PanelStack panel={panel} s={s} show={show} />
+      <ManualCopy />
+      <PanelStack panel={panel} s={s} show={show} shelf={shelf} />
       {drag && (
         <div className="file-drop">
           <FileUp />
-          Добавить в «{isTrash ? 'Входящие' : page}»
+          {tr('Добавить в «{name}»', { name: isTrash ? tr('Входящие') : page })}
         </div>
       )}
     </div>
@@ -524,9 +564,16 @@ function Notifications() {
     <Toaster position="bottom-center" theme={dark ? 'dark' : 'light'} duration={3600} visibleToasts={2} />
   )
 }
-createRoot(document.getElementById('root')!).render(
-  <TooltipProvider delayDuration={420}>
-    <App />
-    <Notifications />
-  </TooltipProvider>
-)
+// A library opens at the top of its saved place. Automatic restoration can
+// scroll to an arbitrary row while the virtual grid still has its initial size.
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual'
+void startLanguage()
+  .catch(() => {})
+  .then(() =>
+    createRoot(document.getElementById('root')!).render(
+      <TooltipProvider delayDuration={420}>
+        <App />
+        <Notifications />
+      </TooltipProvider>
+    )
+  )

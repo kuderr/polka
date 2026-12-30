@@ -1,3 +1,4 @@
+import { tr } from './i18n.ts'
 import { useState, useEffect, useContext, useRef } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import {
@@ -32,21 +33,11 @@ import { cn } from './lib/utils'
 import { ModalVisible, IconButton } from './ui'
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { AgentConnection } from './AgentConnection'
+import { LanguageSelect } from './Language'
 import './settings.css'
-import { cmdKey, prettyKey } from './model'
-import {
-  copy,
-  native,
-  login,
-  switchServer,
-  client,
-  readRemote,
-  registerKey,
-  openLink,
-  explain,
-  safeEndpoint,
-} from './api'
-import { savedKey, type Store } from './useLibrary'
+import { ShortcutSettings, ExtensionShortcuts } from './ShortcutSettings'
+import { copy, native, login, switchServer, client, readRemote, openLink, explain, safeEndpoint } from './api'
+import type { Store } from './useLibrary'
 
 export function setTheme(t: string) {
   localStorage.setItem('polka.theme', t)
@@ -63,7 +54,7 @@ export function SignIn({ error }: { error: string }) {
         <img width={42} height={42} src="/mark.svg" />
         Polka
       </div>
-      <h1 className="text-xl">{native ? 'Подключение к библиотеке' : 'Открыть библиотеку'}</h1>
+      <h1 className="text-xl">{native ? tr('Подключение к библиотеке') : tr('Открыть библиотеку')}</h1>
       <p className="text-sm text-muted-foreground">{error}</p>
       {!native ? (
         <form
@@ -79,38 +70,39 @@ export function SignIn({ error }: { error: string }) {
             autoComplete="off"
             value={value}
             onChange={(e) => setValue(e.target.value)}
-            aria-label="Ключ доступа"
-            placeholder="Ключ доступа"
+            aria-label={tr('Ключ доступа')}
+            placeholder={tr('Ключ доступа')}
           />
           <Button type="submit" disabled={!value.trim()}>
             <Key />
-            Войти
+            {tr('Войти')}
           </Button>
           <p className="muted">
-            В приложении открой «Настройки» → «Библиотека» → «Открыть сайт». Для отдельного сервера ключ лежит
-            в файле access.key.
+            {tr(
+              'В приложении открой «Настройки» → «Библиотека» → «Открыть сайт». Для отдельного сервера ключ лежит в файле access.key.'
+            )}
           </p>
         </form>
       ) : (
         <>
-          <Button onClick={() => location.reload()}>Повторить</Button>
+          <Button onClick={() => location.reload()}>{tr('Повторить')}</Button>
           {readRemote() && (
             <Button
               variant="outline"
               onClick={() => switchServer(null).catch((e) => toast.error(explain(e)))}
             >
-              Вернуться к локальной базе
+              {tr('Вернуться к локальной базе')}
             </Button>
           )}
         </>
       )}
+      <LanguageSelect />
     </main>
   )
 }
 export function Settings({ s, close }: { s: Store; close: () => void }) {
   const [theme, update] = useState(localStorage.getItem('polka.theme') || 'system')
-  const [key, setKey] = useState(savedKey()),
-    [busy, setBusy] = useState(''),
+  const [busy, setBusy] = useState(''),
     [server, setServer] = useState(''),
     [pass, setPass] = useState('')
   const upload = useRef<HTMLInputElement>(null)
@@ -118,20 +110,9 @@ export function Settings({ s, close }: { s: Store; close: () => void }) {
   const remote = readRemote()
   const [unpacked, setUnpacked] = useState('')
   const hasDrafts = !!s.session.until || !!s.session.drafts.length
-  async function bind(v: string) {
-    try {
-      await registerKey(v)
-      setKey(v)
-      localStorage.setItem('polka.shortcut', v)
-      s.setHotkeyError('')
-    } catch {
-      await registerKey(key).catch(() => {})
-      toast.error('Сочетание занято или недоступно')
-    }
-  }
   async function copied(t: string) {
     await copy(t)
-    toast.success('Скопировано')
+    toast.success(tr('Скопировано'))
   }
   async function action(name: string, f: () => Promise<unknown>) {
     setBusy(name)
@@ -148,7 +129,7 @@ export function Settings({ s, close }: { s: Store; close: () => void }) {
       const r = await api.restore(file)
       await s.refresh(api, true)
       close()
-      toast.success('Восстановлено · ' + r.count)
+      toast.success(tr('Восстановлено ·') + ' ' + r.count)
     })
   }
 
@@ -167,33 +148,21 @@ export function Settings({ s, close }: { s: Store; close: () => void }) {
     bodyRef.current?.scrollTo({ top: 0 })
   }, [section])
   const menu = [
-    { id: 'general', title: 'Основные', icon: <SlidersHorizontal /> },
-    { id: 'shortcuts', title: 'Горячие клавиши', icon: <Keyboard /> },
-    { id: 'library', title: 'Библиотека', icon: <Database /> },
-    { id: 'browser', title: 'Расширение', icon: <PanelsTopLeft /> },
-    { id: 'agents', title: 'Агенты · MCP', icon: <Bot /> },
-    ...(native ? [{ id: 'connection', title: 'Сервер', icon: <Server /> }] : []),
-    { id: 'backup', title: 'Резервная копия', icon: <HardDrive /> },
+    { id: 'general', title: tr('Основные'), icon: <SlidersHorizontal /> },
+    { id: 'shortcuts', title: tr('Горячие клавиши'), icon: <Keyboard /> },
+    { id: 'library', title: tr('Библиотека'), icon: <Database /> },
+    { id: 'browser', title: tr('Расширение'), icon: <PanelsTopLeft /> },
+    { id: 'agents', title: tr('Агенты · MCP'), icon: <Bot /> },
+    ...(native ? [{ id: 'connection', title: tr('Сервер'), icon: <Server /> }] : []),
+    { id: 'backup', title: tr('Резервная копия'), icon: <HardDrive /> },
   ]
   const sections = menu.filter((m) => !compact || m.id !== 'general')
   const general = section === 'general'
   const name = menu.find((m) => m.id === section)?.title
-  const options = ['Выключено', 'Только чтение', 'Чтение и добавление']
+  const options = [tr('Выключено'), tr('Только чтение'), tr('Чтение и добавление')]
   const activeMode = lib.agentMode
-  const shortcuts = (pairs: string[][]) => (
-    <dl className="keys">
-      {pairs.map(([label, shortcut]) => (
-        <div key={label}>
-          <dt>{label}</dt>
-          <dd>
-            <kbd>{shortcut}</kbd>
-          </dd>
-        </div>
-      ))}
-    </dl>
-  )
   const tabs = (
-    <nav className="settings-nav" aria-label="Разделы настроек">
+    <nav className="settings-nav" aria-label={tr('Разделы настроек')}>
       {sections.map((m) => (
         <button key={m.id} aria-current={section === m.id ? 'page' : undefined} onClick={() => go(m.id)}>
           {m.icon}
@@ -205,10 +174,10 @@ export function Settings({ s, close }: { s: Store; close: () => void }) {
   )
   const exit = (
     <div className="pref">
-      <span className="muted">Polka 1.2</span>
+      <span className="muted">Polka 1.3</span>
       <Button variant="ghost" size="sm" onClick={() => (native ? invoke('quit') : login(''))}>
         <LogOut />
-        {native ? 'Выйти из Polka' : 'Выйти'}
+        {native ? tr('Выйти из Polka') : tr('Выйти')}
       </Button>
     </div>
   )
@@ -230,13 +199,13 @@ export function Settings({ s, close }: { s: Store; close: () => void }) {
       >
         <div className="settings-heading">
           {compact && !general && (
-            <IconButton label="К настройкам" onClick={() => go('general')}>
+            <IconButton label={tr('К настройкам')} onClick={() => go('general')}>
               <ArrowLeft />
             </IconButton>
           )}
-          <DialogTitle>{!compact || general ? 'Настройки' : name}</DialogTitle>
+          <DialogTitle>{!compact || general ? tr('Настройки') : name}</DialogTitle>
           <DialogDescription className="sr-only">
-            Внешний вид, управление и подключение к библиотеке
+            {tr('Внешний вид, управление и подключение к библиотеке')}
           </DialogDescription>
         </div>
         <div className="settings-content">
@@ -252,15 +221,16 @@ export function Settings({ s, close }: { s: Store; close: () => void }) {
               {general && (
                 <>
                   <section>
+                    <LanguageSelect />
                     <div className="pref">
-                      <span>Тема</span>
+                      <span>{tr('Тема')}</span>
                       <div className="flex gap-0.5 p-1 bg-muted rounded-lg">
                         {(['system', 'light', 'dark'] as const).map((v, i) => (
                           <Button
                             key={v}
                             aria-pressed={v === theme}
-                            title={['Системная', 'Светлая', 'Тёмная'][i]}
-                            aria-label={['Системная', 'Светлая', 'Тёмная'][i]}
+                            title={[tr('Системная'), tr('Светлая'), tr('Тёмная')][i]}
+                            aria-label={[tr('Системная'), tr('Светлая'), tr('Тёмная')][i]}
                             variant="ghost"
                             size="icon-sm"
                             className={cn(v === theme && 'bg-background shadow-xs')}
@@ -275,20 +245,21 @@ export function Settings({ s, close }: { s: Store; close: () => void }) {
                       </div>
                     </div>
                     <label className="pref">
-                      Загружать превью ссылок
+                      {tr('Загружать превью ссылок')}
                       <Switch
                         checked={lib.previews}
                         onCheckedChange={(v) => void s.run(() => s.rpc('previews', { done: v }))}
                       />
                     </label>
                     <p className="muted">
-                      Для новых ссылок Polka запрашивает заголовок и обложку у сайта. Заметки и файлы остаются
-                      в библиотеке.
+                      {tr(
+                        'Для новых ссылок Polka запрашивает заголовок и обложку у сайта. Заметки и файлы остаются в библиотеке.'
+                      )}
                     </p>
                   </section>
                   <section>
                     <label className="pref">
-                      Меньше движения{' '}
+                      {tr('Меньше движения')}{' '}
                       <Switch
                         checked={less}
                         onCheckedChange={(v) => {
@@ -299,18 +270,18 @@ export function Settings({ s, close }: { s: Store; close: () => void }) {
                       />
                     </label>
                     <p className="muted">
-                      Сокращает анимацию переходов и карточек. Учтём и настройки системы.
+                      {tr('Сокращает анимацию переходов и карточек. Учтём и настройки системы.')}
                     </p>
                   </section>
                   {compact && tabs}
                   <section className="library-summary">
-                    <h3>На полке</h3>
+                    <h3>{tr('На полке')}</h3>
                     <div>
                       {[
-                        [lib.items.filter((i) => !i.trashed).length, 'Материалы'],
-                        [lib.folders.length, 'Папки'],
-                        [lib.plans.length, 'Списки'],
-                        [lib.boards?.length || 0, 'Доски'],
+                        [lib.items.filter((i) => !i.trashed).length, tr('Материалы')],
+                        [lib.folders.length, tr('Папки')],
+                        [lib.plans.length, tr('Списки')],
+                        [lib.boards?.length || 0, tr('Доски')],
                       ].map(([n, label]) => (
                         <span key={label}>
                           <strong>{n}</strong>
@@ -322,74 +293,13 @@ export function Settings({ s, close }: { s: Store; close: () => void }) {
                   {compact && exit}
                 </>
               )}
-              {section === 'shortcuts' && (
-                <>
-                  {native && (
-                    <section>
-                      <h3>Быстрый ввод из любого приложения</h3>
-                      <div className="key-presets" role="group" aria-label="Быстрый ввод">
-                        {[
-                          'CommandOrControl+Shift+Space',
-                          'Alt+Shift+S',
-                          'CommandOrControl+Shift+B',
-                          'Alt+Shift+P',
-                          '',
-                        ].map((k) => (
-                          <button
-                            key={k}
-                            aria-label={prettyKey(k) || 'Выключен'}
-                            aria-pressed={k === key}
-                            onClick={() => void bind(k)}
-                          >
-                            {prettyKey(k) || 'Выключен'}
-                            {k === key && <Check />}
-                          </button>
-                        ))}
-                      </div>
-                      {s.hotkeyError && <p className="text-xs text-destructive">{s.hotkeyError}</p>}
-                    </section>
-                  )}
-                  <section>
-                    <h3>Полка и браузер</h3>
-                    {shortcuts([
-                      ['Вставить на полку', cmdKey() + ' + V'],
-                      ...(native ? [['Добавить', cmdKey() + ' + N']] : []),
-                      ['Найти', cmdKey() + ' + K'],
-                      ['Сохранить ввод', cmdKey() + ' + Enter'],
-                      ['Выбрать несколько карточек', cmdKey() + ' + клик'],
-                      ['Выделить диапазон', 'Shift + клик'],
-                      ['Переместить карточку', 'Alt + ← → ↑ ↓'],
-                      ['Панель проектов', cmdKey() + ' + B'],
-                      ['Настройки', cmdKey() + ' + ,'],
-                      ...(native ? [['Полка, список, доска', cmdKey() + ' + 1, 2, 3']] : []),
-                      ['Вернуться', 'Esc'],
-                      ['Расширение · страница', prettyKey('Alt+Shift+L')],
-                      ['Расширение · снимок', prettyKey('Alt+Shift+U')],
-                    ])}
-                  </section>
-                  <section>
-                    <h3>Доска</h3>
-                    {shortcuts([
-                      ['Из библиотеки', 'A'],
-                      ['Указатель и рука', 'V / H'],
-                      ['Стикер и текст', 'N / T'],
-                      ['Карандаш и ластик', 'P / E'],
-                      ['Связать два блока', 'C'],
-                      ['Прямоугольник, эллипс, ромб', 'R / O / D'],
-                      ['Выделить рамкой', 'Shift + мышь'],
-                      ['Панорама', 'Пробел + мышь'],
-                      ['Вместить на экран', 'Shift + 1'],
-                      ['Дублировать блок', cmdKey() + ' + D'],
-                      ['Отменить действие', cmdKey() + ' + Z'],
-                      ['Убрать с доски', 'Delete'],
-                    ])}
-                  </section>
-                </>
-              )}
+              {section === 'shortcuts' && <ShortcutSettings s={s} />}
               {section === 'library' && (
                 <>
                   <section>
-                    <h3>{remote ? 'Общий сервер' : native ? 'На этом компьютере' : 'Веб-версия'}</h3>
+                    <h3>
+                      {remote ? tr('Общий сервер') : native ? tr('На этом компьютере') : tr('Веб-версия')}
+                    </h3>
                     <p className="muted wrap-anywhere select-text">
                       {api.conn.base}
                       {api.conn.root && (
@@ -407,20 +317,21 @@ export function Settings({ s, close }: { s: Store; close: () => void }) {
                           onClick={() => s.run(async () => openLink(await api.webLink()))}
                         >
                           <ExternalLink />
-                          Открыть сайт
+                          {tr('Открыть сайт')}
                         </Button>
                       )}
                       <Button variant="outline" size="sm" onClick={() => s.run(() => copied(api.conn.key))}>
                         <Copy />
-                        Ключ входа
+                        {tr('Ключ входа')}
                       </Button>
                     </div>
                   </section>
                   <section>
-                    <h3>Доступ к библиотеке</h3>
+                    <h3>{tr('Доступ к библиотеке')}</h3>
                     <p className="muted">
-                      Ключ входа открывает все материалы и позволяет их изменять. Храни его у себя. Для
-                      расширения есть отдельное подключение в разделе «Расширение».
+                      {tr(
+                        'Ключ входа открывает все материалы и позволяет их изменять. Храни его у себя. Для расширения есть отдельное подключение в разделе «Расширение».'
+                      )}
                     </p>
                   </section>
                 </>
@@ -428,14 +339,17 @@ export function Settings({ s, close }: { s: Store; close: () => void }) {
               {section === 'browser' && (
                 <>
                   <section>
-                    <h3>Расширение браузера</h3>
+                    <h3>{tr('Расширение браузера')}</h3>
                     <p className="muted">
-                      В Chrome или Edge открой «Расширения», включи режим разработчика и выбери «Загрузить
-                      распакованное расширение».{' '}
+                      {tr(
+                        'В Chrome или Edge открой «Расширения», включи режим разработчика и выбери «Загрузить распакованное расширение».'
+                      )}{' '}
                       {native
-                        ? 'Укажи папку Polka Extension.'
-                        : 'Сначала распакуй ZIP и укажи папку с manifest.json.'}{' '}
-                      В параметрах расширения вставь данные подключения. Ключ даёт только право добавления.
+                        ? tr('Укажи папку Polka Extension.')
+                        : tr('Сначала распакуй ZIP и укажи папку с manifest.json.')}{' '}
+                      {tr(
+                        'В параметрах расширения вставь данные подключения. Ключ даёт только право добавления.'
+                      )}
                     </p>
                     <div className="flex flex-wrap gap-2">
                       {native ? (
@@ -449,13 +363,13 @@ export function Settings({ s, close }: { s: Store; close: () => void }) {
                           }
                         >
                           <FolderOpen />
-                          Папка расширения
+                          {tr('Папка расширения')}
                         </Button>
                       ) : (
                         <Button size="sm" variant="outline" asChild>
                           <a href="/Polka-Extension.zip" download>
                             <Download />
-                            Скачать ZIP
+                            {tr('Скачать ZIP')}
                           </a>
                         </Button>
                       )}
@@ -467,25 +381,23 @@ export function Settings({ s, close }: { s: Store; close: () => void }) {
                         }
                       >
                         <Plug />
-                        Скопировать подключение
+                        {tr('Скопировать подключение')}
                       </Button>
                     </div>
                     {unpacked && <p className="muted select-text wrap-anywhere">{unpacked}</p>}
                   </section>
                   <section>
-                    {shortcuts([
-                      ['Добавить страницу', prettyKey('Alt+Shift+L')],
-                      ['Сохранить со снимком', prettyKey('Alt+Shift+U')],
-                    ])}
+                    <ExtensionShortcuts />
                   </section>
                 </>
               )}
               {section === 'agents' && (
                 <>
-                  <section>
-                    <h3 id="global-access">Доступ для всех агентов</h3>
+                  <AgentConnection s={s} />
+                  <section className="all-agent-access">
+                    <h3 id="global-access">{tr('Доступ для всех агентов')}</h3>
                     {activeMode === undefined ? (
-                      <p className="muted">Для подключения MCP обнови сервер Polka до версии 1.1.</p>
+                      <p className="muted">{tr('Для подключения MCP обнови сервер Polka до версии 1.1.')}</p>
                     ) : (
                       <>
                         <div className="agent-choice" role="group" aria-labelledby="global-access">
@@ -502,35 +414,39 @@ export function Settings({ s, close }: { s: Store; close: () => void }) {
                         </div>
                         <p className="muted">
                           {activeMode === 0
-                            ? 'Доступ к библиотеке отключён для всех подключений.'
+                            ? tr('Доступ к библиотеке отключён для всех подключений.')
                             : activeMode === 1
-                              ? 'Агенты могут искать материалы, читать заметки, списки и доски.'
-                              : 'Можно читать и добавлять материалы, создавать папки, списки и доски. Удаление недоступно.'}
+                              ? tr('Агенты могут искать материалы, читать заметки, списки и доски.')
+                              : tr(
+                                  'Можно читать и добавлять материалы, создавать папки, списки и доски. Удаление недоступно.'
+                                )}
                         </p>
-                        <p className="muted">Текст найденных материалов может попасть в контекст модели.</p>
+                        <p className="muted">
+                          {tr('Текст найденных материалов может попасть в контекст модели.')}
+                        </p>
                       </>
                     )}
                   </section>
-                  <AgentConnection s={s} />
                 </>
               )}
               {section === 'connection' && (
                 <section>
-                  <h3>Подключиться к другой библиотеке</h3>
+                  <h3>{tr('Подключиться к другой библиотеке')}</h3>
                   <p className="muted">
-                    Укажи доверенный сервер. Текущая библиотека останется на своём месте. Объединения и
-                    отправки локальных данных не будет.
+                    {tr(
+                      'Укажи доверенный сервер. Текущая библиотека останется на своём месте. Объединения и отправки локальных данных не будет.'
+                    )}
                   </p>
                   <Input
                     placeholder="https://polka.example.org"
-                    aria-label="Адрес сервера"
+                    aria-label={tr('Адрес сервера')}
                     value={server}
                     onChange={(e) => setServer(e.target.value)}
                   />
                   <Input
                     type="password"
                     autoComplete="off"
-                    placeholder="Ключ входа"
+                    placeholder={tr('Ключ входа')}
                     value={pass}
                     onChange={(e) => setPass(e.target.value)}
                   />
@@ -542,13 +458,13 @@ export function Settings({ s, close }: { s: Store; close: () => void }) {
                         action('connect', async () => {
                           const conn = { base: safeEndpoint(server.trim()), key: pass.trim() }
                           const info = await client(conn).info()
-                          if (info.app !== 'polka' || info.v !== 1) throw Error('Этот сервер несовместим')
+                          if (info.app !== 'polka' || info.v !== 1) throw Error(tr('Этот сервер несовместим'))
                           await switchServer(conn)
                         })
                       }
                     >
                       <Cloud />
-                      Подключить
+                      {tr('Подключить')}
                     </Button>
                     {remote && (
                       <Button
@@ -557,12 +473,12 @@ export function Settings({ s, close }: { s: Store; close: () => void }) {
                         variant="outline"
                         onClick={() => action('disconnect', () => switchServer(null))}
                       >
-                        На этом компьютере
+                        {tr('На этом компьютере')}
                       </Button>
                     )}
                     {hasDrafts && (
                       <p className="muted">
-                        Перед сменой библиотеки заверши сбор и сохрани или сбрось черновики.
+                        {tr('Перед сменой библиотеки заверши сбор и сохрани или сбрось черновики.')}
                       </p>
                     )}
                   </div>
@@ -570,10 +486,11 @@ export function Settings({ s, close }: { s: Store; close: () => void }) {
               )}
               {section === 'backup' && (
                 <section>
-                  <h3>Перенос и резервная копия</h3>
+                  <h3>{tr('Перенос и резервная копия')}</h3>
                   <p className="muted">
-                    ZIP сохраняет карточки, файлы, папки, списки, ручной порядок и доски. Ключи доступа в него
-                    не попадают. Импорт доступен в пустую библиотеку.
+                    {tr(
+                      'ZIP сохраняет карточки, файлы, папки, списки, ручной порядок и доски. Ключи доступа в него не попадают. Импорт доступен в пустую библиотеку.'
+                    )}
                   </p>
                   <div className="flex gap-2 flex-wrap mt-3">
                     <Button
@@ -582,12 +499,12 @@ export function Settings({ s, close }: { s: Store; close: () => void }) {
                       disabled={!!busy}
                       onClick={() =>
                         action('backup', async () => {
-                          if (await api.backup()) toast.success('Копия сохранена')
+                          if (await api.backup()) toast.success(tr('Копия сохранена'))
                         })
                       }
                     >
                       <Download />
-                      {busy === 'backup' ? 'Подготовка…' : 'Сохранить ZIP'}
+                      {busy === 'backup' ? tr('Подготовка…') : tr('Сохранить ZIP')}
                     </Button>
                     <Button
                       variant="outline"
@@ -602,7 +519,7 @@ export function Settings({ s, close }: { s: Store; close: () => void }) {
                       onClick={() => upload.current?.click()}
                     >
                       <Upload />
-                      {busy === 'restore' ? 'Импорт…' : 'Восстановить'}
+                      {busy === 'restore' ? tr('Импорт…') : tr('Восстановить')}
                     </Button>
                     <input
                       hidden

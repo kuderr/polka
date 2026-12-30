@@ -2,12 +2,14 @@
 from __future__ import annotations
 
 import http.client
+import io
 import json
 import os
 import subprocess
 import sys
 import tempfile
 import time
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -59,7 +61,13 @@ def check_window(binary: Path, temp: Path) -> None:
                                f'WebView2 started: {(temp / "webview").exists()}.')
         state = json.loads(fetch(port, '/api/rpc', key))
         assert not state['items'] and state['format'] == 3
-        assert fetch(port, '/Polka-Extension.zip')[:4] == b'PK\x03\x04'
+        ext = ROOT / 'extension'
+        reference = {p.relative_to(ext).as_posix(): p for p in ext.rglob('*') if p.is_file()}
+        reference['LICENSE'] = ROOT / 'LICENSE'
+        with zipfile.ZipFile(io.BytesIO(fetch(port, '/Polka-Extension.zip'))) as packaged:
+            assert sorted(packaged.namelist()) == sorted(reference)
+            for name, source in reference.items():
+                assert packaged.read(name) == source.read_bytes(), name
         login = json.loads(fetch(port, '/api/rpc', key, 'openWeb'))['pass']
         subprocess.run(['node', 'tests/packaged-web.mjs', '--mounted'], cwd=ROOT, check=True,
                        input=login.encode(), timeout=100, env={

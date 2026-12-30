@@ -1,0 +1,196 @@
+{
+  "product": {
+    "message": "Polka — Save to your library"
+  },
+  "description": {
+    "message": "Save pages, quotes, screenshots, video timestamps and selected tabs to your personal Polka library."
+  },
+  "action": {
+    "message": "Add to Polka"
+  },
+  "save": {
+    "message": "Save page"
+  },
+  "screenshot": {
+    "message": "Save page with screenshot"
+  },
+  "moment": {
+    "message": "Save video at current time"
+  },
+  "collection": {
+    "message": "Select multiple tabs"
+  },
+  "quote": {
+    "message": "Save selection with source link"
+  },
+  "link": {
+    "message": "Save link"
+  },
+  "image": {
+    "message": "Save image URL"
+  },
+  "settings": {
+    "message": "Polka settings"
+  },
+  "title": {
+    "message": "Polka · Browser extension"
+  },
+  "connection": {
+    "message": "Connection"
+  },
+  "connectHelp": {
+    "message": "In Polka, open Settings → Extension, copy the connection and paste it here."
+  },
+  "pasteConnection": {
+    "message": "Paste connection"
+  },
+  "connect": {
+    "message": "Connect"
+  },
+  "disconnect": {
+    "message": "Disconnect"
+  },
+  "shortcuts": {
+    "message": "Keyboard shortcuts"
+  },
+  "customize": {
+    "message": "Edit shortcuts"
+  },
+  "unassigned": {
+    "message": "Not set"
+  },
+  "openShortcuts": {
+    "message": "Open $address$ to change shortcuts.",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "saveHelp": {
+    "message": "Click the Polka icon to save a page to your inbox. Right-click a quote or link to save it."
+  },
+  "videoHelp": {
+    "message": "On YouTube, Vimeo or a video file opened directly, save a link to the current second. The video itself stays on the site."
+  },
+  "tabs": {
+    "message": "Tabs in this window"
+  },
+  "tabHelp": {
+    "message": "Choose the pages to save together. Tab access is only needed to list them."
+  },
+  "chooseTabs": {
+    "message": "Choose tabs"
+  },
+  "search": {
+    "message": "Search by title or URL"
+  },
+  "searchTabs": {
+    "message": "Search tabs"
+  },
+  "selectAll": {
+    "message": "Select all"
+  },
+  "send": {
+    "message": "Add selected"
+  },
+  "checking": {
+    "message": "Checking connection…"
+  },
+  "connected": {
+    "message": "Connected to Polka"
+  },
+  "disconnected": {
+    "message": "Disconnected"
+  },
+  "selected": {
+    "message": "$chosen$ of $total$ selected",
+    "placeholders": {
+      "chosen": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "added": {
+    "message": "Added · $count$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "repeated": {
+    "message": "Already saved · $count$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "updated": {
+    "message": "Card updated"
+  },
+  "noTabPermission": {
+    "message": "Tab access was denied."
+  },
+  "noServerPermission": {
+    "message": "Allow the extension to connect to this server."
+  },
+  "noTabs": {
+    "message": "There are no web pages to save in this window."
+  },
+  "selectFirst": {
+    "message": "Choose at least one tab."
+  },
+  "settingsError": {
+    "message": "Couldn’t read settings. Reconnect to Polka."
+  },
+  "invalidAddress": {
+    "message": "Copy the extension connection from Polka settings."
+  },
+  "invalidKey": {
+    "message": "Check your connection key."
+  },
+  "tooLarge": {
+    "message": "The text or screenshot is too large."
+  },
+  "quoteFull": {
+    "message": "The note is full. Save the quote as a new note."
+  },
+  "needPage": {
+    "message": "Open a regular HTTP or HTTPS page."
+  },
+  "notConfirmed": {
+    "message": "Polka didn’t confirm the save. Try again."
+  },
+  "connectFirst": {
+    "message": "Connect to Polka in the extension settings first."
+  },
+  "unavailable": {
+    "message": "Can’t reach Polka. Open the app and try again."
+  },
+  "openTab": {
+    "message": "Switch to the tab you want to capture."
+  },
+  "changedPage": {
+    "message": "The page changed. Try again."
+  },
+  "unsupportedVideo": {
+    "message": "Open the video on YouTube, Vimeo or directly as a video file."
+  },
+  "waitForAd": {
+    "message": "Try again after the ad ends."
+  },
+  "videoNotReady": {
+    "message": "Play a regular video and try again. Live streams are unsupported."
+  },
+  "videoAccess": {
+    "message": "Polka couldn’t read the playback position. Open the video in its own tab."
+  },
+  "privateVideo": {
+    "message": "The video link or title may contain access credentials. Open a public link and try again."
+  }
+}

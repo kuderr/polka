@@ -1,9 +1,11 @@
+import { tr } from './i18n.ts'
 import {
   ArrowDownAZ,
   ArrowDownZA,
   CalendarArrowDown,
   CalendarArrowUp,
   Check,
+  Copy,
   ChevronDown,
   Clock3,
   Columns2,
@@ -32,11 +34,11 @@ import {
   DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu'
 import { sortNames, type Sort } from './shelf'
+import { copyMarkdown } from './share'
 import type { Shelf } from './useShelf'
 import type { Store } from './useLibrary'
 
 const types = ['', 'link', 'note', 'image', 'file']
-const kindNames = ['Все типы', 'Ссылки', 'Заметки', 'Изображения', 'Файлы']
 const kindIcons = [FolderOpen, Link, StickyNote, Image, File]
 const orderIcons = {
   manual: Grip,
@@ -50,6 +52,7 @@ const orderIcons = {
 }
 export function ShelfOptions({ s, shelf }: { s: Store; shelf: Shelf }) {
   const { kind, pick, sort, canArrange, density, mode } = shelf
+  const kindNames = [tr('Все типы'), tr('Ссылки'), tr('Заметки'), tr('Изображения'), tr('Файлы')]
   const grid = mode === 'grid'
   const label = kind ? kindNames[types.indexOf(kind)] : sortNames[sort]
   return (
@@ -58,7 +61,7 @@ export function ShelfOptions({ s, shelf }: { s: Store; shelf: Shelf }) {
         <Button
           variant="ghost"
           size="sm"
-          aria-label={'Сортировка и фильтр · ' + label}
+          aria-label={tr('Сортировка и фильтр ·') + ' ' + label}
           className={'sort-btn text-muted-foreground' + (kind ? ' active-filter' : '')}
         >
           <SlidersHorizontal className="mobile-filter" />
@@ -68,12 +71,12 @@ export function ShelfOptions({ s, shelf }: { s: Store; shelf: Shelf }) {
       </DropdownMenuTrigger>
       <DropdownMenuContent className="shelf-options" align="end" sideOffset={6}>
         <div className="shelf-setting">
-          <span>Размер</span>
+          <span>{tr('Размер')}</span>
           <div>
             {['small', 'normal', 'large'].map((v, i) => {
               const title = grid
-                ? ['Мелкие карточки', 'Обычные карточки', 'Крупные карточки'][i]
-                : ['Компактные строки', 'Обычные строки', 'Крупные строки'][i]
+                ? [tr('Мелкие карточки'), tr('Обычные карточки'), tr('Крупные карточки')][i]
+                : [tr('Компактные строки'), tr('Обычные строки'), tr('Крупные строки')][i]
               const Icon = (grid ? [Columns4, Columns3, Columns2] : [Rows4, Rows3, Rows2])[i]
               return (
                 <DropdownMenuItem
@@ -90,7 +93,7 @@ export function ShelfOptions({ s, shelf }: { s: Store; shelf: Shelf }) {
           </div>
         </div>
         <div className="shelf-setting">
-          <span>Тип</span>
+          <span>{tr('Тип')}</span>
           <div>
             {types.map((v, i) => {
               const Icon = kindIcons[i]
@@ -105,7 +108,7 @@ export function ShelfOptions({ s, shelf }: { s: Store; shelf: Shelf }) {
                     s.select(new Set())
                   }}
                 >
-                  {i === 0 ? 'Все' : <Icon />}
+                  {i === 0 ? tr('Все') : <Icon />}
                 </DropdownMenuItem>
               )
             })}
@@ -127,9 +130,15 @@ export function ShelfOptions({ s, shelf }: { s: Store; shelf: Shelf }) {
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => s.select(new Set(shelf.ids))}>
           <SquareCheck />
-          Выбрать все
+          {tr('Выбрать все')}
         </DropdownMenuItem>
-        {canArrange && <p>Перетаскивай карточки для ручной сортировки</p>}
+        {!shelf.isTrash && !!shelf.ids.length && (
+          <DropdownMenuItem onSelect={() => void copyMarkdown(shelf.grid)}>
+            <Copy />
+            {tr('Скопировать как Markdown')}
+          </DropdownMenuItem>
+        )}
+        {canArrange && <p>{tr('Перетаскивай карточки для ручной сортировки')}</p>}
       </DropdownMenuContent>
     </DropdownMenu>
   )

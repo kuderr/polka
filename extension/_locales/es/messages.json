@@ -1,0 +1,196 @@
+{
+  "product": {
+    "message": "Polka — Guardar en la biblioteca"
+  },
+  "description": {
+    "message": "Guarda páginas, citas, capturas, enlaces a momentos de vídeos y pestañas en tu biblioteca personal de Polka."
+  },
+  "action": {
+    "message": "Añadir a Polka"
+  },
+  "save": {
+    "message": "Guardar página"
+  },
+  "screenshot": {
+    "message": "Guardar página con captura"
+  },
+  "moment": {
+    "message": "Guardar vídeo desde este momento"
+  },
+  "collection": {
+    "message": "Seleccionar varias pestañas"
+  },
+  "quote": {
+    "message": "Guardar selección con enlace a la fuente"
+  },
+  "link": {
+    "message": "Guardar enlace"
+  },
+  "image": {
+    "message": "Guardar enlace de la imagen"
+  },
+  "settings": {
+    "message": "Ajustes de Polka"
+  },
+  "title": {
+    "message": "Polka · Extensión del navegador"
+  },
+  "connection": {
+    "message": "Conexión"
+  },
+  "connectHelp": {
+    "message": "En Polka, abre Ajustes → Extensión, copia la conexión y pégala aquí."
+  },
+  "pasteConnection": {
+    "message": "Pega la conexión"
+  },
+  "connect": {
+    "message": "Conectar"
+  },
+  "disconnect": {
+    "message": "Desconectar"
+  },
+  "shortcuts": {
+    "message": "Atajos de teclado"
+  },
+  "customize": {
+    "message": "Cambiar atajos"
+  },
+  "unassigned": {
+    "message": "Sin asignar"
+  },
+  "openShortcuts": {
+    "message": "Abre $address$ para cambiar los atajos.",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "saveHelp": {
+    "message": "Haz clic en el icono de Polka para guardar la página en la bandeja de entrada. Usa el botón derecho para guardar una cita o un enlace."
+  },
+  "videoHelp": {
+    "message": "Guarda un enlace al segundo actual en YouTube, Vimeo o un archivo de vídeo abierto directamente. El vídeo se queda en el sitio."
+  },
+  "tabs": {
+    "message": "Pestañas de esta ventana"
+  },
+  "tabHelp": {
+    "message": "Elige qué páginas guardar juntas. Solo se pide acceso a las pestañas para mostrar la lista."
+  },
+  "chooseTabs": {
+    "message": "Elegir pestañas"
+  },
+  "search": {
+    "message": "Buscar por título o URL"
+  },
+  "searchTabs": {
+    "message": "Buscar pestañas"
+  },
+  "selectAll": {
+    "message": "Seleccionar todo"
+  },
+  "send": {
+    "message": "Añadir selección"
+  },
+  "checking": {
+    "message": "Comprobando la conexión…"
+  },
+  "connected": {
+    "message": "Conectado a Polka"
+  },
+  "disconnected": {
+    "message": "Conexión eliminada"
+  },
+  "selected": {
+    "message": "Selección de $chosen$ de $total$",
+    "placeholders": {
+      "chosen": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "added": {
+    "message": "Añadidos · $count$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "repeated": {
+    "message": "Ya guardados · $count$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "updated": {
+    "message": "Tarjeta actualizada"
+  },
+  "noTabPermission": {
+    "message": "Se denegó el acceso a las pestañas."
+  },
+  "noServerPermission": {
+    "message": "Permite que la extensión se conecte a este servidor."
+  },
+  "noTabs": {
+    "message": "No hay páginas web para guardar en esta ventana."
+  },
+  "selectFirst": {
+    "message": "Elige al menos una pestaña."
+  },
+  "settingsError": {
+    "message": "No se pudieron leer los ajustes. Vuelve a conectar Polka."
+  },
+  "invalidAddress": {
+    "message": "Copia la conexión para la extensión desde los ajustes de Polka."
+  },
+  "invalidKey": {
+    "message": "Comprueba la clave de conexión."
+  },
+  "tooLarge": {
+    "message": "El texto o la captura son demasiado grandes."
+  },
+  "quoteFull": {
+    "message": "No cabe otra cita en la nota. Guárdala por separado."
+  },
+  "needPage": {
+    "message": "Abre una página HTTP o HTTPS normal."
+  },
+  "notConfirmed": {
+    "message": "Polka no confirmó que se guardara. Inténtalo de nuevo."
+  },
+  "connectFirst": {
+    "message": "Conecta primero Polka en los ajustes de la extensión."
+  },
+  "unavailable": {
+    "message": "No se puede conectar a Polka. Abre la aplicación y vuelve a intentarlo."
+  },
+  "openTab": {
+    "message": "Abre la pestaña que quieras capturar."
+  },
+  "changedPage": {
+    "message": "La página cambió. Vuelve a intentarlo."
+  },
+  "unsupportedVideo": {
+    "message": "Abre el vídeo en YouTube, Vimeo o directamente como archivo de vídeo."
+  },
+  "waitForAd": {
+    "message": "Vuelve a intentarlo después del anuncio."
+  },
+  "videoNotReady": {
+    "message": "Reproduce un vídeo y vuelve a intentarlo. Las emisiones en directo no son compatibles."
+  },
+  "videoAccess": {
+    "message": "No se pudo leer la posición. Abre el vídeo en una pestaña aparte."
+  },
+  "privateVideo": {
+    "message": "El enlace o el título del vídeo puede contener credenciales. Abre un enlace público y vuelve a intentarlo."
+  }
+}

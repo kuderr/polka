@@ -1,3 +1,4 @@
+import { tr } from '../i18n.ts'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { LayoutGrid, Plus } from 'lucide-react'
 import {
@@ -18,7 +19,8 @@ import { Modal, Preview } from '../ui'
 import { reduced } from '../Motion'
 import { Context, nodeTypes, edgeTypes, type CardNode, type LinkEdge, pack } from './Flow'
 import { useGraph } from './useGraph'
-import { Tools, ShelfPicker, tools } from './Tools'
+import { Tools, ShelfPicker, icons } from './Tools'
+import { resolveShortcut } from '../shortcuts.ts'
 import { dragKind, dragIds } from '../drag'
 import { Paint } from './Paint'
 import type { BoardProps } from './Board'
@@ -123,7 +125,7 @@ export function Canvas({ s, shelf, doc, show, blocked, snap }: Props) {
     if (!surface.current) return
     const scene = pack(g.current.current)
     if (ids.length > 3000) {
-      toast.error('Выбери до 3000 карточек для одной доски')
+      toast.error(tr('Выбери до 3000 карточек для одной доски'))
       shelf.consume()
       return
     }
@@ -151,6 +153,15 @@ export function Canvas({ s, shelf, doc, show, blocked, snap }: Props) {
     insert(shelf.queued)
     shelf.consume()
   }, [shelf.queued, ready])
+  useEffect(() => {
+    if (!ready || !s.targetItem || doc.file.id !== shelf.activeBoard) return
+    const node = g.current.current.nodes.find((n) => n.data.block.item === s.targetItem)
+    if (node) {
+      g.select(new Set([node.id]))
+      fit([node.data.block])
+    }
+    s.target(0)
+  }, [ready, s.targetItem, doc, shelf.activeBoard])
   const ctx = useMemo(
     () => ({
       items,
@@ -204,6 +215,7 @@ export function Canvas({ s, shelf, doc, show, blocked, snap }: Props) {
         blocked ||
         label ||
         e.isComposing ||
+        e.keyCode === 229 ||
         e.defaultPrevented ||
         document.querySelector(
           '[data-state="open"][role="menu"],[data-state="open"][role="dialog"],[data-state="open"][data-slot="popover-content"]'
@@ -217,25 +229,27 @@ export function Canvas({ s, shelf, doc, show, blocked, snap }: Props) {
         return
       }
       if (isEditable(e.target) || g.editing) return
-      const cmd = e.ctrlKey || e.metaKey
-      if (cmd) {
-        if (!['KeyZ', 'KeyY', 'KeyA', 'KeyS', 'KeyD'].includes(e.code)) return
+      const action = resolveShortcut(e)
+      if (action) {
+        if (action === 'redo' || action === 'undo') g.history(action === 'redo')
+        else if (action === 'duplicate') g.clone()
+        else if (action === 'save') void doc.flush()
+        else if (action === 'selectAll')
+          g.select(new Set([...g.graph.nodes, ...g.graph.edges].map((n) => n.id)))
+        else if (action === 'remove') g.remove()
+        else if (action === 'fit') fit()
+        else if (action === 'resetZoom') zoomBy(0)
+        else if (action === 'zoomIn' || action === 'zoomOut') zoomBy(action === 'zoomIn' ? 1 : -1)
+        else if (action === 'picker') togglePicker()
+        else if (Object.hasOwn(icons, action)) choose(action as Tool)
+        else return
         e.preventDefault()
-        if (e.code === 'KeyZ' || e.code === 'KeyY') g.history(e.shiftKey || e.code === 'KeyY')
-        if (e.code === 'KeyD') g.clone()
-        if (e.code === 'KeyS') void doc.flush()
-        if (e.code === 'KeyA') g.select(new Set([...g.graph.nodes, ...g.graph.edges].map((n) => n.id)))
         return
       }
-      if (e.altKey || (e.repeat && e.code !== 'Equal' && e.code !== 'Minus')) return
+      if (e.altKey || e.ctrlKey || e.metaKey || e.repeat) return
       if (e.code === 'Space') {
         e.preventDefault()
         hold(true)
-        return
-      }
-      if (e.key === 'Delete' || e.key === 'Backspace') {
-        e.preventDefault()
-        g.remove()
         return
       }
       if (e.key === 'Enter' || e.key === 'F2') {
@@ -247,31 +261,6 @@ export function Canvas({ s, shelf, doc, show, blocked, snap }: Props) {
         else return
         e.preventDefault()
         return
-      }
-      if (e.code === 'Digit1' && e.shiftKey) {
-        e.preventDefault()
-        fit()
-        return
-      }
-      if (e.code === 'Digit0') {
-        e.preventDefault()
-        zoomBy(0)
-        return
-      }
-      if (e.code === 'Equal' || e.code === 'Minus') {
-        e.preventDefault()
-        zoomBy(e.code === 'Equal' ? 1 : -1)
-        return
-      }
-      if (e.code === 'KeyA') {
-        e.preventDefault()
-        togglePicker()
-        return
-      }
-      const next = tools[e.code]
-      if (next) {
-        e.preventDefault()
-        choose(next)
       }
     }
     const up = (e: KeyboardEvent) => {
@@ -320,7 +309,7 @@ export function Canvas({ s, shelf, doc, show, blocked, snap }: Props) {
           maxZoom={maxZoom}
           onInit={() => {
             start(true)
-            if ((!initial || initial.zoom < minZoom) && doc.file.scene.nodes.length)
+            if (!s.targetItem && (!initial || initial.zoom < minZoom) && doc.file.scene.nodes.length)
               requestAnimationFrame(() => {
                 if (surface.current) fit()
               })
@@ -371,7 +360,7 @@ export function Canvas({ s, shelf, doc, show, blocked, snap }: Props) {
             if (tool !== 'select') return
             const b = n.data.block
             if (b.kind === 'card') {
-              if (b.item && items.get(b.item)?.trashed) toast('Материал в корзине')
+              if (b.item && items.get(b.item)?.trashed) toast(tr('Материал в корзине'))
               else if (b.item) ctx.open(b.item)
             } else if (b.kind !== 'ink') g.edit(n.id)
           }}
@@ -419,31 +408,33 @@ export function Canvas({ s, shelf, doc, show, blocked, snap }: Props) {
               <PenArt />
             </div>
           </div>
-          <h2>С чего начнём?</h2>
-          <p>Разложи материалы, добавь мысли и свяжи их стрелками.</p>
+          <h2>{tr('С чего начнём?')}</h2>
+          <p>{tr('Разложи материалы, добавь мысли и свяжи их стрелками.')}</p>
           <div className="blank-buttons">
             {shelf.grid.length ? (
               <Button onClick={togglePicker}>
                 <LayoutGrid />
-                Выбрать с полки
+                {tr('Выбрать с полки')}
               </Button>
             ) : (
               <Button onClick={() => show({ type: 'add' })}>
                 <Plus />
-                Добавить материал
+                {tr('Добавить материал')}
               </Button>
             )}
             {shelf.grid.length > 1 ? (
               <Button variant="outline" onClick={() => insert(shelf.ids.slice(0, 6))}>
-                Разложить {Math.min(6, shelf.grid.length)} {shelf.grid.length < 5 ? 'карточки' : 'карточек'}
+                {shelf.grid.length < 5
+                  ? tr('Разложить {count} карточки', { count: shelf.grid.length })
+                  : tr('Разложить {count} карточек', { count: Math.min(6, shelf.grid.length) })}
               </Button>
             ) : (
               <Button variant="outline" onClick={() => add(makeBlock('note', center(), fill))}>
-                Новый стикер
+                {tr('Новый стикер')}
               </Button>
             )}
           </div>
-          <small>{cmdKey()} + V для ссылки, текста или скриншота</small>
+          <small>{tr('{keys} для ссылки, текста или скриншота', { keys: cmdKey() + ' + V' })}</small>
         </div>
       )}
       <Tools
@@ -455,7 +446,7 @@ export function Canvas({ s, shelf, doc, show, blocked, snap }: Props) {
       />
       {picker && <ShelfPicker {...{ s, shelf, placed }} add={insert} close={() => toggle(false)} />}
       {label && (
-        <Modal title="Подписать связь" close={() => caption(undefined)} width="sm:max-w-sm">
+        <Modal title={tr('Подписать связь')} close={() => caption(undefined)} width="sm:max-w-sm">
           <form
             className="grid gap-4"
             onSubmit={(e) => {
@@ -467,12 +458,12 @@ export function Canvas({ s, shelf, doc, show, blocked, snap }: Props) {
             <Input
               autoFocus
               maxLength={100}
-              aria-label="Подпись связи"
-              placeholder="Например, после этого"
+              aria-label={tr('Подпись связи')}
+              placeholder={tr('Например, после этого')}
               value={label.text || ''}
               onChange={(e) => caption({ ...label, text: e.target.value })}
             />
-            <Button type="submit">Готово</Button>
+            <Button type="submit">{tr('Готово')}</Button>
           </form>
         </Modal>
       )}

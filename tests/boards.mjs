@@ -7,6 +7,7 @@ import { start, fresh, wait, result } from './fixture.mjs'
 const server = await start(await fresh())
 const browser = await launchBrowser()
 const page = await browser.newPage({
+  locale: 'ru-RU',
   viewport: { width: 1380, height: 910 },
   reducedMotion: 'no-preference',
   colorScheme: 'light',

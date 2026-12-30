@@ -1,3 +1,4 @@
+import { tr, translatedError } from '../i18n.ts'
 import type { Api } from '../api'
 import type { BoardInfo } from '../model'
 import { emptyScene, uid, type Scene } from './scene.ts'
@@ -6,7 +7,7 @@ export type BoardFile = BoardInfo & { scene: Scene }
 type Stamp = Pick<BoardInfo, 'id' | 'version'>
 export type Phase = 'ready' | 'pending' | 'saving' | 'failed' | 'conflict'
 export type SaveState = { phase: Phase; reason: string; id: number; version: number; name: string }
-export function freshBoard(scope: number, name = 'Доска'): BoardFile {
+export function freshBoard(scope: number, name = tr('Доска')): BoardFile {
   return { id: 0, version: 0, scope, name, scene: emptyScene() }
 }
 export const uniqueName = (base: string, boards: BoardInfo[]) => {
@@ -120,7 +121,7 @@ export class BoardDocument {
         const conflict = this.file.version !== draft.version
         this.file = draft
         this.pending = true
-        if (conflict) this.emit('conflict', 'Есть несохранённая версия. В библиотеке доску уже изменили.')
+        if (conflict) this.emit('conflict', tr('Есть несохранённая версия. В библиотеке доску уже изменили.'))
         else this.edit(draft.scene)
         return true
       }
@@ -165,7 +166,7 @@ export class BoardDocument {
         const reason = message(err)
         this.emit(
           /другом окне|уже есть доска|удалённый материал/i.test(reason) ? 'conflict' : 'failed',
-          reason
+          translatedError(reason)
         )
         this.remember()
         return false

@@ -1,3 +1,4 @@
+import { tr } from '../i18n.ts'
 import { createContext, memo, useContext, useEffect, useMemo, useRef, type CSSProperties } from 'react'
 import { ArrowUpRight, Trash2 } from 'lucide-react'
 import {
@@ -15,6 +16,7 @@ import {
 } from '@xyflow/react'
 import type { Api } from '../api'
 import { source, type Item } from '../model'
+import { matchesShortcut } from '../shortcuts.ts'
 import { Preview } from '../ui'
 import { inkPath, round, strokeColor, tones, type Block, type Scene, type Wire, type Tool } from './scene'
 
@@ -44,7 +46,12 @@ export function nodeFor(block: Block, selected = false): CardNode {
     selected,
     connectable: kind !== 'ink',
     className: 'node-' + kind,
-    ariaLabel: kind === 'card' ? 'Карточка ' + block.item : kind === 'ink' ? 'Рисунок' : block.text || 'Блок',
+    ariaLabel:
+      kind === 'card'
+        ? tr('Карточка') + ' ' + block.item
+        : kind === 'ink'
+          ? tr('Рисунок')
+          : block.text || tr('Блок'),
   }
 }
 export function edgeFor(wire: Wire, selected = false): LinkEdge {
@@ -64,7 +71,7 @@ export function edgeFor(wire: Wire, selected = false): LinkEdge {
       : { type: MarkerType.ArrowClosed, color: stroke, width: 17, height: 17 },
     interactionWidth: 22,
     reconnectable: true,
-    ariaLabel: wire.text || 'Связь',
+    ariaLabel: wire.text || tr('Связь'),
   }
 }
 const ConnectionLine = memo(function ConnectionLine(props: EdgeProps<LinkEdge>) {
@@ -142,20 +149,21 @@ function InlineText({ block }: { block: Block }) {
       className="board-editor nodrag nopan nowheel"
       autoFocus
       ref={field}
-      aria-label="Текст на доске"
+      aria-label={tr('Текст на доске')}
       value={block.text || ''}
       maxLength={15000}
-      placeholder={block.kind === 'note' ? 'Напиши заметку…' : 'Текст'}
+      placeholder={block.kind === 'note' ? tr('Напиши заметку…') : tr('Текст')}
       onChange={(e) => ctx.write(block.id, e.target.value)}
       onPointerDown={(e) => e.stopPropagation()}
       onDoubleClick={(e) => e.stopPropagation()}
       onBlur={ctx.finish}
       onKeyDown={(e) => {
         e.stopPropagation()
-        if (e.nativeEvent.isComposing) return
+        if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229 || e.repeat) return
         if (
           e.key === 'Escape' ||
-          (e.key === 'Enter' && (e.ctrlKey || e.metaKey || (block.kind === 'text' && !e.shiftKey)))
+          matchesShortcut(e.nativeEvent, 'save') ||
+          (e.key === 'Enter' && block.kind === 'text' && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey)
         ) {
           e.preventDefault()
           e.currentTarget.blur()
@@ -208,7 +216,7 @@ const PolkaBlock = memo(function PolkaBlock({ id, data, selected }: NodeProps<Ca
               </div>
               <button
                 className="live-open nodrag nopan"
-                aria-label={'Открыть · ' + item.title}
+                aria-label={tr('Открыть ·') + ' ' + item.title}
                 onClick={(e) => {
                   e.stopPropagation()
                   ctx.open(item.id)
@@ -220,7 +228,7 @@ const PolkaBlock = memo(function PolkaBlock({ id, data, selected }: NodeProps<Ca
           ) : (
             <div className="board-missing">
               <Trash2 />
-              {item ? 'В корзине' : 'Материал удалён'}
+              {item ? tr('В корзине') : tr('Материал удалён')}
             </div>
           )
         ) : (
@@ -236,7 +244,7 @@ const PolkaBlock = memo(function PolkaBlock({ id, data, selected }: NodeProps<Ca
               <div className="block-copy">
                 {b.text || (
                   <span className="block-placeholder">
-                    {b.kind === 'note' ? 'Заметка' : b.kind === 'text' ? 'Текст' : ''}
+                    {b.kind === 'note' ? tr('Заметка') : b.kind === 'text' ? tr('Текст') : ''}
                   </span>
                 )}
               </div>

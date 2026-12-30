@@ -6,7 +6,11 @@ import assert from 'node:assert/strict'
 const profile = await fresh()
 let app = await start(profile)
 const browser = await launchBrowser()
-const page = await browser.newPage({ viewport: { width: 1090, height: 770 }, reducedMotion: 'reduce' })
+const page = await browser.newPage({
+  locale: 'ru-RU',
+  viewport: { width: 1090, height: 770 },
+  reducedMotion: 'reduce',
+})
 page.setDefaultTimeout(5800)
 const B = (name) => page.getByRole('button', { name, exact: true })
 const menu = (name) => page.getByRole('menuitem', { name, exact: true })

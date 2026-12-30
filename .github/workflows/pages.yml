@@ -7,6 +7,7 @@ on:
       - 'site/**'
       - 'tests/site.mjs'
       - 'scripts/site.mjs'
+      - 'scripts/site-languages.mjs'
       - 'scripts/check-downloads.mjs'
       - 'package.json'
       - '.github/workflows/pages.yml'
@@ -15,6 +16,7 @@ on:
       - 'site/**'
       - 'tests/site.mjs'
       - 'scripts/site.mjs'
+      - 'scripts/site-languages.mjs'
       - 'scripts/check-downloads.mjs'
       - 'package.json'
       - '.github/workflows/pages.yml'
@@ -46,7 +48,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - name: Test both languages on desktop and mobile
+      - name: Test all eight languages on desktop and mobile
         env:
           CHROME_CHANNEL: chromium
         run: |
@@ -117,10 +119,10 @@ jobs:
             echo "::error::GitHub Pages did not serve the expected $file"
             return 1
           }
-          for file in index.html en.html style.css site.js; do
-            check_file "$file"
+          for path in site/*.html site/style.css site/site.js; do
+            check_file "$(basename "$path")"
           done
-      - name: Test live navigation, downloads and animation in both languages
+      - name: Test live navigation, downloads and animation in all eight languages
         env:
           CHROME_CHANNEL: chromium
           POLKA_SITE_BROWSER: chromium

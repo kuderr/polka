@@ -5,7 +5,11 @@ import { start, fresh, wait, result } from './fixture.mjs'
 
 const db = await start(await fresh())
 const browser = await launchBrowser()
-const page = await browser.newPage({ viewport: { width: 1370, height: 845 }, colorScheme: 'dark' })
+const page = await browser.newPage({
+  locale: 'ru-RU',
+  viewport: { width: 1370, height: 845 },
+  colorScheme: 'dark',
+})
 const B = (name, parent = page) => parent.getByRole('button', { name, exact: true })
 const menu = (name) => page.getByRole('menuitem', { name, exact: true })
 const dialog = page.getByRole('dialog')
