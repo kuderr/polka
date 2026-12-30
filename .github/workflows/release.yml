@@ -8,6 +8,7 @@ on:
     paths:
       - '.github/workflows/release.yml'
       - 'scripts/package.py'
+      - 'tests/macos.py'
   workflow_dispatch:
 
 permissions:
@@ -83,6 +84,9 @@ jobs:
         run: |
           npm ci --no-fund --no-audit
           python3 scripts/package.py "${{ matrix.platform }}"
+      - name: Verify the signature and launch the app from the DMG
+        if: matrix.platform == 'macos'
+        run: python3 tests/macos.py
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: native-${{ matrix.platform }}

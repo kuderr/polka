@@ -53,6 +53,8 @@ def run(*args: str | Path, **kw) -> None:
 
 def one(folder: Path, pattern: str) -> Path:
     hits = list(folder.glob(pattern))
+    if len(hits) > 1:
+        hits = [p for p in hits if f'_{VERSION}_' in p.name]
     if len(hits) != 1 or not hits[0].is_file():
         raise ValueError(f'Expected one {pattern} in {folder}, got {hits}')
     return hits[0]
@@ -76,11 +78,13 @@ def native(system: str) -> None:
         run('cargo', 'build', *MANIFEST, '--locked', '--release', '--no-default-features', '--features', 'server',
             '--bin', 'polka-server', *(['--target', arch] if arch else []))
     if universal:
-        server = STAGE / 'server-macos'
+        # The test harness starts the packaged peer from <target>/release.
+        server = desktop / 'polka-server'
         run('lipo', '-create', *[TARGET / arch / 'release' / 'polka-server' for arch in parts],
             '-output', server)
         run('codesign', '--force', '--sign', '-', server)
         run('codesign', '--verify', '--strict', server)
+        shutil.copyfile(server, STAGE / 'server-macos')
         app = one(desktop / 'bundle' / 'macos', '*.app/Contents/MacOS/polka')
         for binary in [server, app]:
             run('lipo', '-verify_arch', 'x86_64', 'arm64', binary)
@@ -97,8 +101,12 @@ def native(system: str) -> None:
         shutil.copyfile(installer, STAGE / 'Polka-Setup.exe')
         shutil.copyfile(desktop / 'polka.exe', STAGE / 'Polka.exe')
         shutil.copyfile(desktop / 'polka-server.exe', STAGE / 'server-windows.exe')
-    run('node', 'tests/mcp.mjs', env={**os.environ,
-        'POLKA_MCP_EXE': str(app if universal else desktop / ('polka.exe' if system == 'windows' else 'polka'))})
+    binary = app if universal else desktop / ('polka.exe' if system == 'windows' else 'polka')
+    run('node', 'tests/mcp.mjs', env={
+        **os.environ,
+        'CARGO_TARGET_DIR': str(desktop.parent),
+        'POLKA_MCP_EXE': str(binary),
+    })
     for lockfile, before in original.items():
         if lockfile.read_bytes() != before:
             raise RuntimeError(f'Native build changed {lockfile.name}')
