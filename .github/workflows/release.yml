@@ -8,6 +8,10 @@ on:
     paths:
       - '.github/workflows/release.yml'
       - 'scripts/package.py'
+      - 'scripts/dmg-background.mjs'
+      - 'scripts/dmg-requirements.txt'
+      - 'assets/installer.svg'
+      - 'src-tauri/icons/icon.icns'
       - 'src-tauri/Cargo.toml'
       - 'src-tauri/Cargo.lock'
       - 'tests/macos.py'
@@ -94,6 +98,12 @@ jobs:
             src-tauri/target
           key: polka-native-${{ matrix.cache || matrix.platform }}-1.101.0-${{ hashFiles('src-tauri/Cargo.lock') }}
           restore-keys: polka-native-${{ matrix.cache || matrix.platform }}-1.101.0-
+      - name: Install pinned Finder layout tools
+        if: matrix.platform == 'macos'
+        run: |
+          python3 -m venv "$RUNNER_TEMP/polka-dmg"
+          "$RUNNER_TEMP/polka-dmg/bin/python3" -m pip install --only-binary=:all: --require-hashes -r scripts/dmg-requirements.txt
+          echo "$RUNNER_TEMP/polka-dmg/bin" >> "$GITHUB_PATH"
       - name: Package and test the native MCP executable
         run: |
           npm ci --no-fund --no-audit

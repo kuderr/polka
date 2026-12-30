@@ -15,6 +15,28 @@ ROOT = Path(__file__).resolve().parents[1]
 DMG = ROOT / 'build/packages/Polka-macOS-universal.dmg'
 
 
+def check_finder(mount: Path) -> None:
+    from ds_store import DSStore
+
+    applications = mount / 'Applications'
+    assert applications.is_symlink() and os.readlink(applications) == '/Applications'
+    assert (mount / '.VolumeIcon.icns').read_bytes() == (ROOT / 'src-tauri/icons/icon.icns').read_bytes()
+    assert {p.name for p in mount.iterdir() if not p.name.startswith('.')} == {'Polka.app', 'Applications'}
+    background = mount / '.background.tiff'
+    assert background.is_file() and background.stat().st_size > 1024
+    with DSStore.open(str(mount / '.DS_Store'), 'r') as store:
+        options = store['.']['icvp']
+        window = store['.']['bwsp']
+        assert options['backgroundType'] == 2 and options['backgroundImageAlias']
+        assert options['iconSize'] == 128 and options['textSize'] == 13
+        assert options['arrangeBy'] == 'none'
+        assert not window['ShowToolbar'] and not window['ShowSidebar']
+        assert window['WindowBounds'] == '{{180, 140}, {640, 344}}'
+        assert store['Polka.app']['Iloc'] == (154, 154)
+        assert store['Applications']['Iloc'] == (486, 154)
+    print('DMG layout passed: Finder 640x344, 128pt icons, HiDPI artwork and Applications shortcut')
+
+
 def check_app(app: Path, temp: Path) -> None:
     bundle = app / 'Contents'
     info = plistlib.loads((bundle / 'Info.plist').read_bytes())
@@ -42,6 +64,7 @@ if __name__ == '__main__':
         subprocess.run(['hdiutil', 'attach', '-nobrowse', '-readonly', '-mountpoint', mount, DMG],
                        check=True, timeout=90)
         try:
+            check_finder(mount)
             check_app(mount / 'Polka.app', work)
         finally:
             subprocess.run(['hdiutil', 'detach', mount], check=True, timeout=60)

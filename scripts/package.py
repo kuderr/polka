@@ -75,6 +75,32 @@ def one(folder: Path, pattern: str) -> Path:
     return hits[0]
 
 
+def make_dmg(desktop: Path) -> None:
+    """Set Finder metadata without a logged-in user or Apple events."""
+    import dmgbuild
+
+    app = desktop / 'bundle' / 'macos' / 'Polka.app'
+    artwork = ROOT / 'build' / 'installer'
+    run('codesign', '--verify', '--deep', '--strict', app)
+    run('node', 'scripts/dmg-background.mjs', artwork)
+    image = STAGE / 'Polka-macOS-universal.dmg'
+    dmgbuild.build_dmg(str(image), 'Polka', settings={
+        'files': [str(app)],
+        'symlinks': {'Applications': '/Applications'},
+        'icon': str(APP / 'icons' / 'icon.icns'),
+        'format': 'UDZO',
+        'filesystem': 'HFS+',
+        'background': str(artwork / 'Polka.png'),
+        'window_rect': ((180, 140), (640, 344)),
+        'icon_locations': {'Polka.app': (154, 154), 'Applications': (486, 154)},
+        'icon_size': 128,
+        'text_size': 13,
+        'default_view': 'icon-view',
+        'hide_extensions': ['Polka.app'],
+    })
+    run('hdiutil', 'verify', image)
+
+
 def native(system: str) -> None:
     if system != {'Windows': 'windows', 'Darwin': 'macos', 'Linux': 'linux'}.get(platform.system()):
         raise ValueError('Run the build on its target platform')
@@ -84,7 +110,7 @@ def native(system: str) -> None:
     STAGE.mkdir(exist_ok=True, parents=True)
     universal = system == 'macos'
     desktop = TARGET / 'universal-apple-darwin' / 'release' if universal else TARGET / 'release'
-    bundle = {'windows': 'nsis', 'linux': 'deb', 'macos': 'dmg'}[system]
+    bundle = {'windows': 'nsis', 'linux': 'deb', 'macos': 'app'}[system]
     extra = ['--target', 'universal-apple-darwin'] if universal else []
     # The Tauri beforeBuildCommand generates dist before rust-embed runs.
     run(NPM, 'run', 'desktop', '--', '--ci', '--bundles', bundle, *extra)
@@ -108,9 +134,7 @@ def native(system: str) -> None:
         run('codesign', '--verify', '--strict', server)
         shutil.copyfile(server, STAGE / 'server-macos')
         run('lipo', server, '-verify_arch', 'x86_64', 'arm64')
-        dmg = one(desktop / 'bundle' / bundle, '*.dmg')
-        run('hdiutil', 'verify', dmg)
-        shutil.copyfile(dmg, STAGE / 'Polka-macOS-universal.dmg')
+        make_dmg(desktop)
     elif system == 'linux':
         deb = one(desktop / 'bundle' / bundle, '*amd64.deb')
         run('dpkg-deb', '--info', deb)
@@ -121,8 +145,8 @@ def native(system: str) -> None:
         shutil.copyfile(installer, STAGE / 'Polka-Setup.exe')
         shutil.copyfile(desktop / 'polka.exe', STAGE / 'Polka.exe')
         shutil.copyfile(desktop / 'polka-server.exe', STAGE / 'server-windows.exe')
-    # For DMG-only builds Tauri removes the intermediate .app. Exercise the
-    # standalone server here and the signed app on its mounted image in CI.
+    # On macOS exercise the standalone server here and the signed app on the
+    # mounted image in CI, after Finder preferences have been written.
     binary = desktop / 'polka-server' if universal else desktop / ('polka.exe' if system == 'windows' else 'polka')
     run('node', 'tests/mcp.mjs', env={
         **os.environ,

@@ -30,7 +30,7 @@ Each packaging host runs the folder sync tests against a shared set of fixtures,
 
 - **Windows.** On a clean runner, `node tests/commands-windows.mjs` passes sample connection commands to a test script in Windows PowerShell and PowerShell 7. It checks the paths and flags received by npm wrappers in both access modes. A separate `.cmd` wrapper verifies that the VS Code command passes a single JSON argument, even when a path contains spaces. For the WebView2 test, `tests/desktop-windows.ps1` creates a temporary standard user on a disposable GitHub runner and removes the account afterward. This allows [WebView2 profile isolation](https://github.com/MicrosoftEdge/WebView2Feedback/issues/5645) to take effect. `node tests/desktop.mjs --folder-picker` exercises shortcut changes, language switching, quick capture, the system tray, the native folder picker and connecting to a different library.
 - **Windows installer.** A separate test runs the per-user NSIS installer, then launches the installed and portable apps in turn. For each one, Chromium opens the embedded web client, saves notes, drags a card and creates a board. The installer uses [Tauri’s default WebView2 download mechanism](https://v2.tauri.app/distribute/windows-installer/). The test checks the runtime using [Microsoft’s detection instructions](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/distribution).
-- **macOS.** An Intel runner builds the universal app and server. The test mounts the DMG, verifies the code signature, checks both architectures with `lipo`, launches the app and connects WebKit to the embedded server through a one-time link. The builds use ad hoc signatures. Native startup on Apple silicon and Gatekeeper checks on a downloaded app require separate verification.
+- **macOS.** An Intel runner builds the universal app and server. The test mounts the DMG, checks the Finder icon positions, HiDPI artwork and Applications shortcut, verifies the code signature, checks both architectures with `lipo`, launches the app and connects WebKit to the embedded server through a one-time link. The builds use ad hoc signatures. Native startup on Apple silicon and Gatekeeper checks on a downloaded app require separate verification.
 - **Linux.** The workflow builds the DEB on Debian 12 and installs it on a separate Ubuntu 24.04 runner. The X11 test opens the WebKitGTK app, types a note and verifies the saved content through the API.
 
 See the [verification report](STATUS.md) for what has actually run for each version, including any gaps in platform coverage.
@@ -58,7 +58,16 @@ The `main` branch archive changes with each update. Use `Polka-Source.zip` from 
 
 ### Check native packaging locally
 
-Install the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) on the target OS and run the matching command. On macOS, add both Rust targets listed under [Development](GUIDE.md#development).
+Install the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) on the target OS and run the matching command. On macOS, add both Rust targets listed under [Development](GUIDE.md#development). Install the build-only [dmgbuild](https://github.com/dmgbuild/dmgbuild) tools in a Python 3.11+ virtual environment before running the packaging command. Set the signing identity to a dash for local, ad hoc signing.
+
+```sh
+python3 -m venv build/dmg
+. build/dmg/bin/activate
+python3 -m pip install --only-binary=:all: --require-hashes -r scripts/dmg-requirements.txt
+export APPLE_SIGNING_IDENTITY=-
+```
+
+The macOS build asks Tauri for a universal app. The packaging script renders [the installation arrow](../assets/installer.svg) at 1× and 2× and writes Finder metadata without opening the desktop. To preview both background resolutions on any platform, run `node scripts/dmg-background.mjs build/installer` after `npm ci`.
 
 | Host | Command |
 | --- | --- |
