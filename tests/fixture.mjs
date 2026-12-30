@@ -27,12 +27,23 @@ export async function fresh() {
   owned.add(folder)
   return folder
 }
+// Non-privileged ports blocked by Fetch, even on loopback. Windows can
+// allocate ephemeral ports starting at 1024. See browser_port in lib.rs.
+const blocked = new Set([
+  1719, 1720, 1723, 2049, 3659, 4045, 4190, 5060, 5061, 6000, 6566, 6665, 6666, 6667, 6668, 6669, 6679, 6697,
+  10080,
+])
 export async function freePort() {
   const s = net.createServer()
-  await new Promise((resolve) => s.listen(0, '127.0.0.1', resolve))
-  const port = s.address().port
-  await new Promise((resolve) => s.close(resolve))
-  return port
+  await new Promise((resolve, reject) => s.once('error', reject).listen(0, '127.0.0.1', resolve))
+  try {
+    const port = s.address().port
+    // Keep an unsuitable port reserved until a replacement is bound.
+    if (blocked.has(port)) return await freePort()
+    return port
+  } finally {
+    await new Promise((resolve) => s.close(resolve))
+  }
 }
 export async function start(root, port = 0) {
   if (!port) port = await freePort()

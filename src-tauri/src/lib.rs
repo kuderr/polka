@@ -33,10 +33,30 @@ pub const PORT: u16 = 37841;
 pub fn local_addr() -> String {
     std::env::var("POLKA_BIND").unwrap_or_else(|_| format!("127.0.0.1:{PORT}"))
 }
+// The non-privileged part of https://fetch.spec.whatwg.org/#port-blocking.
+// Some Windows systems allocate ephemeral ports as low as 1024.
+fn browser_port(port: u16) -> bool {
+    !matches!(
+        port,
+        0..=1023 | 1719 | 1720 | 1723 | 2049 | 3659 | 4045 | 4190 | 5060 | 5061 | 6000 | 6566
+        | 6665..=6669 | 6679 | 6697 | 10080
+    )
+}
+
 pub async fn listener(addr: &str, fallback: bool) -> Result<TcpListener> {
     match TcpListener::bind(addr).await {
         Ok(l) => Ok(l),
-        Err(_) if fallback => Ok(TcpListener::bind("127.0.0.1:0").await?),
+        Err(_) if fallback => {
+            let mut skipped = Vec::new();
+            loop {
+                let socket = TcpListener::bind("127.0.0.1:0").await?;
+                if browser_port(socket.local_addr()?.port()) {
+                    return Ok(socket);
+                }
+                // Do not get the same port twice. Drop all skipped sockets on return.
+                skipped.push(socket);
+            }
+        }
         Err(e) => Err(e).context("Адрес занят. Проверьте POLKA_BIND"),
     }
 }

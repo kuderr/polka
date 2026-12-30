@@ -445,3 +445,19 @@ fn cancel_move_group_is_atomic() -> Result<()> {
     assert_eq!(contents(&db)["items"][1]["folder"], 2);
     Ok(())
 }
+
+#[tokio::test]
+async fn busy_desktop_port_falls_back_to_a_browser_compatible_loopback_address() {
+    assert!(!crate::browser_port(10080));
+    assert!(!crate::browser_port(6667));
+    assert!(crate::browser_port(crate::PORT));
+    let taken = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let address = taken.local_addr().unwrap();
+    let requested = address.to_string();
+    assert!(crate::listener(&requested, false).await.is_err());
+    let other = crate::listener(&requested, true).await.unwrap();
+    let bound = other.local_addr().unwrap();
+    assert!(bound.ip().is_loopback());
+    assert_ne!(bound.port(), address.port());
+    assert!(crate::browser_port(bound.port()));
+}
