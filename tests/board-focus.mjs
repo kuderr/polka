@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict'
+import path from 'node:path'
 import { launchBrowser } from './browser.mjs'
-import { fresh, start, wait } from './fixture.mjs'
+import { dir, fresh, start, wait } from './fixture.mjs'
 
 const db = await start(await fresh())
+const preview = process.argv.includes('--preview')
 let browser
 try {
   await db.rpc('previews', { done: false })
@@ -16,7 +18,7 @@ try {
     item: ids[i],
     w: 230,
     h: 180,
-    x: (i % 3) * 314,
+    x: (i % 3) * 320,
     y: Math.floor(i / 3) * 265,
   }))
   const edges = ['ab', 'bc', 'de'].map((id) => ({ id, from: id[0], to: id[1], start: 'r', end: 'l' }))
@@ -237,6 +239,34 @@ try {
 
   const graph = await create('Цепочки', { nodes, edges })
   const copy = await create('Сравнение', { nodes: nodes.slice(0, 3), edges: edges.slice(0, 2) })
+  if (preview) {
+    // Illustrate the same three-node path with the bundled artwork on a disposable board.
+    const samples = [
+      ['Холодный рассвет', 'morning'],
+      ['Туман в хвойном лесу', 'forest'],
+      ['Освещение с Lumen', 'hall'],
+      ['Материалы в Unreal Engine', 'spheres'],
+      ['Графы и события', 'nodes'],
+      ['Сравнение ракурсов'],
+    ]
+    const { items } = await db.rpc('state')
+    for (const [i, [title, cover]] of samples.entries()) {
+      const { id, updated } = items.find((item) => item.id === ids[i])
+      await db.rpc('edit', { id, version: updated, title, body: 'Сравнить свет и тени в сцене' })
+      if (!cover) continue
+      const image = await fetch(db.base + '/examples/' + cover + '.jpg')
+      assert.ok(image.ok)
+      const saved = await fetch(db.base + '/api/file?name=example.jpg&folder=0&plan=0&cover=' + id, {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + db.key, 'Content-Type': 'application/octet-stream' },
+        body: await image.arrayBuffer(),
+        redirect: 'error',
+      })
+      assert.ok(saved.ok)
+    }
+    await page.emulateMedia({ colorScheme: 'dark' })
+  }
+  await page.evaluate(() => localStorage.setItem('polka.snap', '1'))
   await page.reload()
   await visit('Цепочки')
   await card('f').waitFor()
@@ -269,13 +299,124 @@ try {
 
   // Focus is a view operation. One step from A includes B, the whole chain also includes C.
   const before = await read(graph)
-  const initialCamera = await camera.evaluate((el) => getComputedStyle(el).transform)
+  const transform = () => camera.evaluate((el) => getComputedStyle(el).transform)
+  const initialCamera = await transform()
+  async function restored() {
+    await focus.waitFor({ state: 'hidden' })
+    await area(keys)
+    await page.waitForFunction(
+      (expected) => getComputedStyle(document.querySelector('.react-flow__viewport')).transform === expected,
+      initialCamera
+    )
+    assert.deepEqual(await read(graph), before)
+  }
+  async function shot(stage) {
+    if (!preview) return
+    await page.mouse.move(700, 24)
+    await page.evaluate(async () => {
+      await document.fonts.ready
+      await Promise.all([...document.querySelectorAll('.node-card img')].map((image) => image.decode()))
+    })
+    await page.screenshot({
+      path: path.join(dir, 'build/qa14/preview', 'board-focus-' + stage + '.png'),
+      animations: 'disabled',
+    })
+  }
+  const selected = () =>
+    page.locator('.node-card.selected').evaluateAll((els) =>
+      els
+        .map((el) => el.dataset.id)
+        .sort()
+        .join('')
+    )
+
+  // An automatic fit animation must not cancel a keyboard choice as a pan would.
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await card('a').click()
+  await page.keyboard.press('f')
+  await card('b').focus()
+  await page.keyboard.down('Space')
+  await page.waitForFunction(
+    (initial) => getComputedStyle(document.querySelector('.react-flow__viewport')).transform !== initial,
+    initialCamera
+  )
+  await page.keyboard.up('Space')
+  await area('abc')
+  assert.equal(await selected(), 'b')
+  await page.keyboard.press('Escape')
+  await restored()
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+
+  // Follow A → B → C in both display modes. The camera must not re-fit on a hop.
+  if (preview) {
+    // Keep progress shading separate from focus shading in the illustrations.
+    await trigger.click()
+    await toggle.click()
+    await page.keyboard.press('Escape')
+    await checkMarks('', '')
+  }
+  for (const hide of [true, false]) {
+    await card('a').click()
+    await page.keyboard.press('f')
+    await button(hide ? 'Скрыть остальные' : 'Приглушить остальные', focus).click()
+    await area('ab', hide)
+    // Pan once to keep room for C on the right, independently of the initial fit.
+    const box = await page.locator('.work-area').boundingBox()
+    const x = box.x + box.width / 2
+    await page.mouse.move(x, box.y + 190)
+    await page.mouse.down()
+    await page.mouse.move(x - 165, box.y + 72, { steps: 10 })
+    await page.mouse.up()
+    const panned = await transform()
+    assert.notEqual(panned, initialCamera)
+    for (const expected of ['ab', 'a']) {
+      await card('b').click({ modifiers: ['Control'] })
+      assert.equal(await selected(), expected)
+      await area('ab', hide)
+    }
+    // Cross the drag threshold but stay in the same 20px snap cell.
+    // The following normal click must still advance the branch.
+    if (hide) {
+      const b = await card('b').boundingBox()
+      const x = b.x + b.width / 2 + 5
+      const y = b.y + b.height / 2
+      await page.mouse.move(x, y)
+      await page.mouse.down()
+      await page.mouse.move(x + 5, y, { steps: 4 })
+      await page.mouse.up()
+      assert.deepEqual(await card('b').boundingBox(), b)
+      await area('ab', hide)
+    }
+    if (!hide) await shot('before')
+    await card('b').click()
+    await area('abc', hide)
+    assert.equal(await selected(), 'b')
+    assert.equal(await transform(), panned)
+    if (!hide) await shot('after')
+    await card('c').click()
+    await area('bc', hide)
+    assert.equal(await selected(), 'c')
+    assert.equal(await transform(), panned)
+    assert.equal(await button('Соседи', focus).getAttribute('aria-pressed'), 'true')
+    await page.keyboard.press(hide ? 'f' : 'Escape')
+    await restored()
+  }
+  if (preview) await source(local)
+
   await card('a').click()
   await button('Снять отметку', options).waitFor()
   await button('Фокус', options).click()
   await focus.waitFor()
   await area('ab')
   await tabPastOutside()
+  await mark('a').focus()
+  await page.keyboard.press('Tab')
+  assert.ok(await card('b').evaluate((el) => el === document.activeElement))
+  await area('ab')
+  await page.keyboard.press('Space')
+  await area('abc')
+  await card('a').click()
+  await area('ab')
   await button('Вся цепочка', focus).click()
   await area('abc')
   await button('Выбранное', focus).click()
@@ -290,12 +431,7 @@ try {
   await button('Приглушить остальные', focus).click()
   await area('ab')
   await page.keyboard.press('Escape')
-  await focus.waitFor({ state: 'hidden' })
-  await area(keys)
-  await page.waitForFunction(
-    (expected) => getComputedStyle(document.querySelector('.react-flow__viewport')).transform === expected,
-    initialCamera
-  )
+  await restored()
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await card('d').click({ button: 'right' })
   await page.getByRole('menuitem', { name: 'Фокус', exact: true }).click()
@@ -367,13 +503,18 @@ try {
   await button('Фокус', options).tap()
   await area('abc')
   await fits(focus)
+  await card('c').tap()
+  await area('bc')
+  await card('b').tap()
+  await area('abc')
   await button('Выбранное', focus).tap()
   await area('b')
   await button('Выйти из фокуса', focus).tap()
   await area(keys)
+  assert.deepEqual(await read(graph), before)
   assert.deepEqual(errors, [])
   console.log(
-    'BOARD FOCUS PASS · first save, Tab, neighbors, chains, add, duplicate, delete, plan changes, undo, reload and touch'
+    'BOARD FOCUS PASS · first save, Tab, Space, neighbor navigation, camera, multi-select, chains, add, duplicate, delete, plan changes, undo, reload and touch'
   )
 } finally {
   await browser?.close()

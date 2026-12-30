@@ -49,19 +49,14 @@ import { source, size, moveOrder, cmdKey, dropped, type Item, type Folder, type 
 import type { Store } from './useLibrary'
 import { toast } from 'sonner'
 export type Props = { s: Store; show: Show }
-import { range, shortDate, fullDate, type Sort } from './shelf'
+import { shortDate, fullDate, type Sort } from './shelf'
 import { acceptsMaterials, beginDrag, dragKind, dragIds } from './drag'
 import { MotionGrid } from './Motion'
 import { useCardWindow } from './useCardWindow'
+import { StudyKey, useStudyKeys } from './StudyKeys'
 import { imageOnly } from './imageMetrics'
 import './gallery.css'
 import type { Shelf } from './useShelf'
-function toggle(s: Store, id: number) {
-  const n = new Set(s.selected)
-  if (n.has(id)) n.delete(id)
-  else n.add(id)
-  s.select(n)
-}
 export function FolderBar({
   s,
   show,
@@ -298,7 +293,6 @@ type Controls = {
   groupToday: boolean
   groupFirst: boolean
   shelf: Shelf
-  mark: (id: number, multi: boolean, shift: boolean) => void
   keyboard: (event: KeyboardEvent<HTMLButtonElement>, id: number) => void
   forget: () => void
   over: (event: DragEvent<HTMLElement>, id: number) => void
@@ -312,13 +306,14 @@ function Card({
   controls,
   box,
 }: Props & { i: Item; list: boolean; controls: Controls; box?: CSSProperties }) {
-  const { shelf, mark, keyboard, forget, over, drop } = controls
+  const { shelf, keyboard, forget, over, drop } = controls
   const photo = shelf.mode === 'gallery' && imageOnly(i)
   const id = i.id,
     selected = s.selected.has(id),
     ids = selected && s.selected.size > 1 ? controls.group : [id]
   const [menu, setMenu] = useState(false)
   const single = ids.length === 1
+  const shortcutApplies = selected || !s.selected.size
   const inPlan = single ? controls.today.has(i.id) : controls.groupToday
   const details = () => show({ type: 'detail', id })
   const items: Actions = i.trashed
@@ -338,7 +333,12 @@ function Card({
             icon: <ExternalLink />,
             on: () => void s.run(() => openLink(i.url)),
           },
-        single && { name: tr('Открыть карточку'), icon: <PenLine />, on: details },
+        single && {
+          name: tr('Открыть карточку'),
+          shortcut: shortcutLabel('openItem'),
+          icon: <PenLine />,
+          on: details,
+        },
         single && {
           name: tr('Где используется'),
           icon: <Network />,
@@ -363,12 +363,18 @@ function Card({
         'line',
         {
           name: inPlan ? tr('Убрать из «На сегодня»') : tr('На сегодня'),
+          shortcut: !inPlan && shortcutApplies ? shortcutLabel('shelfToday') : undefined,
           icon: <ClipboardList />,
           on: () => (inPlan ? void s.run(() => s.rpc('removeSteps', { plan: 1, ids })) : void s.addPlan(ids)),
         },
         shelf.canBoard && { name: tr('На доску'), icon: <Presentation />, on: () => shelf.toBoard(ids) },
         { name: tr('В другой список'), icon: <Plus />, on: () => show({ type: 'pickPlan', ids }) },
-        { name: tr('Переместить'), icon: <FolderInput />, on: () => show({ type: 'move', ids }) },
+        {
+          name: tr('Переместить'),
+          shortcut: shortcutApplies ? shortcutLabel('shelfMove') : undefined,
+          icon: <FolderInput />,
+          on: () => show({ type: 'move', ids }),
+        },
         shelf.canArrange &&
           (single ? id !== shelf.ids[0] : !controls.groupFirst) && {
             name: tr('В начало'),
@@ -377,8 +383,9 @@ function Card({
           },
         {
           name: selected ? tr('Снять выделение') : tr('Выбрать'),
+          shortcut: single ? shortcutLabel('shelfSelect') : undefined,
           icon: <SquareCheck />,
-          on: () => (single ? mark(id, true, false) : s.select(new Set())),
+          on: () => (single ? shelf.mark(id) : s.select(new Set())),
         },
         'line',
         {
@@ -465,7 +472,7 @@ function Card({
           onKeyDown={(e) => keyboard(e, id)}
           onClick={(e) => {
             if (e.ctrlKey || e.metaKey || e.shiftKey || s.selected.size)
-              mark(id, e.ctrlKey || e.metaKey, e.shiftKey)
+              shelf.mark(id, e.ctrlKey || e.metaKey, e.shiftKey)
             else details()
           }}
         />
@@ -493,7 +500,7 @@ function Card({
           className="select-card"
           aria-label={tr('Выбрать карточку')}
           aria-pressed={selected}
-          onClick={(e) => mark(id, e.ctrlKey || e.metaKey, e.shiftKey)}
+          onClick={(e) => shelf.mark(id, e.ctrlKey || e.metaKey, e.shiftKey)}
         >
           {selected && <Check />}
         </button>
@@ -505,8 +512,7 @@ export function Grid({ s, show, shelf, layout }: Props & { shelf: Shelf; layout:
   const items = shelf.grid,
     list = shelf.mode === 'list',
     ids = shelf.ids
-  const anchor = useRef(0),
-    last = useRef<HTMLElement | null>(null)
+  const last = useRef<HTMLElement | null>(null)
   function forget() {
     if (last.current) delete last.current.dataset.drop
     last.current = null
@@ -517,22 +523,27 @@ export function Grid({ s, show, shelf, layout }: Props & { shelf: Shelf; layout:
     },
     []
   )
-  function mark(id: number, multi: boolean, shift: boolean) {
-    if (shift) {
-      if (!anchor.current || !ids.includes(anchor.current))
-        anchor.current = s.selected.values().next().value || ids[0]
-      s.select(range(ids, anchor.current, id, multi ? s.selected : []))
-    } else {
-      anchor.current = id
-      toggle(s, id)
-    }
-  }
   function keyboard(e: KeyboardEvent<HTMLButtonElement>, id: number) {
+    if (
+      e.nativeEvent.isComposing ||
+      e.keyCode === 229 ||
+      e.defaultPrevented ||
+      e.getModifierState('AltGraph')
+    )
+      return
+    if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey) {
+      e.preventDefault()
+      if (!e.repeat) show({ type: 'detail', id })
+      return
+    }
     const row = e.currentTarget.closest('article')!
     const parent = row.parentElement!
     if (e.code === 'Space') {
       e.preventDefault()
-      mark(id, e.ctrlKey || e.metaKey, e.shiftKey)
+      if (!e.repeat) {
+        shelf.mark(id, e.ctrlKey || e.metaKey, e.shiftKey)
+        s.target(id)
+      }
       return
     }
     const cols = list || gallery ? 1 : getComputedStyle(parent).gridTemplateColumns.split(' ').length
@@ -559,10 +570,7 @@ export function Grid({ s, show, shelf, layout }: Props & { shelf: Shelf; layout:
       s.target(id)
       return
     }
-    if (!anchor.current) anchor.current = id
-    if (e.shiftKey) mark(target, e.ctrlKey || e.metaKey, true)
-    else anchor.current = target
-    s.target(target)
+    shelf.focusCard(target, e.shiftKey ? id : 0, e.ctrlKey || e.metaKey)
   }
   const after = (e: DragEvent<HTMLElement>) => {
     const rect = e.currentTarget.getBoundingClientRect()
@@ -600,7 +608,6 @@ export function Grid({ s, show, shelf, layout }: Props & { shelf: Shelf; layout:
   const controls = {
     today,
     shelf,
-    mark,
     keyboard,
     forget,
     over,
@@ -631,9 +638,6 @@ export function Grid({ s, show, shelf, layout }: Props & { shelf: Shelf; layout:
     shelf.density
   )
   const visible = useMemo(() => (viewport ? items.slice(start, end) : items), [items, start, end, !!viewport])
-  useEffect(() => {
-    anchor.current = 0
-  }, [location, shelf.mode])
   const empty = !items.length
   return (
     <>
@@ -668,7 +672,7 @@ export function Grid({ s, show, shelf, layout }: Props & { shelf: Shelf; layout:
     </>
   )
 }
-export function Study({ s, show }: Props) {
+export function Study({ s, show, onCurrent }: Props & { onCurrent: (item: number) => void }) {
   const { lib, place } = s,
     plan = place.id
   const mapping = useMemo(
@@ -685,11 +689,17 @@ export function Study({ s, show }: Props) {
     }
   }, [s.targetItem])
   const current = visible.find((v) => v.item === pick) ?? visible.find((v) => !v.done) ?? visible.at(-1)
+  useEffect(() => {
+    if (current && !current.done && !s.targetItem) onCurrent(current.item)
+  }, [current?.item, current?.done, s.targetItem, onCurrent])
   const side = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const column = side.current
     const active = column?.querySelector<HTMLElement>('.study-row.active')
     if (!column || !active) return
+    // Keep keyboard focus with the lesson after completing a step from the queue.
+    if (column.querySelector('[data-study-item]:focus'))
+      active.querySelector<HTMLElement>('[data-study-item]')?.focus()
     if (column.scrollHeight > column.clientHeight) {
       const top = active.offsetTop,
         end = top + active.offsetHeight
@@ -701,8 +711,10 @@ export function Study({ s, show }: Props) {
     set(id)
     window.scrollTo({ top: 0 })
   }
+  useStudyKeys(visible, current, chooseStep, done, show)
   if (!current) return <Empty s={s} show={show} />
   const item = mapping.get(current.item)!
+  const index = visible.indexOf(current)
   function done(st: Step) {
     void s.run(
       () => s.rpc('done', { plan, id: st.item, done: !st.done }),
@@ -736,12 +748,18 @@ export function Study({ s, show }: Props) {
         icon: <ExternalLink />,
         on: () => void s.run(() => openLink(i.url)),
       },
-      { name: tr('Открыть карточку'), icon: <PenLine />, on: () => show({ type: 'detail', id: i.id }) },
+      {
+        name: tr('Открыть карточку'),
+        icon: <PenLine />,
+        shortcut: step === current ? shortcutLabel('openItem') : undefined,
+        on: () => show({ type: 'detail', id: i.id }),
+      },
       { name: tr('Где используется'), icon: <Network />, on: () => show({ type: 'uses', id: i.id }) },
       'line',
       {
         name: step.done ? tr('Вернуть к изучению') : tr('Изучено'),
         icon: step.done ? <Undo2 /> : <Check />,
+        shortcut: step === current ? shortcutLabel('markDone') : undefined,
         on: () => done(step),
       },
 
@@ -767,10 +785,7 @@ export function Study({ s, show }: Props) {
   const left = visible.filter((v) => !v.done).length
   return (
     <div className="study">
-      <div
-        className="study-main"
-        onContextMenu={(e) => offerContext(e, stepActions(current, item, visible.indexOf(current)))}
-      >
+      <div className="study-main" onContextMenu={(e) => offerContext(e, stepActions(current, item, index))}>
         {(item.cover || !item.body) && (
           <button
             aria-label={tr('Открыть карточку')}
@@ -780,9 +795,33 @@ export function Study({ s, show }: Props) {
             <Preview it={item} api={s.api} large />
           </button>
         )}
-        <span className="muted truncate" title={item.url}>
-          {source(item)}
-        </span>
+        <div className="flex items-center gap-1">
+          <span className="muted min-w-0 flex-1 truncate" title={item.url}>
+            {source(item)}
+          </span>
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label={tr('Предыдущий шаг')}
+            title={tr('Предыдущий шаг')}
+            disabled={index === 0}
+            onClick={() => chooseStep(visible[index - 1].item)}
+          >
+            <ChevronUp />
+            <StudyKey action="previousItem" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label={tr('Следующий шаг')}
+            title={tr('Следующий шаг')}
+            disabled={index === visible.length - 1}
+            onClick={() => chooseStep(visible[index + 1].item)}
+          >
+            <ChevronDown />
+            <StudyKey action="nextItem" />
+          </Button>
+        </div>
         <h2>{item.title}</h2>
         <div className="flex gap-2 items-center flex-wrap">
           <SourceButton item={item} />
@@ -798,9 +837,11 @@ export function Study({ s, show }: Props) {
                 {tr('Изучено')}
               </>
             )}
+            <StudyKey action="markDone" />
           </Button>
           <Button variant="ghost" onClick={() => show({ type: 'detail', id: item.id })}>
             {item.attachment ? tr('Файл') : tr('Карточка')}
+            <StudyKey action="openItem" />
           </Button>
         </div>
         {item.body && (
@@ -839,7 +880,12 @@ export function Study({ s, show }: Props) {
                 checked={!!step.done}
                 onCheckedChange={() => done(step)}
               />
-              <button className="flex-1 text-left py-2 min-w-0" onClick={() => chooseStep(i.id)}>
+              <button
+                className="flex-1 text-left py-2 min-w-0"
+                data-study-item={i.id}
+                aria-current={current.item === i.id ? 'step' : undefined}
+                onClick={() => chooseStep(i.id)}
+              >
                 <span className="mat-title">{i.title}</span>
                 <span className="mat-source">{source(i)}</span>
               </button>

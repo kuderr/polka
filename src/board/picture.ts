@@ -4,7 +4,7 @@ import { save, type Api } from '../api'
 import { source, type Item } from '../model'
 import type { BoardFile } from './document'
 import { detailedImage } from './detail'
-import { boardCaption, fitImage } from './images'
+import { boardCaption, boardItems, fitImage, imageBackground } from './images'
 import { needsDetail } from './raster'
 import { bounds, inkPath, ports, paintVariable, toneFor, toneNames, type Side, type Block } from './scene'
 
@@ -52,7 +52,7 @@ function words(
 ) {
   const lines: string[] = []
   let part = ''
-  for (const char of Array.from(text)) {
+  for (const char of text) {
     if (char === '\n' || ctx.measureText(part + char).width > width) {
       lines.push(part)
       part = char === '\n' ? '' : char
@@ -121,7 +121,15 @@ async function preview(
         if (needsDetail(w * scale, h * scale, thumb))
           image = current?.detail || (await detailedImage(api, it, thumb, true)) || thumb
         const fit = fitImage(w, h, image.naturalWidth / image.naturalHeight)
-        ctx.drawImage(image, (w - fit.w) / 2, (h - fit.h) / 2, fit.w, fit.h)
+        const x = (w - fit.w) / 2,
+          y = (h - fit.h) / 2
+        // Keep the matte in this node's layer, inside the actual image bounds.
+        const background = caption.photo && imageBackground(n)
+        if (background) {
+          ctx.fillStyle = background
+          ctx.fillRect(x, y, fit.w, fit.h)
+        }
+        ctx.drawImage(image, x, y, fit.w, fit.h)
         if (caption.photo) captionY = (h + fit.h) / 2
         painted = true
       } finally {
@@ -167,11 +175,28 @@ async function preview(
   words(ctx, caption.detail, 12, n.h - 22, Math.max(1, w - 24), 15, 1)
 }
 export async function savePicture(file: BoardFile, items: Item[], api: Api, frame: HTMLElement) {
+  const canvas = document.createElement('canvas')
+  let blob: Blob
+  try {
+    blob = await renderPicture(canvas, file, items, api, frame)
+  } finally {
+    // Drop the backing store before saving, including after a failed encode.
+    canvas.width = canvas.height = 0
+  }
+  return save(blob, 'Polka - ' + file.name.replace(/[^\p{L}\p{N} _.-]/gu, '_') + '.png')
+}
+
+async function renderPicture(
+  canvas: HTMLCanvasElement,
+  file: BoardFile,
+  items: Item[],
+  api: Api,
+  frame: HTMLElement
+) {
   const { nodes, edges } = file.scene
   if (!nodes.length) throw Error(tr('На доске пока ничего нет'))
   const box = bounds(nodes, 72)
   const scale = Math.min(2, 8192 / box.width, 8192 / box.height, Math.sqrt(16e6 / (box.width * box.height)))
-  const canvas = document.createElement('canvas')
   canvas.width = Math.ceil(box.width * scale)
   canvas.height = Math.ceil(box.height * scale)
   const ctx = canvas.getContext('2d')
@@ -182,8 +207,8 @@ export async function savePicture(file: BoardFile, items: Item[], api: Api, fram
   ctx.fillRect(0, 0, canvas.width, canvas.height)
   ctx.scale(scale, scale)
   ctx.translate(-box.x, -box.y)
-  const byId = new Map(nodes.map((n) => [n.id, n])),
-    library = new Map(items.map((i) => [i.id, i]))
+  const byId = new Map(nodes.map((n) => [n.id, n]))
+  const library = boardItems(nodes, items)
   await document.fonts.ready
   for (const e of edges) {
     const from = byId.get(e.from),
@@ -289,9 +314,7 @@ export async function savePicture(file: BoardFile, items: Item[], api: Api, fram
     }
     ctx.restore()
   }
-  const blob = await new Promise<Blob>((resolve, reject) =>
+  return new Promise<Blob>((resolve, reject) =>
     canvas.toBlob((b) => (b ? resolve(b) : reject(Error(tr('Не удалось создать PNG')))), 'image/png')
   )
-  canvas.width = canvas.height = 0
-  return save(blob, 'Polka - ' + file.name.replace(/[^\p{L}\p{N} _.-]/gu, '_') + '.png')
 }

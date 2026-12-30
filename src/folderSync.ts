@@ -111,11 +111,23 @@ export function useFolderSync(s: Store, editing: boolean) {
     }
     const check = () => void tick()
     const start = setTimeout(() => void tick(true), 0)
-    const timer = setInterval(check, 15000)
+    let timer: ReturnType<typeof setInterval> | undefined
+    // Keep an active sync running in the tray. A disconnected library
+    // needs no periodic wakeups until a connection or a pending status retry.
+    const watchStatus = () => {
+      if (view.state !== 'off' || view.error === 'busy') timer ??= setInterval(check, 15000)
+      else if (timer !== undefined) {
+        clearInterval(timer)
+        timer = undefined
+      }
+    }
+    const unsubscribe = subscribe(watchStatus)
+    watchStatus()
     window.addEventListener('focus', check)
     return () => {
       disposed = true
       active = undefined
+      unsubscribe()
       clearTimeout(start)
       clearInterval(timer)
       window.removeEventListener('focus', check)

@@ -88,6 +88,13 @@ export function useBoardView(s: Store, doc: BoardDocument, g: GraphActions, came
     focus(visible.roots)
     camera.fit(scene.nodes.filter((n) => visible.nodes.has(n.id)))
   }
+  // React Flow applies selection before the click callback. Follow only a
+  // single visible block, keeping the camera still for the next click.
+  function follow(id: string) {
+    if (!area?.nodes.has(id) || (area.roots.size === 1 && area.roots.has(id))) return
+    const selected = g.selection()
+    if (selected.size === 1 && selected.has(id)) focus(selected)
+  }
   function stop(restore = true) {
     if (!original.current) return
     const saved = original.current
@@ -180,6 +187,7 @@ export function useBoardView(s: Store, doc: BoardDocument, g: GraphActions, came
     area,
     graph,
     start,
+    follow,
     stop,
     changeDepth,
     marking,

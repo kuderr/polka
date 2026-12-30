@@ -8,7 +8,7 @@ mod verified;
 
 use crate::{
     backup::{self, MAX_CATALOG},
-    store::{hash, now, snapshot, Shared},
+    store::{archive_catalog, hash, now, Shared},
 };
 use anyhow::{ensure, Context, Result};
 use files::Folder;
@@ -57,17 +57,25 @@ impl Catalog {
         let object = state.as_object_mut().context("damaged")?;
         // Opt in to shared fields. Credentials and future local preferences
         // must never leak when archive_snapshot evolves.
-        object.retain(|k, _| {
-            matches!(
-                k.as_str(),
-                "format" | "folders" | "items" | "plans" | "steps" | "boards" | "orders"
-            )
+        const REQUIRED: [&str; 6] = ["folders", "items", "plans", "steps", "boards", "orders"];
+        object.retain(|key, value| match key.as_str() {
+            "format" => true,
+            // Empty trash must keep the original v3 bytes and digest. Leave
+            // malformed values in place so the array check below rejects them.
+            "trashedBoards" => !value.as_array().is_some_and(Vec::is_empty),
+            key => REQUIRED.contains(&key),
         });
+        let trash = object
+            .contains_key("trashedBoards")
+            .then_some("trashedBoards");
         let mut empty = true;
-        for key in ["folders", "items", "plans", "steps", "boards", "orders"] {
+        for key in REQUIRED.into_iter().chain(trash) {
             let rows = state[key].as_array_mut().context("damaged")?;
             empty &= rows.is_empty() || (key == "plans" && rows.len() == 1 && rows[0]["id"] == 1);
-            if matches!(key, "folders" | "items" | "plans" | "boards") {
+            if matches!(
+                key,
+                "folders" | "items" | "plans" | "boards" | "trashedBoards"
+            ) {
                 for row in rows {
                     let id = row["id"].as_i64().context("damaged")?;
                     ensure!((1..9_007_199_254_740_000).contains(&id), "damaged");
@@ -445,7 +453,8 @@ impl Pass<'_> {
         let tx = db.transaction()?;
         // Names must remain unique even during ON DELETE SET NULL.
         tx.execute_batch(
-            "DELETE FROM boards;
+            "DELETE FROM board_trash;
+            DELETE FROM boards;
             DELETE FROM shelf_order;
             DELETE FROM steps;
             DELETE FROM plans WHERE id!=1;
@@ -459,8 +468,7 @@ impl Pass<'_> {
         .context("damaged")?;
         // Reject unsupported fields and any non-round-trippable data before
         // committing, so a bad catalog cannot replace a working library.
-        let mut state = snapshot(&tx, 0)?;
-        crate::board::append(&tx, &mut state, true)?;
+        let state = serde_json::to_value(archive_catalog(&tx, 0)?)?;
         ensure!(Catalog::new(state)?.digest == remote.digest, "damaged");
         tx.execute(
             "INSERT OR REPLACE INTO library_info(id,identity) VALUES(2,lower(hex(randomblob(16))))",

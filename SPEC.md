@@ -1,5 +1,7 @@
 # Polka product specification
 
+This specification includes work in development after 1.4.0. See the [verification report](docs/STATUS.md) for the checks completed on each release.
+
 Polka is a personal library for one person. The app, extension and website support English, Russian, Spanish, Brazilian Portuguese, German, French, Japanese and Simplified Chinese. Deliver a working desktop app, web client and browser extension, with verified user workflows. First use is free and requires no registration, third-party API keys or internet connection.
 
 ## 1. Success criteria
@@ -11,7 +13,7 @@ In order of priority, protect the data, minimize the number of actions, keep the
 ## 2. Interface
 
 - **Shelf** is the main view. Keep the sidebar toggle, location, search, view switcher and one primary **Add** button easy to reach. Keep the header and title aligned across views. Each grid card shows a title, source and preview. Use a white or graphite background, neutral controls and color from the items themselves. Keep less frequent actions in menus.
-- **Gallery** fits uncropped images into rows and **List** shows compact rows. Switching between these views and the grid keeps the folder, filters and order and clears the selection. Render only a window of cards around the viewport. Remember the view, theme and last location on the device.
+- **Gallery** fits uncropped images into rows and **List** shows compact rows. Switching between these views and the grid keeps the folder, filters, order and selection. Clear the selection when entering or leaving a board. Render only a window of cards around the viewport. Remember the view, theme and last location on the device.
 - **Today** shows a study plan with one active item, a note about what to do and an ordered queue. Completing a step advances to the next one and leaves the source in the library.
 - Take interaction cues from 21ar/open-ui’s [move to a collection](https://github.com/21ar/open-ui/blob/main/guides/references/1827049989/DESIGN.md) and [choose a folder after saving](https://github.com/21ar/open-ui/blob/main/guides/references/1129711171/DESIGN.md) examples. Use Polka’s own components and artwork. Avoid distracting animation.
 - Provide alternatives to drag and drop. Preserve keyboard focus, show focus and selection states, support `Escape` to dismiss menus and dialogs, and respect reduced motion. Check narrow browser windows, dark mode, long labels in every language and an empty library.
@@ -46,11 +48,13 @@ In order of priority, protect the data, minimize the number of actions, keep the
 - Keep the note as editable Markdown text. Provide formatting controls, list continuation and a preview that never executes embedded HTML. Within the editor, `Ctrl+B`, `Ctrl+I` and `Ctrl+K` format bold, italic and link text. Use `⌘` on Mac.
 - Show checklist lines as **Tasks** and standalone public links and image URLs under **Links**. Adding, toggling or removing an entry changes the corresponding text. Save these actions immediately in reading mode and keep them in the draft during editing. Warn before closing a changed draft. Reject stale edits and leave the text available to copy.
 - **Tidy up** previews proposed changes line by line. Apply only checked suggestions to the draft. Keep the original sentence when extracting a link and skip fenced code.
+- For local desktop libraries with folder sync off, keep up to four recovery copies of unsaved card edits on the device. Store only changed title, URL and note fields. Skip oversized edits and detected secrets. Offer **Restore** or **Delete** only for the same library and card revision within seven days. Restore into the editor and wait for **Save** before writing to the library.
 - Reuse matching library cards and their covers. Opening a note may read the local preview cache without visiting linked sites. With previews enabled, fetch missing previews for newly saved links or on explicit refresh. Exclude this cache from backups and folder transfers.
 
 ### Shelf and navigation
 
 - Give projects and settings separate controls. The left sidebar contains a tree of folders, subfolders, boards and study lists. Provide a toggle button, `Ctrl+B` or `⌘B`, a resize handle, tree search and a compact slide-out version.
+- **Resume** reopens a recent card, board or study step. Keep up to three references per library on this device and let the user clear them. Skip missing or trashed items. If the saved step is complete, use the first available unfinished step.
 - In folders with children, offer **Folders and items** for immediate subfolders and direct cards, and **Include items in subfolders** for the whole branch. Remember this choice per library and folder on the device. Keep search library-wide. Reordering direct cards must preserve the positions of nested cards.
 - Open **Settings** on the right with its button, `Ctrl+,` or `⌘,`. Show the sections immediately. On narrow screens, open a section on its own screen with a way back. Include **General**, **Shortcuts**, **Library**, **Extension**, **Agents · MCP** and **Backup**. The desktop app also offers **Connect to another library** under **Library**.
 - In Shelf, Gallery and List, sort by date added, date modified, title, type or size, or use a custom order. Adjust card size independently. Support dragging one card or a group, `Shift` for range selection, `Alt` plus an arrow key for reordering, and undo. Store custom order separately for each folder, Inbox and All items. Moving cards to a folder changes their location. Adding them to a study plan creates references to the same cards.
@@ -61,10 +65,13 @@ In order of priority, protect the data, minimize the number of actions, keep the
 
 - Offer **Board** for projects, subfolders, Inbox and All items. Allow several named boards per folder. The board name opens a picker with search across board names and folder paths, device-local favorites and navigation across folders.
 - Users can start with an empty board, place a selection, search the library for items or paste through the standard capture flow. Store card references and read titles and previews from the current library. Show uncaptioned images without a frame. Preserve their proportions on resize and in PNG export. Use higher-resolution local images when available for zoom and export.
+- For selected images, offer **Transparent**, **White** and **Black** backgrounds. Store the choice per board block in `tone` (unset, `paper` or `ink`). Apply it only within the image bounds on screen and in PNG exports. Keep the source file, caption and other boards unchanged.
 - Support free placement, box selection, zoom, panning, a grid, sticky notes, text, rectangles, diamonds, ellipses, a pencil and an eraser. Connectors can have a label, direction and solid or dashed line. Include undo, redo and PNG export.
 - **Focus** temporarily fits the selection, its immediate neighbors or all connected blocks in either direction. A selected connector includes both endpoints. Dim or hide other elements and exclude them from keyboard and pointer selection. Preserve the full scene and restore the previous view on exit.
+- In Focus, follow a single visible block on click, tap or keyboard activation with Space. Recalculate the visible blocks, connectors and count at the chosen depth. Keep the camera stable and preserve dim/hide mode. Dragging, panning, modified clicks, progress controls and menus must not change the root. A programmatic camera fit must not cancel a keyboard choice.
 - **Show progress** uses the board’s own completion marks by default. Allow an explicit switch to one study list with matching cards. Batch changes and undo affect only the chosen source and the relevant cards. Include board marks in backups. Keep focus and display preferences separate from the saved scene.
 - Store boards on the library server. Load each board’s contents on demand. Save changes automatically and recover a local draft after a connection loss. Check the version before writing. If another client saved a newer version, offer to save a separate copy and preserve the other client’s work.
+- **Board Trash (in development).** Offer removal from the sidebar and active board menus only when the server supports `trashedBoards`. Confirm before moving a board to Trash. Keep its ID, scene, progress and referenced cards. Restore the same ID under an available name. Both transitions advance the version and reject stale edits. Confirm permanent removal separately.
 - Removing a block leaves the underlying item intact. Hide a trashed card’s contents until it is restored. On permanent deletion, remove its references and associated connectors. When deleting a folder, keep its boards at the parent level. Migrate older databases and archives without losing files.
 
 ### Everyday actions
@@ -72,10 +79,19 @@ In order of priority, protect the data, minimize the number of actions, keep the
 - Store the app language on the device. Changing it keeps the editor, draft, current folder and selection intact. Leave user titles and content in their original language. The extension follows the browser language. The public website uses the saved preference, then a supported browser language and finally English. Explicit language URLs open the requested version.
 - In **Shortcuts**, support recording, disabling and resetting shortcuts. Use physical key positions across keyboard layouts, detect conflicts, respect IME composition and load previously saved system-wide shortcuts. If the OS rejects a new shortcut, keep the working one.
 - Switch to Shelf, List, Board and Gallery with `Ctrl+1` through `Ctrl+4` on desktop or `Shift+G`, `Shift+L`, `Shift+B` and `Shift+I` on the web. Keep existing custom shortcuts when adding defaults.
+- Outside editors, default to `Shift+U` for Inbox, `J` and `K` for the next and previous shelf item or study step, `I` to open a card and `Shift+E` to edit it. On the shelf, `X` toggles selection. For the selection or focused card, `M` opens the folder picker and `Shift+T` adds to Today.
+- On a board, `F` enters or exits Focus and `Shift+F` switches between dimming and hiding other blocks. In a plan, `G` toggles the current step’s completion. On a board with progress enabled, it toggles eligible selected cards.
 - Outside text fields, `Delete` and `Backspace` move selected shelf cards to Trash or remove selected board elements. Permanent deletion requires confirmation. `Ctrl+Z` can undo the most recent trash or restore operation while the library revision is unchanged.
 - **Where it’s used** in a card’s menu shows its folder, study lists and boards. Each jump should locate the specific step or card even in a large collection. Find these references without downloading every board scene.
 - **Copy as Markdown** works for a single card, a selection, a folder or a study plan. Preserve the relevant order and step completion marks. Omit attachments, full note bodies and recognized credentials.
 - On an explicit extension command, save a link to the current second of a supported video. The video itself stays at its source. Match equivalent YouTube timestamps given as plain seconds, time units or fragments, such as `t=23`, `t=23s` and `#t=23s`. Preserve separately annotated cards in older databases and backups.
+
+### Desktop startup and updates
+
+- In **Settings → General**, show the running app’s full version and copyable executable path, even when connected to a remote library. On Windows with a tray icon, explain that closing the window hides it. If an older copy is running, prompt the user to save changes, choose **Quit Polka** and retry. Never force the old session to close.
+- **Check** queries GitHub on demand. **Check daily** requires separate opt-in. Schedule checks only while the main window is visible, at most once per 24 hours. Count manual and failed attempts toward that interval.
+- Offer release notes for a newer stable version. Only **Download** starts a package transfer to a chosen folder outside the library. Require the file’s SHA-256 to match both the GitHub asset digest and `SHA256SUMS.txt`. Never overwrite an existing file or launch the package automatically.
+- On Windows, offer **Install and quit** separately for the last verified download in this session. Recheck the file and ask for confirmation. Quit only after the installer starts. Keep Polka open on cancellation or failure. Installation on macOS and Linux remains manual.
 
 ### MCP for agents
 
@@ -99,9 +115,15 @@ Use one codebase with React, TypeScript, shadcn/ui and Tailwind CSS for the shar
 2. **Shared server.** One server owns the data. Clients connect with an HTTPS address and key. Propagate changes to other devices without a manual import. If the connection drops, show the error and keep the user’s draft. Never switch silently to an empty database.
 3. **[Folder sync](docs/FOLDERS.md).** Devices exchange verifiable snapshots and attachments through a folder chosen in a system dialog. Keep the working SQLite database, settings and keys on each device. Handle partially delivered files, reconnection and temporary drive loss. When edits diverge, let the user choose a version and back up the alternatives in ZIP files. Reject writes based on an outdated snapshot. Automatic merging of concurrent changes is outside the scope of this feature.
 
+### Server access and resource use
+
+- On the standalone Linux server, support [named device keys](docs/SERVER.md#device-keys-in-development) through the local `--device` command. Revocation must block future requests, the device’s add-only extension key and unredeemed browser links without disconnecting other devices. Reserve archive restore, global preview settings and agent permissions for the owner. Exclude the device registry from backups and sync.
+- Allow clients to request compact rows with `itemRows` set to `1` on the initial shelf load. Validate the shared column order and decode rows in place. Accept named objects from older servers and retain named fields for incremental changes and archives.
+- Reuse unchanged cards when merging updates, bound the search cache and index only the images and cards needed for the current board. Pause change notifications for hidden windows and catch up on return. Keep active folder sync independent of window visibility.
+
 ### Transfer limits and privacy
 
-Use Polka 1.4 or later on every computer when transferring libraries with board progress by ZIP or folder sync. Version 1.3 silently ignores board completion marks when restoring a 1.4 ZIP.
+Use Polka 1.4 or later on every computer when transferring libraries with board progress by ZIP or folder sync. Version 1.3 silently ignores board completion marks when restoring a 1.4 ZIP. For libraries with boards in Trash, see the [development compatibility note](docs/FOLDERS.md#before-you-transfer-a-library).
 
 For both folder snapshots and ZIP backups, keep the encoded catalog below 128 MiB. Limit each attachment to 128 MiB and the combined size of unique attachments to 16 GiB. Count repeated references to the same attachment once. Limit the entire ZIP to 17 GiB, including the catalog, headers and directory.
 
@@ -129,8 +151,12 @@ These are expected outcomes. The [verification report](docs/STATUS.md) records t
 | Navigation | Toggle the tree and switch views on a wide screen and a phone. Keep the header controls aligned and restore focus after closing the sidebar. |
 | Card editor | Review selected suggestions, cancel, save and reopen. Preserve prose and code examples. Opening a note sends no requests to linked sites. A competing edit leaves the draft available. |
 | Settings | All sections are visible without expanding hidden groups. Narrow screens support opening a section and returning. |
+| Resume and recovery | Resume at the next unfinished step after another window completes the saved one. Recover a local edit after restart and reject a stale copy after a competing save. |
+| Desktop updates | Check manually with daily checks off. Verify tray suspension, cancellation and rejection of either checksum mismatch. Downloading alone leaves the file unopened. In an isolated Windows profile, check cancellation, a changed file, launch failure and a confirmed launch. |
+| Device access | Revoke one device while another stays connected. Check its extension key and pending browser link as well as direct sign-in. |
 | Board | Cards, notes, drawings and connectors reappear on reopening. Conflicting edits from two clients can be kept as separate versions. |
-| Focus and progress | Tab skips dimmed and hidden blocks. Switching between board marks and two study lists preserves each source’s independent progress. |
+| Board Trash | Test both menus, a legacy server, conflicts, a name collision on restore, ZIP and folder round trips, then permanent removal. Verify the source cards survive. |
+| Focus and progress | Walk A → B → C using pointer and keyboard. Verify the count, first camera on exit and unchanged board version. Tab skips dimmed and hidden blocks. Switching between board marks and two study lists preserves each source’s independent progress. |
 | Folder sync | Test two independent profiles, a third computer, reopening, an unavailable drive and files arriving out of order. Resolve a conflict, restore both ZIP backups and verify that stale edits are blocked. |
 | MCP | Discover tools and run them with the app open and closed. Check read and add permissions, rejection of unauthorized writes and access changes in a running client. |
 | MCP installation | Repeat installation in an isolated directory. Reject a bad checksum and preserve existing client entries. |

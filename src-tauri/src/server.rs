@@ -1,11 +1,20 @@
 use polka_core::{
-    listener, local_addr, serve,
+    listener, local_addr,
     store::{default_dir, Library},
 };
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
     if std::env::args_os().nth(1).is_some_and(|s| s == "--mcp") {
         return polka_core::agents::serve_stdio().await;
+    }
+    if std::env::args_os().nth(1).is_some_and(|s| s == "--device") {
+        #[cfg(target_os = "linux")]
+        return polka_core::devices::command(
+            &default_dir(),
+            &std::env::args_os().skip(2).collect::<Vec<_>>(),
+        );
+        #[cfg(not(target_os = "linux"))]
+        anyhow::bail!("Device management requires the standalone Linux server.");
     }
     let root = default_dir();
     let lib = Library::open(root)?;
@@ -20,5 +29,8 @@ async fn main() -> anyhow::Result<()> {
             "Внешний доступ включён. Используйте закрытую сеть и HTTPS через обратный прокси."
         )
     }
-    serve(socket, lib).await
+    #[cfg(target_os = "linux")]
+    return polka_core::serve_standalone(socket, lib).await;
+    #[cfg(not(target_os = "linux"))]
+    polka_core::serve(socket, lib).await
 }

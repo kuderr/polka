@@ -158,6 +158,20 @@
   height: auto;
   min-height: 34px;
 }
+.card-recovery {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+}
+.card-recovery > span {
+  flex: 1 1 210px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
 .detail-foot .ml-auto button {
   padding: 0;
 }

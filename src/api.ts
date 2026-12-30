@@ -2,6 +2,7 @@ import { tr, translatedError } from './i18n.ts'
 import { invoke, isTauri } from '@tauri-apps/api/core'
 import type { Destination, Library, Outcome } from './model'
 import { webURL } from './model'
+import { decodeCatalog, type CatalogResponse } from './catalogRows'
 
 export const native = isTauri()
 export const quickMode = native && new URLSearchParams(location.search).has('capture')
@@ -11,6 +12,7 @@ type Connection = {
   root?: string
   files?: string
   launcher?: string
+  tray?: boolean
   profile?: string
 }
 export type Api = ReturnType<typeof client>
@@ -155,7 +157,11 @@ export function client(conn: Connection, generation?: string) {
     watch: (since: number, instance: string, signal: AbortSignal) =>
       rpc<{ rev: number; instance: string }>('watch', { since, instance }, signal),
     state: (since = 0, instance = '') =>
-      rpc<Library>(quickMode ? 'navigation' : 'state', { since, instance, incremental: true }),
+      !quickMode && !since && !instance && !generation
+        ? rpc<CatalogResponse>('state', { since, instance, incremental: true, itemRows: 1 }).then(
+            decodeCatalog
+          )
+        : rpc<Library>(quickMode ? 'navigation' : 'state', { since, instance, incremental: true }),
     info: async (): Promise<{ clip: string; app: string; v: number }> =>
       (await request('/api/connection')).json(),
     async upload(file: File, d: Destination, cover = 0): Promise<Outcome> {

@@ -7,6 +7,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Settings } from './Settings'
+import { TrashBoard } from './TrashBoard'
 import { Capture, CollectPanel } from './Capture'
 import { explain } from './api'
 import { tree, descend, source, label, alias, filterItems } from './model'
@@ -64,6 +65,8 @@ function Panels({ s, show, panel: p, shelf }: Props) {
     )
   if (p.type === 'collect') return <CollectPanel s={s} close={close} />
   if (p.type === 'settings') return <Settings s={s} close={close} />
+  if (p.type === 'trashBoard')
+    return <TrashBoard key={p.board.id} s={s} shelf={shelf} target={p} close={close} />
   if (p.type === 'pickItems') return <PickItems s={s} close={close} />
   if (p.type === 'uses') return <UsedIn key={p.id} s={s} shelf={shelf} show={show} id={p.id} back={p.back} />
   if (p.type === 'detail') {

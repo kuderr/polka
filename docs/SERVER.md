@@ -2,7 +2,7 @@
 
 The desktop app is enough for one computer. To work with the same library from several devices, run Polka as a background service on your Linux server.
 
-**Who can connect?** One Polka process opens the library folder. Several browsers and desktop apps can connect at once. Anyone who can reach the server and has the contents of `access.key` can read, change, export and delete all your items. Polka generates the shared key automatically. There are no separate accounts, passwords or per-device permissions.
+**Who can connect?** One Polka process opens the library folder. Several browsers and desktop apps can connect at once. Anyone who can reach the server and has the contents of `access.key` can read, change, export and delete all your items. Polka generates the shared key automatically. Version 1.4.0 uses a shared key. The [development build](#device-keys-in-development) also supports individually revocable keys on Linux.
 
 ## Run the standalone server
 
@@ -60,6 +60,40 @@ On the Linux server, open `access.key` at the path printed by the installer. By 
 - **Browser extension.** After signing in, use **Settings → Extension → Copy connection**. The extension uses a separate key, `capture.key`, to add items or attach a quote or screenshot to a card. It cannot read your library or sign you in.
 
 All clients work with the same data. To alternate between computers while offline, see [folder sync](FOLDERS.md). If a connection drops during editing, keep your draft open and save it when you reconnect.
+
+## Device keys in development
+
+These commands require the **standalone Linux server built from the development branch**. The 1.4.0 release does not recognize `--device`. The desktop app's built-in server continues to use its existing keys.
+
+Run the commands on the server as the Linux user who owns the library. Use the same `POLKA_DATA` as the service if you chose a custom directory. Start the new server once to initialize the library. You can leave it running while managing keys. Device administration is available only through the local executable.
+
+### Connect a device
+
+1. Use a distinct name for each browser or desktop installation. From the directory containing the development binary, run the following command.
+
+   ```sh
+   ./polka-server --device add "Phone" --output "$HOME/polka-phone.key"
+   ```
+
+2. The command creates a new file readable only by the owner. Use an absolute path outside the library. Existing files are never overwritten. Transfer the key privately to the device and use it in place of `access.key` when [signing in](#sign-in-with-a-key). Keep it out of command arguments, screenshots, URLs and logs. Remove the transfer copy once you have saved the key securely.
+3. If you also use the extension, copy its connection from the newly signed-in device. The extension gets its own add-only key linked to this device. A browser link opened from the desktop app uses the same device access.
+
+Each device key grants access to the whole library, including reading, editing, deleting and exporting materials. The owner key is required to restore an archive, change global preview settings or change MCP permissions. Device names identify issued keys. Anyone who copies a key can use it elsewhere.
+
+### Revoke a device
+
+List the registered devices. Replace `DEVICE_ID` in the second command with the ID from the first column.
+
+```sh
+./polka-server --device list
+./polka-server --device revoke DEVICE_ID
+```
+
+Revocation blocks subsequent requests using the device key, its extension key and unredeemed browser links. Other devices stay connected. A request already in progress may finish. Data already displayed or exported stays on the client.
+
+The private library folder holds `devices.json` with IDs, names, creation times and key verifiers, and `devices.lock` for concurrent changes. The registry allows up to 64 devices. Neither file is part of ZIP exports or folder sync. To replace a lost key, revoke its ID and issue another key.
+
+**Previously shared credentials still work.** If the device had the shared keys, [replace those keys](#replace-a-key) too. Changing the shared keys leaves the device registry intact. Anyone with shell access to the Linux account that owns Polka can read the owner key or issue a new device key. Review that access separately.
 
 ## Replace a key
 

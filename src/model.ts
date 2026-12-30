@@ -29,6 +29,7 @@ export type Library = {
   generation?: string
   agentMode?: number
   boards?: BoardInfo[]
+  trashedBoards?: BoardInfo[]
   orders?: ShelfOrder[]
   rev: number
   instance?: string
@@ -44,14 +45,37 @@ export function applyChanges(current: Library, next: Library): Library {
   if (!next.delta) return next
   const { items, delta, removed, ...rest } = next
   if (!items.length && !removed?.length) return { ...rest, items: current.items }
-  const seen = new Set(items.map((i) => i.id))
-  for (const id of removed || []) seen.add(id)
-  const unchanged = current.items.filter((i) => !seen.has(i.id))
-  // Both arrays arrive in descending ID order. Keep the references for unchanged cards.
-  if (!unchanged.length || (items.length && items.at(-1)!.id > unchanged[0].id))
-    return { ...rest, items: items.concat(unchanged) }
-  const merged = items.concat(unchanged)
-  merged.sort((a, b) => b.id - a.id)
+  // Both SQL projections are ordered by descending ID. Most writes change a
+  // single card. Copy the array once and keep every other object unchanged.
+  const base = current.items
+  if (items.length === 1 && !removed?.length) {
+    const card = items[0]
+    let low = 0,
+      high = base.length
+    while (low < high) {
+      const mid = Math.floor((low + high) / 2)
+      if (base[mid].id > card.id) low = mid + 1
+      else high = mid
+    }
+    if (low === 0 && base[0]?.id !== card.id) return { ...rest, items: items.concat(base) }
+    const merged = base.slice()
+    if (base[low]?.id === card.id) merged[low] = card
+    else merged.splice(low, 0, card)
+    return { ...rest, items: merged }
+  }
+  // Merge the two descending streams. An incoming card always takes
+  // precedence, even if its ID was also removed within the same revision.
+  const gone = removed?.length ? new Set(removed) : undefined
+  const merged: Item[] = new Array(Math.max(base.length, items.length))
+  let j = 0,
+    count = 0
+  for (const card of base) {
+    while (j < items.length && items[j].id > card.id) merged[count++] = items[j++]
+    if (j < items.length && items[j].id === card.id) merged[count++] = items[j++]
+    else if (!gone?.has(card.id)) merged[count++] = card
+  }
+  while (j < items.length) merged[count++] = items[j++]
+  merged.length = count
   return { ...rest, items: merged }
 }
 export type Entry = { url?: string; body?: string; title?: string; screenshot?: string }
@@ -245,19 +269,37 @@ export function alias(t: string) {
 // applyChanges preserves object identity only for unchanged cards. Keep that
 // index across keystrokes, but resolve folder names independently on each query
 // because a parent rename does not replace its cards.
-const searchText = new WeakMap<Item, string>()
+// Bound the duplicate normalized text even for a library of large documents.
+// A WeakMap alone keeps every cached value alive while its card is on the shelf.
+const searchBudget = 20 * 1024 * 1024
+let searchText = new WeakMap<Item, string>()
+let cachedCharacters = 0
+let searchExpiry: ReturnType<typeof setTimeout> | undefined
+export function releaseSearchText() {
+  clearTimeout(searchExpiry)
+  searchExpiry = undefined
+  searchText = new WeakMap()
+  cachedCharacters = 0
+}
 function searchable(item: Item) {
   let text = searchText.get(item)
   if (text === undefined) {
     text = alias([item.title, item.body, item.url, item.description, item.filename].join(' '))
     // Do not retain a second full copy of very long notes.
-    if (text.length <= 32768) searchText.set(item, text)
+    if (text.length <= 32768 && cachedCharacters + text.length <= searchBudget) {
+      searchText.set(item, text)
+      cachedCharacters += text.length
+    }
   }
   return text
 }
 export function filterItems(items: Item[], query: string, folders: Folder[]) {
   const q = alias(query.trim()).split(/\s+/).filter(Boolean)
   if (!q.length) return items
+  clearTimeout(searchExpiry)
+  searchExpiry = setTimeout(releaseSearchText, 30000)
+  // Node's test runner should not wait for a browser cache to expire.
+  if (typeof searchExpiry === 'object') searchExpiry.unref()
   const byId = new Map(folders.map((f) => [f.id, f]))
   const paths = new Map<number, string>()
   function folderPath(id: number) {

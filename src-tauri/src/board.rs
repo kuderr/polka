@@ -1,10 +1,14 @@
 //! Boards store geometry, text and references. Titles, previews and originals stay on the shelf.
+mod trash;
+
 use crate::store::{folder_exists, now, Request, MB};
 use anyhow::{bail, ensure, Context, Result};
 use rusqlite::{params, Connection, OptionalExtension, Transaction};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::HashSet;
+
+const CONFLICT: &str = "Доска изменилась в другом окне";
 
 #[derive(Default, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -182,6 +186,9 @@ pub fn migrate(db: &mut Connection) -> Result<()> {
     tx.execute_batch("CREATE TABLE IF NOT EXISTS boards(
         id INTEGER PRIMARY KEY AUTOINCREMENT, scope INTEGER NOT NULL, name TEXT NOT NULL, version INTEGER NOT NULL,
         scene TEXT NOT NULL, UNIQUE(scope,name));
+        CREATE TABLE IF NOT EXISTS board_trash(
+        id INTEGER PRIMARY KEY, scope INTEGER NOT NULL, name TEXT NOT NULL, version INTEGER NOT NULL,
+        scene TEXT NOT NULL, done TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS shelf_order(scope INTEGER PRIMARY KEY, version INTEGER NOT NULL, ids TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS library_info(id INTEGER PRIMARY KEY, identity TEXT NOT NULL);
         PRAGMA user_version=3;")?;
@@ -277,11 +284,12 @@ fn save_progress(db: &Transaction<'_>, board: i64, done: &[i64]) -> Result<()> {
     Ok(())
 }
 
-pub fn append(db: &Connection, result: &mut Value, full: bool) -> Result<()> {
-    let mut q = db.prepare(if full {
-        "SELECT id,scope,name,version,scene FROM boards ORDER BY id"
-    } else {
-        "SELECT id,scope,name,version FROM boards ORDER BY id"
+fn board_list(db: &Connection, full: bool, trashed: bool) -> Result<Vec<Value>> {
+    let mut q = db.prepare(match (full, trashed) {
+        (false, false) => "SELECT id,scope,name,version FROM boards ORDER BY id",
+        (false, true) => "SELECT id,scope,name,version FROM board_trash ORDER BY id",
+        (true, false) => "SELECT id,scope,name,version,scene FROM boards ORDER BY id",
+        (true, true) => "SELECT id,scope,name,version,scene,done FROM board_trash ORDER BY id",
     })?;
     let mut list = Vec::new();
     let mut rows = q.query([])?;
@@ -289,14 +297,31 @@ pub fn append(db: &Connection, result: &mut Value, full: bool) -> Result<()> {
         let mut item = json!({"id":row.get::<_,i64>(0)?,"scope":row.get::<_,i64>(1)?,"name":row.get::<_,String>(2)?,"version":row.get::<_,i64>(3)?});
         if full {
             item["scene"] = serde_json::from_str::<Value>(&row.get::<_, String>(4)?)?;
-            let done = completed(db, row.get(0)?)?;
-            if !done.is_empty() {
+            let done = if trashed {
+                serde_json::from_str::<Vec<i64>>(&row.get::<_, String>(5)?)?
+            } else {
+                completed(db, row.get(0)?)?
+            };
+            if trashed || !done.is_empty() {
                 item["done"] = json!(done);
             }
         }
         list.push(item)
     }
-    result["boards"] = Value::Array(list);
+    Ok(list)
+}
+
+pub fn append(db: &Connection, result: &mut Value, full: bool) -> Result<()> {
+    result["boards"] = Value::Array(board_list(db, full, false)?);
+    let trash = board_list(db, full, true)?;
+    if full && trash.is_empty() {
+        // Keep the v3 archive digest identical when no boards are in the trash.
+        if let Some(obj) = result.as_object_mut() {
+            obj.remove("trashedBoards");
+        }
+    } else {
+        result["trashedBoards"] = Value::Array(trash);
+    }
     let mut q = db.prepare("SELECT scope,version,ids FROM shelf_order ORDER BY scope")?;
     let mut rows = q.query([])?;
     let mut orders = Vec::new();
@@ -355,7 +380,6 @@ fn bump(v: i64) -> Result<i64> {
     Ok(now().max(v + 1))
 }
 pub fn change(db: &Transaction<'_>, r: &Request) -> Result<Value> {
-    const CONFLICT: &str = "Доска изменилась в другом окне";
     let next = bump(r.version)?;
     if r.op == "arrange" {
         check_scope(db, r.scope)?;
@@ -374,15 +398,11 @@ pub fn change(db: &Transaction<'_>, r: &Request) -> Result<Value> {
         db.execute("INSERT INTO shelf_order(scope,version,ids) VALUES(?,?,?) ON CONFLICT(scope) DO UPDATE SET version=excluded.version,ids=excluded.ids",params![r.scope,next,serde_json::to_string(&r.ids)?])?;
         return Ok(json!({"version":next}));
     }
-    if r.op == "deleteBoard" {
-        ensure!(
-            db.execute(
-                "DELETE FROM boards WHERE id=? AND version=?",
-                params![r.id, r.version]
-            )? == 1,
-            CONFLICT
-        );
-        return Ok(json!({"ok":true}));
+    if matches!(
+        r.op.as_str(),
+        "deleteBoard" | "trashBoard" | "restoreBoard" | "purgeBoard"
+    ) {
+        return trash::change(db, r, next);
     }
     let name = title(&r.name)?;
     let id = match r.op.as_str() {
@@ -433,37 +453,53 @@ pub fn change(db: &Transaction<'_>, r: &Request) -> Result<Value> {
     };
     Ok(json!({"id":id,"version":next}))
 }
+fn available_name(
+    db: &Connection,
+    scope: i64,
+    name: &str,
+    suffix: impl Fn(i64) -> String,
+) -> Result<String> {
+    let mut candidate = name.to_owned();
+    let mut counter = 2;
+    let mut query =
+        db.prepare_cached("SELECT EXISTS(SELECT 1 FROM boards WHERE scope=? AND name=?)")?;
+    while query.query_row(params![scope, candidate], |r| r.get::<_, bool>(0))? {
+        candidate = name.chars().take(78).collect::<String>() + &suffix(counter);
+        counter += 1;
+    }
+    Ok(candidate)
+}
+
 pub fn move_boards(db: &Connection, source: i64, parent: i64) -> Result<()> {
     db.execute("DELETE FROM shelf_order WHERE scope=?", [source])?;
     let boards = db
-        .prepare("SELECT id,name,version FROM boards WHERE scope=?")?
+        .prepare(
+            "SELECT id,name,version,0 FROM boards WHERE scope=?1
+                  UNION ALL SELECT id,name,version,1 FROM board_trash WHERE scope=?1",
+        )?
         .query_map([source], |r| {
             Ok((
                 r.get::<_, i64>(0)?,
                 r.get::<_, String>(1)?,
                 r.get::<_, i64>(2)?,
+                r.get::<_, bool>(3)?,
             ))
         })?
         .collect::<rusqlite::Result<Vec<_>>>()?;
-    for (id, name, version) in boards {
-        let mut new_name = name.clone();
-        let mut counter = 2;
-        while db.query_row(
-            "SELECT EXISTS(SELECT 1 FROM boards WHERE scope=? AND name=?)",
-            params![parent, new_name],
-            |r| r.get::<_, bool>(0),
-        )? {
-            new_name = format!(
-                "{} · {}",
-                name.chars().take(78).collect::<String>(),
-                counter
-            );
-            counter += 1;
+    for (id, name, version, trashed) in boards {
+        if trashed {
+            // Removed boards may share a name until one is restored.
+            db.execute(
+                "UPDATE board_trash SET scope=?,version=? WHERE id=?",
+                params![parent, bump(version)?, id],
+            )?;
+        } else {
+            let new_name = available_name(db, parent, &name, |n| format!(" · {n}"))?;
+            db.execute(
+                "UPDATE boards SET scope=?,name=?,version=? WHERE id=?",
+                params![parent, new_name, bump(version)?, id],
+            )?;
         }
-        db.execute(
-            "UPDATE boards SET scope=?,name=?,version=? WHERE id=?",
-            params![parent, new_name, bump(version)?, id],
-        )?;
     }
     Ok(())
 }
@@ -471,17 +507,20 @@ pub fn remove_items(db: &Connection, ids: &HashSet<i64>) -> Result<()> {
     if ids.is_empty() {
         return Ok(());
     }
-    let mut q = db.prepare("SELECT id,version,scene FROM boards")?;
-    let rows = q
-        .query_map([], |r| {
-            Ok((
-                r.get::<_, i64>(0)?,
-                r.get::<_, i64>(1)?,
-                r.get::<_, String>(2)?,
-            ))
-        })?
+    // Keep at most one potentially large scene in memory while purging.
+    let boards = db
+        .prepare("SELECT id,0 FROM boards UNION ALL SELECT id,1 FROM board_trash")?
+        .query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, bool>(1)?)))?
         .collect::<rusqlite::Result<Vec<_>>>()?;
-    for (id, version, body) in rows {
+    for (id, trashed) in boards {
+        let query = if trashed {
+            "SELECT version,scene,done FROM board_trash WHERE id=?"
+        } else {
+            "SELECT version,scene,NULL FROM boards WHERE id=?"
+        };
+        let (version, body, marks): (i64, String, Option<String>) = db
+            .prepare_cached(query)?
+            .query_row([id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?;
         let mut scene = serde_json::from_str::<Scene>(&body)?;
         let removed: HashSet<_> = scene
             .nodes
@@ -496,10 +535,20 @@ pub fn remove_items(db: &Connection, ids: &HashSet<i64>) -> Result<()> {
         scene
             .edges
             .retain(|e| !removed.contains(&e.from) && !removed.contains(&e.to));
-        db.execute(
-            "UPDATE boards SET version=?,scene=? WHERE id=?",
-            params![bump(version)?, serde_json::to_string(&scene)?, id],
-        )?;
+        let body = serde_json::to_string(&scene)?;
+        if let Some(marks) = marks {
+            let mut done: Vec<i64> = serde_json::from_str(&marks)?;
+            done.retain(|item| !ids.contains(item));
+            db.execute(
+                "UPDATE board_trash SET version=?,scene=?,done=? WHERE id=?",
+                params![bump(version)?, body, serde_json::to_string(&done)?, id],
+            )?;
+        } else {
+            db.execute(
+                "UPDATE boards SET version=?,scene=? WHERE id=?",
+                params![bump(version)?, body, id],
+            )?;
+        }
     }
     let mut q = db.prepare("SELECT scope,version,ids FROM shelf_order")?;
     let rows = q
@@ -542,16 +591,35 @@ struct SavedOrder {
 }
 pub fn restore(db: &Transaction<'_>, state: &Value) -> Result<()> {
     if state["format"] != 3 {
+        ensure!(
+            state
+                .get("trashedBoards")
+                .is_none_or(|value| value.as_array().is_some_and(Vec::is_empty)),
+            "Неподдерживаемая версия архива"
+        );
         return Ok(());
     }
-    for v in state["boards"]
+    let active = state["boards"]
         .as_array()
-        .context("В архиве отсутствуют доски")?
+        .context("В архиве отсутствуют доски")?;
+    let removed = match state.get("trashedBoards") {
+        Some(v) => v
+            .as_array()
+            .context("В архиве неверные данные корзины досок")?
+            .as_slice(),
+        None => &[],
+    };
+    let mut ids = HashSet::new();
+    let mut highest = 0;
+    for (v, trashed) in active
+        .iter()
+        .map(|v| (v, false))
+        .chain(removed.iter().map(|v| (v, true)))
     {
-        let b: SavedBoard = serde_json::from_value(v.clone())?;
+        let mut b: SavedBoard = serde_json::from_value(v.clone())?;
         check_scope(db, b.scope)?;
         ensure!(
-            b.id > 0 && b.id < 9_007_199_254_740_000 && b.version > 0,
+            b.id > 0 && b.id < 9_007_199_254_740_000 && b.version > 0 && ids.insert(b.id),
             "Неверный номер доски"
         );
         bump(b.version)?;
@@ -568,12 +636,30 @@ pub fn restore(db: &Transaction<'_>, state: &Value) -> Result<()> {
                 && b.done.iter().all(|id| cards.remove(id)),
             "В архиве неверные отметки готовности на доске"
         );
-        db.execute(
-            "INSERT INTO boards VALUES(?,?,?,?,?)",
-            params![b.id, b.scope, title(&b.name)?, b.version, body],
-        )?;
-        save_progress(db, b.id, &b.done)?;
+        let name = title(&b.name)?;
+        if trashed {
+            highest = highest.max(b.id);
+            b.done.sort_unstable();
+            db.execute(
+                "INSERT INTO board_trash(id,scope,name,version,scene,done) VALUES(?,?,?,?,?,?)",
+                params![
+                    b.id,
+                    b.scope,
+                    name,
+                    b.version,
+                    body,
+                    serde_json::to_string(&b.done)?
+                ],
+            )?;
+        } else {
+            db.execute(
+                "INSERT INTO boards VALUES(?,?,?,?,?)",
+                params![b.id, b.scope, name, b.version, body],
+            )?;
+            save_progress(db, b.id, &b.done)?;
+        }
     }
+    trash::reserve_ids(db, highest)?;
     db.execute("DELETE FROM shelf_order", [])?;
     for v in state["orders"]
         .as_array()
@@ -789,6 +875,72 @@ mod tests {
         zip.start_file("library.json", SimpleFileOptions::default())?;
         serde_json::to_writer(&mut zip, state)?;
         Ok(Cursor::new(zip.finish()?.into_inner()))
+    }
+
+    #[test]
+    fn image_backgrounds_survive_zip_and_folder_sync_per_board() -> Result<()> {
+        use crate::folder_sync::{run, Action};
+
+        let root = tempdir()?;
+        let source = Library::open(root.path().join("source"))?;
+        source.upload(0, "image.png", 0, include_bytes!("../icons/128x128.png"), 0)?;
+        let original = rpc(&source, json!({"op":"state"}))?["items"].clone();
+        assert_eq!(original[0]["kind"], "image");
+        let item = &original[0]["id"];
+
+        // A v3 card already has a tone. Preserve the same image on different
+        // backgrounds without adding fields older scene readers would reject.
+        for tone in ["paper", "ink"] {
+            rpc(
+                &source,
+                json!({"op":"saveBoard","name":tone,"scene":{"nodes":[
+                    {"id":"photo","kind":"card","item":item,"w":150,"h":150,"tone":tone,"done":true}
+                ],"edges":[]}}),
+            )?;
+        }
+        let board = |lib: &Shared, id: i64| rpc(lib, json!({"op":"board","id":id}));
+        let light = board(&source, 1)?;
+        let dark = board(&source, 2)?;
+        assert_eq!(light["scene"]["nodes"][0]["tone"], "paper");
+        assert_eq!(dark["scene"]["nodes"][0]["tone"], "ink");
+        assert_eq!(dark["scene"]["nodes"][0]["done"], true);
+        for bad in [Value::Null, json!("black"), json!("transparent")] {
+            let mut edit = dark.clone();
+            edit["op"] = json!("saveBoard");
+            edit["scene"]["nodes"][0]["tone"] = bad;
+            assert!(rpc(&source, edit).is_err());
+        }
+        assert_eq!(board(&source, 2)?, dark);
+
+        let copy = Library::open(root.path().join("copy"))?;
+        let zip = backup::backup(source.clone())?;
+        assert_eq!(backup::restore(copy.clone(), zip.reopen()?)?, 1);
+        assert_eq!(board(&copy, 1)?, light);
+        assert_eq!(board(&copy, 2)?, dark);
+
+        let cloud = tempdir()?;
+        let connect = |lib: &Shared| run(lib, Action::Connect(cloud.path().into()), true);
+        let peer = Library::open(root.path().join("peer"))?;
+        assert_eq!(connect(&copy)?["state"], "ready");
+        assert_eq!(connect(&peer)?["state"], "changed");
+        assert_eq!(board(&peer, 1)?, light);
+        assert_eq!(board(&peer, 2)?, dark);
+
+        let mut clear = dark;
+        clear["op"] = json!("saveBoard");
+        clear["scene"]["nodes"][0]
+            .as_object_mut()
+            .unwrap()
+            .remove("tone");
+        rpc(&peer, clear)?;
+        assert_eq!(run(&peer, Action::Tick, true)?["state"], "ready");
+        assert_eq!(run(&copy, Action::Tick, true)?["state"], "changed");
+        let cleared = board(&copy, 2)?;
+        assert_eq!(cleared["scene"]["nodes"][0]["tone"], "");
+        assert_eq!(cleared["scene"]["nodes"][0]["done"], true);
+        assert_eq!(board(&copy, 1)?, light);
+        assert_eq!(rpc(&copy, json!({"op":"state"}))?["items"], original);
+        Ok(())
     }
 
     #[test]

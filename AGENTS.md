@@ -4,9 +4,10 @@ Polka is a personal library for study materials and references. Work from the re
 
 ## Getting started
 
-1. Check the task against [SPEC.md](SPEC.md), build and test results against [docs/STATUS.md](docs/STATUS.md) and local changes with `git status --short`. When they disagree, rely on a reproducible check.
-2. Choose only the skill in [`.agents/skills/`](.agents/skills/) that fits the task. Use [polka-ui](.agents/skills/polka-ui/SKILL.md) for the interface, [polka-capture](.agents/skills/polka-capture/SKILL.md) for capture and the browser extension, [polka-library](.agents/skills/polka-library/SKILL.md) for data and APIs, [polka-release](.agents/skills/polka-release/SKILL.md) for verification and releases, and [polka-research](.agents/skills/polka-research/SKILL.md) for finding and organizing materials through MCP.
-3. In a new PowerShell session on Windows, run `. ./scripts/env.ps1` if the local Rust toolchain is missing from `PATH`. Restore frontend dependencies with `npm ci`. Use `npm.cmd` for npm commands in PowerShell. The [README](README.md) lists the main commands.
+1. Check the task against [SPEC.md](SPEC.md), build and test results against [docs/STATUS.md](docs/STATUS.md) and local changes with `git status --short --untracked-files=all`. A diff alone omits new files. When they disagree, rely on a reproducible check.
+2. If present, read `docs/HANDOFF.md` for local work and `docs/NEXT.md` for proposals. Use the current request to decide whether to review, implement or publish. A saved prompt or patch is reference material. Keep private handoffs, personal screenshots and local test artifacts out of published files.
+3. Choose the relevant skills in [`.agents/skills/`](.agents/skills/). Use [polka-ui](.agents/skills/polka-ui/SKILL.md) for the interface, [polka-capture](.agents/skills/polka-capture/SKILL.md) for capture and the browser extension, [polka-library](.agents/skills/polka-library/SKILL.md) for data and APIs, [polka-release](.agents/skills/polka-release/SKILL.md) for verification and releases, and [polka-research](.agents/skills/polka-research/SKILL.md) for finding and organizing materials through MCP.
+4. In a new PowerShell session on Windows, run `. ./scripts/env.ps1` if the local Rust toolchain is missing from `PATH`. Restore frontend dependencies with `npm ci`. Use `npm.cmd` for npm commands in PowerShell. The [README](README.md) lists the main commands.
 
 ## Working with the library
 
@@ -28,4 +29,5 @@ Polka is a personal library for study materials and references. Work from the re
 ## Tests and handoff
 
 - Use a fresh `POLKA_DATA` directory and a free port for tests. Keep automated tests away from personal profiles and the host clipboard. Keep the user’s library archive and keys out of code and reports. Publish source code or releases only at the owner’s request.
+- Keep the release tag, deployed website, installed app, local development and proposed work distinct. Check the running executable when diagnosing a version mismatch. A matching version string alone does not establish which code was built. For parallel work, agree on file ownership and one integration pass before reporting combined results.
 - Update the documentation to reflect actual checks. Distinguish a build, static package inspection, a successful launch and testing on the target operating system. In the final report, identify the scenarios you verified and any specific limitations.

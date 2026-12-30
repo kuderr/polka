@@ -1,5 +1,8 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod folder_commands;
+mod updates;
+#[cfg(windows)]
+mod windows_instance;
 use polka_core::{
     listener, serve,
     store::{default_dir, Library},
@@ -20,6 +23,7 @@ struct Local {
     root: String,
     files: String,
     launcher: String,
+    tray: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     profile: Option<String>,
 }
@@ -80,6 +84,10 @@ fn reveal(app: &tauri::AppHandle) {
 }
 #[tauri::command]
 async fn quick(app: tauri::AppHandle) -> Result<(), String> {
+    #[cfg(windows)]
+    let session = app.state::<updates::windows::Session>();
+    #[cfg(windows)]
+    let _capture = session.capture_or_install()?;
     if let Some(w) = app.get_webview_window("capture") {
         let _ = w.show();
         let _ = w.unminimize();
@@ -257,6 +265,11 @@ fn main() {
         }
         return;
     }
+    let context = tauri::generate_context!();
+    #[cfg(windows)]
+    if !windows_instance::allow_launch(&context.config().identifier) {
+        return;
+    }
     let result = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             reveal(app)
@@ -278,6 +291,10 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             bootstrap,
             set_language,
+            updates::check_update,
+            updates::download_update,
+            #[cfg(windows)]
+            updates::windows::install_update,
             quick,
             show_library,
             can_switch,
@@ -289,28 +306,13 @@ fn main() {
             download
         ])
         .setup(|app| {
+            #[cfg(windows)]
+            app.manage(updates::windows::Session::default());
             let lib = Library::open(default_dir())?;
             app.manage(lib.clone());
             folder_commands::watch_hidden(app.handle().clone(), lib.clone());
             let socket =
                 tauri::async_runtime::block_on(listener(&format!("127.0.0.1:{PORT}"), true))?;
-            app.manage(Local {
-                base: format!("http://{}", socket.local_addr()?),
-                key: lib.key.clone(),
-                root: std::path::absolute(&lib.root)?.display().to_string(),
-                files: std::path::absolute(lib.root.join("files"))?
-                    .display()
-                    .to_string(),
-                launcher: std::env::current_exe()?.display().to_string(),
-                profile: if std::env::var_os("POLKA_DATA").is_some() {
-                    Some(std::path::absolute(&lib.root)?.display().to_string())
-                } else {
-                    None
-                },
-            });
-            tauri::async_runtime::spawn(async move {
-                let _ = serve(socket, lib).await;
-            });
             let show = MenuItem::with_id(app, "show", "Открыть Polka", true, None::<&str>)?;
             let insert = MenuItem::with_id(app, "quick", "Быстро добавить", true, None::<&str>)?;
             let exit = MenuItem::with_id(app, "exit", "Выйти", true, None::<&str>)?;
@@ -346,6 +348,24 @@ fn main() {
                     }
                 })
                 .build(app);
+            app.manage(Local {
+                base: format!("http://{}", socket.local_addr()?),
+                key: lib.key.clone(),
+                root: std::path::absolute(&lib.root)?.display().to_string(),
+                files: std::path::absolute(lib.root.join("files"))?
+                    .display()
+                    .to_string(),
+                launcher: std::env::current_exe()?.display().to_string(),
+                tray: tray.is_ok(),
+                profile: if std::env::var_os("POLKA_DATA").is_some() {
+                    Some(std::path::absolute(&lib.root)?.display().to_string())
+                } else {
+                    None
+                },
+            });
+            tauri::async_runtime::spawn(async move {
+                let _ = serve(socket, lib).await;
+            });
             if let Some(w) = app.get_webview_window("main") {
                 if tray.is_ok() {
                     let win = w.clone();
@@ -361,7 +381,7 @@ fn main() {
             }
             Ok(())
         })
-        .build(tauri::generate_context!())
+        .build(context)
         .map(|app| {
             app.run(|handle, event| {
                 if matches!(event, tauri::RunEvent::Exit) {

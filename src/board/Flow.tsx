@@ -19,7 +19,7 @@ import type { Api } from '../api'
 import type { Item } from '../model'
 import { matchesShortcut } from '../shortcuts.ts'
 import { Preview } from '../ui'
-import { boardCaption } from './images'
+import { boardCaption, imageBackground } from './images'
 import { original } from './detail'
 import { inkPath, round, paintVariable, toneFor, type Block, type Scene, type Wire, type Tool } from './scene'
 
@@ -194,7 +194,12 @@ const PolkaBlock = memo(function PolkaBlock({ id, data, selected }: NodeProps<Ca
   const covered = !!(caption && item?.cover)
   const full = item && caption && original(item)
   const tone = toneFor(b.kind, b.tone)
-  const style = { '--paint': 'var(' + paintVariable(b.kind, tone) + ')' } as CSSProperties
+  const background = caption?.photo ? imageBackground(b) : undefined
+  const style = {
+    '--paint': 'var(' + paintVariable(b.kind, tone) + ')',
+    '--image-background': background,
+    '--caption-height': background && caption!.height + 'px',
+  } as CSSProperties
   return (
     <>
       <NodeResizer
@@ -215,6 +220,7 @@ const PolkaBlock = memo(function PolkaBlock({ id, data, selected }: NodeProps<Ca
         data-block={b.kind}
         data-cover={covered || undefined}
         data-photo={caption?.photo || undefined}
+        data-image-background={background}
         data-tone={tone}
         data-start={ctx.connecting === id || undefined}
         className={'board-block ' + (typing ? 'typing ' : '') + (b.kind === 'ink' ? 'ink-block' : '')}

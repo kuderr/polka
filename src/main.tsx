@@ -23,7 +23,6 @@ import {
   Presentation,
   Plus,
   Search,
-  Settings2,
   Trash2,
   X,
 } from 'lucide-react'
@@ -36,13 +35,17 @@ import { Capture } from './Capture'
 import { ContextHost, offerContext, useDismissContextMenu } from './ContextActions'
 import { PanelStack } from './Panels'
 import { Sidebar, useWide } from './Sidebar'
+import { BoardTrash, TrashSwitch } from './BoardTrash'
+import { useResume } from './resume'
 import { useShelf } from './useShelf'
+import { focusedCard, useShelfKeys } from './useShelfKeys'
 import { type ShelfView } from './shelf'
 import { dragKind } from './drag'
 import { ShelfOptions } from './ShelfOptions'
 import { FolderViewMenu } from './FolderViewMenu'
 import { FolderShelf } from './FolderShelf'
 import { SignIn } from './Settings'
+import { SettingsIcon, UpdateProvider, useUpdateSchedule } from './Updates'
 import { startTheme, watchTheme, isDark } from './theme'
 import { Grid, Study, FolderBar } from './views'
 import { useLibrary, dest, type DropPoint } from './useLibrary'
@@ -81,8 +84,10 @@ function App({ initial }: { initial?: Startup }) {
     initial
   )
   const { lib, place: p, go, selected, select, query, search, session } = s
+  const hasUpdate = useUpdateSchedule(s.activity)
   useDismissContextMenu(lib.generation ?? lib.identity)
   const shelf = useShelf(s)
+  const resume = useResume(s, shelf, panel, show)
   useFolderSync(s, !!(drag || shelf.arranging || shelf.queued || (panel && panel.type !== 'settings')))
   const { kind, pick, grid, isTrash, folder, onBoard } = shelf
   const wide = useWide()
@@ -147,6 +152,7 @@ function App({ initial }: { initial?: Startup }) {
     setSearch(false)
     setDrag(false)
   }, [p])
+  const shelfKey = useShelfKeys(s, shelf, panel, show)
   useEffect(() => {
     function protectHistory(e: KeyboardEvent) {
       // WebKit can navigate back even while a Radix menu has focus. Preserve
@@ -183,7 +189,7 @@ function App({ initial }: { initial?: Startup }) {
         !lib.rev ||
         quickMode ||
         document.querySelector(
-          '[data-state="open"][role="menu"],[data-state="open"][data-slot="popover-content"]'
+          '[data-state="open"]:is([role=menu],[role=listbox],[role=alertdialog],[data-slot=popover-content])'
         )
       )
         return
@@ -215,13 +221,33 @@ function App({ initial }: { initial?: Startup }) {
         show({ type: 'add' })
         return
       }
+      if (action === 'inbox') {
+        e.preventDefault()
+        shelf.visitShelf({ type: 'inbox', id: 0 })
+        return
+      }
+      if (shelf.boardTrash) {
+        if (
+          action === 'selectAll' ||
+          action === 'remove' ||
+          action === 'grid' ||
+          action === 'gallery' ||
+          action === 'list' ||
+          action === 'board'
+        )
+          e.preventDefault()
+        return
+      }
       if (!inPlan && (action === 'grid' || action === 'gallery' || action === 'list' || action === 'board')) {
         if (action === 'board' && !shelf.canBoard) return
         e.preventDefault()
         shelf.changeView(action)
+        const current = focusedCard(e.target)
+        if (current && action !== 'board') s.target(current)
         return
       }
       if (onBoard || inPlan) return
+      if (shelfKey(e, action)) return
       if (action === 'selectAll' && grid.length) {
         e.preventDefault()
         select(new Set(shelf.ids))
@@ -293,7 +319,7 @@ function App({ initial }: { initial?: Startup }) {
     icon: <Layers />,
     on: () => show({ type: 'collect' }),
   }
-  const settings = { name: tr('Настройки'), icon: <Settings2 />, on: () => show({ type: 'settings' }) }
+  const settings = { name: tr('Настройки'), icon: <SettingsIcon />, on: () => show({ type: 'settings' }) }
   const more: Actions = [
     newProject,
     newPlan,
@@ -497,11 +523,16 @@ function App({ initial }: { initial?: Startup }) {
               <Plus />
               <span>{tr('Добавить')}</span>
             </Button>
-            <Menu label={tr('Главное меню')} items={more} />
+            <Menu
+              label={tr('Главное меню')}
+              items={more}
+              className={hasUpdate && !pinned ? 'update-menu' : undefined}
+            />
           </div>
         </div>
       </header>
       <Sidebar
+        resume={resume}
         wide={wide}
         open={opened}
         close={() => toggleSidebar(false)}
@@ -516,7 +547,7 @@ function App({ initial }: { initial?: Startup }) {
       <div
         className="main-region"
         onContextMenu={(e) => {
-          if (onBoard || panel) return
+          if (onBoard || shelf.boardTrash || panel) return
           const actions: Actions = isTrash
             ? []
             : [
@@ -637,43 +668,46 @@ function App({ initial }: { initial?: Startup }) {
                 </Menu>
               )}
             </div>
-            {!inPlan && (!!lib.items.length || shelf.canBoard || shelf.canGroupFolders) && (
-              <div className="view-options">
-                {shelf.canGroupFolders && <FolderViewMenu shelf={shelf} />}
-                {!onBoard && !!lib.items.length && <ShelfOptions s={s} shelf={shelf} />}
-                <div className="view-toggle" role="group" aria-label={tr('Вид материалов')}>
-                  {(['grid', 'gallery', 'list', 'board'] as ShelfView[])
-                    .filter((mode) => mode !== 'board' || shelf.canBoard)
-                    .map((mode, i) => {
-                      const title = [tr('Полка'), tr('Галерея'), tr('Список'), tr('Доска')][i]
-                      return (
-                        <Hint key={mode} label={withShortcut(title, mode)}>
-                          <button
-                            aria-label={title}
-                            aria-pressed={shelf.mode === mode}
-                            onClick={() => {
-                              if (mode === 'board' && selected.size)
-                                shelf.toBoard(shelf.ids.filter((id) => selected.has(id)))
-                              else shelf.changeView(mode)
-                            }}
-                          >
-                            {mode === 'board' ? (
-                              <Presentation />
-                            ) : mode === 'gallery' ? (
-                              <GalleryHorizontal />
-                            ) : mode === 'list' ? (
-                              <List />
-                            ) : (
-                              <LayoutGrid />
-                            )}
-                          </button>
-                        </Hint>
-                      )
-                    })}
+            {!inPlan &&
+              !shelf.boardTrash &&
+              (!!lib.items.length || shelf.canBoard || shelf.canGroupFolders) && (
+                <div className="view-options">
+                  {shelf.canGroupFolders && <FolderViewMenu shelf={shelf} />}
+                  {!onBoard && !!lib.items.length && <ShelfOptions s={s} shelf={shelf} />}
+                  <div className="view-toggle" role="group" aria-label={tr('Вид материалов')}>
+                    {(['grid', 'gallery', 'list', 'board'] as ShelfView[])
+                      .filter((mode) => mode !== 'board' || shelf.canBoard)
+                      .map((mode, i) => {
+                        const title = [tr('Полка'), tr('Галерея'), tr('Список'), tr('Доска')][i]
+                        return (
+                          <Hint key={mode} label={withShortcut(title, mode)}>
+                            <button
+                              aria-label={title}
+                              aria-pressed={shelf.mode === mode}
+                              onClick={() => {
+                                if (mode === 'board' && selected.size)
+                                  shelf.toBoard(shelf.ids.filter((id) => selected.has(id)))
+                                else shelf.changeView(mode)
+                              }}
+                            >
+                              {mode === 'board' ? (
+                                <Presentation />
+                              ) : mode === 'gallery' ? (
+                                <GalleryHorizontal />
+                              ) : mode === 'list' ? (
+                                <List />
+                              ) : (
+                                <LayoutGrid />
+                              )}
+                            </button>
+                          </Hint>
+                        )
+                      })}
+                  </div>
                 </div>
-              </div>
-            )}
+              )}
           </div>
+          {isTrash && !!lib.trashedBoards?.length && <TrashSwitch s={s} shelf={shelf} />}
           {shelf.showFolders ? (
             <FolderShelf
               s={s}
@@ -682,7 +716,7 @@ function App({ initial }: { initial?: Startup }) {
               stopDrag={() => setDrag(false)}
               addDrafts={dropIntoFolder}
             />
-          ) : !pinned && !onBoard ? (
+          ) : !pinned && !onBoard && !isTrash ? (
             <FolderBar s={s} show={show} folders={lib.folders} addDrafts={dropIntoFolder} />
           ) : null}
           {onBoard ? (
@@ -702,7 +736,9 @@ function App({ initial }: { initial?: Startup }) {
               />
             </Suspense>
           ) : inPlan ? (
-            <Study key={plan.id} s={s} show={show} />
+            <Study key={plan.id} s={s} show={show} onCurrent={resume.onCurrent} />
+          ) : shelf.boardTrash ? (
+            <BoardTrash s={s} shelf={shelf} />
           ) : kind && !grid.length ? (
             <div className="empty small-empty">
               <h2>{tr('Здесь нет таких материалов')}</h2>
@@ -738,9 +774,11 @@ if ('scrollRestoration' in history) history.scrollRestoration = 'manual'
 export function mount(initial?: Startup) {
   createRoot(document.getElementById('root')!).render(
     <TooltipProvider delayDuration={420}>
-      <ContextHost>
-        <App initial={initial} />
-      </ContextHost>
+      <UpdateProvider>
+        <ContextHost>
+          <App initial={initial} />
+        </ContextHost>
+      </UpdateProvider>
       <Notifications />
     </TooltipProvider>
   )

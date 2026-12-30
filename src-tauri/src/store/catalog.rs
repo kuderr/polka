@@ -25,6 +25,7 @@ struct Catalog<'db> {
 struct Cards<'db> {
     db: &'db Connection,
     since: Option<u64>,
+    positional: bool,
 }
 
 const COLUMNS: [&str; 17] = [
@@ -47,17 +48,36 @@ const COLUMNS: [&str; 17] = [
     "originalCover",
 ];
 
-struct Card<'row>(&'row Row<'row>);
+struct Card<'a> {
+    row: &'a Row<'a>,
+    positional: bool,
+}
+
+struct Cell<'a>(ValueRef<'a>);
+
+impl Serialize for Cell<'_> {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        match self.0 {
+            ValueRef::Integer(n) => serializer.serialize_i64(n),
+            ValueRef::Text(t) => serializer.serialize_str(&String::from_utf8_lossy(t)),
+            _ => serializer.serialize_unit(),
+        }
+    }
+}
 
 impl Serialize for Card<'_> {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let cell = |i: usize| self.row.get_ref(i).map(Cell).map_err(S::Error::custom);
+        if self.positional {
+            let mut cells = serializer.serialize_seq(Some(COLUMNS.len()))?;
+            for i in 0..COLUMNS.len() {
+                cells.serialize_element(&cell(i)?)?;
+            }
+            return cells.end();
+        }
         let mut map = serializer.serialize_map(Some(COLUMNS.len()))?;
         for (i, key) in COLUMNS.iter().enumerate() {
-            match self.0.get_ref(i).map_err(S::Error::custom)? {
-                ValueRef::Integer(n) => map.serialize_entry(key, &n)?,
-                ValueRef::Text(t) => map.serialize_entry(key, &String::from_utf8_lossy(t))?,
-                _ => map.serialize_entry(key, &())?,
-            }
+            map.serialize_entry(key, &cell(i)?)?;
         }
         map.end()
     }
@@ -79,7 +99,10 @@ impl Serialize for Cards<'_> {
             .map_err(S::Error::custom)?;
         let mut out = serializer.serialize_seq(None)?;
         while let Some(row) = rows.next().map_err(S::Error::custom)? {
-            out.serialize_element(&Card(row))?;
+            out.serialize_element(&Card {
+                row,
+                positional: self.positional,
+            })?;
         }
         out.end()
     }
@@ -125,7 +148,11 @@ fn read_state(db: &Connection, rev: u64, since: Option<u64>, view: View) -> Resu
     }
     Ok(Catalog {
         fields: result,
-        items: (view != View::Navigation).then_some(Cards { db, since }),
+        items: (view != View::Navigation).then_some(Cards {
+            db,
+            since,
+            positional: false,
+        }),
     })
 }
 
@@ -226,13 +253,92 @@ impl Library {
 
     pub(crate) fn catalog_bytes(&self, req: &Request) -> Result<Vec<u8>> {
         let db = self.conn()?;
-        Ok(serde_json::to_vec(&self.catalog(&db, req)?)?)
+        let mut catalog = self.catalog(&db, req)?;
+        // Only a new client requesting its initial shelf accepts positional
+        // rows. Deltas, archive writers and other consumers keep named fields.
+        if req.item_rows == 1 && req.op == "state" && req.incremental && req.since == 0 {
+            if let Some(cards) = &mut catalog.items {
+                cards.positional = true;
+                catalog.fields["itemRows"] = json!(1);
+                catalog.fields["itemColumns"] = json!(COLUMNS);
+                // Reserve about one short row per card. Cap the initial buffer
+                // independently of the actual response size.
+                let count: i64 = db.query_row("SELECT count(*) FROM items", [], |r| r.get(0))?;
+                let mut bytes =
+                    Vec::with_capacity((count as usize).saturating_mul(100).min(16 * super::MB));
+                serde_json::to_writer(&mut bytes, &catalog)?;
+                return Ok(bytes);
+            }
+        }
+        Ok(serde_json::to_vec(&catalog)?)
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn positional_rows_are_opt_in_and_match_the_initial_shelf() -> Result<()> {
+        let root = tempfile::tempdir()?;
+        let lib = Library::open(root.path().to_owned())?;
+        let read = |params: Value| -> Result<Value> {
+            let req = serde_json::from_value(params)?;
+            Ok(serde_json::from_slice(&lib.catalog_bytes(&req)?)?)
+        };
+        let request = json!({"op":"state","incremental":true,"itemRows":1});
+        let empty = read(request.clone())?;
+        assert_eq!(empty["items"], json!([]));
+        assert_eq!(empty["itemColumns"], json!(COLUMNS));
+
+        for op in [
+            json!({"op":"previews","done":false}),
+            json!({"op":"folder","name":"Folder"}),
+            json!({"op":"add","folder":1,"items":[
+                {"title":"Quotes \" \\ 照明","body":"Текст\n\t🧊"},
+                {"title":"Title","url":"https://example.org/article","body":"Annotation"}
+            ]}),
+            json!({"op":"trash","ids":[1],"trashed":true}),
+        ] {
+            lib.execute(serde_json::from_value(op)?)?;
+        }
+        let named = read(json!({"op":"state","incremental":true}))?;
+        let mut packed = read(request.clone())?;
+        assert_eq!(packed["itemRows"], 1);
+        assert_eq!(packed["itemColumns"], json!(COLUMNS));
+        assert_eq!(packed["items"][0][0], 2);
+        let mut rows = Vec::new();
+        for row in packed["items"].as_array().unwrap() {
+            let values = row.as_array().unwrap();
+            assert_eq!(values.len(), COLUMNS.len());
+            let mut item = json!({});
+            for (key, value) in COLUMNS.iter().zip(values) {
+                item[*key] = value.clone();
+            }
+            rows.push(item);
+        }
+        packed["items"] = Value::Array(rows);
+        packed.as_object_mut().unwrap().remove("itemRows");
+        packed.as_object_mut().unwrap().remove("itemColumns");
+        assert_eq!(packed, named);
+        let mut unknown = request;
+        unknown["itemRows"] = json!(2);
+        assert_eq!(read(unknown)?, named);
+        for mut args in [
+            json!({"op":"navigation","incremental":true}),
+            json!({"op":"state"}),
+            json!({"op":"state","incremental":true,"since":empty["rev"],"instance":empty["instance"]}),
+            json!({"op":"state","incremental":true,"since":named["rev"],"instance":named["instance"]}),
+        ] {
+            let legacy = read(args.clone())?;
+            args["itemRows"] = json!(1);
+            assert_eq!(read(args)?, legacy);
+        }
+        let archive = lib.archive_snapshot()?;
+        assert_eq!(archive["items"], named["items"]);
+        assert!(archive.get("itemRows").is_none());
+        Ok(())
+    }
 
     #[test]
     fn archive_pins_revision_without_blocking_a_save() -> Result<()> {

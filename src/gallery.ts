@@ -48,11 +48,15 @@ export function galleryLayout(
   const gap = width < 560 ? 8 : small ? 10 : 14
   const target = width < 560 ? (small ? 126 : large ? 240 : 166) : small ? 158 : large ? 302 : 220
   const count = ratios.length
-  const first = new Uint32Array(count + 1)
+  // Indices include the end sentinel. Horizontal pixels are bounded by the
+  // viewport, while vertical positions can span millions of pixels.
+  const Index = count <= 0xffff ? Uint16Array : Uint32Array
+  const Horizontal = width <= 0xffff ? Uint16Array : Uint32Array
+  const first = new Index(count + 1)
   const top = new Uint32Array(count + 1)
-  const row = new Uint32Array(count)
-  const left = new Uint32Array(count)
-  const widths = new Uint32Array(count)
+  const row = new Index(count)
+  const left = new Horizontal(count)
+  const widths = new Horizontal(count)
   let rows = 0
   // At height h each tile uses ratio * (h - caption) pixels. Solve for h
   // as each new photo arrives and close the row closest to the target height.

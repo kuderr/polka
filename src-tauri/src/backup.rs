@@ -372,7 +372,21 @@ fn restore_with_limits<R: Read + Seek>(
     );
     let mut db = app.conn()?;
     let tx = db.transaction()?;
-    ensure!(!tx.query_row("SELECT EXISTS(SELECT 1 FROM items UNION ALL SELECT 1 FROM folders UNION ALL SELECT 1 FROM plans WHERE id!=1 UNION ALL SELECT 1 FROM boards)",[],|r|r.get::<_,bool>(0))?,"Восстановление возможно только в пустую библиотеку");
+    let occupied: bool = tx.query_row(
+        "SELECT EXISTS(
+            SELECT 1 FROM items
+            UNION ALL SELECT 1 FROM folders
+            UNION ALL SELECT 1 FROM plans WHERE id!=1
+            UNION ALL SELECT 1 FROM boards
+            UNION ALL SELECT 1 FROM board_trash
+        )",
+        [],
+        |r| r.get(0),
+    )?;
+    ensure!(
+        !occupied,
+        "Восстановление возможно только в пустую библиотеку"
+    );
     insert_catalog(&tx, &state, |key| {
         Ok(zip.by_name(&format!("files/{key}"))?.size())
     })?;

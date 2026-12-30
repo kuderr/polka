@@ -477,6 +477,17 @@ try {
           window.__TAURI_INTERNALS__.invoke('plugin:window|is_visible', { label: 'main' })
         ))
     )
+    // A portable instance hidden in the tray must block setup at a different
+    // path. The installer cannot stop the instance or replace any app files.
+    if (process.env.GITHUB_ACTIONS === 'true' && process.env.POLKA_GUARD_TEST) {
+      const setup = process.env.POLKA_GUARD_TEST
+      await assert.rejects(promisify(execFile)(setup, ['/S'], { windowsHide: true, timeout: 30000 }), {
+        code: 1618,
+      })
+      assert.equal(proc.exitCode, null)
+      assert.equal(await invoke(main, 'can_switch'), true)
+      console.log('INSTALLER GUARD PASS · portable instance still running in tray')
+    }
     await invoke(main, 'show_library')
     await waitFor(async () =>
       main.evaluate(() => window.__TAURI_INTERNALS__.invoke('plugin:window|is_visible', { label: 'main' }))

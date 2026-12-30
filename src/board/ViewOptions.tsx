@@ -4,6 +4,7 @@ import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover
 import { Switch } from '@/components/ui/switch'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { tr } from '../i18n.ts'
+import { shortcutLabel, withShortcut } from '../shortcuts.ts'
 import { Hint, type Action } from '../ui'
 import type { BoardView } from './useBoardView'
 import type { FocusDepth } from './focus'
@@ -71,9 +72,16 @@ export function viewActions(view: BoardView, ids: Set<string>): Action[] {
     actions.push({
       name: progress.done ? tr('Снять отметку') : tr('Готово'),
       icon: progress.done ? <Circle /> : <CheckCircle2 />,
+      shortcut: shortcutLabel('markDone'),
       on: progress.toggle,
     })
-  actions.push({ name: tr('Фокус'), icon: <Focus />, on: () => view.start(ids) })
+  actions.push({
+    name: tr('Фокус'),
+    icon: <Focus />,
+    // Inside focus this button can refocus on a different selection. The key exits.
+    shortcut: view.area ? undefined : shortcutLabel('boardFocus'),
+    on: () => view.start(ids),
+  })
   return actions
 }
 
@@ -111,12 +119,12 @@ export function FocusOptions({ view }: { view: BoardView }) {
         </Hint>
       ))}
       <i />
-      <Hint label={toggle}>
+      <Hint label={withShortcut(toggle, 'boardFocusToggle')}>
         <button className="board-action" aria-label={toggle} onClick={() => update({ hide: !hide })}>
           {hide ? <Eye /> : <EyeOff />}
         </button>
       </Hint>
-      <Hint label={exit + ' · Esc'}>
+      <Hint label={withShortcut(exit, 'boardFocus') + ' · Esc'}>
         <button className="board-action" aria-label={exit} onClick={() => stop()}>
           <X />
         </button>

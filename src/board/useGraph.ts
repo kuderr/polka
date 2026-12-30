@@ -7,7 +7,7 @@ import { watchLanguage } from '../i18n.ts'
 import { knownRatio } from '../imageMetrics'
 import type { Item } from '../model'
 import { edgeLabel, fromScene, nodeLabel, pack, type Graph, type CardNode, type LinkEdge } from './Flow'
-import { boardCaption, fitImage } from './images'
+import { boardCaption, fitImage, isBoardPhoto, setImageBackground, type ImageBackground } from './images'
 import {
   duplicate,
   recolor,
@@ -185,6 +185,12 @@ export function useGraph(doc: BoardDocument, items: ReadonlyMap<number, Item>) {
     const ids = selection()
     commit(recolor(pack(current.current), ids, tone), ids)
   }
+  function background(color?: ImageBackground) {
+    const ids = selection()
+    const scene = pack(current.current)
+    const next = setImageBackground(scene, ids, items, color)
+    if (next !== scene) commit(next, ids)
+  }
   function update(block: Partial<Block>, wire: Partial<Wire>) {
     const ids = selection(),
       scene = pack(current.current)
@@ -223,6 +229,8 @@ export function useGraph(doc: BoardDocument, items: ReadonlyMap<number, Item>) {
     select,
     selection,
     paint,
+    isPhoto: (block: Block) => isBoardPhoto(block, items),
+    background,
     update,
     changeWire,
     commit,

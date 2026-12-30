@@ -4,6 +4,12 @@ Use Polka on Windows, macOS and Linux, switching between computers even when you
 
 For a one-time move, use a [ZIP backup](GUIDE.md#move-or-share-your-library). To edit the same library on several devices at once, use a [shared server](SERVER.md#share-one-library-across-devices).
 
+## Before you transfer a library
+
+Save a separate ZIP before switching versions. Use Polka 1.4 or later on every computer to keep board progress. Version 1.3 skips these marks when restoring a 1.4 archive.
+
+**Development builds with boards in Trash.** Version 1.4.0 can skip removed boards when reading a newer ZIP. Use a build that supports Board Trash on every device before syncing or restoring. Keep the original ZIP until you have checked active boards, removed boards and progress.
+
 ## Set up the first computer
 
 1. Start on the computer that already has your items. Open **Settings → Backup → Save ZIP**. Keep the archive outside the folder you plan to sync.

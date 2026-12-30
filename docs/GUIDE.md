@@ -1,6 +1,8 @@
 # Polka user guide
 
-[Get started](#first-five-minutes) · [Folders and gallery](#folders-and-gallery) · [Notes, tasks and links](#notes-tasks-and-links) · [Boards](#boards) · [Keyboard shortcuts](#keyboard-shortcuts) · [Clipboard capture](#clipboard-capture) · [Chrome and Edge](#chrome-and-edge-extension) · [Markdown export](#card-references-and-markdown) · [Theme](#choose-a-theme) · [Connect an agent](#connect-an-agent)
+The instructions below cover [Polka 1.4.0](https://github.com/kuderr/polka/releases/tag/v1.4.0). The [development preview](#development-preview) lists changes available only in newer source builds.
+
+[Get started](#first-five-minutes) · [Folders and gallery](#folders-and-gallery) · [Notes, tasks and links](#notes-tasks-and-links) · [Boards](#boards) · [Keyboard shortcuts](#keyboard-shortcuts) · [Clipboard capture](#clipboard-capture) · [Chrome and Edge](#chrome-and-edge-extension) · [Copy as Markdown](#card-references-and-markdown) · [Theme](#choose-a-theme) · [Connect an agent](#connect-an-agent)
 
 [Project overview](../README.md) · [MCP guide](MCP.md) · [Folder sync](FOLDERS.md) · [Server](SERVER.md) · [Test results](STATUS.md) · [Releases](PUBLISHING.md)
 
@@ -79,7 +81,9 @@ Right-click a card, folder, study step or board element. When you right-click a 
 
 Open a card’s **…** menu and choose **Where it’s used**. Click a folder, study list or board to jump to the card in that folder, its step in the list or its position on the board.
 
-Choose **Copy as Markdown** from a card’s menu or from the arrow beside a folder or study list name. To copy several cards, select them in Shelf, Gallery or List and press `Shift+M`. Paste the result into your editor.
+Choose **Copy as Markdown** from a card’s menu or from the arrow beside a folder or study list name. To copy several cards, select them in Shelf, Gallery or List and press `Shift+M`. This copies a list of references to the clipboard. To create a `.md` file, paste the result into a text editor and save it. For the full note, open **Edit** and copy the Markdown text from the editor, including any tasks and links.
+
+**Copy link** in a card’s menu copies the external source URL. To ask an agent about a card and its connections, give it the card title and board name. The [MCP guide](MCP.md#tool-reference) lists the available read operations.
 
 - The shelf copies titles and links in the current order. A study list also includes progress boxes, `[x]` and `[ ]`.
 - The output omits attachments and note bodies. If a note has no custom title, its first line may appear as the title.
@@ -198,6 +202,17 @@ When link previews are enabled, Polka can request the public page behind a saved
 - **Work on several devices at once.** Open **Settings → Library → Connect to another library** and enter the address and sign-in key of a trusted server. Polka stores the key on that device. See the [server guide](SERVER.md#share-one-library-across-devices).
 
 Keep the sync folder and your ZIP backups private. Both carry unencrypted library data and allow up to 16 GiB of unique attachments per snapshot. A single attachment can be up to 128 MiB. The entire ZIP can be up to 17 GiB.
+
+## Development preview
+
+These changes are in development after 1.4.0. [Check which tests have run](STATUS.md#development-after-140) before trying a new build.
+
+- **Follow a branch.** Select a block, press `F` and choose **Directly connected items**. Click or tap a visible neighbor to see its connections. With the keyboard, Tab to the block and press Space. The camera stays in place. Press `Shift+1` to fit the visible branch, `Shift+F` to hide or dim other blocks and `Esc` to go back to the original view.
+- **Remove a board.** Open **… → Delete board** in the project tree or on the board and confirm. Use **Trash → Boards → Restore** to bring it back. If a board already has that name, Polka picks a free name. Permanent deletion needs another confirmation. The command is hidden on servers that lack Board Trash. [Check compatibility before transferring your library](FOLDERS.md#before-you-transfer-a-library).
+- **Set an image background.** Select the image on the board and choose **White**, **Black** or **Transparent**. PNG export uses the same background. The original file stays unchanged.
+- **Keep your place.** Switching between Shelf, Gallery and List keeps the current selection. Entering or leaving Board clears it. Use `J` and `K` to move forward or back, `I` to open a card and `Shift+E` to edit it. Check your assignments in **Settings → Shortcuts**.
+- **Check the running app.** In **Settings → General**, check the full version and executable path. On Windows an app can stay in the tray when you close its window. Save your changes and choose **Quit Polka** before opening a different build.
+- **Update on your terms.** Check manually or enable **Check daily**. Downloading leaves the installer unopened. On Windows, choose **Install and quit** and confirm to start the verified installer. Cancel to keep working. On macOS and Linux, install the downloaded package manually.
 
 ## Development
 

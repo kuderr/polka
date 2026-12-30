@@ -32,8 +32,13 @@ pub struct Library {
     // Changes are local to the current connection. A new process forces a full refresh.
     instance: RwLock<String>,
     changes_valid: std::sync::atomic::AtomicBool,
-    passes: Mutex<std::collections::VecDeque<(String, std::time::Instant)>>,
+    passes: Mutex<std::collections::VecDeque<WebPass>>,
     _lock: fs::File,
+}
+struct WebPass {
+    code: String,
+    created: std::time::Instant,
+    login: crate::Login,
 }
 // Desktop and browser writes carry the local generation they were composed
 // against. Older clients, trusted local tools and append-only captures omit it.
@@ -292,6 +297,8 @@ pub struct Request {
     pub op: String,
     pub since: u64,
     pub incremental: bool,
+    #[serde(rename = "itemRows")]
+    pub item_rows: u8,
     pub instance: String,
     pub generation: String,
     pub id: i64,
@@ -513,23 +520,37 @@ impl Library {
         let (instance, rev) = self.sync_token();
         json!({"instance":instance, "rev":rev})
     }
-    pub fn redeem(&self, pass: &str) -> bool {
+    // The short-lived code can only return the credential that issued it.
+    pub(crate) fn open_web(&self, login: crate::Login) -> Result<Value> {
+        let code = Uuid::new_v4().simple().to_string();
+        let mut passes = self
+            .passes
+            .lock()
+            .map_err(|_| anyhow!("Не получилось подготовить вход"))?;
+        passes.retain(|p| p.created.elapsed().as_secs() < 60);
+        if passes.len() >= 16 {
+            passes.pop_front();
+        }
+        passes.push_back(WebPass {
+            code: code.clone(),
+            created: std::time::Instant::now(),
+            login,
+        });
+        Ok(json!({"pass":code}))
+    }
+    pub(crate) fn redeem(&self, pass: &str) -> Option<crate::Login> {
         use subtle::ConstantTimeEq;
         if pass.len() != 32 {
-            return false;
+            return None;
         }
-        let Ok(mut pending) = self.passes.lock() else {
-            return false;
-        };
-        let Some(pos) = pending
+        let mut pending = self.passes.lock().ok()?;
+        let pos = pending
             .iter()
-            .position(|(key, _)| bool::from(key.as_bytes().ct_eq(pass.as_bytes())))
-        else {
-            return false;
-        };
+            .position(|p| bool::from(p.code.as_bytes().ct_eq(pass.as_bytes())))?;
         pending
             .remove(pos)
-            .is_some_and(|(_, time)| time.elapsed().as_secs() < 60)
+            .filter(|p| p.created.elapsed().as_secs() < 60)
+            .map(|p| p.login)
     }
     pub fn file(&self, name: &str) -> Result<PathBuf> {
         ensure!(valid_hash(name), "Неверное имя файла");
@@ -628,20 +649,6 @@ impl Library {
         Ok(r)
     }
     pub fn execute(&self, req: Request) -> Result<Value> {
-        // A short-lived, single-use pass keeps the permanent access key out of URLs.
-        if req.op == "openWeb" {
-            let code = Uuid::new_v4().simple().to_string();
-            let mut passes = self
-                .passes
-                .lock()
-                .map_err(|_| anyhow!("Не получилось подготовить вход"))?;
-            passes.retain(|(_, t)| t.elapsed().as_secs() < 60);
-            if passes.len() >= 16 {
-                passes.pop_front();
-            }
-            passes.push_back((code.clone(), std::time::Instant::now()));
-            return Ok(json!({"pass":code}));
-        }
         let screenshots = if req.op == "add" {
             ensure!(
                 !req.items.is_empty() && req.items.len() <= 1000,
@@ -697,9 +704,8 @@ impl Library {
                 ensure!((0..=2).contains(&id), "Неверный режим доступа");
                 tx.execute("UPDATE prefs SET value=? WHERE name='agents'", [id])?;
             }
-            "arrange" | "saveBoard" | "renameBoard" | "deleteBoard" => {
-                out = crate::board::change(&tx, &req)?
-            }
+            "arrange" | "saveBoard" | "renameBoard" | "deleteBoard" | "trashBoard"
+            | "restoreBoard" | "purgeBoard" => out = crate::board::change(&tx, &req)?,
             "add" => {
                 folder_exists(&tx, folder)?;
                 let auto = previews(&tx)?;

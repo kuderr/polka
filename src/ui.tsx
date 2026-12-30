@@ -46,6 +46,7 @@ import { toast } from 'sonner'
 import { cn } from './lib/utils'
 import { MenuItems, keepActiveFocus } from './MenuItems'
 import type { Store } from './useLibrary'
+import type { TrashBoardTarget } from './TrashBoard'
 type Node = React.ReactNode
 export type Action = {
   name: string
@@ -63,6 +64,7 @@ export type Panel =
   | { type: 'plan'; plan?: { name: string; id: number } }
   | { type: 'move' | 'pickPlan' | 'remove'; ids: number[] }
   | { type: 'deleteFolder' | 'deletePlan'; id: number }
+  | TrashBoardTarget
   | { type: 'detail'; id: number }
   | { type: 'uses'; id: number; back?: boolean }
   | null

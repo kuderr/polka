@@ -88,7 +88,10 @@ export function useImageDetails(
         const abort = new AbortController()
         active.current.set(layer, abort)
         void detailedImage(api, item, thumb, false, abort).then((image) => {
-          if (image && !abort.signal.aborted && layer.isConnected) layer.replaceChildren(image)
+          if (image && !abort.signal.aborted && layer.isConnected) {
+            image.style.setProperty('--image-ratio', String(image.naturalWidth / image.naturalHeight))
+            layer.replaceChildren(image)
+          }
         })
       }
     }, 180)

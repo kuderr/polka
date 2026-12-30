@@ -207,6 +207,45 @@ try {
   await text.waitFor()
   await close()
 
+  // A pre-upgrade profile owns J and F. New defaults must neither take those
+  // keys nor reset unrelated preferences, even after another settings edit.
+  const legacy = { search: 'KeyJ', note: 'KeyF', gallery: '' }
+  await page.evaluate((map) => localStorage.setItem('polka.shortcuts', JSON.stringify(map)), legacy)
+  await page.reload()
+  await button('Проверка', page).waitFor()
+  await press('j')
+  await search.waitFor()
+  for (const stroke of ['j', 'k', 'x', 'g', 'm', 'i', 'Shift+t', 'Shift+u']) await press(stroke)
+  assert.equal((await search.inputValue()).toLowerCase(), 'jkxgmitu')
+  assert(!(await dialog.isVisible()))
+  await press('Escape')
+  await search.waitFor({ state: 'hidden' })
+  await settings()
+  for (const id of ['nextItem', 'boardFocus', 'gallery']) {
+    assert.equal(await row(id).locator('kbd').textContent(), 'Не назначено')
+  }
+  await row('nextItem').locator('.shortcut-reset').click()
+  await row('nextItem').getByRole('alert').getByText(/Найти/).waitFor()
+  assert.deepEqual(await prefs(), legacy)
+  await record('nextItem')
+  const recorder = row('nextItem').locator('.shortcut-record')
+  await recorder.dispatchEvent('keydown', { key: 'Process', code: 'KeyY', isComposing: true })
+  await recorder.dispatchEvent('keydown', { key: 'Dead', code: 'KeyY' })
+  assert.equal(await recorder.getAttribute('aria-pressed'), 'true')
+  await press('Shift+p')
+  await row('nextItem').locator('[aria-pressed=false]').waitFor()
+  assert.deepEqual(await prefs(), { ...legacy, nextItem: 'Shift+KeyP', boardFocus: '' })
+  await close()
+  await page.reload()
+  await button('Проверка', page).waitFor()
+  await settings()
+  assert.equal(await row('nextItem').locator('kbd').textContent(), 'Shift + P')
+  assert.equal(await row('note').locator('kbd').textContent(), 'F')
+  await button('Сбросить все').click()
+  await button('Сбросить').click()
+  assert.deepEqual(await prefs(), {})
+  await close()
+
   // Simulate an OS reservation failure while keeping the previous key active.
   const host = await browser.newPage({ locale: 'ru-RU', reducedMotion: 'reduce' })
   host.setDefaultTimeout(7000)

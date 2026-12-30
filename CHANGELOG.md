@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- Fixed the project tree disappearing when a menu opened over a board. Move a board to Trash from either menu and restore it with its layout, links and progress. Removing a board leaves the original cards in your library.
+- Select a block and press `F` to focus. Click a visible neighbor or press Space on it to follow its connections. `Shift+F` switches between dimming and hiding the rest. Leaving Focus restores the original view.
+- Choose a transparent, white or black background for a board image. PNG export uses the same background and leaves the original file alone.
+- Kept the selection when switching between Shelf, Gallery and List. Added keyboard controls for moving between cards, editing and marking study steps. Resume recent work and recover eligible local card drafts for up to seven days.
+- Added the running desktop version and executable path in Settings. Windows detects an older app still in the tray before forwarding a launch. Update checks are manual unless you enable daily checks. On Windows, starting an installer requires separate confirmation after download verification.
+- Reduced background polling and changed how the client loads large catalogs. See [measurements and remaining checks](docs/STATUS.md#development-after-140).
+- Added [revocable device keys](docs/SERVER.md#device-keys-in-development) for the standalone Linux server.
+
+See the [development guide](docs/GUIDE.md#development-preview) and [transfer compatibility notes](docs/FOLDERS.md#before-you-transfer-a-library) before testing.
+
 ## 1.4.0
 
 - Added Markdown formatting and preview to cards. **Tasks** and **Links** update the note itself. With **Tidy up**, you choose which suggested edits to apply.

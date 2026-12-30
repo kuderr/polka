@@ -1,6 +1,6 @@
 import { tr } from '../i18n.ts'
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { Check, CloudAlert, Copy, Download, Grid3X3, LoaderCircle, PenLine, Trash2 } from 'lucide-react'
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { Check, CloudAlert, Copy, Download, Grid3X3, LoaderCircle, PenLine } from 'lucide-react'
 import { ReactFlowProvider } from '@xyflow/react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -19,11 +19,12 @@ import {
 } from './document'
 import { Canvas } from './Canvas'
 import { BoardSwitcher } from '../BoardDirectory'
+import { trashBoardAction } from '../TrashBoard'
 import '@xyflow/react/dist/style.css'
 import './board.css'
 
 export type BoardProps = { s: Store; shelf: Shelf; show: Show; blocked: boolean }
-type Prompt = 'create' | 'rename' | 'copy' | 'delete' | 'reload'
+type Prompt = 'create' | 'rename' | 'copy' | 'reload'
 const titles = {
   get create() {
     return tr('Новая доска')
@@ -33,9 +34,6 @@ const titles = {
   },
   get copy() {
     return tr('Сохранить копию')
-  },
-  get delete() {
-    return tr('Удалить доску?')
   },
   get reload() {
     return tr('Открыть версию из библиотеки?')
@@ -130,6 +128,13 @@ function Workspace({
   reload,
 }: BoardProps & { doc: BoardDocument; reload: () => void }) {
   const state = useSyncExternalStore(doc.subscribe, doc.getSnapshot)
+  const active = s.activeBoardDocument
+  useLayoutEffect(() => {
+    active.current = doc
+    return () => {
+      if (active.current === doc) active.current = null
+    }
+  }, [active, doc])
   const { boards, scope } = shelf
   const [prompt, ask] = useState<Prompt>()
   const [warning, setWarning] = useState<CopyWarning>()
@@ -157,13 +162,6 @@ function Workspace({
         doc.discard()
         await s.refresh()
         reload()
-      } else if (prompt === 'delete') {
-        if (!(await doc.flush())) return
-        await s.api.rpc('deleteBoard', { id: doc.file.id, version: doc.file.version })
-        doc.discard()
-        await s.refresh()
-        shelf.chooseBoard(boards.find((b) => b.id !== doc.file.id)?.id ?? 0)
-        toast.success(tr('Доска удалена. Материалы остались на полке.'))
       } else if (prompt === 'rename') {
         if (!(await doc.rename(title))) return
       } else if (prompt === 'copy') {
@@ -223,7 +221,7 @@ function Workspace({
       : state.id
         ? tr('Все изменения сохранены')
         : tr('Сохранится после первого действия')
-  const confirm = prompt === 'delete' || prompt === 'reload'
+  const confirm = prompt === 'reload'
   return (
     <div ref={frame} className="board-frame" data-unsaved={state.phase === 'ready' ? undefined : true}>
       <div className="board-name glass-bar">
@@ -257,13 +255,8 @@ function Workspace({
                 localStorage.setItem('polka.snap', snap ? '0' : '1')
               },
             },
-            !!state.id && 'line',
-            !!state.id && {
-              name: tr('Удалить доску'),
-              icon: <Trash2 />,
-              warn: true,
-              on: () => modal('delete'),
-            },
+            'line',
+            trashBoardAction(s, doc.file, true, show),
           ]}
         />
         <Hint label={conflict ? state.reason : status}>
@@ -314,12 +307,7 @@ function Workspace({
           >
             {confirm ? (
               <p className="muted">
-                {prompt === 'delete'
-                  ? tr(
-                      'Рисунки, связи и заметки на доске «{name}» будут удалены. Карточки останутся в библиотеке.',
-                      { name: state.name }
-                    )
-                  : tr('Местные изменения на этой доске будут потеряны. Сначала можно сохранить копию.')}
+                {tr('Местные изменения на этой доске будут потеряны. Сначала можно сохранить копию.')}
               </p>
             ) : (
               <Input
@@ -355,13 +343,7 @@ function Workspace({
                 variant={confirm ? 'destructive' : 'default'}
                 disabled={busy || (!confirm && !name.trim())}
               >
-                {prompt === 'delete'
-                  ? tr('Удалить')
-                  : prompt === 'reload'
-                    ? tr('Открыть')
-                    : prompt === 'create'
-                      ? tr('Создать')
-                      : tr('Сохранить')}
+                {confirm ? tr('Открыть') : prompt === 'create' ? tr('Создать') : tr('Сохранить')}
               </Button>
             </div>
           </form>

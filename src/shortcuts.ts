@@ -1,5 +1,25 @@
 import { useSyncExternalStore } from 'react'
 import { isTauri } from '@tauri-apps/api/core'
+import { isEditable } from './model.ts'
+
+// These actions arrived after the first customizable shortcuts. An existing
+// preference may already own their default key, including on an older device.
+function additionalDefaults(desktop: boolean) {
+  return {
+    gallery: desktop ? 'Mod+Digit4' : 'Shift+KeyI',
+    inbox: 'Shift+KeyU',
+    nextItem: 'KeyJ',
+    previousItem: 'KeyK',
+    openItem: 'KeyI',
+    shelfSelect: 'KeyX',
+    shelfMove: 'KeyM',
+    shelfToday: 'Shift+KeyT',
+    editCard: 'Shift+KeyE',
+    markDone: 'KeyG',
+    boardFocus: 'KeyF',
+    boardFocusToggle: 'Shift+KeyF',
+  }
+}
 
 // Store physical key codes. Switching between keyboard layouts must not move a shortcut.
 export function defaults(desktop: boolean) {
@@ -11,7 +31,6 @@ export function defaults(desktop: boolean) {
     grid: desktop ? 'Mod+Digit1' : 'Shift+KeyG',
     list: desktop ? 'Mod+Digit2' : 'Shift+KeyL',
     board: desktop ? 'Mod+Digit3' : 'Shift+KeyB',
-    gallery: desktop ? 'Mod+Digit4' : 'Shift+KeyI',
     save: 'Mod+Enter',
     selectAll: 'Mod+KeyA',
     markdown: 'Shift+KeyM',
@@ -34,6 +53,7 @@ export function defaults(desktop: boolean) {
     zoomIn: 'Equal',
     zoomOut: 'Minus',
     resetZoom: 'Digit0',
+    ...additionalDefaults(desktop),
   }
 }
 
@@ -47,6 +67,34 @@ const desktop = isTauri()
 const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
 export const standard = defaults(desktop)
 export const actions = Object.keys(standard) as Shortcut[]
+const additions = Object.keys(additionalDefaults(desktop)) as Shortcut[]
+export const shortcutGroups = {
+  navigation: ['add', 'search', 'sidebar', 'settings', 'inbox', 'grid', 'list', 'gallery', 'board'],
+  browsing: ['nextItem', 'previousItem', 'openItem'],
+  shelf: ['shelfSelect', 'shelfMove', 'shelfToday', 'markdown'],
+  card: ['editCard', 'save'],
+  shared: ['markDone', 'selectAll', 'remove', 'undo', 'redo'],
+  board: [
+    'boardFocus',
+    'boardFocusToggle',
+    'picker',
+    'select',
+    'pan',
+    'note',
+    'text',
+    'ink',
+    'rect',
+    'ellipse',
+    'diamond',
+    'connect',
+    'erase',
+    'fit',
+    'duplicate',
+    'zoomIn',
+    'zoomOut',
+    'resetZoom',
+  ],
+} as const satisfies Record<string, readonly Shortcut[]>
 export const shortcutStorage = 'polka.shortcuts'
 export const standardQuick = 'Mod+Shift+Space'
 
@@ -192,18 +240,19 @@ export function decodeBindings(raw: string | null, native = desktop): Bindings {
     const change = JSON.parse(raw)
     if (!change || Array.isArray(change) || typeof change !== 'object') return base
     const keys = { ...base }
+    const assigned = new Set<string>()
     for (const id of actions) {
       if (!Object.hasOwn(change, id)) continue
       if (typeof change[id] !== 'string') return base
       // Betas allowed overriding the platform context menu. Keep the rest of the user's map.
       keys[id] = change[id] === 'Shift+F10' ? '' : change[id]
+      assigned.add(keys[id])
     }
-    // An older installation can already use the new default for another action.
-    if (
-      !Object.hasOwn(change, 'gallery') &&
-      actions.some((id) => id !== 'gallery' && keys[id] === keys.gallery)
-    )
-      keys.gallery = ''
+    // Keep every explicit choice, including swaps and disabled shortcuts.
+    // Only an implicit, newly introduced default yields to an older assignment.
+    for (const id of additions) {
+      if (!Object.hasOwn(change, id) && assigned.has(keys[id])) keys[id] = ''
+    }
     if (actions.some((id) => bindingIssue(id, keys[id], keys, '', native))) return base
     return keys
   } catch {
@@ -250,7 +299,15 @@ export function storeBindings(next: Bindings) {
   replace(next)
 }
 export function resolveShortcut(e: KeyboardEvent) {
-  if (e.isComposing || e.keyCode === 229 || e.defaultPrevented || e.getModifierState?.('AltGraph')) return
+  if (
+    e.isComposing ||
+    e.keyCode === 229 ||
+    e.key === 'Process' ||
+    e.key === 'Dead' ||
+    e.defaultPrevented ||
+    e.getModifierState?.('AltGraph')
+  )
+    return
   // Some compact keyboards report the forward-delete key as NumpadDecimal.
   const key = e.key === 'Delete' || e.key === 'Backspace' ? e.key : e.code
   const id = byCode.get(
@@ -260,7 +317,8 @@ export function resolveShortcut(e: KeyboardEvent) {
         : { code: key, ctrlKey: e.ctrlKey, metaKey: e.metaKey, altKey: e.altKey, shiftKey: e.shiftKey }
     )
   )
-  if (e.repeat && id !== 'zoomIn' && id !== 'zoomOut') return
+  if (!id || (id !== 'save' && e.target && isEditable(e.target))) return
+  if (e.repeat && id !== 'zoomIn' && id !== 'zoomOut' && id !== 'nextItem' && id !== 'previousItem') return
   return id
 }
 export function matchesShortcut(e: KeyboardEvent, id: Shortcut) {

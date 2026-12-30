@@ -1,4 +1,4 @@
-import { useState, useMemo, useRef, useEffect } from 'react'
+import { useState, useMemo, useRef, useEffect, useLayoutEffect } from 'react'
 import {
   ArrowLeft,
   Check,
@@ -35,6 +35,8 @@ import { fullDate, shortDate } from './shelf'
 import { IconButton, Menu, Modal, Preview, SourceButton, type Actions, type Show } from './ui'
 import { CardMarkdown } from './CardMarkdown'
 import { CardExtras } from './CardExtras'
+import { useCardRecovery } from './cardRecovery'
+import { resolveShortcut, withShortcut } from './shortcuts'
 import { NoteEditor } from './NoteEditor'
 import { parseCardNotes } from './cardNotes'
 import { additionalLines, freshLinks, type SideDraft } from './relatedNotes'
@@ -71,11 +73,30 @@ export function Detail({ item: i, s, show, open, back }: DetailProps) {
   const raw = editing ? body : i.body
   const { text, links, tasks } = useMemo(() => parseCardNotes(raw), [raw])
   const pending = !!extra?.value.trim()
+  const recovery = useCardRecovery(s, i, editing, version, { title, body, url })
+  const { offer, blocked } = recovery
   const dirty = pending || (editing && (title !== i.title || body !== i.body || url !== i.url))
   const valid = !i.trashed && !!title.trim() && (!i.url || webURL(url.trim()))
   const compact = !!i.trashed
     ? !links.length && !tasks.length
     : !editing && !extra && !links.length && !tasks.length
+
+  useLayoutEffect(() => {
+    if (editing || pending || saving || blocked || large || reading || i.trashed) return
+    const key = (event: KeyboardEvent) => {
+      if (
+        resolveShortcut(event) !== 'editCard' ||
+        document.querySelector(
+          '[data-state="open"]:is([role=menu],[role=listbox],[role=alertdialog],[data-slot=popover-content])'
+        )
+      )
+        return
+      event.preventDefault()
+      editButton.current?.click()
+    }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  }, [editing, pending, saving, blocked, large, reading, i.trashed])
 
   useEffect(() => {
     const node = description.current
@@ -121,6 +142,7 @@ export function Detail({ item: i, s, show, open, back }: DetailProps) {
     const content = prepared()
     if (content === undefined) return
     if (!dirty) {
+      recovery.discard()
       edit(false)
       draft()
       return
@@ -129,6 +151,7 @@ export function Detail({ item: i, s, show, open, back }: DetailProps) {
     await s.run(
       () => s.rpc('edit', { id, title, body: content, version, url: url.trim() }),
       () => {
+        recovery.discard()
         thumbnails(content)
         edit(false)
         draft()
@@ -284,7 +307,7 @@ export function Detail({ item: i, s, show, open, back }: DetailProps) {
       close={close}
       width={cn('card-dialog', compact && 'card-simple', editing && 'is-editing')}
     >
-      <ContextActions items={editing || pending ? [] : cardActions}>
+      <ContextActions items={editing || pending || blocked ? [] : cardActions}>
         <div className="detail-shell">
           <div className="detail-meta muted">
             {back && !editing && !pending && (
@@ -384,7 +407,7 @@ export function Detail({ item: i, s, show, open, back }: DetailProps) {
                     tasks={tasks}
                     links={links}
                     fresh={fresh}
-                    disabled={saving}
+                    disabled={saving || blocked}
                     draft={extra}
                     issue={error}
                     setDraft={draft}
@@ -400,22 +423,52 @@ export function Detail({ item: i, s, show, open, back }: DetailProps) {
             </div>
           </ScrollArea>
           <div className="detail-foot">
-            {cancel && dirty ? (
+            {offer ? (
+              <div className="card-recovery">
+                <span role="status">{tr('Есть несохранённые правки на этом устройстве.')}</span>
+                <Button variant="ghost" size="sm" onClick={recovery.discard}>
+                  {tr('Удалить')}
+                </Button>
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    setTitle(offer.title ?? i.title)
+                    setUrl(offer.url ?? i.url)
+                    setBody(offer.body ?? i.body)
+                    setVersion(offer.version)
+                    edit(true)
+                  }}
+                >
+                  {tr('Восстановить')}
+                </Button>
+              </div>
+            ) : cancel && dirty ? (
               <div className="flex flex-wrap items-center gap-2 text-sm" role="alert">
                 <span className="mr-auto">{tr('Отменить правки?')}</span>
                 <Button variant="ghost" size="sm" onClick={() => ask(false)}>
                   {tr('Нет')}
                 </Button>
-                <Button variant="destructive" size="sm" onClick={() => show(null)}>
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  onClick={() => {
+                    recovery.discard()
+                    show(null)
+                  }}
+                >
                   {tr('Да, закрыть')}
                 </Button>
               </div>
             ) : editing ? (
-              <div className="flex justify-end gap-2">
+              <div className="card-recovery">
+                {recovery.failed && (
+                  <span role="status">{tr('Эти правки нельзя восстановить после закрытия приложения.')}</span>
+                )}
                 <Button
                   disabled={saving}
                   variant="ghost"
                   onClick={() => {
+                    recovery.discard()
                     edit(false)
                     draft()
                   }}
@@ -462,7 +515,13 @@ export function Detail({ item: i, s, show, open, back }: DetailProps) {
                           {tr('Сохранить файл')}
                         </Button>
                       )}
-                      <Button ref={editButton} variant="outline" onClick={editAction.on}>
+                      <Button
+                        ref={editButton}
+                        variant="outline"
+                        disabled={blocked}
+                        title={withShortcut(editAction.name, 'editCard')}
+                        onClick={editAction.on}
+                      >
                         {editAction.name}
                       </Button>
                     </div>

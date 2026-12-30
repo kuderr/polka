@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { explain } from './api'
 import { filterItems, type Place, type BoardInfo } from './model'
-import { scopeOf, ordered, sortNames, rearrange, type Sort, type ShelfView } from './shelf'
+import { scopeOf, ordered, sortNames, rearrange, range, type Sort, type ShelfView } from './shelf'
 import {
   canOrderFolder,
   directFolderOrder,
@@ -25,6 +25,26 @@ export function useShelf(s: Store) {
   const context = (lib.identity || '') + '.' + (isTrash ? 'trash' : scope)
   const sortKey = 'polka.sort.' + context
   const boardKey = 'polka.board.' + context
+  // A trash tab belongs to this visit. Searching keeps the current tab.
+  // An old server with no board trash must never offer the new operations.
+  const [trashView, setTrashView] = useState<{ place: Place; generation?: string; boards: boolean }>()
+  const generation = lib.generation ?? lib.identity
+  const hasDeletedBoards = isTrash && !!lib.trashedBoards?.length
+  const trashCount = useMemo(
+    () => (isTrash ? lib.items.reduce((n, item) => n + (item.trashed ? 1 : 0), 0) : 0),
+    [isTrash, lib.items]
+  )
+  const boardTrash =
+    hasDeletedBoards &&
+    (trashCount === 0 || (trashView?.place === p && trashView.generation === generation && trashView.boards))
+  function showBoardTrash(boards: boolean) {
+    if (boards === boardTrash || !hasDeletedBoards) return
+    setTrashView({ place: p, generation, boards })
+    select(new Set())
+    s.target(0)
+    pick('')
+    window.scrollTo({ top: 0 })
+  }
   const [sortPref, setSort] = useState<{ key: string; sort: Sort }>()
   const [folderPref, setFolderPref] = useState<{ key: string; mode: FolderMode }>()
   const [active, setActive] = useState<{ key: string; id: number }>()
@@ -86,6 +106,7 @@ export function useShelf(s: Store) {
   )
   const locale = language()
   const grid = useMemo(() => {
+    if (boardTrash) return []
     let items = (source ?? lib.items).filter(
       (i) =>
         !!i.trashed === isTrash &&
@@ -94,8 +115,33 @@ export function useShelf(s: Store) {
     )
     if (query) items = filterItems(items, query, lib.folders)
     return ordered(items, sort, order)
-  }, [source, lib.items, lib.folders, p, query, kind, onBoard, sort, order, locale])
+  }, [source, lib.items, lib.folders, p, query, kind, onBoard, sort, order, locale, boardTrash])
   const ids = useMemo(() => grid.map((i) => i.id), [grid])
+  const anchor = useRef(0)
+  useEffect(() => {
+    anchor.current = 0
+  }, [p, query, kind, onBoard, showFolders, lib.generation])
+  function mark(id: number, multi = false, shift = false) {
+    if (shift) {
+      if (!anchor.current || !ids.includes(anchor.current))
+        anchor.current = s.selected.values().next().value || ids[0]
+      select(range(ids, anchor.current, id, multi ? s.selected : []))
+    } else {
+      anchor.current = id
+      const next = new Set(s.selected)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      select(next)
+    }
+  }
+  function focusCard(id: number, extendFrom = 0, multi = false) {
+    if (extendFrom) {
+      if (!s.selected.size || !anchor.current) anchor.current = extendFrom
+      mark(id, multi, true)
+    } else anchor.current = id
+    // Let the virtual window materialize the row before focusing its button.
+    s.target(id)
+  }
   useEffect(() => {
     // Selection belongs to visible cards, including those outside the virtual window.
     select((prev) => {
@@ -137,7 +183,8 @@ export function useShelf(s: Store) {
       if (onBoard) boardMode(-1)
       localStorage.setItem('polka.view', next)
     }
-    select(new Set())
+    // Grid, list and gallery are presentations of the same selection.
+    if (next === 'board' || onBoard) select(new Set())
   }
   function visitShelf(destination: Place, focus = 0) {
     // The tree gives folders and their boards separate destinations.
@@ -220,6 +267,8 @@ export function useShelf(s: Store) {
   return {
     grid,
     ids,
+    mark,
+    focusCard,
     scope,
     sort,
     chooseSort,
@@ -234,6 +283,9 @@ export function useShelf(s: Store) {
     canGroupFolders,
     showFolders,
     isTrash,
+    boardTrash,
+    showBoardTrash,
+    trashCount,
     canArrange,
     arranging: !!optimistic,
     arrange,

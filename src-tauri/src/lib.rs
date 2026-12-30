@@ -1,6 +1,8 @@
 pub mod agents;
 pub mod backup;
 pub mod board;
+#[cfg(any(test, all(target_os = "linux", feature = "server")))]
+pub mod devices;
 pub mod extension;
 pub mod folder_sync;
 pub mod metadata;
@@ -16,7 +18,7 @@ use axum::{
     middleware::{from_fn_with_state, Next},
     response::{IntoResponse, Response},
     routing::{get, post},
-    Json, Router,
+    Extension, Json, Router,
 };
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -63,13 +65,25 @@ pub async fn listener(addr: &str, fallback: bool) -> Result<TcpListener> {
     }
 }
 pub async fn serve(listener: TcpListener, lib: Shared) -> Result<()> {
+    serve_app(listener, lib.clone(), router(lib)).await
+}
+#[cfg(all(target_os = "linux", feature = "server"))]
+pub async fn serve_standalone(listener: TcpListener, lib: Shared) -> Result<()> {
+    serve_app(
+        listener,
+        lib.clone(),
+        router(lib).layer(Extension(Standalone)),
+    )
+    .await
+}
+async fn serve_app(listener: TcpListener, lib: Shared, app: Router) -> Result<()> {
     let _ = backup::clean_orphans(&lib);
     // A locked session file can block MCP additions, but must never take down the library.
     if agents::announce(&lib, listener.local_addr()?).is_err() {
         eprintln!("Не удалось открыть сеанс MCP. Проверьте права на polka-mcp.session.");
     }
     metadata::start(lib.clone());
-    axum::serve(listener, router(lib)).await?;
+    axum::serve(listener, app).await?;
     Ok(())
 }
 fn router(lib: Shared) -> Router {
@@ -124,40 +138,134 @@ fn router(lib: Shared) -> Router {
             "default-src 'self'; worker-src 'self' blob:; connect-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; frame-src 'none'; script-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")))
         .with_state(lib)
 }
-async fn auth(State(lib): State<Shared>, req: axum::extract::Request, next: Next) -> Response {
+#[derive(Clone)]
+struct Standalone;
+
+#[derive(Clone)]
+enum Login {
+    Owner,
+    Capture,
+    Agent,
+    #[cfg(any(test, all(target_os = "linux", feature = "server")))]
+    Device {
+        secret: String,
+        capture: bool,
+    },
+}
+impl Login {
+    async fn active(&self, _lib: &Shared) -> bool {
+        match self {
+            #[cfg(any(test, all(target_os = "linux", feature = "server")))]
+            Self::Device { secret, capture } => devices::active(&_lib.root, secret, *capture).await,
+            _ => true,
+        }
+    }
+    fn key<'a>(&'a self, lib: &'a Shared) -> Option<&'a str> {
+        match self {
+            Self::Owner => Some(&lib.key),
+            #[cfg(any(test, all(target_os = "linux", feature = "server")))]
+            Self::Device {
+                secret,
+                capture: false,
+            } => Some(secret),
+            _ => None,
+        }
+    }
+}
+fn unauthorized() -> Response {
+    (
+        StatusCode::UNAUTHORIZED,
+        Json(json!({"error":"Проверьте ключ подключения"})),
+    )
+        .into_response()
+}
+fn forbidden() -> Response {
+    (
+        StatusCode::FORBIDDEN,
+        Json(json!({"error":"Для этой операции нужен ключ владельца"})),
+    )
+        .into_response()
+}
+async fn auth(State(lib): State<Shared>, mut req: axum::extract::Request, next: Next) -> Response {
     let key = req
         .headers()
         .get(header::AUTHORIZATION)
         .and_then(|v| v.to_str().ok())
         .and_then(|s| s.strip_prefix("Bearer "))
         .unwrap_or("");
-    let expected = match req.uri().path() {
-        "/api/capture" => &lib.clip,
-        "/api/agent" => &lib.agent_key,
-        _ => &lib.key,
+    let path = req.uri().path();
+    let (expected, role) = match path {
+        "/api/capture" => (&lib.clip, Login::Capture),
+        "/api/agent" => (&lib.agent_key, Login::Agent),
+        _ => (&lib.key, Login::Owner),
     };
-    if key.len() != 64 || !bool::from(key.as_bytes().ct_eq(expected.as_bytes())) {
-        return (
-            StatusCode::UNAUTHORIZED,
-            Json(json!({"error":"Проверьте ключ подключения"})),
-        )
-            .into_response();
+    if key.len() != 64 {
+        return unauthorized();
     }
+    let login = if bool::from(key.as_bytes().ct_eq(expected.as_bytes())) {
+        role
+    } else {
+        #[cfg(any(test, all(target_os = "linux", feature = "server")))]
+        {
+            if req.extensions().get::<Standalone>().is_none()
+                || path == "/api/agent"
+                || !store::valid_hash(key)
+            {
+                return unauthorized();
+            }
+            let login = Login::Device {
+                secret: key.to_owned(),
+                capture: path == "/api/capture",
+            };
+            if !login.active(&lib).await {
+                return unauthorized();
+            }
+            if !matches!(
+                path,
+                "/api/rpc"
+                    | "/api/link-preview"
+                    | "/api/connection"
+                    | "/api/capture"
+                    | "/api/file"
+                    | "/api/backup"
+            ) && !path.starts_with("/api/media/")
+            {
+                return forbidden();
+            }
+            login
+        }
+        #[cfg(not(any(test, all(target_os = "linux", feature = "server"))))]
+        return unauthorized();
+    };
+    req.extensions_mut().insert(login);
     next.run(req).await
 }
 #[derive(Deserialize)]
 struct Pass {
     pass: String,
 }
-async fn unlock(State(lib): State<Shared>, Json(data): Json<Pass>) -> Response {
-    let response = if lib.redeem(&data.pass) {
-        Json(json!({"key":lib.key})).into_response()
-    } else {
-        (
+async fn unlock(
+    State(lib): State<Shared>,
+    standalone: Option<Extension<Standalone>>,
+    Json(data): Json<Pass>,
+) -> Response {
+    let login = lib.redeem(&data.pass);
+    let key = match &login {
+        Some(login)
+            if (matches!(login, Login::Owner) || standalone.is_some())
+                && login.active(&lib).await =>
+        {
+            login.key(&lib)
+        }
+        _ => None,
+    };
+    let response = match key {
+        Some(key) => Json(json!({"key":key})).into_response(),
+        None => (
             StatusCode::UNAUTHORIZED,
             Json(json!({"error":"Ссылка устарела. Откройте сайт заново из настроек Polka."})),
         )
-            .into_response()
+            .into_response(),
     };
     ([(header::CACHE_CONTROL, "no-store")], response).into_response()
 }
@@ -227,19 +335,87 @@ where
 async fn agent(State(lib): State<Shared>, Json(data): Json<agents::Action>) -> Response {
     run(move || agents::execute(&lib, data)).await
 }
-async fn rpc(State(lib): State<Shared>, Json(data): Json<Request>) -> Response {
+async fn rpc(
+    State(lib): State<Shared>,
+    Extension(login): Extension<Login>,
+    Json(data): Json<Request>,
+) -> Response {
+    // Recheck after receiving a body and after long polling. A connection
+    // established before revocation must not authorize later requests.
+    if !login.active(&lib).await {
+        return unauthorized();
+    }
+    if !matches!(login, Login::Owner)
+        && !matches!(
+            data.op.as_str(),
+            "state"
+                | "navigation"
+                | "watch"
+                | "openWeb"
+                | "usages"
+                | "board"
+                | "arrange"
+                | "saveBoard"
+                | "renameBoard"
+                | "deleteBoard"
+                | "trashBoard"
+                | "restoreBoard"
+                | "purgeBoard"
+                | "add"
+                | "folder"
+                | "deleteFolder"
+                | "edit"
+                | "move"
+                | "moveBack"
+                | "trash"
+                | "purge"
+                | "missingCovers"
+                | "retry"
+                | "plan"
+                | "deletePlan"
+                | "addSteps"
+                | "removeSteps"
+                | "done"
+                | "order"
+        )
+    {
+        return forbidden();
+    }
+    if data.op == "openWeb" {
+        return run(move || lib.open_web(login)).await;
+    }
     if data.op == "watch" {
-        return Json(lib.watch(data.since, &data.instance).await).into_response();
+        let response = lib.watch(data.since, &data.instance).await;
+        if !login.active(&lib).await {
+            return unauthorized();
+        }
+        return Json(response).into_response();
     }
     if matches!(data.op.as_str(), "state" | "navigation") {
         return run_json(move || lib.catalog_bytes(&data)).await;
     }
     run(move || lib.execute(data)).await
 }
-async fn connection(State(lib): State<Shared>) -> Json<Value> {
-    Json(json!({"clip":&lib.clip,"app":"polka","v":1}))
+async fn connection(State(lib): State<Shared>, Extension(login): Extension<Login>) -> Response {
+    let clip = match login {
+        Login::Owner => lib.clip.clone(),
+        #[cfg(any(test, all(target_os = "linux", feature = "server")))]
+        Login::Device {
+            secret,
+            capture: false,
+        } => devices::clip_key(&secret),
+        _ => return unauthorized(),
+    };
+    Json(json!({"clip":clip,"app":"polka","v":1})).into_response()
 }
-async fn capture(State(lib): State<Shared>, Json(data): Json<Request>) -> Response {
+async fn capture(
+    State(lib): State<Shared>,
+    Extension(login): Extension<Login>,
+    Json(data): Json<Request>,
+) -> Response {
+    if !login.active(&lib).await {
+        return unauthorized();
+    }
     if data.op == "verify" {
         return Json(json!({"ok":true})).into_response();
     }
@@ -258,7 +434,15 @@ struct Upload {
     cover: i64,
     generation: String,
 }
-async fn upload(State(app): State<Shared>, Query(query): Query<Upload>, data: Bytes) -> Response {
+async fn upload(
+    State(app): State<Shared>,
+    Extension(login): Extension<Login>,
+    Query(query): Query<Upload>,
+    data: Bytes,
+) -> Response {
+    if !login.active(&app).await {
+        return unauthorized();
+    }
     run(move || {
         app.upload_checked(
             query.folder,

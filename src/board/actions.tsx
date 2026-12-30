@@ -6,6 +6,7 @@ import {
   Maximize2,
   Minus,
   MoveUpRight,
+  PaintBucket,
   PenLine,
   Plus,
   Redo2,
@@ -47,6 +48,7 @@ type SelectionCommands = {
   source: (url: string) => void
   connect: (id: string) => void
   caption: (wire: Wire) => void
+  background: () => void
   fit: () => void
 }
 export function selectionActions(g: GraphActions, ids: Set<string>, commands: SelectionCommands): Actions {
@@ -77,6 +79,8 @@ export function selectionActions(g: GraphActions, ids: Set<string>, commands: Se
   }
   if (block && block.kind !== 'ink')
     actions.push({ name: tr('Начать связь'), icon: <MoveUpRight />, on: () => connect(block.id) })
+  if (nodes.some((n) => g.isPhoto(n.data.block)))
+    actions.push({ name: tr('Фон'), icon: <PaintBucket />, on: commands.background })
   if (wire) {
     if (ids.size === 1)
       actions.push({

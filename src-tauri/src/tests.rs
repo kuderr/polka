@@ -1,3 +1,5 @@
+mod board_trash;
+
 #[test]
 fn encoded_addresses_remain_editable_after_normalization() -> Result<()> {
     let (_dir, db) = open();

@@ -141,12 +141,15 @@ Clients that support [MCP prompts](https://modelcontextprotocol.io/specification
 ## Example requests
 
 - “Find my Polka items on lighting in Unreal Engine. Show the ones about fog with their titles and original links. Leave the library unchanged.”
+- “On my Light and Shadow board, find the Fog card. Which arrows lead into it and which lead out? Include the labels and connected notes. Leave the board unchanged.”
 - “Turn these links into a weekend study list. Reuse any cards I’ve already saved and put the introductory lesson first.”
 - “Find lighting references in my Unreal Engine project. Create a board called Light and Shadow with three cards. Connect each card to a short note about what to look for.”
 
 ## Tool reference
 
 Start with `library_overview` and `search_materials`. Use the actual IDs returned by the connected library. For another page of results, pass `next_offset` as `offset` with the same filters. Search excludes Trash. The tools cannot delete records, edit existing cards, change settings or access arbitrary files.
+
+For a question about a specific card, use `read_material` with its ID to read the note. Board connections require a separate `read_board` call for the relevant board. Find the block whose `item` matches the card ID, then follow that block’s `id` in the connectors’ `from` and `to` fields. A connector with `arrow: false` has no direction. Check subsequent pages for additional connectors. Include the board name in the request if the same card appears in several places.
 
 | Tool | Inputs and results |
 | --- | --- |
