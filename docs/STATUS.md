@@ -4,7 +4,7 @@
 
 ### Local checks
 
-On Windows x64 with Node.js 24 and Rust 1.101.0, 34 JavaScript unit tests and 58 Rust tests passed. Formatting and Clippy checks covered the full build and the standalone server. The Windows build produced a portable EXE and an NSIS installer.
+On Windows x64 with Node.js 24 and Rust 1.101.0, 34 JavaScript unit tests and 59 Rust tests passed. Formatting and Clippy checks covered the full build and the standalone server. The Windows build produced a portable EXE and an NSIS installer.
 
 A local `npm audit` and `cargo audit` reported no known vulnerabilities in the locked dependencies. RustSec flagged three unmaintained transitive crates (`zbus_names`, `zvariant` and `zvariant_derive`) in the Linux desktop plugins’ zbus 5 dependency tree. Polka does not override those plugins’ version requirements.
 
@@ -23,7 +23,7 @@ A local `npm audit` and `cargo audit` reported no known vulnerabilities in the l
 #### Website
 
 - Tests covered 19 viewport sizes per language across Chromium, Firefox and WebKit, for 456 combinations. Product screenshots use the demo library. Browser tests covered system language selection, manual preference, explicit language links and unavailable storage. Screenshots of MCP settings opened in each language and returned keyboard focus to the link.
-- The 22-second silent tour uses a recording of the built-in demo. Playback starts on request. Closing the dialog stops playback and returns keyboard focus to the play link. The folder itself replays its animation on activation. The six additional keyboard shortcuts are available without JavaScript.
+- The 22-second silent tour uses a recording of the built-in demo. Playback starts on request. Closing the dialog stops playback and returns keyboard focus to the play link. The folder itself replays its animation on activation. The six additional keyboard shortcuts and screenshot links are available without JavaScript. Tests covered keyboard scrolling and closing a screenshot on a landscape phone. A simulated decoder failure switched from MP4 to WebM, then to a pair of download links when both failed.
 - Checks covered the built-in guides to installation, sync, ZIP backups and agent setup. The library size comparison and storage diagram work with the keyboard and with JavaScript disabled. An automated test checks that the landing page has no direct links to Markdown files and compares its displayed values with a separate file of raw measurements.
 
 #### MCP clients
@@ -38,6 +38,7 @@ A local `npm audit` and `cargo audit` reported no known vulnerabilities in the l
 - Tests used separate SQLite profiles and copied files between two directories. They covered delayed delivery, missing attachments, file replacement with the same size and modification time, older versions, divergent edits, recovery of both versions from ZIP backups and rejection of stale writes after a restart. An unsaved board draft could be saved as a separate copy.
 - A regression test interrupted the first snapshot between reading the folder and writing the catalog. Only the original computer could finish setup after disconnecting and restarting. The second computer waited and received the complete version.
 - Two local Syncthing clients on Windows synchronized a synthetic library over loopback. With both clients offline, changes on each side produced a conflict. After resolution and restart, all 55 cards, the board, the list and the attachment contents matched. No files were manually copied between these folders.
+- A regression test saves a new item after the backup reader has pinned a SQLite snapshot. The writer is available and the first archive keeps the previous revision. The next archive includes the new item. The ZIP test compares the streamed catalog with the full snapshot, including original covers, a trashed item, shelf order and a board. It also checks the contents of every attachment.
 - A byte counter tracked reads during repeated text edits. The sender caches data for one session. The receiver verifies it with SHA-256.
 - A synthetic Windows library contained an image, a timestamp, a study list and a board. On Debian under QEMU, the tester opened the directory through the native dialog, added a note and transferred the files back to Windows. Both the original data and the new note survived. With the window minimized to the system tray, a new note added through MCP reached the same folder.
 - In a separate test with three profiles, two devices chose different versions. The third rejected a stale choice. All nine archives were restored with their attachments. After the profiles agreed on a version and restarted, they completed 27 consecutive transfers.
@@ -75,6 +76,8 @@ On the same computer, five runs of the revised test against the earlier 1.3 buil
 In a separate test, each build opened the same 100,000-card profile five times. From process launch to the first full API response, the median fell from 1,286 ms to 281 ms. Peak process private memory during a full response fell from 553 MiB to 70 MiB. These two measurements exclude browser rendering. All 17 fields and the order of the 100,000 cards matched across builds.
 
 The test sent 200 cards per run through the extension module in five batches of 40. The median time for a batch to appear in the open window was 88.4 ms, 90.6 ms and 99.1 ms respectively. For all three library sizes, the browser initially kept 63 cards in the DOM.
+
+We also exported a separate library with 100,000 synthetic text cards and no attachments five times per build. Each time, a client started saving 80 notes 25 ms after requesting the export. We checked every title, note and revision inside each ZIP and counted all 100,400 cards at the end. On Windows, streaming the catalog into the ZIP reduced peak server commit size from 279 MiB to 12 MiB. The median time to receive the ZIP fell from 674 ms to 494 ms. A separate SQLite reader in WAL mode reduced the median latency of the first overlapping save from 169 ms to 2.4 ms. Media-heavy exports also depend on the speed of the drive.
 
 In each run, eight clients wrote 2,010 items over ten rounds. Each round included a shared URL. Polka recognized all seven duplicate submissions without losing any writes. A ninth client received every change, with each new card arriving exactly once. Tests also confirmed that an invalid batch rolled back, a change of server process triggered a full refresh and a small edit needed only an incremental update. For a library of 10,000 cards, five new notes required a 1,849-byte update. The full snapshot was 5.27 MB.
 

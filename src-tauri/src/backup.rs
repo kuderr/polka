@@ -98,7 +98,7 @@ impl<W: Write> Write for CatalogWriter<W> {
     }
 }
 
-fn write_catalog(to: impl Write, state: &Value, limit: u64) -> Result<()> {
+fn write_catalog(to: impl Write, state: &impl serde::Serialize, limit: u64) -> Result<()> {
     let mut writer = CatalogWriter {
         inner: BufWriter::with_capacity(64 * 1024, to),
         remaining: limit,
@@ -134,8 +134,24 @@ pub(crate) fn media(v: &Value) -> Result<BTreeSet<String>> {
     Ok(keys)
 }
 pub fn backup(app: Shared) -> Result<NamedTempFile> {
-    let state = app.archive_snapshot()?;
-    snapshot_zip(&app, &state, LIMITS, |id| Ok(File::open(app.file(id)?)?))
+    write_zip(
+        &app,
+        LIMITS,
+        |zip| {
+            // Stream the rows and collect attachment IDs from the same
+            // revision. Release the reader before copying any file contents.
+            app.read_archive(|db, rev| {
+                write_catalog(zip, &crate::store::archive_catalog(db, rev)?, MAX_CATALOG)?;
+                let mut keys = BTreeSet::new();
+                visit_media(db, |name| {
+                    keys.insert(name.to_owned());
+                    Ok(())
+                })?;
+                Ok(keys)
+            })
+        },
+        |id| Ok(File::open(app.file(id)?)?),
+    )
 }
 
 pub(crate) fn snapshot_zip(
@@ -144,13 +160,29 @@ pub(crate) fn snapshot_zip(
     limits: ArchiveLimits,
     open: impl Fn(&str) -> Result<File>,
 ) -> Result<NamedTempFile> {
+    write_zip(
+        app,
+        limits,
+        |zip| {
+            write_catalog(zip, state, MAX_CATALOG)?;
+            media(state)
+        },
+        open,
+    )
+}
+
+fn write_zip(
+    app: &Shared,
+    limits: ArchiveLimits,
+    catalog: impl FnOnce(&mut ZipWriter<&mut File>) -> Result<BTreeSet<String>>,
+    open: impl Fn(&str) -> Result<File>,
+) -> Result<NamedTempFile> {
     let mut f = NamedTempFile::new_in(&app.root)?;
     let mut zip = ZipWriter::new(f.as_file_mut());
     let opts = SimpleFileOptions::default().compression_method(CompressionMethod::Stored);
     zip.start_file("library.json", opts)?;
-    write_catalog(&mut zip, state, MAX_CATALOG)?;
     let mut total = 0;
-    for name in media(state)? {
+    for name in catalog(&mut zip)? {
         let source = open(&name)?;
         let size = source.metadata()?.len();
         limits.add_attachment(&mut total, size)?;
@@ -346,6 +378,27 @@ fn restore_with_limits<R: Read + Seek>(
     app.changed(&db);
     Ok(rows(&state, "items")?.len())
 }
+
+fn visit_media(db: &rusqlite::Connection, mut visit: impl FnMut(&str) -> Result<()>) -> Result<()> {
+    // Boards, shelf orders and study lists reference cards by ID. Include
+    // trashed cards too, and validate every media reference before deleting.
+    let mut query = db.prepare(
+        "SELECT attachment, cover, original_cover FROM items
+         WHERE attachment IS NOT '' OR cover IS NOT '' OR original_cover IS NOT ''",
+    )?;
+    let mut rows = query.query([])?;
+    while let Some(row) = rows.next()? {
+        for column in 0..3 {
+            let name = row.get_ref(column)?.as_str()?;
+            if !name.is_empty() {
+                ensure!(valid_hash(name), "Неверное имя вложения");
+                visit(name)?;
+            }
+        }
+    }
+    Ok(())
+}
+
 pub fn clean_orphans(lib: &Shared) -> Result<()> {
     let db = lib.conn()?;
     let dir = lib.root.join("files");
@@ -362,22 +415,10 @@ pub fn clean_orphans(lib: &Shared) -> Result<()> {
         return Ok(());
     }
 
-    // Boards, shelf orders and study lists reference cards by ID. Include
-    // trashed cards too, and validate every media reference before deleting.
-    let mut query = db.prepare(
-        "SELECT attachment, cover, original_cover FROM items
-         WHERE attachment IS NOT '' OR cover IS NOT '' OR original_cover IS NOT ''",
-    )?;
-    let mut rows = query.query([])?;
-    while let Some(row) = rows.next()? {
-        for column in 0..3 {
-            let name = row.get_ref(column)?.as_str()?;
-            if !name.is_empty() {
-                ensure!(valid_hash(name), "Неверное имя вложения");
-                *files.get_mut(name).context("Отсутствует вложение")? = true;
-            }
-        }
-    }
+    visit_media(&db, |name| {
+        *files.get_mut(name).context("Отсутствует вложение")? = true;
+        Ok(())
+    })?;
     for (name, referenced) in files {
         if !referenced {
             let _ = std::fs::remove_file(dir.join(name));
@@ -410,6 +451,19 @@ mod tests {
         let state = app.archive_snapshot()?;
         let live = media(&state)?;
         assert_eq!(live.len(), 4);
+        let file = backup(app.clone())?;
+        let mut zip = ZipArchive::new(file.as_file())?;
+        assert_eq!(
+            serde_json::from_reader::<_, Value>(zip.by_name("library.json")?)?,
+            state
+        );
+        assert_eq!(zip.len(), live.len() + 1);
+        for id in &live {
+            let mut bytes = vec![];
+            zip.by_name(&format!("files/{id}"))?
+                .read_to_end(&mut bytes)?;
+            assert_eq!(hash(&bytes), *id);
+        }
         let orphan = app.file(&app.store(b"orphan")?)?;
         let unrelated = app.root.join("files").join("keep.txt");
         std::fs::write(&unrelated, b"keep")?;

@@ -120,6 +120,43 @@ async function tab(width, height, lang = 'ru', options = {}) {
   }
   return page
 }
+
+async function checkVideoFallback(page) {
+  // Simulate a Baseline-only H.264 decoder without depending on installed codecs.
+  await page.evaluate(() => {
+    const video = HTMLVideoElement.prototype
+    video.canPlayType = (type) => (type.includes('avc1.640028') ? '' : 'probably')
+    Object.defineProperty(video, 'src', { writable: true, value: '' })
+    video.play = () => Promise.reject(new DOMException('Use native controls', 'NotAllowedError'))
+  })
+  const watch = page.locator('.watch')
+  const video = page.locator('dialog[open] video')
+  await watch.focus()
+  await page.keyboard.press('Enter')
+  assert.match(await video.evaluate((v) => v.src), /guide\.webm$/)
+  await page.keyboard.press('Escape')
+  await video.waitFor({ state: 'detached' })
+
+  // A positive capability check does not guarantee successful decoding.
+  await page.evaluate(() => {
+    HTMLVideoElement.prototype.canPlayType = () => 'probably'
+  })
+  await watch.click()
+  assert.match(await video.evaluate((v) => v.src), /guide\.mp4$/)
+  await video.dispatchEvent('error')
+  assert.match(await video.evaluate((v) => v.src), /guide\.webm$/)
+  await video.dispatchEvent('error')
+  const files = page.locator('dialog[open] a[download]')
+  await files.first().waitFor()
+  assert.deepEqual(await files.evaluateAll((links) => links.map((a) => a.getAttribute('href'))), [
+    'media/guide.mp4',
+    'media/guide.webm',
+  ])
+  assert(await files.first().evaluate((a) => document.activeElement === a))
+  await page.keyboard.press('Escape')
+  assert(await watch.evaluate((a) => document.activeElement === a))
+}
+
 try {
   if (preview) {
     for (const [width, height, lang] of [
@@ -260,6 +297,16 @@ try {
         }),
         1440
       )
+      if (lang === 'en') {
+        await page.setViewportSize({ width: 667, height: 320 })
+        const close = await page.locator('dialog .close').boundingBox()
+        const frame = await page.locator('dialog .viewer').boundingBox()
+        assert(close && close.y >= 0 && frame && frame.y + frame.height <= 320)
+        await page.keyboard.press('Tab')
+        await page.locator('dialog .viewer:focus').waitFor()
+        await page.keyboard.press('PageDown')
+        await page.waitForFunction(() => document.querySelector('dialog .viewer').scrollTop > 0)
+      }
       await page.keyboard.press('Escape')
       assert(await screen.evaluate((link) => document.activeElement === link))
       for (const width of widths) {
@@ -382,11 +429,13 @@ try {
         }, slug)
         assert.equal(await active.locator('img').getAttribute('src'), picturePath(lang, slug))
         await active.locator('img').evaluate((img) => img.decode())
-        await active.locator('button').click()
+        const zoom = active.locator('a.zoom')
+        assert.equal(await zoom.getAttribute('href'), picturePath(lang, slug))
+        await zoom.click()
         await page.locator('dialog[open] img').waitFor()
         await page.keyboard.press('Escape')
         assert.equal(await page.locator('dialog').isVisible(), false)
-        assert(await active.locator('button').evaluate((btn) => document.activeElement === btn))
+        assert(await zoom.evaluate((link) => document.activeElement === link))
         await page.locator('#tab-' + slug).focus()
       }
       await page.setViewportSize({ width: 1270, height: 840 })
@@ -527,7 +576,7 @@ try {
     const playable = await tour.evaluate(() => {
       const probe = document.createElement('video')
       return Boolean(
-        probe.canPlayType('video/mp4; codecs="avc1.42E01E"') || probe.canPlayType('video/webm; codecs="vp9"')
+        probe.canPlayType('video/mp4; codecs="avc1.640028"') || probe.canPlayType('video/webm; codecs="vp9"')
       )
     })
     if (playable) {
@@ -564,6 +613,7 @@ try {
       assert(await tour.locator('.watch').evaluate((button) => button === document.activeElement))
       console.log('On-demand video played and closed')
     }
+    await checkVideoFallback(tour)
     await tour.close()
     const linux = await tab(1100, 800, 'ru', { platform: 'Linux x86_64' })
     assert((await linux.locator('#get').getAttribute('href')).endsWith('.deb'))
@@ -598,6 +648,10 @@ try {
     assert.equal(await noJS.locator('#get').getAttribute('href'), '#downloads')
     assert.equal(await noJS.locator('.files a').count(), 8)
     assert.equal(await noJS.locator('.watch').getAttribute('href'), 'media/guide.mp4')
+    await noJS.locator('#view-cards a.zoom').focus()
+    await noJS.keyboard.press('Enter')
+    await noJS.waitForURL(url + picturePath('ru', 'cards'))
+    await noJS.goBack()
     await noJS.locator('#shortcuts summary').click()
     await noJS.locator('#shortcuts dd').last().waitFor()
     await noJS.locator('#connect summary').click()

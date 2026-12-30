@@ -179,7 +179,7 @@ function page(lang, entry = false) {
   <link rel="preload" href="fonts/inter-${lang === 'ru' ? 'cyrillic' : 'latin'}.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="media/folder.webp" as="image">
   <link rel="stylesheet" href="style.css">
-  <noscript><style>.menu,.chooser,.prompts,.copy,.expand{display:none}.prompt-text p::before{display:none}.zoom{pointer-events:none}.showcase noscript{display:block;text-align:center;padding:1em}.showcase noscript a{text-decoration:underline}</style></noscript>
+  <noscript><style>.menu,.chooser,.prompts,.copy{display:none}.prompt-text p::before{display:none}.showcase noscript{display:block;text-align:center;padding:1em}.showcase noscript a{text-decoration:underline}</style></noscript>
   <script src="site.js" defer></script>
 </head>
 <body id="top">
@@ -230,7 +230,7 @@ function page(lang, entry = false) {
         <div class="chooser" role="tablist" aria-label="${gallery.label}">
           ${screens.map(([slug, shape], i) => `<button role="tab" id="tab-${slug}" aria-selected="${!i}" aria-controls="view-${slug}" tabindex="${i ? -1 : 0}">${icon(shape, 19)}${gallery[slug][0]}</button>`).join('\n          ')}
         </div>
-        <a class="watch" href="media/guide.mp4" data-webm="media/guide.webm" data-caption="${tour.caption}" aria-haspopup="dialog">
+        <a class="watch" href="media/guide.mp4" data-webm="media/guide.webm" data-caption="${tour.caption}">
           ${icon('play', 16)} ${tour.play} <span>0:22</span>
         </a>
       </div>
@@ -240,10 +240,10 @@ function page(lang, entry = false) {
             const [name, caption, alt] = gallery[slug]
             return `<div id="view-${slug}" role="tabpanel" aria-labelledby="tab-${slug}"${i ? ' hidden' : ''}>
           <figure>
-            <button type="button" class="zoom" aria-label="${gallery.zoom} · ${name}">
+            <a class="zoom" href="${picturePath(lang, slug)}" aria-label="${gallery.zoom} · ${name}">
               <img width="1440" height="900" src="${picturePath(lang, slug)}" alt="${alt}" loading="lazy">
               <span class="expand">${icon('expand', 19)}</span>
-            </button>
+            </a>
             <figcaption>${caption}</figcaption>
           </figure>
         </div>`
@@ -325,6 +325,7 @@ function page(lang, entry = false) {
       ${link(repo, 'GitHub')}
     </nav>
   </footer>
+  <template id="tour-files"><p class="tour-files">${nav.download} <a download href="media/guide.mp4">MP4</a> <a download href="media/guide.webm">WebM</a></p></template>
   <dialog aria-label="${viewer.label}"><button type="button" class="close" aria-label="${viewer.close}">${icon('close', 23)}</button><div class="viewer"></div></dialog>
 </body>
 </html>

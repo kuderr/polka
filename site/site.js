@@ -168,17 +168,30 @@ const modal = $('dialog')
 const viewer = $('.viewer')
 const watch = $('.watch')
 const viewerLabel = modal.getAttribute('aria-label')
+if (modal.showModal) watch.setAttribute('aria-haspopup', 'dialog')
 watch.addEventListener('click', (event) => {
   if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || !modal.showModal) return
-  const video = document.createElement('video')
-  // Only create a media element on request, including in data saver mode.
-  const source = video.canPlayType('video/mp4; codecs="avc1.42E01E"')
-    ? watch.href
-    : video.canPlayType('video/webm; codecs="vp9"')
-      ? watch.dataset.webm
-      : null
-  if (!source) return
   event.preventDefault()
+  const video = document.createElement('video')
+  // Probe the actual H.264 High profile and keep VP9 for decoder failures.
+  const sources = []
+  if (video.canPlayType('video/mp4; codecs="avc1.640028"')) sources.push(watch.href)
+  if (video.canPlayType('video/webm; codecs="vp9"')) sources.push(watch.dataset.webm)
+  function playNext() {
+    if (!modal.open || !video.isConnected) return
+    const source = sources.shift()
+    if (!source) {
+      video.replaceWith($('#tour-files').content.cloneNode(true))
+      viewer.querySelector('a').focus()
+      return
+    }
+    video.src = source
+    video.play().catch((error) => {
+      // Autoplay restrictions still allow manual play. Media errors have their own event.
+      if (error.name === 'NotSupportedError' && !video.error && video.getAttribute('src') === source)
+        playNext()
+    })
+  }
   const caption = document.createElement('p')
   caption.id = 'tour-caption'
   caption.textContent = watch.dataset.caption
@@ -188,38 +201,36 @@ watch.addEventListener('click', (event) => {
   video.playsInline = true
   video.controls = true
   video.muted = true
-  video.src = source
+  video.addEventListener('error', playNext)
+  viewer.removeAttribute('tabindex')
   viewer.replaceChildren(video, caption)
   modal.setAttribute('aria-label', label)
   watch.focus({ preventScroll: true })
   modal.showModal()
-  // Browser policies may require a second click on the native controls.
-  video.play().catch(() => {})
+  playNext()
 })
-for (const button of all('.zoom, [data-screen]')) {
-  button.addEventListener('click', (event) => {
+for (const link of all('.zoom, [data-screen]')) {
+  if (!modal.showModal) continue
+  link.setAttribute('aria-haspopup', 'dialog')
+  link.addEventListener('click', (event) => {
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
-    const image = button.querySelector('img')?.cloneNode() ?? new Image()
-    if (button.hasAttribute('data-screen')) {
-      if (typeof modal.showModal !== 'function') return
-      event.preventDefault()
-      image.src = button.href
-      image.alt = button.textContent.trim()
+    event.preventDefault()
+    const image = link.querySelector('img')?.cloneNode() ?? new Image()
+    if (link.hasAttribute('data-screen')) {
+      image.src = link.href
+      image.alt = link.textContent.trim()
       image.width = 1440
       image.height = 900
     }
     image.loading = 'eager'
-    if (typeof modal.showModal !== 'function') {
-      location.href = image.src
-      return
-    }
     modal.setAttribute('aria-label', viewerLabel)
+    // WebKit needs an explicit tab stop to scroll a large screenshot by keyboard.
+    viewer.tabIndex = 0
     viewer.replaceChildren(image)
-    // WebKit does not always focus a button when it is tapped. Set the
-    // return point before entering the dialog, including for keyboard users.
-    button.focus({ preventScroll: true })
+    // Set the return point explicitly for taps in WebKit.
+    link.focus({ preventScroll: true })
     modal.showModal()
-    viewer.scrollLeft = 0
+    viewer.scrollTo(0, 0)
   })
 }
 $('.close').addEventListener('click', () => modal.close())

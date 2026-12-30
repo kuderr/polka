@@ -2,14 +2,17 @@
 //! The HTTP path serializes rows directly into the response buffer. Only callers
 //! that edit a snapshot (e.g. ZIP export) need the whole object tree in memory.
 use super::{list, previews, Library, Request};
-use anyhow::Result;
-use rusqlite::{types::ValueRef, Connection, OptionalExtension, Row};
+use anyhow::{Context, Result};
+use rusqlite::{types::ValueRef, Connection, OpenFlags, OptionalExtension, Row};
 use serde::{
     ser::{Error, SerializeMap, SerializeSeq},
     Serialize, Serializer,
 };
 use serde_json::{json, Value};
-use std::sync::atomic::Ordering;
+use std::{
+    path::Path,
+    sync::{atomic::Ordering, Mutex},
+};
 
 #[derive(Serialize)]
 struct Catalog<'db> {
@@ -83,24 +86,34 @@ impl Serialize for Cards<'_> {
 }
 
 pub fn snapshot(db: &Connection, rev: u64) -> Result<Value> {
-    Ok(serde_json::to_value(read_state(db, rev, None, false)?)?)
+    Ok(serde_json::to_value(read_state(
+        db,
+        rev,
+        None,
+        View::Shelf,
+    )?)?)
 }
 
-fn read_state(
-    db: &Connection,
-    rev: u64,
-    since: Option<u64>,
-    navigation: bool,
-) -> Result<Catalog<'_>> {
+#[derive(PartialEq)]
+enum View {
+    Navigation,
+    Shelf,
+    Archive,
+}
+
+fn read_state(db: &Connection, rev: u64, since: Option<u64>, view: View) -> Result<Catalog<'_>> {
     let mut result = json!({"rev":rev,"format":3,
         "folders":list(db,"SELECT id,ifnull(parent,0),name FROM folders ORDER BY id","id parent name")?,
         "plans":list(db,"SELECT id,name FROM plans ORDER BY id","id name")?,
         "steps":list(db,"SELECT plan,item,position,done FROM steps ORDER BY plan,position","plan item position done")?,
-        "previews":previews(db)?,"agentMode":crate::agents::mode(db)?});
-    if navigation {
+        "previews":previews(db)?});
+    if view != View::Archive {
+        result["agentMode"] = json!(crate::agents::mode(db)?);
+    }
+    if view == View::Navigation {
         result["items"] = json!([]);
     } else {
-        crate::board::append(db, &mut result, false)?;
+        crate::board::append(db, &mut result, view == View::Archive)?;
     }
     if let Some(s) = since {
         let mut query=db.prepare("SELECT id FROM card_changes WHERE rev>? AND NOT EXISTS (SELECT 1 FROM items WHERE items.id=card_changes.id)")?;
@@ -112,11 +125,54 @@ fn read_state(
     }
     Ok(Catalog {
         fields: result,
-        items: (!navigation).then_some(Cards { db, since }),
+        items: (view != View::Navigation).then_some(Cards { db, since }),
     })
 }
 
+pub(crate) fn archive_catalog(db: &Connection, rev: u64) -> Result<impl Serialize + '_> {
+    read_state(db, rev, None, View::Archive)
+}
+
+fn archive(db: &Connection, rev: u64) -> Result<Value> {
+    Ok(serde_json::to_value(archive_catalog(db, rev)?)?)
+}
+
+// A library on a filesystem without WAL support keeps the existing serialized
+// path. Open once alongside the writer, never by reopening a path mid-export.
+pub(super) fn archive_reader(database: &Path) -> Option<Mutex<Connection>> {
+    let reader = Connection::open_with_flags(database, OpenFlags::SQLITE_OPEN_READ_ONLY).ok()?;
+    let mode: String = reader
+        .pragma_query_value(None, "journal_mode", |r| r.get(0))
+        .ok()?;
+    mode.eq_ignore_ascii_case("wal").then(|| Mutex::new(reader))
+}
+
 impl Library {
+    pub fn archive_snapshot(&self) -> Result<Value> {
+        self.read_archive(archive)
+    }
+
+    pub(crate) fn read_archive<T>(
+        &self,
+        read: impl FnOnce(&Connection, u64) -> Result<T>,
+    ) -> Result<T> {
+        let Some(reader) = &self.archive_reader else {
+            let writer = self.conn()?;
+            return read(&writer, self.rev.load(Ordering::SeqCst));
+        };
+        // Never queue a second backup while holding the writer. BEGIN is
+        // deferred, so pin the WAL snapshot with a real read before capturing
+        // its revision. Subsequent commits can proceed during serialization.
+        let mut reader = reader.lock().ok().context("Archive reader unavailable")?;
+        let tx = reader.transaction()?;
+        let rev = {
+            let _writer = self.conn()?;
+            tx.query_row("SELECT 1 FROM library_info WHERE id=1", [], |_| Ok(()))?;
+            self.rev.load(Ordering::SeqCst)
+        };
+        read(&tx, rev)
+    }
+
     fn catalog<'db>(&self, db: &'db Connection, req: &Request) -> Result<Catalog<'db>> {
         let rev = self.rev.load(Ordering::SeqCst);
         let navigation = req.op == "navigation";
@@ -129,7 +185,7 @@ impl Library {
             });
         }
         if !req.incremental && !navigation {
-            return read_state(db, rev, None, false);
+            return read_state(db, rev, None, View::Shelf);
         }
         let partial = req.incremental
             && same
@@ -137,7 +193,12 @@ impl Library {
             && req.since < rev
             && !navigation
             && self.changes_valid.load(Ordering::SeqCst);
-        let mut view = read_state(db, rev, partial.then_some(req.since), navigation)?;
+        let projection = if navigation {
+            View::Navigation
+        } else {
+            View::Shelf
+        };
+        let mut view = read_state(db, rev, partial.then_some(req.since), projection)?;
         view.fields["instance"] = json!(instance);
         // Older profiles only have the stable UI identity (id 1). The
         // optional second row rotates when a folder snapshot is applied.
@@ -166,5 +227,30 @@ impl Library {
     pub(crate) fn catalog_bytes(&self, req: &Request) -> Result<Vec<u8>> {
         let db = self.conn()?;
         Ok(serde_json::to_vec(&self.catalog(&db, req)?)?)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn archive_pins_revision_without_blocking_a_save() -> Result<()> {
+        let root = tempfile::tempdir()?;
+        let lib = Library::open(root.path().to_owned())?;
+        let before = lib.archive_snapshot()?;
+        let during = lib.read_archive(|reader, rev| {
+            assert!(reader.is_readonly(rusqlite::MAIN_DB)?);
+            assert!(lib.db.try_lock().is_ok(), "writer held during backup");
+            lib.execute(serde_json::from_value(json!({
+                "op": "add", "items": [{"body":"saved during backup"}]
+            }))?)?;
+            archive(reader, rev)
+        })?;
+        assert_eq!(during, before);
+        let after = lib.archive_snapshot()?;
+        assert_eq!(after["items"][0]["body"], "saved during backup");
+        assert_ne!(after["rev"], before["rev"]);
+        Ok(())
     }
 }

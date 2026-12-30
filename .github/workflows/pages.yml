@@ -45,7 +45,12 @@ jobs:
     name: Test the static site
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    # Keep both site jobs on the browsers matching playwright-core. No apt
+    # downloads or upgrades of the hosted runner are needed during the tests.
+    container: &browsers
+      image: mcr.microsoft.com/playwright:v1.66.1-noble@sha256:6e51ecafc37cbc4a35e851b5610767561f89e7f0de7d2e91032b74a24f854199
+      options: --shm-size=1g
+    timeout-minutes: 15
     outputs:
       publish: ${{ steps.links.outputs.publish }}
     steps:
@@ -61,7 +66,7 @@ jobs:
           CHROME_CHANNEL: chromium
         run: |
           npm ci --no-fund --no-audit
-          npm exec -- playwright-core install --with-deps chromium firefox webkit --no-shell
+          node -e "require('node:assert/strict').equal(require('playwright-core/package.json').version, '1.66.1', 'Update the Playwright image in pages.yml')"
           node scripts/site.mjs --check
           npm run test:docs
           for engine in chromium firefox webkit; do
@@ -99,7 +104,8 @@ jobs:
     name: Check the published site in Chromium
     needs: publish
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    container: *browsers
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -108,10 +114,8 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - name: Install Chromium
-        run: |
-          npm ci --no-fund --no-audit --ignore-scripts
-          npm exec -- playwright-core install --with-deps chromium --no-shell
+      - name: Install the test client
+        run: npm ci --no-fund --no-audit --ignore-scripts
       - name: Wait for the deployed pages, styles and script to match this commit
         run: |
           check_file() {

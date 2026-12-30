@@ -92,7 +92,7 @@ function speed({ speed: s }, lang, icon, repo) {
   }
   const method = `<p>${s.notes[0]}</p>
     <p>${s.notes[1]} ${s.scale}</p>
-    <p class="machine">Polka ${results.polka} · ${results.cpu} · ${results.memoryGiB} GB · Chromium ${results.chromium} · ${results.viewport.join(' × ')}</p>
+    <p class="machine">Polka ${results.polka} · ${results.cpu} · ${results.memoryGiB} GiB · Chromium ${results.chromium} · ${results.viewport.join(' × ')}</p>
     <div class="test-links">
       <a class="text-link" href="${repo}/blob/main/tests/benchmark.mjs">${s.test} ${icon('arrow', 16)}</a>
       <a class="text-link" href="measurements.json" download="Polka-${results.polka}-measurements.json">JSON ${icon('download', 16)}</a>

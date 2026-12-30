@@ -20,6 +20,9 @@ pub const MB: usize = 1024 * 1024;
 pub type Shared = Arc<Library>;
 pub struct Library {
     pub root: PathBuf,
+    // Keep the optional WAL reader tied to this open library. Drop it before
+    // the writer so SQLite can checkpoint on shutdown.
+    archive_reader: Option<Mutex<Connection>>,
     pub db: Mutex<Connection>,
     pub key: String,
     pub clip: String,
@@ -331,6 +334,7 @@ pub(crate) fn list(db: &Connection, sql: &str, fields: &str) -> Result<Vec<Value
     Ok(result)
 }
 mod catalog;
+pub(crate) use catalog::archive_catalog;
 pub use catalog::snapshot;
 
 pub fn previews(db: &Connection) -> Result<bool> {
@@ -384,7 +388,7 @@ impl Library {
             .open(root.join("instance.lock"))?;
         fs2::FileExt::try_lock_exclusive(&lock)
             .context("Библиотека уже открыта. Подключитесь к работающему серверу.")?;
-        let mut db = Connection::open(database)?;
+        let mut db = Connection::open(&database)?;
         let version: i64 = db.pragma_query_value(None, "user_version", |r| r.get(0))?;
         ensure!(
             version <= 3,
@@ -438,6 +442,7 @@ impl Library {
         ensure!(key != clip, "Для расширения нужен отдельный ключ");
         Ok(Arc::new(Self {
             root,
+            archive_reader: catalog::archive_reader(&database),
             db: Mutex::new(db),
             key,
             clip,
@@ -607,13 +612,6 @@ impl Library {
         tx.commit()?;
         self.changed(&db);
         Ok(r)
-    }
-    pub fn archive_snapshot(&self) -> Result<Value> {
-        let db = self.conn()?;
-        let mut state = snapshot(&db, self.rev.load(Ordering::SeqCst))?;
-        crate::board::append(&db, &mut state, true)?;
-        state.as_object_mut().unwrap().remove("agentMode");
-        Ok(state)
     }
     pub fn execute(&self, req: Request) -> Result<Value> {
         // A short-lived, single-use pass keeps the permanent access key out of URLs.

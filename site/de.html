@@ -39,7 +39,7 @@
   <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="media/folder.webp" as="image">
   <link rel="stylesheet" href="style.css">
-  <noscript><style>.menu,.chooser,.prompts,.copy,.expand{display:none}.prompt-text p::before{display:none}.zoom{pointer-events:none}.showcase noscript{display:block;text-align:center;padding:1em}.showcase noscript a{text-decoration:underline}</style></noscript>
+  <noscript><style>.menu,.chooser,.prompts,.copy{display:none}.prompt-text p::before{display:none}.showcase noscript{display:block;text-align:center;padding:1em}.showcase noscript a{text-decoration:underline}</style></noscript>
   <script src="site.js" defer></script>
 </head>
 <body id="top">
@@ -99,35 +99,35 @@
           <button role="tab" id="tab-board" aria-selected="false" aria-controls="view-board" tabindex="-1"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3.5h6v6H4zM14 14h6v6h-6zM13 6.5h2a2 2 0 0 1 2 2v2.5M7 12.5V15a2 2 0 0 0 2 2h2"/></svg>Board</button>
           <button role="tab" id="tab-study" aria-selected="false" aria-controls="view-study" tabindex="-1"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m3 6 1.7 1.7L8 4.5M11.5 6H21M3 13l1.7 1.7L8 11.5M11.5 13H21M3 20l1.7 1.7L8 18M11.5 20H21"/></svg>Lernplan</button>
         </div>
-        <a class="watch" href="media/guide.mp4" data-webm="media/guide.webm" data-caption="Suche eine Karte, verschiebe einen Notizzettel auf der Pinnwand und hake einen Lernschritt ab." aria-haspopup="dialog">
+        <a class="watch" href="media/guide.mp4" data-webm="media/guide.webm" data-caption="Suche eine Karte, verschiebe einen Notizzettel auf der Pinnwand und hake einen Lernschritt ab.">
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg> Demo ansehen <span>0:22</span>
         </a>
       </div>
       <div class="stage">
         <div id="view-cards" role="tabpanel" aria-labelledby="tab-cards">
           <figure>
-            <button type="button" class="zoom" aria-label="Vergrößern · Regal">
+            <a class="zoom" href="media/de/cards.png" aria-label="Vergrößern · Regal">
               <img width="1440" height="900" src="media/de/cards.png" alt="Sechs Lichtreferenzen und die Projektstruktur in Polka" loading="lazy">
               <span class="expand"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
-            </button>
+            </a>
             <figcaption>Ziehe Karten in Ordner. Wähle mehrere aus, um die Sammlung als Markdown zu kopieren.</figcaption>
           </figure>
         </div>
         <div id="view-board" role="tabpanel" aria-labelledby="tab-board" hidden>
           <figure>
-            <button type="button" class="zoom" aria-label="Vergrößern · Board">
+            <a class="zoom" href="media/de/board.png" aria-label="Vergrößern · Board">
               <img width="1440" height="900" src="media/de/board.png" alt="Ein Board verbindet Landschaftsbilder, Notizen und Dokumentation" loading="lazy">
               <span class="expand"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
-            </button>
+            </a>
             <figcaption>Zeichne und verbinde Quellen. Über die Verweise auf einer Karte gelangst du direkt zum Board oder zum Lernschritt.</figcaption>
           </figure>
         </div>
         <div id="view-study" role="tabpanel" aria-labelledby="tab-study" hidden>
           <figure>
-            <button type="button" class="zoom" aria-label="Vergrößern · Lernplan">
+            <a class="zoom" href="media/de/study.png" aria-label="Vergrößern · Lernplan">
               <img width="1440" height="900" src="media/de/study.png" alt="Ein Tutorial zur Beleuchtung und ein Lernplan mit drei Schritten" loading="lazy">
               <span class="expand"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
-            </button>
+            </a>
             <figcaption>Mach beim ersten offenen Schritt weiter. Kopiere die Liste mit abgehakten Aufgaben als Markdown.</figcaption>
           </figure>
         </div>
@@ -264,7 +264,7 @@
     <summary>So haben wir gemessen<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
     <div><p>Median aus fünf Durchläufen pro Größe unter Windows 11 mit Chromium und lokalem Polka-Server. Wir haben Testkarten verwendet und Animationen sowie das Laden von Titelbildern deaktiviert.</p>
     <p>Die Zeit bis zur ersten Karte messen wir ab dem Seitenaufruf. Bei Suche und Einfügen zählen das Rendern und zwei Browserframes mit. Auf deinem Rechner können die Zeiten abweichen. Jedes Diagramm reicht von null bis zum höchsten Median für diesen Vorgang.</p>
-    <p class="machine">Polka 1.3.0 · Intel Core i7-13700K · 32 GB · Chromium 161.0.8219.4 · 1250 × 840</p>
+    <p class="machine">Polka 1.3.0 · Intel Core i7-13700K · 32 GiB · Chromium 161.0.8219.4 · 1250 × 840</p>
     <div class="test-links">
       <a class="text-link" href="https://github.com/kuderr/polka/blob/main/tests/benchmark.mjs">Testcode <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
       <a class="text-link" href="measurements.json" download="Polka-1.3.0-measurements.json">JSON <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-4"/></svg></a>
@@ -345,6 +345,7 @@
       <a class="text-link" href="https://github.com/kuderr/polka">GitHub <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
     </nav>
   </footer>
+  <template id="tour-files"><p class="tour-files">Download <a download href="media/guide.mp4">MP4</a> <a download href="media/guide.webm">WebM</a></p></template>
   <dialog aria-label="App-Ansicht"><button type="button" class="close" aria-label="Schließen"><svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14M19 5 5 19"/></svg></button><div class="viewer"></div></dialog>
 </body>
 </html>

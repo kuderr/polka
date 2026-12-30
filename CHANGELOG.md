@@ -8,6 +8,7 @@
 - Made shelf, board, save and system-wide capture shortcuts customizable. Polka checks for conflicts and lets you restore the defaults.
 - Added a shared context menu for right-click and `Shift+F10` on the shelf, in the project tree, in study lists, on boards and in open cards. Aligned the icons and spacing in the search field.
 - Added folder sync for library snapshots and attachments through an installed cloud drive client. Polka backs up conflicting versions and lets you choose which one to use. After a ZIP restore, you can look up missing covers.
+- While a background sync or ZIP export reads a snapshot, you can still save cards. With SQLite in WAL mode, a separate reader pins the revision. The ZIP writer streams the cards directly into the archive.
 - Folder snapshots and ZIP backups now share the same limit of 16 GiB of unique attachments per snapshot. The ZIP container can hold up to 17 GiB including the catalog and headers.
 - Added a silent 22-second walkthrough, a shortcut reference, installation and MCP guides, a sync diagram, charts and raw timings for 10,000, 50,000 and 100,000 cards to the website. The home page uses your saved language, then your browser language, with English as the fallback.
 - Added **Where it’s used** to jump to a card in its folder, a study step or a board node. Selections, folders and study lists can be copied as Markdown.

@@ -10,6 +10,8 @@ For a normal build from source, see [Development](GUIDE.md#development). This gu
 | [Release](../.github/workflows/release.yml) | Changes to the Rust manifest, lockfile or listed packaging scripts and tests on `main`, manual runs and version tags | Calls CI, builds on Windows, Debian and macOS, tests the packages and MCP, assembles downloads and writes SHA-256 checksums |
 | [Pages](../.github/workflows/pages.yml) | Relevant site changes on pull requests and `main`, successful Release runs and manual runs | Checks eight languages, keyboard controls, links and responsive layouts in three browsers. Deploys `site/` from `main` once matching downloads are available |
 
+Both Pages test jobs use the [Playwright container](https://playwright.dev/docs/docker) with a pinned digest. When updating `playwright-core`, update the image version, digest and version check in [pages.yml](../.github/workflows/pages.yml) together. The browser binaries and their system dependencies come with the image.
+
 CI skips pushes to `main` that change only `site/`, Markdown files, `docs/images/` or the Pages workflow. The [load test](../tests/benchmark.mjs) runs eight concurrent writers and one reader. It checks duplicate handling, incremental updates and rollback of an invalid batch. For five batches of 40 links, it times each batch from submission through the extension module to display in an open window. The thresholds catch large slowdowns on shared runners. Compare several runs on the same machine for closer measurements.
 
 `npm run test:load` and `npm run test:large` write GitHub Actions job summaries. The `load-test` artifact retains JSON and Markdown reports for 14 days. The files are named `benchmark-load` for 10,000 cards and `benchmark-large` for 100,000.
