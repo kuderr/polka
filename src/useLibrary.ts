@@ -13,6 +13,7 @@ import {
   type Outcome,
 } from './model'
 import { Collector, initialSession, type Draft, isFile } from './collect'
+import { resumeOrder } from './shelfOrder'
 
 export const HOTKEY = 'CommandOrControl+Shift+Space'
 export const savedKey = () => localStorage.getItem('polka.shortcut') ?? HOTKEY
@@ -62,7 +63,8 @@ export function useLibrary(
       if (!a) return
       const ticket = current.current
       try {
-        const next = await a.state(full ? 0 : ticket.rev, ticket.instance)
+        let next = await a.state(full ? 0 : ticket.rev, ticket.instance)
+        if (!quickMode && !ticket.rev) next = await resumeOrder(a, next, (message) => toast.error(message))
         if (
           next.items &&
           (next.instance === current.current.instance

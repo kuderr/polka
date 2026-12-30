@@ -4,7 +4,6 @@ from __future__ import annotations
 import http.client
 import json
 import os
-import socket
 import subprocess
 import sys
 import tempfile
@@ -12,11 +11,10 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-PORT = 37841
 
 
-def fetch(route: str, key: str = '', op: str = 'state') -> bytes:
-    conn = http.client.HTTPConnection('127.0.0.1', PORT, timeout=4)
+def fetch(port: int, route: str, key: str = '', op: str = 'state') -> bytes:
+    conn = http.client.HTTPConnection('127.0.0.1', port, timeout=4)
     try:
         if key:
             conn.request('POST', '/api/rpc', json.dumps({'op': op}).encode(),
@@ -32,9 +30,8 @@ def fetch(route: str, key: str = '', op: str = 'state') -> bytes:
 
 
 def check_window(binary: Path, temp: Path) -> None:
-    with socket.socket() as test:
-        test.bind(('127.0.0.1', PORT))  # Avoid touching any existing app.
     profile = temp / 'Polka smoke test'
+    assert not profile.exists()
     windows = sys.platform == 'win32'
     env = {**os.environ, 'POLKA_DATA': str(profile)}
     if windows:
@@ -47,7 +44,11 @@ def check_window(binary: Path, temp: Path) -> None:
                 raise RuntimeError(f'Native app closed during startup with {proc.returncode}')
             try:
                 key = (profile / 'access.key').read_text('utf8')
-                if key and fetch('/') == (ROOT / 'dist/index.html').read_bytes():
+                # Each fresh process advertises its own loopback port. Windows
+                # may still be releasing the previous install's default port.
+                port = json.loads((profile / 'polka-mcp.session').read_text('utf8'))['port']
+                assert isinstance(port, int) and 0 < port <= 65535
+                if key and fetch(port, '/') == (ROOT / 'dist/index.html').read_bytes():
                     break
             except (FileNotFoundError, ConnectionRefusedError):
                 pass
@@ -56,20 +57,22 @@ def check_window(binary: Path, temp: Path) -> None:
             raise RuntimeError(f'No matching embedded site in 40 seconds. '
                                f'Profile created: {profile.exists()}. '
                                f'WebView2 started: {(temp / "webview").exists()}.')
-        state = json.loads(fetch('/api/rpc', key))
+        state = json.loads(fetch(port, '/api/rpc', key))
         assert not state['items'] and state['format'] == 3
-        assert fetch('/Polka-Extension.zip')[:4] == b'PK\x03\x04'
-        login = json.loads(fetch('/api/rpc', key, 'openWeb'))['pass']
+        assert fetch(port, '/Polka-Extension.zip')[:4] == b'PK\x03\x04'
+        login = json.loads(fetch(port, '/api/rpc', key, 'openWeb'))['pass']
         subprocess.run(['node', 'tests/packaged-web.mjs', '--mounted'], cwd=ROOT, check=True,
                        input=login.encode(), timeout=100, env={
                            **os.environ, 'POLKA_TEST_BROWSER': engine, 'CHROME_CHANNEL': 'chromium',
+                           'POLKA_TEST_PORT': str(port),
                        })
         for _ in range(50):
-            state = json.loads(fetch('/api/rpc', key))
+            state = json.loads(fetch(port, '/api/rpc', key))
             if state['boards']:
                 break
             time.sleep(.2)
         assert len(state['items']) == 2 and len(state['boards']) == 1
+        assert len(state['orders']) == 1 and state['orders'][0]['ids'] == [2, 1]
         assert proc.poll() is None
         print(f'{binary.name} PASS · native launch, new profile, {engine} client, library API and extension')
     finally:

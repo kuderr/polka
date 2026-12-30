@@ -17,7 +17,15 @@ A local library for links, notes and files. Save a source while you work, arrang
 
 ## Install
 
-Choose the portable EXE or installer for Windows x64 with WebView2, the universal DMG for macOS or the Debian 12 amd64 DEB. Windows binaries are unsigned. The macOS application has no Apple notarization. Your OS may block a launch. Install the DEB with `sudo apt install ./Polka-linux-amd64.deb`.
+| Platform | Download |
+| --- | --- |
+| Windows x64 · WebView2 | [Portable EXE](https://github.com/kuderr/polka/releases/latest/download/Polka.exe) · [Installer](https://github.com/kuderr/polka/releases/latest/download/Polka-Setup.exe) |
+| macOS · Apple Silicon and Intel | [Universal DMG](https://github.com/kuderr/polka/releases/latest/download/Polka-macOS-universal.dmg) |
+| Linux · Debian 12 x64 | [DEB package](https://github.com/kuderr/polka/releases/latest/download/Polka-linux-amd64.deb) |
+| Chrome and Edge | [Extension ZIP](https://github.com/kuderr/polka/releases/latest/download/Polka-Extension.zip) |
+| Web | [Standalone server for all three platforms](https://github.com/kuderr/polka/releases/latest/download/Polka-Server.zip) |
+
+Windows binaries are unsigned. The macOS application has no Apple notarization. Your OS may block a launch. Compare the downloaded file with the [SHA-256 checksums](https://github.com/kuderr/polka/releases/latest/download/SHA256SUMS.txt). On Debian, run `sudo apt install ./Polka-linux-amd64.deb` from the download directory.
 
 The desktop app serves the same library to your browser through **Настройки → Библиотека → Открыть сайт**. To share one library across devices, run the standalone [server](docs/SERVER.md) behind trusted HTTPS. GitHub Pages only hosts the public product website.
 
@@ -34,6 +42,8 @@ SQLite data and media live on your machine. Link previews make optional requests
 Install Node.js 24.13+, Rust and the [Tauri 2 prerequisites](https://v2.tauri.app/start/prerequisites/). A server-only build does not require desktop libraries.
 
 ```sh
+git clone https://github.com/kuderr/polka.git
+cd polka
 npm ci
 npm start
 # Or build the embedded web server and run the test suites

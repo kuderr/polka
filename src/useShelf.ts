@@ -4,6 +4,7 @@ import { explain } from './api'
 import { descend, filterItems, type Place, type BoardInfo } from './model'
 import { scopeOf, ordered, sortNames, rearrange, type Sort, type ShelfView } from './shelf'
 import type { Store } from './useLibrary'
+import { saveOrder } from './shelfOrder'
 
 const readSort = (v: string | null): Sort | undefined =>
   v && Object.hasOwn(sortNames, v) ? (v as Sort) : undefined
@@ -134,7 +135,7 @@ export function useShelf(s: Store) {
     setOptimistic({ key: context, ids: values })
     chooseSort(display)
     try {
-      const changed = await s.api.rpc<{ version: number }>('arrange', { scope, ids: values, version })
+      const changed = await saveOrder(s.api, lib.identity!, { scope, ids: values, version })
       await s.refresh()
       if (undo)
         toast.success('Порядок сохранён', {

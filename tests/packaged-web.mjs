@@ -10,7 +10,11 @@ if (mounted)
   assert.ok(['darwin', 'win32'].includes(process.platform) && process.env.GITHUB_ACTIONS === 'true')
 const server = mounted ? null : await start(await fresh())
 const url =
-  server?.url ?? 'http://127.0.0.1:37841/#pass=' + encodeURIComponent((await text(process.stdin)).trim())
+  server?.url ??
+  'http://127.0.0.1:' +
+    Number(process.env.POLKA_TEST_PORT) +
+    '/#pass=' +
+    encodeURIComponent((await text(process.stdin)).trim())
 let browser
 try {
   browser = await launchBrowser()
@@ -30,11 +34,55 @@ try {
   assert.deepEqual(await names(), ['Камера', 'Свет'])
   const box = await card('Свет').boundingBox()
   assert.ok(box)
+  // Inject a delay in this document only. On the next load the real API is available.
+  async function holdSave() {
+    await page.evaluate(() => {
+      const send = window.fetch
+      window.fetch = (input, options) => {
+        if (typeof options?.body === 'string' && JSON.parse(options.body).op === 'arrange') {
+          document.documentElement.dataset.held = 'true'
+          return new Promise(() => {})
+        }
+        return send(input, options)
+      }
+    })
+  }
+  // A normal drag followed immediately by reload, without waiting for a toast.
   await dragTo(card('Камера'), card('Свет'), { targetPosition: { x: box.width * 0.75, y: 60 } })
   await page.locator('.material-body').first().and(card('Свет')).waitFor()
   await page.reload()
   await card('Камера').waitFor()
   assert.deepEqual(await names(), ['Свет', 'Камера'])
+
+  await holdSave()
+  await dragTo(card('Свет'), card('Камера'), { targetPosition: { x: box.width * 0.75, y: 60 } })
+  await page.locator('html[data-held="true"]').waitFor()
+  await page.locator('.material-body').first().and(card('Камера')).waitFor()
+  await page.reload()
+  await card('Камера').waitFor()
+  assert.deepEqual(await names(), ['Камера', 'Свет'])
+  assert.deepEqual(
+    await page.evaluate(() => Object.keys(sessionStorage).filter((k) => k.startsWith('polka.order.'))),
+    []
+  )
+  // The pending order was persisted, not just displayed for a single render.
+  await page.reload()
+  await card('Камера').waitFor()
+  assert.deepEqual(await names(), ['Камера', 'Свет'])
+  if (server) {
+    // When another browser saves first, recovery must respect its newer order,
+    // including the version even when the visible order itself is unchanged.
+    const [current] = (await server.rpc('state')).orders
+    assert.deepEqual(current.ids, [2, 1])
+    await holdSave()
+    await dragTo(card('Камера'), card('Свет'), { targetPosition: { x: box.width * 0.75, y: 60 } })
+    await page.locator('html[data-held="true"]').waitFor()
+    const newer = await server.rpc('arrange', current)
+    await page.reload()
+    await card('Камера').waitFor()
+    assert.deepEqual(await names(), ['Камера', 'Свет'])
+    assert.equal((await server.rpc('state')).orders[0].version, newer.version)
+  }
   await card('Доска').click()
   await card('Разложить 2 карточки').click()
   await page.locator('.node-card').nth(1).waitFor()
@@ -46,7 +94,7 @@ try {
   console.log(
     'PACKAGED WEB PASS ·',
     browser.browserType().name(),
-    '· login, notes, drag, saved order and board'
+    '· login, notes, drag, interrupted save, saved order and board'
   )
 } finally {
   await browser?.close()
