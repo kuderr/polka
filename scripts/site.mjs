@@ -1,6 +1,6 @@
 // Static localized marketing pages. No app data, server or runtime packages required.
 import { createHash } from 'node:crypto'
-import { readFile, writeFile } from 'node:fs/promises'
+import { readdir, readFile, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
 import { strict as assert } from 'node:assert'
@@ -16,6 +16,16 @@ const homepage = 'https://kuderr.github.io/polka/'
 const release = repo + '/releases/latest'
 const download = release + '/download/'
 const source = repo + '/archive/refs/heads/main.zip'
+// Pages may cache CSS and JavaScript for longer than the HTML that uses them.
+// Fingerprint each file independently so unrelated assets remain cacheable.
+const browserAssets = new Map()
+for (const name of await readdir(site)) {
+  if (!/\.(css|js)$/.test(name)) continue
+  const digest = createHash('sha256')
+    .update(await readFile(join(site, name)))
+    .digest('hex')
+  browserAssets.set(name, name + '?v=' + digest.slice(0, 12))
+}
 const shapes = {
   globe:
     'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM2 12h20M12 2c5.4 5.7 5.4 14.3 0 20M12 2c-5.4 5.7-5.4 14.3 0 20',
@@ -355,7 +365,12 @@ for (const file of ['index', ...locales]) {
       content = await get(lang)
       verify(content, await get('ru'), lang + '.' + kind)
     }
-    const output = page(lang, entry, kind, content).replace(/[ \t]+$/gm, '')
+    const output = page(lang, entry, kind, content)
+      .replace(/((?:src|href)=")([\w-]+\.(?:js|css))"/g, (_, attr, name) => {
+        assert(browserAssets.has(name), 'Unversioned page asset ' + name)
+        return attr + browserAssets.get(name) + '"'
+      })
+      .replace(/[ \t]+$/gm, '')
     if (process.argv.includes('--check'))
       assert.equal(await readFile(join(site, name), 'utf8'), output, 'Run npm run site to update ' + name)
     else await writeFile(join(site, name), output)

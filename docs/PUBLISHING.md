@@ -87,7 +87,7 @@ The static site works independently of the library server and requires no keys. 
 
 Edit the copy in [site-languages.mjs](../scripts/site-languages.mjs) and [site-guide.mjs](../scripts/site-guide.mjs). Edit the localized [Features](https://kuderr.github.io/polka/features-en.html) and [Run on a server](https://kuderr.github.io/polka/server-en.html) pages in [scripts/features/](../scripts/features) and [scripts/tutorial/](../scripts/tutorial). Each filename uses the lowercase language code. Keep the same section identifiers and list lengths across translations. The templates live in [site.mjs](../scripts/site.mjs), [site-panels.mjs](../scripts/site-panels.mjs), [site-articles.mjs](../scripts/site-articles.mjs) and [site-server.mjs](../scripts/site-server.mjs). Shared styles and behavior live in [style.css](../site/style.css) and [site.js](../site/site.js). [tours.js](../site/tours.js) controls video playback.
 
-Rebuild the entry pages and all eight translations of each page with `npm run site`. Local tests use the same `/polka/` prefix as GitHub Pages.
+Rebuild the entry pages and all eight translations of each page with `npm run site`. The generator adds a content hash to local script and stylesheet URLs, so a refreshed page loads the matching player and layout. Rebuild the pages after editing CSS or JavaScript as well. Local tests use the same `/polka/` prefix as GitHub Pages.
 
 ```sh
 npm run site

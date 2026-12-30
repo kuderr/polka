@@ -5,8 +5,13 @@ export const guide = {
       nav: 'Данные',
       title: 'Где хранятся данные',
       lead: 'Polka работает без аккаунта и интернета. По умолчанию карточки, заметки и вложения хранятся на компьютере. Если включены превью, Polka запрашивает обложки у сайтов.',
-      modes: ['На диске', 'Между устройствами'],
-      paths: ['Этот компьютер', 'Твоя папка', 'Второй компьютер'],
+      modes: ['На диске', 'Облачная папка', 'Свой сервер'],
+      paths: ['Этот компьютер', 'Твоя папка', 'Второй компьютер', 'Сервер Linux'],
+      host: 'Как запустить Polka на своём сервере',
+      access:
+        'Установи Polka на Linux одной командой. На каждом компьютере открой SSH-туннель и введи ключ из файла access.key. Ключ даёт полный доступ к библиотеке.',
+      remote:
+        'Библиотека хранится на твоём сервере. Открой её в приложении или браузере с нескольких устройств одновременно. Домашний компьютер можно выключить.',
       local:
         'Выбери любую папку для копии библиотеки. Polka будет обновлять её после изменений. Рабочая база остаётся на компьютере.',
       cloud:
@@ -66,8 +71,13 @@ export const guide = {
       nav: 'Storage',
       title: 'Where to keep your library',
       lead: 'Polka works offline without an account. Cards, notes and attachments stay on your computer. When link previews are on, Polka contacts the site to fetch a cover image.',
-      modes: ['On disk', 'Across devices'],
-      paths: ['This computer', 'Your folder', 'Second computer'],
+      modes: ['On disk', 'Cloud folder', 'Own server'],
+      paths: ['This computer', 'Your folder', 'Second computer', 'Linux server'],
+      host: 'How to run Polka on your own server',
+      access:
+        'Install Polka on Linux with one command. Open an SSH tunnel on each computer and sign in with the key from access.key. The key grants full access to the library.',
+      remote:
+        'Your library lives on your server. Open it in the app or a browser on several devices at once, even when your home computer is off.',
       local:
         'Choose any folder for a copy of your library. Polka updates the copy after each change. The working database stays on your computer.',
       cloud:
@@ -127,8 +137,13 @@ export const guide = {
       nav: 'Datos',
       title: 'Dónde guardar tu biblioteca',
       lead: 'Polka funciona sin cuenta ni conexión a internet. Las tarjetas, notas y archivos adjuntos se guardan en tu equipo. Con las vistas previas activadas, Polka accede al sitio del enlace para obtener la portada.',
-      modes: ['En disco', 'Entre dispositivos'],
-      paths: ['Este equipo', 'Tu carpeta', 'Segundo equipo'],
+      modes: ['En disco', 'Carpeta en la nube', 'Servidor propio'],
+      paths: ['Este equipo', 'Tu carpeta', 'Segundo equipo', 'Servidor Linux'],
+      host: 'Cómo ejecutar Polka en tu propio servidor',
+      access:
+        'Instala Polka en Linux con un solo comando. Abre un túnel SSH en cada equipo e inicia sesión con la clave de access.key. La clave da acceso completo a la biblioteca.',
+      remote:
+        'La biblioteca se guarda en tu servidor. Puedes abrirla en la aplicación o en el navegador desde varios dispositivos a la vez, incluso si tu equipo de casa está apagado.',
       local:
         'Elige cualquier carpeta para guardar una copia de tu biblioteca. Polka la actualiza después de cada cambio. La base de datos de trabajo se queda en tu equipo.',
       cloud:
@@ -188,8 +203,13 @@ export const guide = {
       nav: 'Dados',
       title: 'Onde guardar sua biblioteca',
       lead: 'O Polka funciona sem conta e sem internet. Cartões, notas e anexos ficam no computador. Com as prévias de links ativadas, o Polka acessa o site para buscar a capa.',
-      modes: ['No disco', 'Entre dispositivos'],
-      paths: ['Este computador', 'Sua pasta', 'Outro computador'],
+      modes: ['No disco', 'Pasta na nuvem', 'Servidor próprio'],
+      paths: ['Este computador', 'Sua pasta', 'Outro computador', 'Servidor Linux'],
+      host: 'Como rodar o Polka no seu servidor',
+      access:
+        'Instale o Polka no Linux com um único comando. Abra um túnel SSH em cada computador e entre com a chave do arquivo access.key. Ela dá acesso total à biblioteca.',
+      remote:
+        'A biblioteca fica no seu servidor. Você pode abri-la no aplicativo ou no navegador em vários dispositivos ao mesmo tempo, mesmo com o computador de casa desligado.',
       local:
         'Escolha qualquer pasta para guardar uma cópia da biblioteca. O Polka atualiza a cópia a cada alteração. O banco de dados em uso fica no computador.',
       cloud:
@@ -249,8 +269,13 @@ export const guide = {
       nav: 'Daten',
       title: 'Wo deine Bibliothek liegt',
       lead: 'Polka funktioniert offline und ohne Konto. Karten, Notizen und Anhänge bleiben auf deinem Rechner. Bei aktivierter Linkvorschau ruft Polka das Titelbild von der verlinkten Website ab.',
-      modes: ['Auf dem Rechner', 'Auf mehreren Geräten'],
-      paths: ['Dieser Rechner', 'Dein Ordner', 'Zweiter Rechner'],
+      modes: ['Lokal', 'Cloud-Ordner', 'Eigener Server'],
+      paths: ['Dieser Rechner', 'Dein Ordner', 'Zweiter Rechner', 'Linux-Server'],
+      host: 'Polka auf dem eigenen Server starten',
+      access:
+        'Installiere Polka unter Linux mit einem Befehl. Öffne auf jedem Rechner einen SSH-Tunnel und melde dich mit dem Schlüssel aus access.key an. Er gewährt vollen Zugriff auf die Bibliothek.',
+      remote:
+        'Deine Bibliothek liegt auf deinem Server. Du kannst sie auf mehreren Geräten gleichzeitig in der App oder im Browser öffnen, auch wenn dein Rechner zu Hause ausgeschaltet ist.',
       local:
         'Wähle einen beliebigen Ordner für eine Kopie deiner Bibliothek. Polka aktualisiert sie nach jeder Änderung. Die aktive Datenbank bleibt auf deinem Rechner.',
       cloud:
@@ -310,8 +335,13 @@ export const guide = {
       nav: 'Données',
       title: 'Où garder votre bibliothèque',
       lead: 'Polka fonctionne hors ligne et sans compte. Fiches, notes et pièces jointes restent sur votre ordinateur. Si les aperçus des liens sont activés, Polka contacte le site pour récupérer la couverture.',
-      modes: ['Sur le disque', 'Entre appareils'],
-      paths: ['Cet ordinateur', 'Votre dossier', 'Autre ordinateur'],
+      modes: ['En local', 'Dossier cloud', 'Votre serveur'],
+      paths: ['Cet ordinateur', 'Votre dossier', 'Autre ordinateur', 'Serveur Linux'],
+      host: 'Comment lancer Polka sur votre serveur',
+      access:
+        'Installez Polka sous Linux en une commande. Ouvrez un tunnel SSH sur chaque ordinateur et connectez-vous avec la clé du fichier access.key. Elle donne un accès complet à la bibliothèque.',
+      remote:
+        'Votre bibliothèque reste sur votre serveur. Ouvrez-la dans l’application ou le navigateur sur plusieurs appareils en même temps, même si votre ordinateur à la maison est éteint.',
       local:
         'Choisissez un dossier pour la copie de votre bibliothèque. Polka la met à jour à chaque modification. La base active reste sur votre ordinateur.',
       cloud:
@@ -375,8 +405,13 @@ export const guide = {
       nav: 'データ',
       title: 'ライブラリの保存先を選ぶ',
       lead: 'Polka はアカウントなしでオフラインでも使えます。カード、メモ、添付ファイルはパソコンに保存されます。リンクのプレビューが有効な場合は、リンク先のサイトからカバー画像を取得します。',
-      modes: ['ディスクに保存', '端末間で同期'],
-      paths: ['このパソコン', '選んだフォルダ', '2 台目のパソコン'],
+      modes: ['ローカル', 'クラウド', '自分のサーバー'],
+      paths: ['このパソコン', '選んだフォルダ', '2 台目のパソコン', 'Linux サーバー'],
+      host: '自分のサーバーで Polka を起動するには',
+      access:
+        'コマンド 1 つで Linux に Polka をインストールできます。各パソコンで SSH トンネルを開き、access.key の鍵でログインします。この鍵でライブラリ内のすべてのデータを閲覧、変更、削除できます。',
+      remote:
+        'ライブラリは自分のサーバーに保存されます。自宅のパソコンの電源を切っても、複数の端末からアプリやブラウザーで同時に開けます。',
       local:
         'ライブラリのコピーを保存するフォルダは自由に選べます。変更のたびに Polka がコピーを更新します。作業用のデータベースはパソコンに残ります。',
       cloud:
@@ -436,8 +471,13 @@ export const guide = {
       nav: '数据',
       title: '选择资料库的存储位置',
       lead: 'Polka 无需注册，离线也能用。卡片、笔记和附件都保存在电脑上。开启链接预览后，Polka 会访问链接指向的网站，获取封面图片。',
-      modes: ['存到本地', '跨设备同步'],
-      paths: ['这台电脑', '所选文件夹', '另一台电脑'],
+      modes: ['本地磁盘', '云盘文件夹', '自建服务器'],
+      paths: ['这台电脑', '所选文件夹', '另一台电脑', 'Linux 服务器'],
+      host: '如何在自己的服务器上运行 Polka',
+      access:
+        '用一条命令在 Linux 上安装 Polka。在每台电脑上建立 SSH 隧道，然后用 access.key 中的密钥登录。此密钥拥有整个资料库的全部访问权限。',
+      remote:
+        '资料库存放在自己的服务器上。即使家里的电脑已关机，你也能在多台设备上同时通过应用或浏览器打开资料库。',
       local:
         '选择任意文件夹来存放资料库副本。每次修改后，Polka 都会更新副本。日常使用的数据库仍保存在这台电脑上。',
       cloud:

@@ -38,11 +38,11 @@
   <link rel="icon" type="image/svg+xml" href="mark.svg">
   <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="media/folder.webp" as="image">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=4471164757ff">
   <noscript><style>.menu,.chooser,.prompts,.copy{display:none}.prompt-text p::before{display:none}.showcase noscript{display:block;text-align:center;padding:1em}.showcase noscript a{text-decoration:underline}</style></noscript>
-  <script src="site.js" defer></script>
-  <script src="tours.js" defer></script>
-  <script src="disclosures.js" defer></script>
+  <script src="site.js?v=481da2380962" defer></script>
+  <script src="tours.js?v=b7c65815a6db" defer></script>
+  <script src="disclosures.js?v=d49196553ca6" defer></script>
 </head>
 <body id="top" data-entry="">
   <a class="skip" href="#downloads">跳到下载区</a>
@@ -202,12 +202,17 @@
     <summary>一次性迁移资料库<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
     <div><p>在“设置 → 备份”中保存 ZIP 文件。将它传到另一台电脑，在同一设置页面导入空资料库。白板、清单、学习进度和附件都会保留。</p></div>
   </details>
+      <details class="explain" id="hosting">
+    <summary>如何在自己的服务器上运行 Polka<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
+    <div><p>用一条命令在 Linux 上安装 Polka。在每台电脑上建立 SSH 隧道，然后用 <code>access.key</code> 中的密钥登录。此密钥拥有整个资料库的全部访问权限。</p><a class="text-link" href="server-zh-cn.html#server">在服务器上运行 <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a></div>
+  </details>
     </div>
     <div class="storage-demo">
       <fieldset class="switcher">
     <legend>数据</legend>
-    <label><input id="where-0" type="radio" aria-label="存到本地" name="where" value="0"><span>存到本地</span></label>
-    <label><input id="where-1" type="radio" aria-label="跨设备同步" name="where" value="1" checked><span>跨设备同步</span></label>
+    <label><input id="where-0" type="radio" aria-label="本地磁盘" name="where" value="0"><span>本地磁盘</span></label>
+    <label><input id="where-1" type="radio" aria-label="云盘文件夹" name="where" value="1" checked><span>云盘文件夹</span></label>
+    <label><input id="where-2" type="radio" aria-label="自建服务器" name="where" value="2"><span>自建服务器</span></label>
   </fieldset>
       <div class="sync-flow">
         <div class="sync-point computer">
@@ -219,6 +224,10 @@
       <div class="sync-art" aria-hidden="true"><div class="archive"><svg aria-hidden="true" width="31" height="31" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16M9 4v16M14 5l5 15"/></svg></div></div>
       <span>所选文件夹</span>
     </div>
+        <div class="sync-point hosted">
+      <div class="sync-art" aria-hidden="true"><div class="server-stack"><i><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16M9 4v16M14 5l5 15"/></svg></i><i></i><i></i></div></div>
+      <span>Linux 服务器</span>
+    </div>
         <i class="wire remote" aria-hidden="true"></i>
         <div class="sync-point laptop remote">
       <div class="sync-art" aria-hidden="true"><div class="display"><i></i><i></i><i></i></div></div>
@@ -227,6 +236,7 @@
       </div>
       <div class="route-description" aria-live="polite">
         <p>选择任意文件夹来存放资料库副本。每次修改后，Polka 都会更新副本。日常使用的数据库仍保存在这台电脑上。</p><p>选择 iCloud Drive、OneDrive 或 Dropbox 中的文件夹。Polka 运行时会将更改写入该文件夹，并自动获取其他设备的更改。云盘客户端负责在电脑之间传输文件。</p>
+        <div class="server-caption"><p>资料库存放在自己的服务器上。即使家里的电脑已关机，你也能在多台设备上同时通过应用或浏览器打开资料库。</p><a class="text-link" href="server-zh-cn.html#server">在服务器上运行 <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a></div>
       </div>
     </div>
   </section>

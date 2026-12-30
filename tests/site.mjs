@@ -683,23 +683,50 @@ try {
       assert.equal(await page.locator('#sync li').count(), 3)
       assert.equal(await page.locator('#install dt').count(), 3)
       assert.equal(
-        await page.locator('#storage .route-description p').last().textContent(),
+        await page.locator('#storage .route-description p:visible').textContent(),
         guide[lang].storage.cloud
       )
       assert.equal(await page.locator('#method a[download]').getAttribute('href'), 'measurements.json')
       assert.deepEqual(await page.locator('#connect li').allTextContents(), guide[lang].connect)
       assert.doesNotMatch(await page.locator('#connect').textContent(), /library_overview|POLKA_DATA/)
-      assert.equal(await page.locator('details.explain').count(), 8)
+      assert.equal(await page.locator('details.explain').count(), 9)
+      assert.deepEqual(
+        await page.locator('.storage .switcher span').allTextContents(),
+        guide[lang].storage.modes
+      )
+      for (const selector of ['#hosting a', '.server-caption a']) {
+        assert.equal(
+          await page.locator(selector).getAttribute('href'),
+          'server-' + lang.toLowerCase() + '.html#server'
+        )
+      }
       assert.deepEqual(
         await page.locator('#shortcuts dt').allTextContents(),
         copy[lang].shortcuts.commands.map((text, i) => text + (i >= 5 && i <= 7 ? '*' : ''))
       )
       await checkHeader(page, lang)
       await checkPosters(page, lang, '.stage', galleryTours)
-      for (const id of ['sync', 'move', 'connect', 'method', 'install', 'begin', 'clipper', 'web']) {
+      for (const id of [
+        'sync',
+        'move',
+        'hosting',
+        'connect',
+        'method',
+        'install',
+        'begin',
+        'clipper',
+        'web',
+      ]) {
         await page.locator('#' + id + ' summary').click()
         await page.locator('#' + id + '[open] > div').waitFor()
       }
+      await page.locator('#where-2:checked').waitFor({ state: 'attached' })
+      await page.locator('.storage .server-stack').waitFor()
+      assert.equal(await page.locator('.storage .server-stack i').count(), 3)
+      assert.equal(
+        await page.locator('.storage .sync-point.hosted span').textContent(),
+        guide[lang].storage.paths[3]
+      )
       const screen = page.locator('#connect a[data-screen]')
       assert.equal(await screen.getAttribute('href'), picturePath(lang, 'preferences'))
       await screen.click()
@@ -743,7 +770,9 @@ try {
             }
           }
           for (const row of document.querySelectorAll('.bars,.sync-flow,.switcher')) {
-            const labels = Array.from(row.querySelectorAll('span'), (node) => node.getBoundingClientRect())
+            const labels = Array.from(row.querySelectorAll('span'), (node) =>
+              node.getBoundingClientRect()
+            ).filter((box) => box.width > 0)
             if (labels.some((r, i) => i && r.left < labels[i - 1].right - 1))
               problems.push('overlap ' + row.className)
           }
@@ -786,6 +815,14 @@ try {
         await page.locator('.route-description p:visible').textContent(),
         guide[lang].storage.cloud
       )
+      await page.keyboard.press('ArrowRight')
+      await page.locator('.storage .server-stack').waitFor()
+      assert.equal(
+        await page.locator('.route-description p:visible').textContent(),
+        guide[lang].storage.remote
+      )
+      assert.equal(await page.locator('.storage .archive').isVisible(), false)
+      assert.equal(await page.locator('.storage .display:visible').count(), 2)
       for (const [k, count] of [10000, 50000, 100000].entries()) {
         if (k === 1) {
           await page.locator('#size-0').focus()
@@ -980,6 +1017,20 @@ try {
     assert.deepEqual(await shortcuts.first().locator('kbd').allTextContents(), ['⌘', 'Shift', 'Space'])
     assert.deepEqual(await shortcuts.nth(4).locator('kbd').allTextContents(), ['⌘', '1–4'])
     assert.deepEqual(await shortcuts.nth(6).locator('kbd').allTextContents(), ['⌥', 'Shift', 'U'])
+    await mac.locator('.storage .switcher label').last().click()
+    await mac.waitForFunction(
+      () =>
+        document.querySelectorAll('.server-stack i').length === 3 &&
+        document
+          .querySelector('.sync-flow')
+          .getAnimations({ subtree: true })
+          .filter((a) => a.animationName === 'server-traffic').length === 2
+    )
+    await mac.emulateMedia({ reducedMotion: 'reduce' })
+    await mac.waitForFunction(
+      () => document.querySelector('.sync-flow').getAnimations({ subtree: true }).length === 0
+    )
+    await mac.emulateMedia({ reducedMotion: 'no-preference' })
     await mac.locator('.folder').click()
     await mac
       .locator('.folder canvas:not([hidden])')
@@ -1039,6 +1090,9 @@ try {
     assert.equal(await noJS.locator('#mcp').count(), 0)
     await noJS.locator('.storage .switcher label').first().click()
     await noJS.locator('.route-description p').first().waitFor()
+    await noJS.locator('.storage .switcher label').last().click()
+    await noJS.locator('.storage .server-stack').waitFor()
+    await noJS.locator('.server-caption a').waitFor()
     await noJS.locator('.speed .switcher label').first().click()
     assert.equal(await noJS.locator('.reading span[data-series="0"]:visible').count(), 3)
     await noJS.locator('.lang').click()

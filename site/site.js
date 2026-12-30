@@ -76,6 +76,19 @@ function headerPicker(panel) {
 headerPicker($('.resources'))
 languageMenu()
 
+// Opening a setup step previews the same route without moving keyboard focus.
+for (const [id, mode] of [
+  ['sync', 1],
+  ['hosting', 2],
+]) {
+  const step = document.getElementById(id)
+  const radio = document.getElementById('where-' + mode)
+  if (step && radio)
+    step.addEventListener('toggle', () => {
+      if (step.open) radio.checked = true
+    })
+}
+
 // A shared link to a guide step should reveal the answer, including on reload.
 function reveal(hash) {
   const part = document.getElementById(hash.slice(1))

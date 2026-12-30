@@ -38,11 +38,11 @@
   <link rel="icon" type="image/svg+xml" href="mark.svg">
   <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="media/folder.webp" as="image">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=4471164757ff">
   <noscript><style>.menu,.chooser,.prompts,.copy{display:none}.prompt-text p::before{display:none}.showcase noscript{display:block;text-align:center;padding:1em}.showcase noscript a{text-decoration:underline}</style></noscript>
-  <script src="site.js" defer></script>
-  <script src="tours.js" defer></script>
-  <script src="disclosures.js" defer></script>
+  <script src="site.js?v=481da2380962" defer></script>
+  <script src="tours.js?v=b7c65815a6db" defer></script>
+  <script src="disclosures.js?v=d49196553ca6" defer></script>
 </head>
 <body id="top" data-entry="">
   <a class="skip" href="#downloads">Ir a las descargas</a>
@@ -202,12 +202,17 @@
     <summary>Transferencia única<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
     <div><p>En Ajustes → Copia de seguridad, guarda un ZIP. Pásalo al otro equipo e impórtalo en una biblioteca vacía desde la misma sección. Conservarás los tableros, las listas, tu progreso y los archivos adjuntos.</p></div>
   </details>
+      <details class="explain" id="hosting">
+    <summary>Cómo ejecutar Polka en tu propio servidor<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
+    <div><p>Instala Polka en Linux con un solo comando. Abre un túnel SSH en cada equipo e inicia sesión con la clave de <code>access.key</code>. La clave da acceso completo a la biblioteca.</p><a class="text-link" href="server-es.html#server">Ejecutar en un servidor <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a></div>
+  </details>
     </div>
     <div class="storage-demo">
       <fieldset class="switcher">
     <legend>Datos</legend>
     <label><input id="where-0" type="radio" aria-label="En disco" name="where" value="0"><span>En disco</span></label>
-    <label><input id="where-1" type="radio" aria-label="Entre dispositivos" name="where" value="1" checked><span>Entre dispositivos</span></label>
+    <label><input id="where-1" type="radio" aria-label="Carpeta en la nube" name="where" value="1" checked><span>Carpeta en la nube</span></label>
+    <label><input id="where-2" type="radio" aria-label="Servidor propio" name="where" value="2"><span>Servidor propio</span></label>
   </fieldset>
       <div class="sync-flow">
         <div class="sync-point computer">
@@ -219,6 +224,10 @@
       <div class="sync-art" aria-hidden="true"><div class="archive"><svg aria-hidden="true" width="31" height="31" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16M9 4v16M14 5l5 15"/></svg></div></div>
       <span>Tu carpeta</span>
     </div>
+        <div class="sync-point hosted">
+      <div class="sync-art" aria-hidden="true"><div class="server-stack"><i><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16M9 4v16M14 5l5 15"/></svg></i><i></i><i></i></div></div>
+      <span>Servidor Linux</span>
+    </div>
         <i class="wire remote" aria-hidden="true"></i>
         <div class="sync-point laptop remote">
       <div class="sync-art" aria-hidden="true"><div class="display"><i></i><i></i><i></i></div></div>
@@ -227,6 +236,7 @@
       </div>
       <div class="route-description" aria-live="polite">
         <p>Elige cualquier carpeta para guardar una copia de tu biblioteca. Polka la actualiza después de cada cambio. La base de datos de trabajo se queda en tu equipo.</p><p>Elige una carpeta de iCloud Drive, OneDrive o Dropbox. Mientras está abierta, Polka guarda los cambios en la carpeta y recoge los que llegan. La aplicación de tu servicio en la nube transfiere los archivos entre equipos.</p>
+        <div class="server-caption"><p>La biblioteca se guarda en tu servidor. Puedes abrirla en la aplicación o en el navegador desde varios dispositivos a la vez, incluso si tu equipo de casa está apagado.</p><a class="text-link" href="server-es.html#server">Ejecutar en un servidor <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a></div>
       </div>
     </div>
   </section>

@@ -1765,6 +1765,10 @@ kbd {
   border-color: #cddacf;
   background: #c7dccb8c;
 }
+.storage .switcher label span {
+  min-width: 0;
+  text-wrap: balance;
+}
 .storage .switcher input:checked + span {
   color: #143328;
 }
@@ -1915,6 +1919,119 @@ kbd {
   transform: translate(-50%, -50%);
   color: #166b49;
 }
+.storage-demo:not(:has(#where-2:checked)) .hosted,
+.storage-demo:has(#where-2:checked) .directory {
+  display: none;
+}
+.server-stack {
+  width: 17.4cqw;
+  display: grid;
+  gap: 0.63cqw;
+  padding: 0.46cqw 0.55cqw 0.68cqw;
+  border-radius: 1.5cqw;
+  background: linear-gradient(132deg, #586c61, #0c2119 66%);
+  box-shadow:
+    inset 0 0.16cqw 0 #92af9f,
+    0 0.35cqw 0.2cqw #11271e;
+}
+.server-stack i {
+  --wait: 0s;
+  height: 3.9cqw;
+  padding-inline: 1.1cqw;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: linear-gradient(164deg, #465b51, #21392f 80%);
+  border-radius: 0.86cqw;
+  box-shadow:
+    inset 0 0.16cqw 0 #789384,
+    0 0.24cqw 0.24cqw #0f201a;
+}
+.server-stack i:nth-child(2) {
+  --wait: 0.22s;
+}
+.server-stack i:nth-child(3) {
+  --wait: 0.44s;
+}
+.server-stack svg {
+  color: #ceffde;
+  width: 2.45cqw;
+  height: 2.45cqw;
+}
+.server-stack i:not(:first-child)::before {
+  content: '';
+  width: 6.8cqw;
+  height: 1.5cqw;
+  background: repeating-linear-gradient(90deg, #142d22 0 0.4cqw, transparent 0.4cqw 0.93cqw);
+}
+.server-stack i::after {
+  content: '';
+  width: 1.1cqw;
+  height: 1.1cqw;
+  border-radius: 50%;
+  background: #a4ffbb;
+  box-shadow: 0 0 1.17cqw #6cff9c;
+  animation: server-boot 0.52s var(--wait) ease-out backwards;
+}
+@keyframes server-boot {
+  from {
+    background: #112e20;
+    box-shadow: none;
+  }
+}
+/* Each client connects to the same host. Both dots travel in tandem. */
+.storage-demo:has(#where-2:checked) .wire::before {
+  animation: server-traffic 3.2s 0.8s ease-in-out infinite alternate-reverse backwards;
+}
+@keyframes server-traffic {
+  0%,
+  4% {
+    transform: translateX(0);
+    opacity: 0;
+  }
+  13%,
+  87% {
+    opacity: 1;
+  }
+  96%,
+  100% {
+    transform: translateX(var(--travel));
+    opacity: 0;
+  }
+}
+.storage-demo:has(#where-2:checked) .display i {
+  animation: server-card 0.62s 3.22s var(--ease) backwards;
+}
+.storage-demo:has(#where-2:checked) .display i:nth-child(2) {
+  animation-delay: 3.36s;
+}
+.storage-demo:has(#where-2:checked) .display i:nth-child(3) {
+  animation-delay: 3.5s;
+}
+@keyframes server-card {
+  from {
+    opacity: 0.22;
+    transform: translateY(0.7cqw);
+  }
+}
+.server-caption {
+  grid-area: 1/1;
+  align-self: center;
+  text-align: center;
+}
+.server-caption .text-link,
+#hosting .text-link {
+  margin-top: 12px;
+}
+.storage:has(#where-2:checked) #hosting .text-link {
+  display: none;
+}
+.server-caption .text-link {
+  margin-inline: auto;
+  color: var(--green);
+  font-size: 14px;
+}
 .wire {
   height: 2px;
   position: relative;
@@ -2002,7 +2119,9 @@ kbd {
 }
 .storage-demo:has(#where-0:checked) .remote,
 .storage-demo:has(#where-0:checked) .route-description p:nth-child(2),
-.storage-demo:has(#where-1:checked) .route-description p:first-child {
+.storage-demo:has(#where-1:checked) .route-description > p:first-child,
+.storage-demo:not(:has(#where-2:checked)) .server-caption,
+.storage-demo:has(#where-2:checked) .route-description > p {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -2449,7 +2568,7 @@ kbd {
 @media (max-width: 380px) {
   .storage .switcher label span {
     font-size: 12px;
-    padding: 8px;
+    padding: 8px 5px;
   }
   .bars span {
     font-size: 9px;

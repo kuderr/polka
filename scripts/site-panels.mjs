@@ -36,19 +36,22 @@ function chooser(name, labels, legend, active) {
   </fieldset>`
 }
 
-function storage({ storage: s }, icon) {
+function storage({ storage: s }, icon, lang, pages) {
+  const tutorial = `<a class="text-link" href="server-${lang.toLowerCase()}.html#server">${pages.server} ${icon('arrow', 14)}</a>`
   const device = (num, kind, shape) => `<div class="sync-point ${kind}">
       <div class="sync-art" aria-hidden="true">${shape}</div>
       <span>${s.paths[num]}</span>
     </div>`
   const screen = `<div class="display"><i></i><i></i><i></i></div>`
   const folder = `<div class="archive">${icon('shelf', 31)}</div>`
+  const server = `<div class="server-stack"><i>${icon('shelf', 16)}</i><i></i><i></i></div>`
   return `<section class="storage wrap" id="storage" aria-labelledby="storage-title">
     <div class="storage-intro">
       <h2 id="storage-title">${s.title}</h2>
       <p>${s.lead}</p>
       ${context('sync', s.how, steps(s.steps) + `<p>${s.safety}</p>`, icon)}
       ${context('move', s.zip, `<p>${s.zipInfo}</p>`, icon)}
+      ${context('hosting', s.host, `<p>${inline(s.access)}</p>${tutorial}`, icon)}
     </div>
     <div class="storage-demo">
       ${chooser('where', s.modes, s.nav, 1)}
@@ -56,11 +59,13 @@ function storage({ storage: s }, icon) {
         ${device(0, 'computer', screen)}
         <i class="wire" aria-hidden="true"></i>
         ${device(1, 'directory', folder)}
+        ${device(3, 'hosted', server)}
         <i class="wire remote" aria-hidden="true"></i>
         ${device(2, 'laptop remote', screen)}
       </div>
       <div class="route-description" aria-live="polite">
         <p>${s.local}</p><p>${s.cloud}</p>
+        <div class="server-caption"><p>${s.remote}</p>${tutorial}</div>
       </div>
     </div>
   </section>`
@@ -128,7 +133,7 @@ export function copyButton(icon, agents, label = agents.copy) {
 export function panels(lang, data, copy, icon, repo) {
   const screen = `<a class="text-link" data-screen href="${picturePath(lang, 'preferences')}">${icon('expand', 15)} ${copy.agents.screen}</a>`
   return {
-    storage: storage(data, icon),
+    storage: storage(data, icon, lang, copy.pages),
     speed: speed(data, lang, icon, repo),
     connect: context('connect', copy.agents.docs, steps(data.connect) + screen, icon),
     guide: guide(data, copy, lang, icon),

@@ -38,11 +38,11 @@
   <link rel="icon" type="image/svg+xml" href="mark.svg">
   <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="media/folder.webp" as="image">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=4471164757ff">
   <noscript><style>.menu,.chooser,.prompts,.copy{display:none}.prompt-text p::before{display:none}.showcase noscript{display:block;text-align:center;padding:1em}.showcase noscript a{text-decoration:underline}</style></noscript>
-  <script src="site.js" defer></script>
-  <script src="tours.js" defer></script>
-  <script src="disclosures.js" defer></script>
+  <script src="site.js?v=481da2380962" defer></script>
+  <script src="tours.js?v=b7c65815a6db" defer></script>
+  <script src="disclosures.js?v=d49196553ca6" defer></script>
 </head>
 <body id="top" data-entry="">
   <a class="skip" href="#downloads">ダウンロードへ移動</a>
@@ -202,12 +202,17 @@
     <summary>ライブラリを一度だけ移す<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
     <div><p>「設定 → バックアップ」で ZIP ファイルを保存し、別のパソコンに移します。同じ設定画面から空のライブラリに読み込むと、ボード、リスト、進捗、添付ファイルも引き継げます。</p></div>
   </details>
+      <details class="explain" id="hosting">
+    <summary>自分のサーバーで Polka を起動するには<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
+    <div><p>コマンド 1 つで Linux に Polka をインストールできます。各パソコンで SSH トンネルを開き、<code>access.key</code> の鍵でログインします。この鍵でライブラリ内のすべてのデータを閲覧、変更、削除できます。</p><a class="text-link" href="server-ja.html#server">サーバーで起動 <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a></div>
+  </details>
     </div>
     <div class="storage-demo">
       <fieldset class="switcher">
     <legend>データ</legend>
-    <label><input id="where-0" type="radio" aria-label="ディスクに保存" name="where" value="0"><span>ディスクに保存</span></label>
-    <label><input id="where-1" type="radio" aria-label="端末間で同期" name="where" value="1" checked><span>端末間で同期</span></label>
+    <label><input id="where-0" type="radio" aria-label="ローカル" name="where" value="0"><span>ローカル</span></label>
+    <label><input id="where-1" type="radio" aria-label="クラウド" name="where" value="1" checked><span>クラウド</span></label>
+    <label><input id="where-2" type="radio" aria-label="自分のサーバー" name="where" value="2"><span>自分のサーバー</span></label>
   </fieldset>
       <div class="sync-flow">
         <div class="sync-point computer">
@@ -219,6 +224,10 @@
       <div class="sync-art" aria-hidden="true"><div class="archive"><svg aria-hidden="true" width="31" height="31" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16M9 4v16M14 5l5 15"/></svg></div></div>
       <span>選んだフォルダ</span>
     </div>
+        <div class="sync-point hosted">
+      <div class="sync-art" aria-hidden="true"><div class="server-stack"><i><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16M9 4v16M14 5l5 15"/></svg></i><i></i><i></i></div></div>
+      <span>Linux サーバー</span>
+    </div>
         <i class="wire remote" aria-hidden="true"></i>
         <div class="sync-point laptop remote">
       <div class="sync-art" aria-hidden="true"><div class="display"><i></i><i></i><i></i></div></div>
@@ -227,6 +236,7 @@
       </div>
       <div class="route-description" aria-live="polite">
         <p>ライブラリのコピーを保存するフォルダは自由に選べます。変更のたびに Polka がコピーを更新します。作業用のデータベースはパソコンに残ります。</p><p>iCloud Drive、OneDrive、Dropbox のいずれかでフォルダを選びます。Polka の起動中は、変更をそのフォルダに保存し、ほかの端末から届いた変更を取り込みます。パソコン間のファイル転送はクラウドサービスのアプリが行います。</p>
+        <div class="server-caption"><p>ライブラリは自分のサーバーに保存されます。自宅のパソコンの電源を切っても、複数の端末からアプリやブラウザーで同時に開けます。</p><a class="text-link" href="server-ja.html#server">サーバーで起動 <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a></div>
       </div>
     </div>
   </section>
