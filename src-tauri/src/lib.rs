@@ -2,6 +2,7 @@ pub mod agents;
 pub mod backup;
 pub mod board;
 pub mod extension;
+pub mod folder_sync;
 pub mod metadata;
 pub mod store;
 #[cfg(test)]
@@ -241,9 +242,20 @@ struct Upload {
     plan: i64,
     name: String,
     cover: i64,
+    generation: String,
 }
 async fn upload(State(app): State<Shared>, Query(query): Query<Upload>, data: Bytes) -> Response {
-    run(move || app.upload(query.folder, &query.name, query.cover, &data, query.plan)).await
+    run(move || {
+        app.upload_checked(
+            query.folder,
+            &query.name,
+            query.cover,
+            &data,
+            query.plan,
+            &query.generation,
+        )
+    })
+    .await
 }
 async fn media(State(lib): State<Shared>, Path(name): Path<String>) -> Response {
     let Ok(path) = lib.file(&name) else {

@@ -1,15 +1,13 @@
 import { tr } from './i18n.ts'
-import { useState, useEffect, useContext, useRef } from 'react'
+import { useState, useEffect, useContext, useRef, useMemo } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import {
   ArrowLeft,
   ChevronRight,
-  Check,
   Database,
   Keyboard,
   HardDrive,
   PanelsTopLeft,
-  Server,
   SlidersHorizontal,
   Bot,
   Cloud,
@@ -33,11 +31,13 @@ import { cn } from './lib/utils'
 import { ModalVisible, IconButton } from './ui'
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { AgentConnection } from './AgentConnection'
+import { FolderSettings } from './FolderSettings'
 import { LanguageSelect } from './Language'
 import './settings.css'
 import { ShortcutSettings, ExtensionShortcuts } from './ShortcutSettings'
 import { copy, native, login, switchServer, client, readRemote, openLink, explain, safeEndpoint } from './api'
 import type { Store } from './useLibrary'
+import { missingCovers } from './model'
 
 export function setTheme(t: string) {
   localStorage.setItem('polka.theme', t)
@@ -108,6 +108,7 @@ export function Settings({ s, close }: { s: Store; close: () => void }) {
   const upload = useRef<HTMLInputElement>(null)
   const { api, lib } = s
   const remote = readRemote()
+  const candidates = useMemo(() => (lib.previews ? missingCovers(lib.items) : []), [lib.items, lib.previews])
   const [unpacked, setUnpacked] = useState('')
   const hasDrafts = !!s.session.until || !!s.session.drafts.length
   async function copied(t: string) {
@@ -124,12 +125,24 @@ export function Settings({ s, close }: { s: Store; close: () => void }) {
       setBusy('')
     }
   }
+  async function fetchCovers(ids: number[]) {
+    await s.run(async () => {
+      const result = await s.rpc('missingCovers', { ids })
+      toast.success(tr('В очереди на обложку · {count}', { count: result.count }))
+    })
+  }
   async function restore(file: File) {
     await action('restore', async () => {
       const r = await api.restore(file)
-      await s.refresh(api, true)
+      await s.refresh(api, true, (next) => {
+        const ids = next.previews ? missingCovers(next.items) : []
+        toast.success(tr('Восстановлено ·') + ' ' + r.count, {
+          action: ids.length
+            ? { label: tr('Найти обложки'), onClick: () => void fetchCovers(ids) }
+            : undefined,
+        })
+      })
       close()
-      toast.success(tr('Восстановлено ·') + ' ' + r.count)
     })
   }
 
@@ -153,18 +166,21 @@ export function Settings({ s, close }: { s: Store; close: () => void }) {
     { id: 'library', title: tr('Библиотека'), icon: <Database /> },
     { id: 'browser', title: tr('Расширение'), icon: <PanelsTopLeft /> },
     { id: 'agents', title: tr('Агенты · MCP'), icon: <Bot /> },
-    ...(native ? [{ id: 'connection', title: tr('Сервер'), icon: <Server /> }] : []),
     { id: 'backup', title: tr('Резервная копия'), icon: <HardDrive /> },
   ]
   const sections = menu.filter((m) => !compact || m.id !== 'general')
   const general = section === 'general'
-  const name = menu.find((m) => m.id === section)?.title
-  const options = [tr('Выключено'), tr('Только чтение'), tr('Чтение и добавление')]
-  const activeMode = lib.agentMode
+  const connection = section === 'connection'
+  const name = connection ? tr('Подключиться к другой библиотеке') : menu.find((m) => m.id === section)?.title
+  const back = () => go(connection ? 'library' : 'general')
   const tabs = (
     <nav className="settings-nav" aria-label={tr('Разделы настроек')}>
       {sections.map((m) => (
-        <button key={m.id} aria-current={section === m.id ? 'page' : undefined} onClick={() => go(m.id)}>
+        <button
+          key={m.id}
+          aria-current={(connection ? 'library' : section) === m.id ? 'page' : undefined}
+          onClick={() => go(m.id)}
+        >
           {m.icon}
           <span>{m.title}</span>
           {compact && <ChevronRight />}
@@ -191,15 +207,15 @@ export function Settings({ s, close }: { s: Store; close: () => void }) {
       <DialogContent
         className="preferences"
         onEscapeKeyDown={(e) => {
-          if (compact && !general) {
+          if ((compact && !general) || connection) {
             e.preventDefault()
-            go('general')
+            back()
           }
         }}
       >
         <div className="settings-heading">
           {compact && !general && (
-            <IconButton label={tr('К настройкам')} onClick={() => go('general')}>
+            <IconButton label={connection ? tr('Библиотека') : tr('К настройкам')} onClick={back}>
               <ArrowLeft />
             </IconButton>
           )}
@@ -217,7 +233,16 @@ export function Settings({ s, close }: { s: Store; close: () => void }) {
           )}
           <div ref={bodyRef} className="settings">
             <div className="settings-page" key={section}>
-              {!compact && <h2>{name}</h2>}
+              {!compact && section !== 'agents' && (
+                <h2 className={connection ? 'connection-heading' : undefined}>
+                  {connection && (
+                    <IconButton label={tr('Назад')} onClick={back}>
+                      <ArrowLeft />
+                    </IconButton>
+                  )}
+                  {name}
+                </h2>
+              )}
               {general && (
                 <>
                   <section>
@@ -256,6 +281,18 @@ export function Settings({ s, close }: { s: Store; close: () => void }) {
                         'Для новых ссылок Polka запрашивает заголовок и обложку у сайта. Заметки и файлы остаются в библиотеке.'
                       )}
                     </p>
+                    {candidates.length > 0 && (
+                      <div>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="cover-refresh"
+                          onClick={() => void fetchCovers(candidates)}
+                        >
+                          {tr('Найти недостающие обложки · {count}', { count: candidates.length })}
+                        </Button>
+                      </div>
+                    )}
                   </section>
                   <section>
                     <label className="pref">
@@ -296,19 +333,12 @@ export function Settings({ s, close }: { s: Store; close: () => void }) {
               {section === 'shortcuts' && <ShortcutSettings s={s} />}
               {section === 'library' && (
                 <>
+                  {native && !remote && api.conn.root && <FolderSettings />}
                   <section>
                     <h3>
                       {remote ? tr('Общий сервер') : native ? tr('На этом компьютере') : tr('Веб-версия')}
                     </h3>
-                    <p className="muted wrap-anywhere select-text">
-                      {api.conn.base}
-                      {api.conn.root && (
-                        <>
-                          <br />
-                          {api.conn.root}
-                        </>
-                      )}
-                    </p>
+                    <p className="muted wrap-anywhere select-text">{api.conn.root || api.conn.base}</p>
                     <div className="flex flex-wrap gap-2 mt-3">
                       {native && (
                         <Button
@@ -334,6 +364,13 @@ export function Settings({ s, close }: { s: Store; close: () => void }) {
                       )}
                     </p>
                   </section>
+                  {native && (
+                    <button className="settings-link" onClick={() => go('connection')}>
+                      <Cloud />
+                      <span>{tr('Подключиться к другой библиотеке')}</span>
+                      <ChevronRight />
+                    </button>
+                  )}
                 </>
               )}
               {section === 'browser' && (
@@ -391,47 +428,9 @@ export function Settings({ s, close }: { s: Store; close: () => void }) {
                   </section>
                 </>
               )}
-              {section === 'agents' && (
-                <>
-                  <AgentConnection s={s} />
-                  <section className="all-agent-access">
-                    <h3 id="global-access">{tr('Доступ для всех агентов')}</h3>
-                    {activeMode === undefined ? (
-                      <p className="muted">{tr('Для подключения MCP обнови сервер Polka до версии 1.1.')}</p>
-                    ) : (
-                      <>
-                        <div className="agent-choice" role="group" aria-labelledby="global-access">
-                          {options.map((n, i) => (
-                            <button
-                              key={n}
-                              aria-pressed={activeMode === i}
-                              onClick={() => void s.run(() => s.rpc('agentAccess', { id: i }))}
-                            >
-                              <span>{n}</span>
-                              {activeMode === i && <Check />}
-                            </button>
-                          ))}
-                        </div>
-                        <p className="muted">
-                          {activeMode === 0
-                            ? tr('Доступ к библиотеке отключён для всех подключений.')
-                            : activeMode === 1
-                              ? tr('Агенты могут искать материалы, читать заметки, списки и доски.')
-                              : tr(
-                                  'Можно читать и добавлять материалы, создавать папки, списки и доски. Удаление недоступно.'
-                                )}
-                        </p>
-                        <p className="muted">
-                          {tr('Текст найденных материалов может попасть в контекст модели.')}
-                        </p>
-                      </>
-                    )}
-                  </section>
-                </>
-              )}
-              {section === 'connection' && (
+              {section === 'agents' && <AgentConnection s={s} compact={compact} />}
+              {connection && (
                 <section>
-                  <h3>{tr('Подключиться к другой библиотеке')}</h3>
                   <p className="muted">
                     {tr(
                       'Укажи доверенный сервер. Текущая библиотека останется на своём месте. Объединения и отправки локальных данных не будет.'

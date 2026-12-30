@@ -1,113 +1,166 @@
-import { tr } from './i18n.ts'
-import { useEffect, useRef, useState } from 'react'
-import { Check, Copy, MessageSquareText, Terminal, FileCode2, ClipboardCheck } from 'lucide-react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Select } from 'radix-ui'
+import { Check, ChevronDown, Copy, FileCode2, MessageSquareText, Terminal } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Switch } from '@/components/ui/switch'
+import { tr } from './i18n'
 import { copyOrSelect } from './ManualCopy'
-import { checkPrompt, clientName, clients, connectionFor, setupPrompt, type McpClient } from './mcp'
+import { clientName, clients, connectionFor, setupPrompt, type McpClient } from './mcp'
+import { AgentIcon } from './AgentIcon'
 import type { Store } from './useLibrary'
 
 const preference = 'polka.mcp.client'
 
-export function AgentConnection({ s }: { s: Store }) {
-  const { launcher, profile } = s.api.conn
-  const [selected, choose] = useState(() => clientName(localStorage.getItem(preference)))
-  const [limited, limit] = useState(() => localStorage.getItem(preference + '.read') === '1')
-  const [copied, mark] = useState('')
+function AgentPicker({ selected, choose }: { selected: McpClient; choose: (v: McpClient) => void }) {
+  return (
+    <Select.Root value={selected} onValueChange={(id) => choose(clientName(id))}>
+      <Select.Trigger
+        className="agent-picker"
+        aria-label={tr('Подключить агента') + ' · ' + clients[selected]}
+      >
+        <AgentIcon id={selected} />
+        <Select.Value />
+        <Select.Icon asChild>
+          <ChevronDown />
+        </Select.Icon>
+      </Select.Trigger>
+      <Select.Portal>
+        <Select.Content
+          className="agent-options"
+          position="popper"
+          sideOffset={6}
+          align="end"
+          collisionPadding={10}
+        >
+          <Select.Viewport>
+            {(Object.keys(clients) as McpClient[]).map((id) => (
+              <Select.Item value={id} key={id} className="agent-option">
+                <AgentIcon id={id} />
+                <Select.ItemText>{clients[id]}</Select.ItemText>
+                <Select.ItemIndicator>
+                  <Check />
+                </Select.ItemIndicator>
+              </Select.Item>
+            ))}
+          </Select.Viewport>
+        </Select.Content>
+      </Select.Portal>
+    </Select.Root>
+  )
+}
+
+function Snippet({
+  title,
+  icon,
+  text,
+  label,
+  prompt = false,
+}: {
+  title: string
+  icon: ReactNode
+  text: string
+  label: string
+  prompt?: boolean
+}) {
+  const [copied, mark] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   useEffect(() => () => clearTimeout(timer.current), [])
+  async function give() {
+    if (!(await copyOrSelect(text))) return
+    clearTimeout(timer.current)
+    mark(true)
+    timer.current = setTimeout(() => mark(false), 1600)
+  }
+  return (
+    <div className="client-snippet">
+      <div className="client-target">
+        {icon}
+        <span>{title}</span>
+        <button
+          type="button"
+          className="snippet-copy"
+          aria-label={label}
+          title={copied ? tr('Скопировано') : label}
+          onClick={give}
+        >
+          {copied ? <Check className="copy-done" /> : <Copy />}
+        </button>
+        <span className="sr-only" aria-live="polite">
+          {copied && tr('Скопировано')}
+        </span>
+      </div>
+      <code className={prompt ? 'prompt-code' : 'connection-code'} tabIndex={0} dir="ltr">
+        {text}
+      </code>
+    </div>
+  )
+}
+
+export function AgentConnection({ s, compact }: { s: Store; compact: boolean }) {
+  const { launcher, profile } = s.api.conn
+  const [selected, choose] = useState(() => clientName(localStorage.getItem(preference)))
   const options = {
     command: launcher || 'polka-server',
     windows: launcher ? /^[a-z]:|^\\\\/i.test(launcher) : /Win/.test(navigator.platform),
     profile: launcher ? profile : undefined,
-    readOnly: limited,
+    readOnly: false,
   }
   const current = connectionFor(selected, options)
   const cli = current.kind === 'command'
-  const codeLabel = cli
+  const label = cli
     ? tr('Скопировать команду')
     : current.kind === 'json'
       ? tr('Скопировать JSON')
       : tr('Скопировать TOML')
   const prompt = setupPrompt(selected, options)
-  const test = checkPrompt()
-  const give = async (value: string) => {
-    if (!(await copyOrSelect(value))) return
-    clearTimeout(timer.current)
-    mark(value)
-    timer.current = setTimeout(() => mark(''), 1700)
-  }
-  const success = tr('Скопировано')
+  const mode = s.lib.agentMode
   return (
     <section className="agent-connect">
-      <div className="client-choices" role="group" aria-label={tr('Подключить агента')}>
-        {(Object.keys(clients) as McpClient[]).map((id) => (
-          <button
-            type="button"
-            key={id}
-            aria-pressed={selected === id}
-            onClick={() => {
-              choose(id)
-              mark('')
-              localStorage.setItem(preference, id)
-            }}
-          >
-            {clients[id]}
-          </button>
-        ))}
-      </div>
-      <div className="client-snippet">
-        <div className="client-target">
-          {cli ? <Terminal /> : <FileCode2 />}
-          <span>{current.target}</span>
-        </div>
-        <code key={selected} className="connection-code" tabIndex={0} dir="ltr">
-          {current.text}
-        </code>
-      </div>
-      <div className="client-actions">
-        <Button size="sm" aria-label={codeLabel} onClick={() => give(current.text)}>
-          {copied === current.text ? <Check /> : <Copy />}
-          {copied === current.text ? success : codeLabel}
-        </Button>
-        <Button
-          size="sm"
-          variant="outline"
-          aria-label={tr('Скопировать промпт')}
-          onClick={() => give(prompt)}
-        >
-          {copied === prompt ? <Check /> : <MessageSquareText />}
-          {copied === prompt ? success : tr('Скопировать промпт')}
-        </Button>
-      </div>
-      <span className="sr-only" aria-live="polite">
-        {copied && success}
-      </span>
-      <p className="muted">
-        {current.hint}{' '}
-        {!launcher && tr('Вместо polka-server укажи путь к Polka на компьютере с библиотекой.')}
-      </p>
-      <label className="pref">
-        {tr('Подключить только для чтения')}
-        <Switch
-          checked={limited}
-          onCheckedChange={(v) => {
-            limit(v)
-            mark('')
-            localStorage.setItem(preference + '.read', v ? '1' : '0')
+      <div className="agent-heading">
+        {!compact && <h2>{tr('Агенты · MCP')}</h2>}
+        <AgentPicker
+          selected={selected}
+          choose={(id) => {
+            choose(id)
+            localStorage.setItem(preference, id)
           }}
         />
-      </label>
-      <button
-        type="button"
-        className="client-test"
-        title={test}
-        aria-label={tr('Запрос для проверки')}
-        onClick={() => give(test)}
-      >
-        <ClipboardCheck />
-        {copied === test ? success : tr('Запрос для проверки')}
-      </button>
+      </div>
+      {/* A previous installation may explicitly restrict access. Never silently
+          change its library-wide permissions just by viewing or copying text. */}
+      {mode === undefined ? (
+        <p className="muted">{tr('Для подключения MCP обнови сервер Polka до версии 1.1.')}</p>
+      ) : (
+        mode !== 2 && (
+          <div className="legacy-access">
+            <span>{tr('Доступ агентов ограничен в этой библиотеке.')}</span>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => void s.run(() => s.rpc('agentAccess', { id: 2 }))}
+            >
+              {tr('Разрешить чтение и добавление')}
+            </Button>
+          </div>
+        )
+      )}
+      <Snippet
+        key={current.text}
+        title={cli ? tr('Команда подключения') : current.target}
+        icon={cli ? <Terminal /> : <FileCode2 />}
+        text={current.text}
+        label={label}
+      />
+      <p className="muted agent-hint">
+        {!launcher ? tr('Вместо polka-server укажи путь к Polka на компьютере с библиотекой.') : current.hint}
+      </p>
+      <Snippet
+        key={prompt}
+        title={tr('Промпт для агента')}
+        icon={<MessageSquareText />}
+        text={prompt}
+        label={tr('Скопировать промпт')}
+        prompt
+      />
     </section>
   )
 }

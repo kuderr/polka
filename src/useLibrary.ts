@@ -1,7 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { language, tr, translatedError } from './i18n.ts'
 import { toast } from 'sonner'
-import { type Api, connect, explain, native, quickMode, readClipboard, registerKey } from './api'
+import {
+  type Api,
+  canReplaceLibrary,
+  client,
+  connect,
+  explain,
+  native,
+  quickMode,
+  readClipboard,
+  registerKey,
+} from './api'
 import {
   empty,
   all,
@@ -39,10 +49,18 @@ export function useLibrary(
   relocate: (ids: number[]) => void,
   added?: (ids: number[], d: Destination) => void
 ) {
-  const [api, setApi] = useState<Api>()
+  const [connection, setApi] = useState<Api>()
+  const [paused, pause] = useState(false)
   const [error, setError] = useState('')
   const [offline, setOffline] = useState('')
   const [lib, setLib] = useState<Library>(empty)
+  // Bind callbacks, queued board saves and upload batches to their original
+  // generation. Switching a folder must never silently retarget an edit.
+  const generation = lib.generation ?? lib.identity
+  const api = useMemo(
+    () => connection && (generation ? client(connection.conn, generation) : connection),
+    [connection, generation]
+  )
   const [place, setPlace] = useState<Place>(loadPlace)
   const [selected, select] = useState<Set<number>>(new Set())
   const [query, search] = useState('')
@@ -64,21 +82,35 @@ export function useLibrary(
     }
   }, [])
   const refresh = useCallback(
-    async (a = api, full = false) => {
+    async (a = api, full = false, onLoaded?: (lib: Library) => void) => {
       if (!a) return
       const ticket = current.current
       try {
         let next = await a.state(full ? 0 : ticket.rev, ticket.instance)
-        if (!quickMode && !ticket.rev) next = await resumeOrder(a, next, (message) => toast.error(message))
+        if (!quickMode && !ticket.rev)
+          next = await resumeOrder(client(a.conn, next.generation ?? next.identity), next, (message) =>
+            toast.error(message)
+          )
         if (
           next.items &&
           (next.instance === current.current.instance
             ? next.rev >= current.current.rev
             : current.current === ticket)
         ) {
+          if (current.current.rev && next.generation !== current.current.generation) {
+            if (!canReplaceLibrary()) {
+              setOffline(tr('Библиотека изменилась. Скопируй ввод и открой окно заново.'))
+              pause(true)
+              return
+            }
+            select(new Set())
+            target(0)
+            toast.dismiss()
+          }
           const merged = applyChanges(current.current, next)
           current.current = merged
           setLib(merged)
+          onLoaded?.(merged)
           if (next.removed?.length || next.items.some((i) => i.trashed) || !next.delta) {
             select((prev) => {
               if (!prev.size) return prev
@@ -121,13 +153,25 @@ export function useLibrary(
   )
   useEffect(() => {
     if (!api || !lib.rev) return
+    if (paused) {
+      // Preserve the draft in a connected browser where the desktop cannot
+      // inspect the open editor. Resume as soon as the user closes it.
+      const id = setInterval(() => {
+        if (canReplaceLibrary()) {
+          clearInterval(id)
+          pause(false)
+          void refresh(api, true)
+        }
+      }, 700)
+      return () => clearInterval(id)
+    }
     return watchLibrary(
       api,
       () => current.current,
       () => refresh(api),
       queued ? 1200 : 3800
     )
-  }, [api, queued, !!lib.rev, lib.instance, refresh])
+  }, [api, queued, !!lib.rev, lib.instance, refresh, paused])
   useEffect(() => {
     if (!native || quickMode) return
     void registerKey(savedKey()).catch(() => setHotkeyError('Сочетание занято. Выбери другое в настройках.'))

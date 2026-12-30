@@ -74,5 +74,6 @@ with output.open("w",encoding="utf-8",newline="\n") as file:
     for content, authors in sorted(licenses.items(),key=lambda entry: sorted(entry[1])):
         file.write("\n\n" + "-" * 70 + "\n")
         file.write(", ".join(sorted(authors))+"\n\n"+content)
-    file.write("\n")
+    file.write("\n\n" + "-" * 70 + "\n")
+    file.write((ROOT / "agent-icons.LICENSE").read_text("utf-8").strip()+"\n")
 print(len(packages), "packages,", len(licenses), "notices,",len(missing),"uncached crates,",output.stat().st_size,"bytes")

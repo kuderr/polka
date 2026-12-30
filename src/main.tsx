@@ -38,6 +38,7 @@ import { ShelfOptions } from './ShelfOptions'
 import { SignIn, setTheme } from './Settings'
 import { Grid, Study, FolderBar } from './views'
 import { useLibrary, dest } from './useLibrary'
+import { useFolderSync } from './folderSync'
 import { explain, native, quickMode, openLink } from './api'
 import { all, label, isEditable, parseInput, dropped, type Destination } from './model'
 import { resolveShortcut, useShortcuts, withShortcut } from './shortcuts.ts'
@@ -73,6 +74,7 @@ function App() {
   )
   const { lib, place: p, go, selected, select, query, search, session } = s
   const shelf = useShelf(s)
+  useFolderSync(s, !!(drag || shelf.arranging || shelf.queued || (panel && panel.type !== 'settings')))
   const { kind, pick, grid, isTrash, folder, onBoard } = shelf
   const wide = useWide()
   const [sidebar, setSidebar] = useState<boolean | undefined>(() =>
@@ -521,7 +523,7 @@ function App() {
               }
             >
               <Board
-                key={lib.identity + '-' + shelf.scope}
+                key={(lib.generation ?? lib.identity) + '-' + shelf.scope}
                 s={s}
                 shelf={shelf}
                 show={show}

@@ -15,6 +15,7 @@ export type Item = {
   attachment: string
   cover: string
   originalCover?: string
+  manual?: number
   size: number
   state: 'fetching' | 'pending' | 'ready' | 'missing'
   created: number
@@ -25,6 +26,7 @@ export type BoardInfo = { id: number; scope: number; name: string; version: numb
 export type ShelfOrder = { scope: number; version: number; ids: number[] }
 export type Library = {
   identity?: string
+  generation?: string
   agentMode?: number
   boards?: BoardInfo[]
   orders?: ShelfOrder[]
@@ -94,6 +96,41 @@ export function dropped(data: DataTransfer): Array<Entry | File> {
 }
 export function containsSecret(text: string) {
   return containsAccessData(text, /\bvimeo\.com\//i.test(text))
+}
+// Restoring a ZIP is offline. Only an explicit request queues public links
+// with missing previews. Never send text, existing images or signed URLs.
+export function missingCovers(items: Item[]) {
+  const ids = []
+  for (const i of items) {
+    if (
+      i.kind !== 'link' ||
+      i.trashed ||
+      i.cover ||
+      i.originalCover ||
+      (i.manual ?? 0) & 2 ||
+      (i.state !== 'ready' && i.state !== 'missing') ||
+      containsSecret(i.url)
+    )
+      continue
+    try {
+      const u = new URL(i.url)
+      if (
+        !['http:', 'https:'].includes(u.protocol) ||
+        u.username ||
+        u.password ||
+        u.port ||
+        !u.hostname.includes('.') ||
+        /(?:\.local|\.localhost|\.internal|\.home|\.lan|\.test|\.invalid|\.onion|\.example|\.\d+)\.?$/i.test(
+          u.hostname
+        )
+      )
+        continue
+      ids.push(i.id)
+    } catch {
+      /* malformed archived link */
+    }
+  }
+  return ids
 }
 export function sensitive(text: string) {
   // An automatic collection session is stricter than an explicit export or bookmark.

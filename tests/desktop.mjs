@@ -185,16 +185,19 @@ try {
       (await snippet.textContent()).toLowerCase(),
       connectionFor('codex', launch).text.toLowerCase()
     )
-    await b('Claude Code').click()
-    await main.getByRole('switch', { name: 'Подключить только для чтения' }).click()
+    const chooseAgent = async (name) => {
+      await main.getByRole('dialog').getByRole('combobox').click()
+      await main.getByRole('option', { name, exact: true }).click()
+    }
+    await chooseAgent('Claude Code')
     assert.equal(
       (await snippet.textContent()).toLowerCase(),
-      connectionFor('claude', { ...launch, readOnly: true }).text.toLowerCase()
+      connectionFor('claude', launch).text.toLowerCase()
     )
     await shot(main, 'agents')
-    await b('Cursor').click()
+    await chooseAgent('Cursor')
     const { polka } = JSON.parse(await snippet.textContent()).mcpServers
-    assert.deepEqual(polka.args, ['--mcp', '--read-only'])
+    assert.deepEqual(polka.args, ['--mcp'])
     assert.equal(path.resolve(polka.env.POLKA_DATA), launch.profile)
     assert.equal(polka.command.toLowerCase(), launch.command.toLowerCase())
     console.log(
@@ -203,6 +206,55 @@ try {
     await main.getByRole('dialog').getByRole('button', { name: 'Библиотека', exact: true }).click()
     await b('Открыть сайт').waitFor()
     await shot(main, 'preferences')
+    const nativeStatus = () =>
+      main.evaluate(() =>
+        window.__TAURI_INTERNALS__.invoke('sync_folder', { action: 'status', allowPull: false })
+      )
+    assert.equal((await nativeStatus()).state, 'off')
+    await b('Выбрать папку').waitFor()
+    if (process.env.POLKA_TEST_FOLDER_PICKER === '1') {
+      const drive = path.join(root, 'sync-drive')
+      await fs.mkdir(drive)
+      await b('Выбрать папку').click()
+      await promisify(execFile)(
+        powershell,
+        [
+          '-NoProfile',
+          '-NonInteractive',
+          '-File',
+          path.join(dir, 'tests', 'windows-save.ps1'),
+          '-TestProcess',
+          String(proc.pid),
+          '-Destination',
+          drive,
+          '-FolderPicker',
+        ],
+        { windowsHide: true, timeout: 18000 }
+      )
+      await b('Отключить папку').waitFor({ timeout: 18000 })
+      const status = await nativeStatus()
+      assert.equal(status.state, 'ready')
+      assert.equal(path.resolve(status.path), drive)
+      const data = path.join(drive, 'Polka')
+      const names = await fs.readdir(data)
+      assert.ok(names.includes('heads') && names.includes('objects'))
+      assert.ok(
+        names.every(
+          (name) => ['heads', 'objects'].includes(name) || /^collection-[a-f0-9]+\.polka$/.test(name)
+        )
+      )
+      const heads = await fs.readdir(path.join(data, 'heads'))
+      assert.equal(heads.length, 1)
+      const snapshot = await fs.readFile(path.join(data, 'heads', heads[0]), 'utf8')
+      assert.ok(snapshot.includes('Unreal Engine'))
+      assert.ok((await fs.readdir(path.join(data, 'objects'))).length >= 5)
+      await b('Отключить папку').click()
+      await b('Отключить и оставить файлы').click()
+      await b('Выбрать папку').waitFor()
+      assert.equal((await nativeStatus()).state, 'off')
+      assert.equal(await fs.readFile(path.join(data, 'heads', heads[0]), 'utf8'), snapshot)
+      console.log('FOLDER PASS · native directory picker, first snapshot, attachments and disconnect')
+    }
     const folder = await main.evaluate(() =>
       window.__TAURI_INTERNALS__.invoke('extension_folder', { reveal: false })
     )
@@ -337,7 +389,9 @@ try {
     const connections = async () => {
       await b('Главное меню').click()
       await main.getByRole('menuitem', { name: 'Настройки', exact: true }).click()
-      await b('Сервер').click()
+      const prefs = main.getByRole('dialog')
+      await prefs.getByRole('button', { name: 'Библиотека', exact: true }).click()
+      await b('Подключиться к другой библиотеке').click()
     }
     try {
       await secondary.rpc('add', { items: [{ body: 'Запись на общем сервере' }] })
@@ -356,6 +410,7 @@ try {
       await b('Новая общая заметка').waitFor({ timeout: 8000 })
       assert.equal((await secondary.rpc('state')).items.length, 2)
       await connections()
+      assert.equal(await main.locator('.folder-sync').count(), 0)
       await b('На этом компьютере').click()
       await b('Быстрый ввод из Tauri').waitFor()
       assert.equal(await b('Новая общая заметка').count(), 0)

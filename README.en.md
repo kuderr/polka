@@ -6,7 +6,7 @@ A free local library for links, notes and files. Save references, connect them o
 
 ![A Polka board linking Unreal Engine lighting references, notes and exercises](site/media/en/board.png)
 
-Polka 1.3.0 and its website are available in eight languages. Choose yours under **Settings → General → Language**.
+Polka and its website are available in eight languages. Choose yours under **Settings → General → Language**.
 
 [Русский](https://kuderr.github.io/polka/) · [English](https://kuderr.github.io/polka/en.html) · [Español](https://kuderr.github.io/polka/es.html) · [Português (Brasil)](https://kuderr.github.io/polka/pt-br.html) · [Deutsch](https://kuderr.github.io/polka/de.html) · [Français](https://kuderr.github.io/polka/fr.html) · [日本語](https://kuderr.github.io/polka/ja.html) · [简体中文](https://kuderr.github.io/polka/zh-cn.html)
 
@@ -19,17 +19,19 @@ Polka 1.3.0 and its website are available in eight languages. Choose yours under
 
 ## Install
 
+On one computer, the desktop app is all you need. It includes the library, web interface and MCP server.
+
 | Platform | Download |
 | --- | --- |
 | Windows x64 · WebView2 | [Portable EXE](https://github.com/kuderr/polka/releases/latest/download/Polka.exe) · [Installer](https://github.com/kuderr/polka/releases/latest/download/Polka-Setup.exe) |
 | macOS · Apple Silicon and Intel | [Universal DMG](https://github.com/kuderr/polka/releases/latest/download/Polka-macOS-universal.dmg) |
 | Linux · Debian 12 x64 | [DEB package](https://github.com/kuderr/polka/releases/latest/download/Polka-linux-amd64.deb) |
 | Chrome and Edge | [Extension ZIP](https://github.com/kuderr/polka/releases/latest/download/Polka-Extension.zip) |
-| Web | [Standalone server for all three platforms](https://github.com/kuderr/polka/releases/latest/download/Polka-Server.zip) |
+| Self-hosting | [Optional server for all three platforms](https://github.com/kuderr/polka/releases/latest/download/Polka-Server.zip) |
 
 Windows binaries are unsigned and the macOS app is not notarized. Your OS may block the launch. Verify your download against the [SHA-256 checksums](https://github.com/kuderr/polka/releases/latest/download/SHA256SUMS.txt). On Debian, run `sudo apt install ./Polka-linux-amd64.deb` from the download directory.
 
-Open your desktop library in a browser via **Settings → Library → Open in browser**. New items from the extension or MCP appear in the open window automatically. To share one library across devices, run the standalone [server](docs/SERVER.md) behind trusted HTTPS. GitHub Pages only hosts the public product website.
+Open your desktop library in a browser via **Settings → Library → Open in browser**. New items from the extension or MCP appear in the open window automatically. GitHub Pages only hosts the public product website.
 
 ## Working with sources
 
@@ -51,17 +53,24 @@ Connect the unpacked extension using **Settings → Extension**. Press `Alt+Shif
 
 ## Connect an agent
 
-1. Open **Settings → Agents · MCP**. Pick Codex, Claude Code, VS Code, Cursor, Claude Desktop, Gemini CLI, Copilot CLI or OpenCode. Other clients can use the `mcpServers` JSON option.
-2. Start with **Connect in read-only mode**. Copy the generated command or configuration into your client, or choose **Copy prompt** to ask the agent to set it up.
-3. Choose **Copy test prompt** and send it to your agent. It asks for a single `library_overview` call to report your active item count and access level.
+Open **Settings → Agents · MCP** and choose your agent from the list. You’ll see two blocks, each with a copy icon.
+
+- For manual setup, copy the **command** and run it in a terminal. If the block shows a configuration, add it to your client’s settings.
+- To let your agent set up the connection, copy the **Agent prompt** and send it in chat.
+
+Once connected, try asking for a study plan.
 
 > Find three saved references on lighting in Unreal Engine. Suggest one practical exercise per source. Show me the plan before saving it.
 
-The app and server support MCP over stdio. Use `--mcp --read-only` to limit one client. Global settings can allow additions or disable access. MCP cannot delete materials. Compatible clients offer `today`, `sources`, `study` and `board` prompts.
+By default, agents can read and add items. MCP cannot delete them. Compatible clients offer `today`, `sources`, `study` and `board` prompts. See the [examples for Codex, Claude Code, Cursor and other clients](docs/MCP.md).
 
 ## Your data
 
-SQLite data and media live on your machine. Link previews make optional requests to public sites. An agent may send retrieved text to its model provider. Use **Settings → Backup → Save ZIP** to move your library. Keep the ZIP safe because it includes your materials without encryption.
+Polka stores your library locally. Link previews make optional requests to public sites. An agent may send retrieved text to its model provider.
+
+- **To sync without a server**, open **Settings → Library → Choose folder** on both computers. Choose a local folder in iCloud Drive, OneDrive, Dropbox or a similar service. Let it finish uploading from the first computer before selecting that same folder on the second one. Polka saves your files and library catalog there. Your cloud app transfers the files. Each computer keeps its own local SQLite database. If changes conflict, Polka keeps both versions and asks you to choose the primary one.
+- **For a one-time transfer**, use **Settings → Backup → Save ZIP**. Import the archive into an empty library, for example on a new Mac. Keep the ZIP safe because it includes your materials without encryption.
+- **To share a single database across devices**, you can [run your own server](docs/SERVER.md) behind trusted HTTPS. In the desktop app, open **Settings → Library → Connect to another library**.
 
 ## Development
 

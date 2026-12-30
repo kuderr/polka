@@ -1,4 +1,74 @@
 #[test]
+fn encoded_addresses_remain_editable_after_normalization() -> Result<()> {
+    let (_dir, db) = open();
+    let raw = format!("https://example.invalid/{}", "ч".repeat(3000));
+    let (encoded, key) = crate::store::canonical(&raw)?;
+    assert!(encoded.len() > 16384);
+    assert_eq!(crate::store::stored_url(&encoded)?, (encoded.clone(), key));
+    assert!(crate::store::canonical(&encoded).is_err());
+    assert!(
+        crate::store::stored_url(&format!("https://example.org/{}", "a".repeat(49152))).is_err()
+    );
+    add(&db, json!([{"url":raw}]))?;
+    call(
+        &db,
+        json!({"op":"edit","id":1,"title":"Updated","url":encoded}),
+    )?;
+    assert_eq!(snapshot(&db)["items"][0]["title"], "Updated");
+    Ok(())
+}
+
+#[test]
+fn sync_replacement_forces_full_refresh_and_protects_old_drafts() -> Result<()> {
+    let (_dir, db) = open();
+    add(&db, json!([{"body":"First"}]))?;
+    let before = call(&db, json!({"op":"state","incremental":true}))?;
+    assert_eq!(db.sync_token().0, before["instance"]);
+    {
+        let conn = db.conn()?;
+        conn.execute("INSERT INTO library_info VALUES(2,'second')", [])?;
+        conn.execute("UPDATE items SET body='Second' WHERE id=1", [])?;
+        db.replaced(&conn);
+    }
+    let fresh = call(
+        &db,
+        json!({"op":"state","incremental":true,"since":before["rev"],"instance":before["instance"]}),
+    )?;
+    assert_ne!(fresh["instance"], before["instance"]);
+    assert_eq!(fresh["identity"], before["identity"]);
+    assert_eq!(fresh["generation"], "second");
+    assert!(fresh["delta"].is_null());
+    assert_eq!(fresh["items"][0]["body"], "Second");
+    assert!(call(
+        &db,
+        json!({"op":"trash","ids":[1],"trashed":true,"generation":before["identity"]})
+    )
+    .is_err());
+    assert!(db
+        .upload_checked(
+            0,
+            "old.txt",
+            0,
+            b"test",
+            0,
+            before["identity"].as_str().unwrap()
+        )
+        .is_err());
+    assert_eq!(fresh, call(&db, json!({"op":"state","incremental":true}))?);
+    call(
+        &db,
+        json!({"op":"edit","id":1,"title":"Updated","body":"Third","generation":fresh["generation"]}),
+    )?;
+    let delta = call(
+        &db,
+        json!({"op":"state","incremental":true,"since":fresh["rev"],"instance":fresh["instance"]}),
+    )?;
+    assert_eq!(delta["delta"], true);
+    assert_eq!(delta["items"][0]["body"], "Third");
+    Ok(())
+}
+
+#[test]
 fn deltas_include_updates_deletes_and_restart_boundaries() -> Result<()> {
     let (dir, db) = open();
     call(&db, json!({"op":"folder","name":"Root"}))?;

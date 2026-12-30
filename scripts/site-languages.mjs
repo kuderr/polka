@@ -64,14 +64,13 @@ export const copy = {
     },
     agents: {
       title: 'Попроси агента',
-      lead: 'Выбери Codex, Claude Code, Cursor или другой клиент в настройках MCP в Polka. Скопируй команду или отправь агенту запрос на подключение.',
-      privacy:
-        'Можно оставить только чтение. Материалы, которые запрашивает агент, могут попасть в контекст модели.',
+      lead: 'Открой в Polka «Настройки → Агенты · MCP» и выбери агента. Нажми значок в углу блока, чтобы скопировать команду, конфигурацию или промпт.',
+      privacy: 'Агент может передать запрошенные материалы своей модели.',
       docs: 'Как подключить',
       label: 'Запросы для агента',
       setup: [
         'Подключить',
-        'Подключи локальную Polka по MCP через stdio (--mcp --read-only). Уточни путь к Polka и значение POLKA_DATA, если задано. Сохрани прочие настройки. Не проси ключи. Вызови только library_overview и назови число активных материалов и уровень доступа.',
+        'Подключи Polka по MCP через stdio (--mcp). Уточни путь к программе и POLKA_DATA, если задана. Замены согласуй со мной. Не проси ключи. Вызови только library_overview и назови число материалов.',
       ],
       today: [
         'Сегодня',
@@ -89,21 +88,21 @@ export const copy = {
         'Доска',
         'Сравни кадры из проекта про освещение в Polka. Предложи, как связать их на доске. Пока ничего не меняй.',
       ],
-      copy: 'Скопировать запрос',
+      copy: 'Скопировать промпт',
       copied: 'Скопировано',
       selected: 'Выделено · Ctrl/Cmd+C',
     },
     downloads: {
       title: 'Скачать Polka',
-      lead: 'Интерфейс доступен на восьми языках. Выбери сборку для своего устройства. Перед обновлением сохрани копию библиотеки.',
+      lead: 'Polka поддерживает восемь языков. На одном устройстве достаточно приложения. Для двух компьютеров выбери одну и ту же папку в облаке или подключи оба к своему серверу.',
       release: 'Страница релиза',
       portable: 'Без установки',
       installer: 'Установщик',
       extension: 'Расширение',
-      server: 'Веб-сервер',
+      server: 'Сервер',
       source: 'Исходники',
       notice:
-        'У сборок Windows нет подписи издателя. Сборка для Mac не проходила нотариальную проверку Apple. Система может заблокировать запуск.',
+        'Перед обновлением сохрани копию библиотеки. У сборок Windows нет подписи издателя. Сборка для Mac не проходила нотариальную проверку Apple. Система может заблокировать запуск.',
       install: 'Установка',
     },
     footer: {
@@ -181,13 +180,13 @@ export const copy = {
     },
     agents: {
       title: 'Ask your agent',
-      lead: 'Choose Codex, Claude Code, Cursor or another client in Polka’s MCP settings. Copy the command or send your agent the setup prompt.',
-      privacy: 'You can grant read-only access. Materials an agent requests may be shared with its model.',
+      lead: 'In Polka, open Settings → Agents · MCP and pick your agent. Use the copy icon in the corner of each block to get the command, configuration or setup prompt.',
+      privacy: 'Your agent may share the materials it retrieves with its model.',
       docs: 'How to connect',
       label: 'Agent prompts',
       setup: [
         'Connect',
-        'Connect local Polka via MCP over stdio (--mcp --read-only). Ask for the app path and POLKA_DATA if set. Keep other settings. Never ask for keys. Call only library_overview and report the active item count and access level.',
+        'Connect Polka via MCP over stdio (--mcp). Ask for the app path and POLKA_DATA if set. Confirm any replacements with me. Never ask for keys. Call only library_overview and report the item count.',
       ],
       today: [
         'Today',
@@ -211,15 +210,15 @@ export const copy = {
     },
     downloads: {
       title: 'Download Polka',
-      lead: 'The app is available in eight languages. Choose your platform and back up your library before updating.',
+      lead: 'Polka supports eight languages. On one computer, the app is all you need. To sync two computers, choose the same cloud folder on both or connect them to your own server.',
       release: 'Latest release',
       portable: 'Portable',
       installer: 'Installer',
       extension: 'Extension',
-      server: 'Web server',
+      server: 'Server',
       source: 'Source code',
       notice:
-        'Windows builds are unsigned. The macOS build has no Apple notarization. Your system may block the launch.',
+        'Back up your library before updating. Windows builds are unsigned. The macOS build has no Apple notarization. Your system may block the launch.',
       install: 'Install guide',
     },
     footer: {
@@ -297,14 +296,13 @@ export const copy = {
     },
     agents: {
       title: 'Pídeselo a tu agente',
-      lead: 'Elige Codex, Claude Code, Cursor u otro cliente en los ajustes de MCP de Polka. Copia el comando o envía a tu agente la solicitud de conexión.',
-      privacy:
-        'Puedes limitar el acceso a la lectura. El agente puede compartir con su modelo los materiales que consulte.',
+      lead: 'En Polka, abre Ajustes → Agentes · MCP y elige tu agente. Usa el icono de la esquina de cada bloque para copiar el comando, la configuración o el prompt.',
+      privacy: 'El agente puede compartir con su modelo los materiales que consulte.',
       docs: 'Cómo conectar',
       label: 'Solicitudes para el agente',
       setup: [
         'Conectar',
-        'Conecta Polka por MCP vía stdio (--mcp --read-only). Pregúntame la ruta de Polka y el valor de POLKA_DATA si se usa. Conserva los demás ajustes. No pidas claves. Llama solo a library_overview e indica el número de materiales activos y el nivel de acceso.',
+        'Conecta Polka por MCP vía stdio (--mcp). Pregúntame la ruta y el valor de POLKA_DATA si se usa. Consulta antes de reemplazar nada. No pidas claves. Llama solo a library_overview e indica el total de materiales.',
       ],
       today: [
         'Hoy',
@@ -322,21 +320,21 @@ export const copy = {
         'Tablero',
         'Compara las referencias de mi proyecto de iluminación en Polka. Sugiere cómo conectarlas en un tablero. Deja la biblioteca sin cambios.',
       ],
-      copy: 'Copiar solicitud',
-      copied: 'Copiada',
-      selected: 'Seleccionada · Ctrl/Cmd+C',
+      copy: 'Copiar prompt',
+      copied: 'Copiado',
+      selected: 'Seleccionado · Ctrl/Cmd+C',
     },
     downloads: {
       title: 'Descargar Polka',
-      lead: 'La aplicación está disponible en ocho idiomas. Elige la versión para tu dispositivo y haz una copia de seguridad de tu biblioteca antes de actualizar.',
+      lead: 'Polka está disponible en ocho idiomas. En un equipo basta con la aplicación. Para usar dos, elige la misma carpeta en la nube en ambos o conéctalos a tu propio servidor.',
       release: 'Última versión',
       portable: 'Portátil',
       installer: 'Instalador',
       extension: 'Extensión',
-      server: 'Servidor web',
+      server: 'Servidor',
       source: 'Código fuente',
       notice:
-        'Las versiones para Windows no tienen firma digital. Apple no ha certificado la versión de macOS. El sistema podría bloquear el inicio.',
+        'Haz una copia de seguridad antes de actualizar. Las versiones para Windows no tienen firma digital. Apple no ha certificado la versión de macOS. El sistema podría bloquear el inicio.',
       install: 'Guía de instalación',
     },
     footer: {
@@ -414,14 +412,13 @@ export const copy = {
     },
     agents: {
       title: 'Peça ao seu agente',
-      lead: 'Escolha Codex, Claude Code, Cursor ou outro cliente nas configurações de MCP do Polka. Copie o comando ou envie o pedido de conexão ao agente.',
-      privacy:
-        'Você pode permitir apenas leitura. O agente pode compartilhar com o modelo os materiais que consultar.',
+      lead: 'No Polka, abra Configurações → Agentes · MCP e escolha seu agente. Use o ícone no canto de cada bloco para copiar o comando, a configuração ou o prompt.',
+      privacy: 'O agente pode compartilhar com o modelo os materiais que consultar.',
       docs: 'Como conectar',
       label: 'Pedidos para o agente',
       setup: [
         'Conectar',
-        'Conecte o Polka por MCP via stdio (--mcp --read-only). Pergunte o caminho do app e o valor de POLKA_DATA, se definido. Preserve os demais ajustes. Não peça chaves. Chame apenas library_overview e informe o total de materiais ativos e o nível de acesso.',
+        'Conecte o Polka por MCP via stdio (--mcp). Pergunte o caminho do app e o valor de POLKA_DATA, se definido. Confirme comigo antes de substituir algo. Não peça chaves. Chame apenas library_overview e informe o total de materiais.',
       ],
       today: [
         'Hoje',
@@ -439,21 +436,21 @@ export const copy = {
         'Quadro',
         'Compare as referências do meu projeto de iluminação no Polka e sugira conexões para um quadro. Mantenha a biblioteca como está.',
       ],
-      copy: 'Copiar pedido',
+      copy: 'Copiar prompt',
       copied: 'Copiado',
       selected: 'Selecionado · Ctrl/Cmd+C',
     },
     downloads: {
       title: 'Baixar o Polka',
-      lead: 'O aplicativo está disponível em oito idiomas. Escolha a versão para seu dispositivo e faça uma cópia da biblioteca antes de atualizar.',
+      lead: 'O Polka está disponível em oito idiomas. Em um computador, basta o aplicativo. Para usar dois, selecione a mesma pasta na nuvem em ambos ou conecte-os ao seu servidor.',
       release: 'Última versão',
       portable: 'Portátil',
       installer: 'Instalador',
       extension: 'Extensão',
-      server: 'Servidor web',
+      server: 'Servidor',
       source: 'Código-fonte',
       notice:
-        'As versões para Windows não têm assinatura digital. A versão para macOS não passou pela notarização da Apple. O sistema pode bloquear a abertura.',
+        'Faça um backup antes de atualizar. As versões para Windows não têm assinatura digital. A versão para macOS não passou pela notarização da Apple. O sistema pode bloquear a abertura.',
       install: 'Guia de instalação',
     },
     footer: {
@@ -531,14 +528,13 @@ export const copy = {
     },
     agents: {
       title: 'Frag deinen Agenten',
-      lead: 'Wähle in den MCP-Einstellungen von Polka Codex, Claude Code, Cursor oder einen anderen Client. Kopiere den Befehl oder schicke deinem Agenten die Anleitung.',
-      privacy:
-        'Du kannst den Zugriff auf das Lesen beschränken. Der Agent kann abgerufene Inhalte an sein Modell weitergeben.',
+      lead: 'Öffne in Polka Einstellungen → Agenten · MCP und wähle deinen Agenten. Über das Symbol in der Ecke des jeweiligen Blocks kopierst du Befehl, Konfiguration oder Prompt.',
+      privacy: 'Der Agent kann abgerufene Inhalte an sein Modell weitergeben.',
       docs: 'Verbindung einrichten',
       label: 'Anfragen an den Agenten',
       setup: [
         'Verbinden',
-        'Verbinde Polka per MCP über stdio (--mcp --read-only). Frage nach dem App-Pfad und ggf. nach POLKA_DATA. Behalte die übrigen Einstellungen bei. Frage nie nach Schlüsseln. Rufe nur library_overview auf und nenne die Zahl aktiver Inhalte und die Zugriffsstufe.',
+        'Verbinde Polka per MCP über stdio (--mcp). Frage nach App-Pfad und ggf. POLKA_DATA. Frage mich, bevor du etwas ersetzt. Fordere keine Schlüssel an. Rufe nur library_overview auf und nenne die Zahl der Einträge.',
       ],
       today: [
         'Heute',
@@ -556,21 +552,21 @@ export const copy = {
         'Board',
         'Vergleiche die Referenzen meines Beleuchtungsprojekts in Polka. Schlage Verbindungen für ein Board vor. Lass die Bibliothek unverändert.',
       ],
-      copy: 'Anfrage kopieren',
+      copy: 'Prompt kopieren',
       copied: 'Kopiert',
       selected: 'Markiert · Strg/Cmd+C',
     },
     downloads: {
       title: 'Polka herunterladen',
-      lead: 'Polka ist in acht Sprachen verfügbar. Wähle die Version für dein Gerät und sichere deine Bibliothek vor dem Update.',
+      lead: 'Polka ist in acht Sprachen verfügbar. Für einen Computer reicht die App. Wähle auf beiden Rechnern denselben Cloud-Ordner oder verbinde sie mit deinem eigenen Server.',
       release: 'Aktuelle Version',
       portable: 'Portabel',
       installer: 'Installer',
       extension: 'Erweiterung',
-      server: 'Webserver',
+      server: 'Server',
       source: 'Quellcode',
       notice:
-        'Die Windows-Versionen sind nicht signiert. Die macOS-Version wurde von Apple nicht notarisiert. Dein System kann den Start blockieren.',
+        'Sichere deine Bibliothek vor dem Update. Die Windows-Versionen sind nicht signiert. Die macOS-Version wurde von Apple nicht notarisiert. Dein System kann den Start blockieren.',
       install: 'Installation',
     },
     footer: {
@@ -648,14 +644,13 @@ export const copy = {
     },
     agents: {
       title: 'Demandez à votre agent',
-      lead: 'Dans les réglages MCP de Polka, choisissez Codex, Claude Code, Cursor ou un autre client. Copiez la commande ou envoyez la demande de connexion à votre agent.',
-      privacy:
-        'Vous pouvez limiter l’accès à la lecture. L’agent peut transmettre à son modèle les contenus qu’il consulte.',
+      lead: 'Dans Polka, ouvrez Réglages → Agents · MCP et choisissez votre agent. L’icône dans le coin de chaque bloc permet de copier la commande, la configuration ou le prompt.',
+      privacy: 'L’agent peut transmettre à son modèle les contenus qu’il consulte.',
       docs: 'Guide de connexion',
       label: 'Demandes pour l’agent',
       setup: [
         'Connexion',
-        'Connecte Polka via MCP sur stdio (--mcp --read-only). Demande le chemin de Polka et, si nécessaire, POLKA_DATA. Garde les autres réglages. Ne demande aucune clé. Appelle seulement library_overview et indique le nombre d’éléments actifs et le niveau d’accès.',
+        'Connecte Polka via MCP sur stdio (--mcp). Demande son chemin et, si nécessaire, POLKA_DATA. Consulte-moi avant tout remplacement. Ne demande aucune clé. Appelle seulement library_overview et indique le nombre d’éléments.',
       ],
       today: [
         'Aujourd’hui',
@@ -673,21 +668,21 @@ export const copy = {
         'Tableau',
         'Compare les images de mon projet d’éclairage dans Polka. Suggère des liens sur un tableau. Laisse la bibliothèque intacte.',
       ],
-      copy: 'Copier la demande',
-      copied: 'Copiée',
-      selected: 'Sélectionnée · Ctrl/Cmd+C',
+      copy: 'Copier le prompt',
+      copied: 'Copié',
+      selected: 'Sélectionné · Ctrl/Cmd+C',
     },
     downloads: {
       title: 'Télécharger Polka',
-      lead: 'L’application est disponible en huit langues. Choisissez la version adaptée à votre appareil et sauvegardez votre bibliothèque avant la mise à jour.',
+      lead: 'Polka est disponible en huit langues. Sur un seul ordinateur, l’application suffit. Pour en utiliser deux, choisissez le même dossier cloud sur les deux ou connectez-les à votre serveur.',
       release: 'Dernière version',
       portable: 'Portable',
       installer: 'Installateur',
       extension: 'Extension',
-      server: 'Serveur web',
+      server: 'Serveur',
       source: 'Code source',
       notice:
-        'Les versions Windows ne sont pas signées. La version macOS n’a pas été notariée par Apple. Votre système peut bloquer le lancement.',
+        'Sauvegardez la bibliothèque avant la mise à jour. Les versions Windows ne sont pas signées. La version macOS n’a pas été notariée par Apple. Votre système peut bloquer le lancement.',
       install: 'Guide d’installation',
     },
     footer: {
@@ -765,14 +760,13 @@ export const copy = {
     },
     agents: {
       title: 'エージェントに相談',
-      lead: 'Polka の MCP 設定で Codex、Claude Code、Cursor などのクライアントを選択。接続コマンドをコピーするか、エージェントに接続を依頼しましょう。',
-      privacy:
-        '読み取り専用に設定できます。エージェントが取得した資料は、利用中のモデルに送信される場合があります。',
+      lead: 'Polka の「設定 → エージェント · MCP」でエージェントを選びます。各欄の右上のアイコンからコマンド、設定、接続用プロンプトをコピーできます。',
+      privacy: 'エージェントが取得した資料は、利用中のモデルに送信される場合があります。',
       docs: '接続方法',
       label: 'エージェントへの依頼例',
       setup: [
         '接続',
-        'ローカルの Polka を MCP（stdio）で接続してください（--mcp --read-only）。アプリのパスと、設定済みなら POLKA_DATA の値を私に確認してください。ほかの設定は維持し、キーは求めず、library_overview だけを呼び出して有効な資料の件数とアクセス権限を教えてください。',
+        'Polka を MCP（stdio）で接続してください（--mcp）。パスと、設定済みなら POLKA_DATA の値を私に確認してください。上書きは事前に確認し、キーは求めず、library_overview だけを呼び出して資料の件数を教えてください。',
       ],
       today: [
         '今日',
@@ -790,21 +784,21 @@ export const copy = {
         'ボード',
         'Polka のライティングプロジェクトの参考画像を比較し、ボードでどうつなげるか提案してください。ライブラリは変更しないでください。',
       ],
-      copy: '依頼文をコピー',
+      copy: 'プロンプトをコピー',
       copied: 'コピーしました',
       selected: '選択済み · Ctrl/Cmd+C',
     },
     downloads: {
       title: 'Polka をダウンロード',
-      lead: 'アプリは 8 言語に対応しています。お使いの端末に合ったバージョンを選び、更新前にライブラリをバックアップしてください。',
+      lead: 'Polka は 8 言語に対応しています。1 台ならアプリだけで使えます。2 台で使うには、両方で同じクラウドフォルダを選ぶか、ご自身のサーバーに接続してください。',
       release: '最新リリース',
       portable: 'ポータブル版',
       installer: 'インストーラー',
       extension: '拡張機能',
-      server: 'ウェブサーバー',
+      server: 'サーバー',
       source: 'ソースコード',
       notice:
-        'Windows 版は未署名です。macOS 版は Apple の公証を受けていません。OS により起動がブロックされる場合があります。',
+        '更新前にライブラリをバックアップしてください。Windows 版は未署名です。macOS 版は Apple の公証を受けていません。OS により起動がブロックされる場合があります。',
       install: 'インストール方法',
     },
     footer: {
@@ -879,13 +873,13 @@ export const copy = {
     },
     agents: {
       title: '让智能体来帮忙',
-      lead: '在 Polka 的 MCP 设置中选择 Codex、Claude Code、Cursor 或其他客户端。你可以复制命令，也可以把连接提示词发给智能体。',
-      privacy: '可以设置为只读。智能体读取的资料可能会发送给它使用的模型。',
+      lead: '在 Polka 中打开“设置 → 智能体 · MCP”，从列表中选择智能体。点击各栏右上角的图标，即可复制命令、配置或连接提示词。',
+      privacy: '智能体读取的资料可能会发送给它使用的模型。',
       docs: '连接指南',
       label: '智能体提示词',
       setup: [
         '连接',
-        '请通过 MCP 的 stdio 方式连接本机 Polka（--mcp --read-only）。请向我确认应用路径和 POLKA_DATA 的值（如已设置）。保留其他配置，不要索取密钥。仅调用 library_overview，报告有效资料数量和访问权限。',
+        '请通过 MCP 的 stdio 方式连接 Polka（--mcp）。向我确认应用路径和 POLKA_DATA 的值（如已设置）。替换配置前先征得我同意，不要索取密钥。仅调用 library_overview 并报告资料数量。',
       ],
       today: ['今天', '在 Polka 的今日清单中找到第一个未完成的步骤。15 分钟内我能完成什么？'],
       sources: ['资料', '在 Polka 中找出三份关于虚幻引擎灯光的资料，附上各自的链接，并简要说明它们的用途。'],
@@ -903,14 +897,15 @@ export const copy = {
     },
     downloads: {
       title: '下载 Polka',
-      lead: '应用支持八种语言。请选择适合你设备的版本，并在更新前备份资料库。',
+      lead: 'Polka 支持八种语言。在一台电脑上只需安装应用。在两台电脑上使用时，可在两端选择同一个云盘文件夹，也可以连接自己的服务器。',
       release: '最新版本',
       portable: '便携版',
       installer: '安装程序',
       extension: '浏览器扩展',
-      server: '网页服务器',
+      server: '服务器',
       source: '源代码',
-      notice: 'Windows 版没有发布者签名，macOS 版未通过 Apple 公证流程。系统可能会阻止应用启动。',
+      notice:
+        '更新前请备份资料库。Windows 版没有发布者签名，macOS 版未通过 Apple 公证流程。系统可能会阻止应用启动。',
       install: '安装指南',
     },
     footer: {

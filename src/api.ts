@@ -31,6 +31,11 @@ export function safeEndpoint(raw: string) {
 export async function switchServer(conn: Connection | null) {
   if (native && !(await invoke<boolean>('can_switch')))
     throw Error(tr('Заверши быстрый ввод, затем смени библиотеку.'))
+  if (native && conn) {
+    await invoke('sync_folder', { action: 'pause', allowPull: false }).catch(() => {
+      throw Error(tr('Заверши редактирование и быстрый ввод, затем повтори.'))
+    })
+  }
   if (conn) localStorage.setItem('polka.remote', JSON.stringify(conn))
   else localStorage.removeItem('polka.remote')
   localStorage.removeItem('polka.place')
@@ -63,8 +68,22 @@ export function login(key: string) {
   localStorage.setItem(keyName, key.trim())
   location.reload()
 }
-export function client(conn: Connection) {
+let writes = 0
+// Pull only between edits. A generation check on the server covers writes
+// racing with an incoming snapshot, including from other open windows.
+export function canReplaceLibrary() {
+  return (
+    !quickMode &&
+    !writes &&
+    !document.querySelector(
+      'body.item-dragging,.react-flow__node.dragging,.board-editor,.board-frame[data-unsaved],[role=dialog]:not(.preferences),[role=alertdialog],[role=menu],input:focus,textarea:focus,[contenteditable=true]:focus'
+    )
+  )
+}
+export function client(conn: Connection, generation?: string) {
   async function request(path: string, options: RequestInit = {}) {
+    const write = options.method === 'POST' && path !== '/api/rpc'
+    if (write) ++writes
     const controller = new AbortController()
     const cancel = () => controller.abort()
     if (options.signal?.aborted) cancel()
@@ -90,6 +109,7 @@ export function client(conn: Connection) {
         throw Error(tr('Не удалось связаться с Polka. Проверь подключение.'))
       throw e
     } finally {
+      if (write) --writes
       clearTimeout(timer)
       options.signal?.removeEventListener('abort', cancel)
     }
@@ -99,18 +119,24 @@ export function client(conn: Connection) {
     args: Record<string, unknown> = {},
     signal?: AbortSignal
   ): Promise<T> => {
-    const body = JSON.stringify({ op, ...args })
-    return (
-      await request('/api/rpc', {
-        method: 'POST',
-        signal,
-        headers: { 'Content-Type': 'application/json' },
-        // Let small order writes finish when closing a tab. Order payloads
-        // contain numbers only, so their JSON length is the byte count.
-        keepalive: op === 'arrange' && body.length < 60 * 1024,
-        body,
-      })
-    ).json()
+    const write = !['state', 'navigation', 'watch', 'usages', 'board', 'openWeb'].includes(op)
+    const body = JSON.stringify({ op, ...args, generation: write ? generation : undefined })
+    if (write) ++writes
+    try {
+      return await (
+        await request('/api/rpc', {
+          method: 'POST',
+          signal,
+          headers: { 'Content-Type': 'application/json' },
+          // Let small order writes finish when closing a tab. Order payloads
+          // contain numbers only, so their JSON length is the byte count.
+          keepalive: op === 'arrange' && body.length < 60 * 1024,
+          body,
+        })
+      ).json()
+    } finally {
+      if (write) --writes
+    }
   }
   return {
     conn,
@@ -127,6 +153,7 @@ export function client(conn: Connection) {
         folder: String(d.folder),
         plan: String(d.plan),
         cover: String(cover),
+        ...(generation ? { generation } : {}),
       })
       return (
         await request('/api/file?' + q, {

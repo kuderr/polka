@@ -61,7 +61,7 @@ const screens = [
   ['study', 'list'],
 ]
 const prompts = ['setup', 'today', 'sources', 'study', 'board']
-const highlight = (text) => text.replace(/--mcp|--read-only|library_overview/g, '<code>$&</code>')
+const highlight = (text) => text.replace(/--mcp|POLKA_DATA|library_overview|stdio/g, '<code>$&</code>')
 function page(lang) {
   const language = copy[lang]
   const { title, description, nav, hero, gallery, shortcuts, agents, downloads, footer, viewer } = language
@@ -129,7 +129,7 @@ function page(lang) {
   <link rel="preload" href="fonts/inter-${lang === 'ru' ? 'cyrillic' : 'latin'}.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="media/folder.webp" as="image">
   <link rel="stylesheet" href="style.css">
-  <noscript><style>.menu,.chooser,.prompts,.copy,.expand{display:none}.zoom{pointer-events:none}.showcase noscript{display:block;text-align:center;padding:1em}.showcase noscript a{text-decoration:underline}</style></noscript>
+  <noscript><style>.menu,.chooser,.prompts,.copy,.expand{display:none}.prompt-text p::before{display:none}.zoom{pointer-events:none}.showcase noscript{display:block;text-align:center;padding:1em}.showcase noscript a{text-decoration:underline}</style></noscript>
   <script src="site.js" defer></script>
 </head>
 <body id="top">
@@ -224,7 +224,7 @@ function page(lang) {
           <div class="prompt-text" aria-live="polite">
             ${prompts.map((key, i) => `<p id="prompt-${key}"${i ? ' hidden' : ''}>${highlight(agents[key][1])}</p>`).join('\n            ')}
           </div>
-          <button type="button" class="copy" data-copied="${agents.copied}" data-selected="${agents.selected}">${icon('copy', 17)}${icon('check', 17)}<span aria-live="polite">${agents.copy}</span></button>
+          <button type="button" class="copy" data-copied="${agents.copied}" data-selected="${agents.selected}">${icon('copy', 18)}${icon('check', 18)}<span aria-live="polite">${agents.copy}</span></button>
         </div>
       </div>
     </section>

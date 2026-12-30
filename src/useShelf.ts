@@ -138,7 +138,7 @@ export function useShelf(s: Store) {
     setOptimistic({ key: context, ids: values })
     chooseSort(display)
     try {
-      const changed = await saveOrder(s.api, lib.identity, { scope, ids: values, version })
+      const changed = await saveOrder(s.api, lib.generation ?? lib.identity, { scope, ids: values, version })
       await s.refresh()
       if (undo)
         toast.success(tr('Порядок сохранён'), {
@@ -173,6 +173,7 @@ export function useShelf(s: Store) {
     folder,
     isTrash,
     canArrange,
+    arranging: !!optimistic,
     arrange,
     canBoard,
     onBoard,

@@ -10,7 +10,7 @@ use std::{
     path::{Path, PathBuf},
     sync::{
         atomic::{AtomicU64, Ordering},
-        Arc, Mutex,
+        Arc, Mutex, RwLock,
     },
     time::{SystemTime, UNIX_EPOCH},
 };
@@ -27,10 +27,26 @@ pub struct Library {
     rev: AtomicU64,
     notices: tokio::sync::Notify,
     // Changes are local to the current connection. A new process forces a full refresh.
-    instance: String,
+    instance: RwLock<String>,
     changes_valid: std::sync::atomic::AtomicBool,
     passes: Mutex<std::collections::VecDeque<(String, std::time::Instant)>>,
     _lock: fs::File,
+}
+// Desktop and browser writes carry the local generation they were composed
+// against. Older clients, trusted local tools and append-only captures omit it.
+fn check_generation(db: &Connection, expected: &str) -> Result<()> {
+    if !expected.is_empty() {
+        let current: String = db.query_row(
+            "SELECT identity FROM library_info WHERE id IN (1,2) ORDER BY id DESC LIMIT 1",
+            [],
+            |row| row.get(0),
+        )?;
+        ensure!(
+            expected == current,
+            "Библиотека изменилась. Скопируй ввод и открой окно заново."
+        );
+    }
+    Ok(())
 }
 pub fn now() -> i64 {
     SystemTime::now()
@@ -80,6 +96,12 @@ pub fn valid_hash(s: &str) -> bool {
 }
 pub fn canonical(s: &str) -> Result<(String, String)> {
     ensure!(s.len() < 16384, "Слишком длинный адрес");
+    stored_url(s)
+}
+// Percent-encoding a valid UTF-8 URL can expand each byte to three ASCII
+// characters. An exported address must remain importable and editable.
+pub fn stored_url(s: &str) -> Result<(String, String)> {
+    ensure!(s.len() <= 3 * 16384, "Слишком длинный адрес");
     let mut url = url::Url::parse(s.trim()).context("Проверьте ссылку")?;
     ensure!(
         matches!(url.scheme(), "http" | "https")
@@ -89,6 +111,7 @@ pub fn canonical(s: &str) -> Result<(String, String)> {
         "Нужна ссылка HTTP или HTTPS без логина и пароля"
     );
     let source = url.to_string();
+    ensure!(source.len() <= 3 * 16384, "Слишком длинный адрес");
     let pairs = url
         .query()
         .unwrap_or("")
@@ -213,6 +236,7 @@ pub struct Request {
     pub since: u64,
     pub incremental: bool,
     pub instance: String,
+    pub generation: String,
     pub id: i64,
     pub folder: i64,
     pub name: String,
@@ -267,7 +291,9 @@ fn read_state(db: &Connection, rev: u64, since: Option<u64>, navigation: bool) -
     let items = if navigation {
         Vec::new()
     } else {
-        list(db,&format!("SELECT id,ifnull(folder,0),kind,title,url,body,description,filename,attachment,cover,size,state,created,updated,trashed,manual,original_cover FROM items {filter} ORDER BY id DESC"),
+        list(db,&format!("SELECT id,ifnull(folder,0),kind,title,url,body,description,filename,attachment,cover,size,
+       CASE state WHEN 'cover_pending' THEN 'pending' WHEN 'cover_fetching' THEN 'fetching' ELSE state END,
+       created,updated,trashed,manual,original_cover FROM items {filter} ORDER BY id DESC"),
        "id folder kind title url body description filename attachment cover size state created updated trashed manual originalCover")?
     };
     let mut result = json!({"rev":rev,"format":3,
@@ -367,7 +393,8 @@ impl Library {
         INSERT OR IGNORE INTO plans VALUES(1,'На сегодня');
         INSERT OR IGNORE INTO prefs VALUES('previews',1);
         INSERT OR IGNORE INTO prefs VALUES('agents',2);
-        UPDATE items SET state='pending' WHERE state='fetching';")?;
+        UPDATE items SET state='pending' WHERE state='fetching';
+        UPDATE items SET state='cover_pending' WHERE state='cover_fetching';")?;
         if version < 2 {
             let tx = db.transaction()?;
             tx.execute_batch("ALTER TABLE items ADD COLUMN original_cover TEXT NOT NULL DEFAULT ''; PRAGMA user_version=2;")?;
@@ -398,7 +425,7 @@ impl Library {
             agent_key: format!("{}{}", Uuid::new_v4().simple(), Uuid::new_v4().simple()),
             rev: AtomicU64::new(now() as u64),
             notices: tokio::sync::Notify::new(),
-            instance: Uuid::new_v4().simple().to_string(),
+            instance: RwLock::new(Uuid::new_v4().simple().to_string()),
             changes_valid: std::sync::atomic::AtomicBool::new(true),
             passes: Mutex::new(std::collections::VecDeque::new()),
             _lock: lock,
@@ -408,6 +435,21 @@ impl Library {
         self.db
             .lock()
             .map_err(|_| anyhow!("Ошибка состояния библиотеки"))
+    }
+    pub fn sync_token(&self) -> (String, u64) {
+        let instance = self.instance.read().unwrap_or_else(|e| e.into_inner());
+        (instance.clone(), self.rev.load(Ordering::SeqCst))
+    }
+    // Called with the connection still held after atomically replacing its contents.
+    // Even matching item numbers may refer to a different branch of this library.
+    pub fn replaced(&self, db: &Connection) {
+        let mut instance = self.instance.write().unwrap_or_else(|e| e.into_inner());
+        *instance = Uuid::new_v4().simple().to_string();
+        self.changes_valid.store(
+            db.execute("DELETE FROM card_changes", []).is_ok(),
+            Ordering::SeqCst,
+        );
+        self.changed(db);
     }
     pub fn changed(&self, db: &Connection) {
         let revision = self.rev.fetch_add(1, Ordering::SeqCst) + 1;
@@ -426,10 +468,12 @@ impl Library {
     // between the check and the wait. No SQLite lock is held while a tab idles.
     pub async fn watch(&self, since: u64, instance: &str) -> Value {
         let changed = self.notices.notified();
-        if instance == self.instance && since == self.rev.load(Ordering::SeqCst) {
+        let (current, rev) = self.sync_token();
+        if instance == current && since == rev {
             let _ = tokio::time::timeout(std::time::Duration::from_secs(15), changed).await;
         }
-        json!({"instance":self.instance, "rev":self.rev.load(Ordering::SeqCst)})
+        let (instance, rev) = self.sync_token();
+        json!({"instance":instance, "rev":rev})
     }
     pub fn redeem(&self, pass: &str) -> bool {
         use subtle::ConstantTimeEq;
@@ -476,6 +520,17 @@ impl Library {
         data: &[u8],
         plan: i64,
     ) -> Result<Value> {
+        self.upload_checked(folder, filename, cover_for, data, plan, "")
+    }
+    pub fn upload_checked(
+        &self,
+        folder: i64,
+        filename: &str,
+        cover_for: i64,
+        data: &[u8],
+        plan: i64,
+        generation: &str,
+    ) -> Result<Value> {
         ensure!(
             !data.is_empty() && data.len() <= 128 * MB,
             "Нужен непустой файл до 128 МБ"
@@ -493,6 +548,7 @@ impl Library {
             );
             let original = self.store(data)?;
             let db = self.conn()?;
+            check_generation(&db, generation)?;
             ensure!(
                 db.execute(
                     "UPDATE items SET cover=?1,manual=manual|2,updated=max(updated+1,?3),original_cover=?4 WHERE id=?2",
@@ -505,6 +561,7 @@ impl Library {
         }
         let blob = self.store(data)?;
         let mut db = self.conn()?;
+        check_generation(&db, generation)?;
         let tx = db.transaction()?;
         folder_exists(&tx, folder)?;
         let dupe: Option<i64> = tx
@@ -597,7 +654,8 @@ impl Library {
         }
         if req.op == "state" || req.op == "navigation" {
             let navigation = req.op == "navigation";
-            let same = req.instance == self.instance;
+            let (instance, _) = self.sync_token();
+            let same = req.instance == instance;
             if req.since == rev && (!req.incremental || same) {
                 return Ok(json!({"rev":rev}));
             }
@@ -611,9 +669,27 @@ impl Library {
                 && !navigation
                 && self.changes_valid.load(Ordering::SeqCst);
             let mut view = read_state(&db, rev, partial.then_some(req.since), navigation)?;
-            view["instance"] = json!(self.instance);
+            view["instance"] = json!(instance);
+            // Older profiles only have the stable UI identity (id 1). The
+            // optional second row rotates when a folder snapshot is applied.
+            let generation: Option<String> = db
+                .query_row("SELECT identity FROM library_info WHERE id=2", [], |row| {
+                    row.get(0)
+                })
+                .optional()?;
+            if let Some(value) = generation {
+                view["generation"] = json!(value);
+            }
+            if navigation {
+                view["identity"] = json!(db.query_row(
+                    "SELECT identity FROM library_info WHERE id=1",
+                    [],
+                    |row| row.get::<_, String>(0)
+                )?);
+            }
             return Ok(view);
         }
+        check_generation(&db, &req.generation)?;
         let tx = db.transaction()?;
         let id = req.id;
         let plan = req.plan;
@@ -755,7 +831,16 @@ impl Library {
                 let title = required(&req.title, 500)?;
                 ensure!(req.body.len() <= MB, "Текст длиннее 1 МБ");
                 if !req.url.trim().is_empty() {
-                    let (url, canonical) = canonical(&req.url)?;
+                    let (url, canonical) = if req.url.len() >= 16384
+                        && tx.query_row(
+                            "SELECT EXISTS(SELECT 1 FROM items WHERE id=? AND url=?)",
+                            params![id, req.url],
+                            |row| row.get::<_, bool>(0),
+                        )? {
+                        stored_url(&req.url)?
+                    } else {
+                        canonical(&req.url)?
+                    };
                     if canonical.starts_with("youtube:") {
                         ensure!(
                             find_url(&tx, &canonical)?.is_none_or(|found| found == id),
@@ -822,6 +907,25 @@ impl Library {
                 }
                 crate::board::remove_items(&tx, &removed)?;
             }
+            "missingCovers" => {
+                // A ZIP restore by itself never contacts any of its links. Only
+                // queue the entries selected on the device, preserving all text.
+                let count = if previews(&tx)? && !ids.is_empty() {
+                    tx.execute(
+                        "UPDATE items SET state='cover_pending'
+                        WHERE id IN (SELECT value FROM json_each(?))
+                        AND kind='link' AND trashed=0 AND cover='' AND original_cover=''
+                        AND (manual&2)=0 AND state IN ('ready','missing')",
+                        [serde_json::to_string(ids)?],
+                    )?
+                } else {
+                    0
+                };
+                if count == 0 {
+                    return Ok(json!({"count":0}));
+                }
+                out = json!({"count":count});
+            }
             "retry" => {
                 tx.execute(
                     "UPDATE items SET state='pending' WHERE kind='link' AND id=?",
@@ -832,7 +936,7 @@ impl Library {
                 tx.execute("UPDATE prefs SET value=? WHERE name='previews'", [req.done])?;
                 if !req.done {
                     tx.execute(
-                        "UPDATE items SET state='ready' WHERE state IN ('pending','fetching')",
+                        "UPDATE items SET state='ready' WHERE state IN ('pending','fetching','cover_pending','cover_fetching')",
                         [],
                     )?;
                 }

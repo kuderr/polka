@@ -181,6 +181,15 @@ try {
           const nav = document.getElementById('nav').getBoundingClientRect()
           if (nav.width && nav.right > document.querySelector('.top-tools').getBoundingClientRect().left - 8)
             problems.push('navigation overlaps')
+          const button = document.querySelector('.sample .copy').getBoundingClientRect()
+          const range = document.createRange()
+          for (const prompt of document.querySelectorAll('.prompt-text p')) {
+            range.selectNodeContents(prompt)
+            for (const rect of range.getClientRects()) {
+              if (rect.top < button.bottom && rect.bottom > button.top && rect.right > button.left)
+                problems.push('copy icon overlaps ' + prompt.id)
+            }
+          }
           const headline = document.querySelector('h1')
           if (headline.clientHeight / parseFloat(getComputedStyle(headline).lineHeight) > 2.15)
             problems.push('headline wraps')
@@ -243,14 +252,19 @@ try {
       }
       await page.setViewportSize({ width: 1270, height: 840 })
       const setup = await page.locator('#prompt-setup').textContent()
-      assert(setup.includes('--mcp --read-only') && setup.includes('library_overview'))
-      assert(setup.includes('POLKA_DATA'))
-      assert(!/access\.key|capture\.key|bearer |https?:\/\//i.test(setup))
+      assert(setup.includes('--mcp') && setup.includes('stdio') && setup.includes('POLKA_DATA'))
+      assert(setup.includes('library_overview'))
+      assert.equal(await page.locator('.copy span').innerText(), copy[lang].agents.copy)
+      assert(!/--read-only|access\.key|capture\.key|bearer |https?:\/\//i.test(setup))
+      assert.equal(await page.locator('.agent-text p').first().textContent(), copy[lang].agents.lead)
+      assert.equal(await page.locator('#server h3').textContent(), copy[lang].downloads.server)
+      assert((await page.locator('#server .files a').getAttribute('href')).endsWith('/Polka-Server.zip'))
       for (const key of ['setup', 'today', 'sources', 'study', 'board']) {
         await page.locator('.prompts [aria-controls="prompt-' + key + '"]').click()
         await page.locator('.copy').click()
         await page.locator('.copy.done').waitFor()
         assert.equal(await page.evaluate(() => window.copiedText), copy[lang].agents[key][1])
+        assert.equal(await page.locator('.copy span').innerText(), copy[lang].agents.copied)
       }
       // Browsers can deny the clipboard even on HTTPS. Keep the full prompt selected for manual copy.
       await page.evaluate(() => {
@@ -260,6 +274,7 @@ try {
       })
       await page.locator('.prompts [aria-controls="prompt-setup"]').click()
       await page.locator('.copy').click()
+      await page.locator('.copy.manual').waitFor()
       assert.equal(await page.locator('.copy span').innerText(), copy[lang].agents.selected)
       assert.equal(await page.evaluate(() => window.getSelection().toString()), setup)
       assert.equal(await page.locator('.downloads a[href*="/download/"]').count(), 8)

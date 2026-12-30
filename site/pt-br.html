@@ -39,7 +39,7 @@
   <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="media/folder.webp" as="image">
   <link rel="stylesheet" href="style.css">
-  <noscript><style>.menu,.chooser,.prompts,.copy,.expand{display:none}.zoom{pointer-events:none}.showcase noscript{display:block;text-align:center;padding:1em}.showcase noscript a{text-decoration:underline}</style></noscript>
+  <noscript><style>.menu,.chooser,.prompts,.copy,.expand{display:none}.prompt-text p::before{display:none}.zoom{pointer-events:none}.showcase noscript{display:block;text-align:center;padding:1em}.showcase noscript a{text-decoration:underline}</style></noscript>
   <script src="site.js" defer></script>
 </head>
 <body id="top">
@@ -149,8 +149,8 @@
       <div class="agent-text">
         <div class="flourish"><svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c1 6 4 9 10 10-6 1-9 4-10 10-1-6-4-9-10-10 6-1 9-4 10-10Z"/></svg><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c1 6 4 9 10 10-6 1-9 4-10 10-1-6-4-9-10-10 6-1 9-4 10-10Z"/></svg></div>
         <h2 id="agents-title">Peça ao seu agente</h2>
-        <p>Escolha Codex, Claude Code, Cursor ou outro cliente nas configurações de MCP do Polka. Copie o comando ou envie o pedido de conexão ao agente.</p>
-        <p>Você pode permitir apenas leitura. O agente pode compartilhar com o modelo os materiais que consultar.</p>
+        <p>No Polka, abra Configurações → Agentes · MCP e escolha seu agente. Use o ícone no canto de cada bloco para copiar o comando, a configuração ou o prompt.</p>
+        <p>O agente pode compartilhar com o modelo os materiais que consultar.</p>
         <a class="text-link" href="https://github.com/kuderr/polka/blob/main/docs/MCP.md">Como conectar <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
       </div>
       <div class="prompt-area">
@@ -163,20 +163,20 @@
         </div>
         <div class="sample">
           <div class="prompt-text" aria-live="polite">
-            <p id="prompt-setup">Conecte o Polka por MCP via stdio (<code>--mcp</code> <code>--read-only</code>). Pergunte o caminho do app e o valor de POLKA_DATA, se definido. Preserve os demais ajustes. Não peça chaves. Chame apenas <code>library_overview</code> e informe o total de materiais ativos e o nível de acesso.</p>
+            <p id="prompt-setup">Conecte o Polka por MCP via <code>stdio</code> (<code>--mcp</code>). Pergunte o caminho do app e o valor de <code>POLKA_DATA</code>, se definido. Confirme comigo antes de substituir algo. Não peça chaves. Chame apenas <code>library_overview</code> e informe o total de materiais.</p>
             <p id="prompt-today" hidden>Encontre a primeira etapa pendente na minha lista de hoje no Polka. O que dá para fazer em 15 minutos?</p>
             <p id="prompt-sources" hidden>Encontre no Polka três fontes sobre iluminação no Unreal Engine. Inclua o link de cada uma e explique por que é útil.</p>
             <p id="prompt-study" hidden>Monte um plano para três noites com meus materiais do Polka sobre Lumen. Inclua um exercício por sessão. Mostre o rascunho primeiro.</p>
             <p id="prompt-board" hidden>Compare as referências do meu projeto de iluminação no Polka e sugira conexões para um quadro. Mantenha a biblioteca como está.</p>
           </div>
-          <button type="button" class="copy" data-copied="Copiado" data-selected="Selecionado · Ctrl/Cmd+C"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8h12v13H8zM15 5V3H4v12h1"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 5 5L20 6"/></svg><span aria-live="polite">Copiar pedido</span></button>
+          <button type="button" class="copy" data-copied="Copiado" data-selected="Selecionado · Ctrl/Cmd+C"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8h12v13H8zM15 5V3H4v12h1"/></svg><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 5 5L20 6"/></svg><span aria-live="polite">Copiar prompt</span></button>
         </div>
       </div>
     </section>
     <section id="downloads" class="downloads wrap" aria-labelledby="download-title">
       <div class="intro">
         <h2 id="download-title">Baixar o Polka</h2>
-        <p>O aplicativo está disponível em oito idiomas. Escolha a versão para seu dispositivo e faça uma cópia da biblioteca antes de atualizar.</p>
+        <p>O Polka está disponível em oito idiomas. Em um computador, basta o aplicativo. Para usar dois, selecione a mesma pasta na nuvem em ambos ou conecte-os ao seu servidor.</p>
         <div class="sub-links"><a class="text-link" href="https://github.com/kuderr/polka/releases/latest">Última versão <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a> <a class="text-link" href="https://github.com/kuderr/polka/releases/latest/download/SHA256SUMS.txt">SHA-256 <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a></div>
       </div>
       <div class="systems">
@@ -202,15 +202,15 @@
         </div>
         <div class="platform" id="server">
           <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18v6H3zM3 14h18v6H3zM6 7h1M6 17h1"/></svg>
-          <div><h3>Servidor web</h3><span>Windows · macOS · Linux</span></div>
-          <div class="files"><a href="https://github.com/kuderr/polka/releases/latest/download/Polka-Server.zip" aria-label="Servidor web · ZIP">ZIP <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-4"/></svg></a></div>
+          <div><h3>Servidor</h3><span>Windows · macOS · Linux</span></div>
+          <div class="files"><a href="https://github.com/kuderr/polka/releases/latest/download/Polka-Server.zip" aria-label="Servidor · ZIP">ZIP <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-4"/></svg></a></div>
         </div>
         <div class="platform" id="source">
           <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m7 6-5 6 5 6m10-12 5 6-5 6M14 3l-4 18"/></svg>
           <div><h3>Código-fonte</h3><span>GitHub · ZIP</span></div>
           <div class="files"><a href="https://github.com/kuderr/polka/releases/latest/download/Polka-Source.zip" aria-label="Código-fonte · v1.3.0">v1.3.0 <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-4"/></svg></a><a href="https://github.com/kuderr/polka/archive/refs/heads/main.zip" aria-label="Código-fonte · main">main <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-4"/></svg></a></div>
         </div>
-        <p class="notice">As versões para Windows não têm assinatura digital. A versão para macOS não passou pela notarização da Apple. O sistema pode bloquear a abertura. <a class="text-link" href="https://github.com/kuderr/polka/blob/main/docs/GUIDE.md">Guia de instalação <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a></p>
+        <p class="notice">Faça um backup antes de atualizar. As versões para Windows não têm assinatura digital. A versão para macOS não passou pela notarização da Apple. O sistema pode bloquear a abertura. <a class="text-link" href="https://github.com/kuderr/polka/blob/main/docs/GUIDE.md">Guia de instalação <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a></p>
       </div>
     </section>
   </main>

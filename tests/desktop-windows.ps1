@@ -28,7 +28,7 @@ try {
         $null = New-Item -ItemType Directory -Force -Path (Join-Path $workspace $sub)
     }
     Copy-Item -LiteralPath 'package.json', 'LICENSE' -Destination $workspace
-    Copy-Item -LiteralPath 'tests/desktop.mjs', 'tests/fixture.mjs', 'tests/reader.mjs' -Destination "$workspace/tests"
+    Copy-Item -LiteralPath 'tests/desktop.mjs', 'tests/fixture.mjs', 'tests/reader.mjs', 'tests/windows-save.ps1' -Destination "$workspace/tests"
     Copy-Item -LiteralPath 'src/mcp.ts', 'src/i18n.ts' -Destination "$workspace/src"
     Copy-Item -LiteralPath 'src/locales' -Destination "$workspace/src" -Recurse
     Copy-Item -LiteralPath 'extension' -Destination $workspace -Recurse
@@ -44,6 +44,7 @@ try {
         UseNewEnvironment = $true
         Environment = @{
             GITHUB_ACTIONS = 'true'
+            POLKA_TEST_FOLDER_PICKER = '1'
             CARGO_TARGET_DIR = "$workspace\src-tauri\target"
             USERPROFILE = "$workspace\profile"
             LOCALAPPDATA = "$workspace\profile\AppData\Local"

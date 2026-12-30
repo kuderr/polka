@@ -20,9 +20,7 @@ export type Launcher = {
   profile?: string
 }
 export const checkPrompt = () =>
-  tr(
-    'Проверь подключение к Polka. Вызови только library_overview и сообщи число активных материалов и уровень доступа. Ничего не меняй.'
-  )
+  tr('Проверь через library_overview и сообщи число материалов. Библиотеку не меняй.')
 
 export function clientName(id: string | null): McpClient {
   return id && Object.hasOwn(clients, id) ? (id as McpClient) : 'codex'
@@ -41,7 +39,7 @@ export function connectionFor(client: McpClient, { command, windows, readOnly, p
   const terminal = (text: string, hint: string) => ({
     kind: 'command' as const,
     text,
-    target: windows ? 'PowerShell' : tr('Терминал'),
+    target: tr('Терминал'),
     hint,
   })
   const quote = (s: string) => {
@@ -141,20 +139,15 @@ export function connectionFor(client: McpClient, { command, windows, readOnly, p
 // Include only the stdio recipe. No network credentials, bearer tokens or library contents.
 export function setupPrompt(id: McpClient, launcher: Launcher) {
   const item = connectionFor(id, launcher)
-  const target = id === 'json' ? 'MCP' : clients[id]
   const instructions = [
-    tr('Подключи локальный MCP-сервер Polka по stdio.') + ' ' + target + ' · ' + item.target,
-    tr(
-      'Сохрани остальные серверы. Если polka уже подключена иначе, сначала уточни, что заменить. Не меняй права библиотеки и не запрашивай ключи.'
-    ),
+    tr('Подключи Polka к {client} через MCP (stdio).', {
+      client: id === 'json' ? tr('моему агенту') : clients[id],
+    }),
     launcher.command === 'polka-server'
-      ? tr(
-          'Найди установленную Polka на компьютере с библиотекой. Если путь или профиль неизвестен, спроси меня.'
-        )
+      ? tr('Найди установленную Polka. Если путь неизвестен, спроси меня.')
       : '',
-    item.kind === 'command'
-      ? tr('Проверь путь и выполни команду один раз.')
-      : tr('Объедини эту запись с текущей конфигурацией.'),
+    tr('Сохрани остальные подключения. Замены согласуй со мной.'),
+    item.kind === 'command' ? '' : item.target,
   ]
     .filter(Boolean)
     .join('\n')

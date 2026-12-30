@@ -20,7 +20,7 @@ async function fits(name) {
     const elements = [
       document.documentElement,
       ...document.querySelectorAll(
-        '.settings,.settings-page,.settings-nav button,.pref,.agent-connect,.client-choices button,.client-actions button,.agent-choice button,.connection-code,.client-target,.gate,.shelf-selection,.capture,[role=dialog]'
+        '.settings,.settings-page,.settings-nav button,.pref,.agent-connect,.agent-picker,.client-snippet,.prompt-code,.connection-code,.client-target,.gate,.shelf-selection,.capture,[role=dialog]'
       ),
     ].filter((el) => el.clientWidth > 0)
     return elements

@@ -1,7 +1,7 @@
 import { tr, translatedError } from '../i18n.ts'
 import type { Api } from '../api'
-import type { BoardInfo } from '../model'
-import { emptyScene, uid, type Scene } from './scene.ts'
+import { chain, type BoardInfo, type Item, type Library } from '../model.ts'
+import { emptyScene, uid, type Block, type Scene } from './scene.ts'
 
 export type BoardFile = BoardInfo & { scene: Scene }
 type Stamp = Pick<BoardInfo, 'id' | 'version'>
@@ -17,6 +17,62 @@ export const uniqueName = (base: string, boards: BoardInfo[]) => {
     const name = base.slice(0, 84) + ' ' + i
     if (!names.has(name)) return name
   }
+}
+function sameSource(before: Item, after: Item) {
+  if (
+    !before.created ||
+    before.id !== after.id ||
+    before.kind !== after.kind ||
+    before.created !== after.created
+  )
+    return false
+  if (before.kind === 'link') return !!before.url && before.url === after.url
+  if (before.kind === 'note')
+    return before.body === after.body && (!!before.body || before.title === after.title)
+  return !!before.attachment && before.attachment === after.attachment
+}
+
+export type CopyWarning = { key: string; cards: boolean; moved: boolean }
+// An explicit copy may cross a folder snapshot, never a library boundary.
+// The same row number on another branch can refer to an unrelated card.
+export function prepareBoardRecovery(file: BoardFile, before: Library, after: Library) {
+  if (
+    !before.identity ||
+    before.identity !== after.identity ||
+    after.delta ||
+    (before.generation !== after.generation && !after.generation)
+  )
+    throw Error(tr('Библиотека изменилась. Скопируй ввод и открой окно заново.'))
+  if (before.generation === after.generation) return
+  const generation = after.generation!
+  let scope = file.scope
+  if (scope > 0) {
+    const old = chain(before.folders, scope)
+    const next = chain(after.folders, scope)
+    if (
+      !old.length ||
+      old.length !== next.length ||
+      old.some((f, i) => f.id !== next[i].id || f.name !== next[i].name)
+    )
+      scope = 0
+  }
+  const previous = new Map(before.items.map((item) => [item.id, item]))
+  const current = new Map(after.items.map((item) => [item.id, item]))
+  const converted: string[] = []
+  const nodes = file.scene.nodes.map((node): Block => {
+    if (node.kind !== 'card') return node
+    const { item, ...block } = node
+    const original = previous.get(item!)
+    const now = current.get(item!)
+    if (original && now && sameSource(original, now)) return node
+    converted.push(node.id)
+    return { ...block, kind: 'note', text: original?.title || tr('Материал недоступен'), tone: 'paper' }
+  })
+  const moved = scope !== file.scope
+  const cards = converted.length > 0
+  const warning =
+    cards || moved ? { key: JSON.stringify([generation, scope, converted]), cards, moved } : undefined
+  return { generation, scope, source: file.scene, scene: { nodes, edges: file.scene.edges }, warning }
 }
 function message(error: unknown) {
   return error instanceof Error ? error.message : String(error)
@@ -165,7 +221,9 @@ export class BoardDocument {
         this.pending = true
         const reason = message(err)
         this.emit(
-          /другом окне|уже есть доска|удалённый материал/i.test(reason) ? 'conflict' : 'failed',
+          /другом окне|уже есть доска|удалённый материал|библиотека изменилась/i.test(reason)
+            ? 'conflict'
+            : 'failed',
           translatedError(reason)
         )
         this.remember()
@@ -189,21 +247,35 @@ export class BoardDocument {
     this.emit('ready')
     return true
   }
-  async copy(name: string, existing: Set<number>) {
+  async copy(
+    name: string,
+    existing: Set<number>,
+    recovery?: { api: Api; scope: number; source: Scene; scene: Scene }
+  ) {
     if (this.writing) await this.writing
-    const missing = new Set(
-      this.file.scene.nodes.filter((n) => n.kind === 'card' && !existing.has(n.item!)).map((n) => n.id)
-    )
-    const { nodes, edges } = this.file.scene
-    const scene = missing.size
-      ? {
+    const source = this.file.scene
+    if (recovery && source !== recovery.source) throw Error(tr('Подборка изменилась. Обновите полку'))
+    const scope = recovery?.scope ?? this.file.scope
+    let scene = recovery?.scene ?? source
+    if (!recovery) {
+      const { nodes, edges } = source
+      const missing = new Set(
+        nodes.filter((n) => n.kind === 'card' && !existing.has(n.item!)).map((n) => n.id)
+      )
+      if (missing.size)
+        scene = {
           nodes: nodes.filter((n) => !missing.has(n.id)),
           edges: edges.filter((w) => !missing.has(w.from) && !missing.has(w.to)),
         }
-      : this.file.scene
-    const result = await this.api.rpc<Stamp>('saveBoard', { scope: this.file.scope, scene, name })
-    this.discard()
-    return { ...result, scope: this.file.scope, name, scene }
+    }
+    // Keep the original API bound to its generation. Only a new record can
+    // use the current one. A rejected write leaves the local draft intact.
+    const result = await (recovery?.api ?? this.api).rpc<Stamp>('saveBoard', { scope, scene, name })
+    if (this.file.scene === source) {
+      this.discard()
+      this.emit('ready')
+    }
+    return { ...result, scope, name, scene }
   }
   discard() {
     clearTimeout(this.timer)

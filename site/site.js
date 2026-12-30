@@ -194,7 +194,7 @@ let feedback
 function resetCopy() {
   clearTimeout(feedback)
   label.textContent = original
-  copy.classList.remove('done')
+  copy.classList.remove('done', 'manual')
 }
 for (const button of prompts) {
   button.addEventListener('click', () => {
@@ -216,6 +216,7 @@ copy.addEventListener('click', async () => {
     range.selectNodeContents(selected)
     window.getSelection().removeAllRanges()
     window.getSelection().addRange(range)
+    copy.classList.add('manual')
     label.textContent = copy.dataset.selected
   }
   feedback = setTimeout(resetCopy, 2400)

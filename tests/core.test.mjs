@@ -5,6 +5,7 @@ import {
   filterItems,
   webURL,
   sensitive,
+  missingCovers,
   tree,
   chain,
   descend,
@@ -15,6 +16,30 @@ import { Collector } from '../src/collect.ts'
 import { parseAddress, usable } from '../extension/bridge.js'
 const realTimer = globalThis.setTimeout
 const flush = () => new Promise((resolve) => setImmediate(resolve))
+
+test('recover only missing public link images, preserving user images, drafts and private URLs', () => {
+  const card = { url: 'https://example.org/doc', kind: 'link', state: 'ready' }
+  const mix = [
+    {},
+    { state: 'missing', manual: 1 },
+    { state: 'pending' },
+    { kind: 'file' },
+    { kind: 'note' },
+    { trashed: 1 },
+    { manual: 3 },
+    { cover: 'original' },
+    { originalCover: 'untouched' },
+    { url: 'https://example.org/doc?%74oken=secret' },
+    { url: 'https://name:secret@example.net/' },
+    { url: 'http://127.0.0.1/x' },
+    { url: 'http://[::1]/' },
+    { url: 'http://device.local/' },
+    { url: 'file:///private.txt' },
+    { url: 'not a URL' },
+    { url: 'https://host.invalid/' },
+  ]
+  assert.deepEqual(missingCovers(mix.map((item, index) => ({ ...card, ...item, id: index + 1 }))), [1, 2])
+})
 
 test('typed notes preserve text and link batches are split', () => {
   assert.deepEqual(parseInput('https://example.net/a\nhttps://example.net/b?q=новый'), [

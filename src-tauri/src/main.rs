@@ -1,4 +1,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+mod folder_commands;
 use polka_core::{
     listener, serve,
     store::{default_dir, Library},
@@ -263,6 +264,7 @@ fn main() {
             quick,
             show_library,
             can_switch,
+            folder_commands::sync_folder,
             extension_folder,
             quit,
             export_local,
@@ -271,6 +273,7 @@ fn main() {
         .setup(|app| {
             let lib = Library::open(default_dir())?;
             app.manage(lib.clone());
+            folder_commands::watch_hidden(app.handle().clone(), lib.clone());
             let socket =
                 tauri::async_runtime::block_on(listener(&format!("127.0.0.1:{PORT}"), true))?;
             app.manage(Local {
@@ -337,7 +340,16 @@ fn main() {
             }
             Ok(())
         })
-        .run(tauri::generate_context!());
+        .build(tauri::generate_context!())
+        .map(|app| {
+            app.run(|handle, event| {
+                if matches!(event, tauri::RunEvent::Exit) {
+                    if let Some(lib) = handle.try_state::<polka_core::store::Shared>() {
+                        folder_commands::finish(lib.inner().clone());
+                    }
+                }
+            });
+        });
     if let Err(err) = result {
         eprintln!("Не удалось открыть Polka: {err}");
         #[cfg(target_os = "windows")]

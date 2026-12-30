@@ -58,7 +58,8 @@ function takeOrder(identity: string): ShelfOrder | undefined {
 }
 
 export async function resumeOrder(api: Api, initial: Library, notify: (message: string) => void) {
-  const { identity, orders } = initial
+  const { orders } = initial
+  const identity = initial.generation ?? initial.identity
   if (!identity || !orders) return initial
   const draft = takeOrder(identity)
   if (!draft) return initial

@@ -15,6 +15,7 @@ on:
       - 'tests/desktop.mjs'
       - 'tests/installed-windows.ps1'
       - 'tests/desktop-windows.ps1'
+      - 'tests/windows-save.ps1'
       - 'tests/commands-windows.mjs'
   workflow_dispatch:
 
@@ -46,7 +47,8 @@ jobs:
             container: debian:bookworm
     runs-on: ${{ matrix.os }}
     container: ${{ matrix.container }}
-    timeout-minutes: 55
+    # Universal DMG builds compile both architectures on a cold Intel worker.
+    timeout-minutes: ${{ matrix.platform == 'macos' && 95 || 55 }}
     defaults:
       run:
         shell: bash

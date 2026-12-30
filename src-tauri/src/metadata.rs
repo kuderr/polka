@@ -173,7 +173,7 @@ async fn load(mut url: Url, cap: usize) -> Result<(Url, Vec<u8>, String)> {
 fn tidy(v: &str, len: usize) -> String {
     clean(&v.split_whitespace().collect::<Vec<_>>().join(" "), len)
 }
-fn parse(doc: &str, base: &Url) -> (String, String, Option<Url>) {
+fn parse(doc: &str, base: &Url) -> (String, String, Vec<Url>) {
     let h = Html::parse_document(doc);
     let find = |selectors: &[&str]| {
         for sel in selectors {
@@ -205,18 +205,87 @@ fn parse(doc: &str, base: &Url) -> (String, String, Option<Url>) {
         "meta[name='description']",
         "meta[name='twitter:description']",
     ]);
-    let cover = find(&[
+    let mut images = Vec::new();
+    let mut add = |value: &str| {
+        let value = value.trim();
+        if value.is_empty() || value.len() > 4096 || images.len() >= 3 {
+            return;
+        }
+        if let Ok(mut url) = base.join(value) {
+            url.set_fragment(None);
+            let name = url
+                .path()
+                .rsplit('/')
+                .next()
+                .unwrap_or("")
+                .to_ascii_lowercase();
+            if (url.scheme() == "https" || (url.scheme() == "http" && base.scheme() == "http"))
+                && !name.ends_with(".svg")
+                && !["favicon", "logo.", "avatar.", "spacer.", "pixel."]
+                    .iter()
+                    .any(|s| name.contains(s))
+                && !images.contains(&url)
+            {
+                images.push(url);
+            }
+        }
+    };
+    let metas = [
         "meta[property='og:image:secure_url']",
         "meta[property='og:image']",
+        "meta[property='og:image:url']",
         "meta[name='twitter:image']",
+        "meta[property='twitter:image']",
+        "meta[name='twitter:image:src']",
         "link[rel='image_src']",
-    ]);
-    let image = if cover.trim().is_empty() {
-        None
-    } else {
-        base.join(cover.trim()).ok()
-    };
-    (tidy(&title, 400), tidy(&desc, 1200), image)
+        "meta[itemprop='image']",
+    ];
+    // Epic's documentation often shares one generic banner across many
+    // articles. An illustration from the actual lesson is more informative.
+    let docs =
+        base.host_str() == Some("dev.epicgames.com") && base.path().contains("/documentation/");
+    if !docs {
+        for sel in metas {
+            add(&find(&[sel]));
+        }
+    }
+    for selector in [
+        "article figure img, main figure img, img[itemprop='image']",
+        "figure img, article img, main img",
+    ] {
+        let Ok(sel) = Selector::parse(selector) else {
+            continue;
+        };
+        for el in h.select(&sel).take(16) {
+            let attr = |name| el.value().attr(name);
+            let size = |name| attr(name).and_then(|s| s.parse::<u32>().ok());
+            if size("width").is_some_and(|w| w < 180) || size("height").is_some_and(|h| h < 96) {
+                continue;
+            }
+            if let Some(src) = attr("data-src")
+                .or_else(|| attr("data-lazy-src"))
+                .or_else(|| attr("src"))
+            {
+                add(src);
+            }
+        }
+    }
+    if docs {
+        add(&find(&metas));
+    }
+    (tidy(&title, 400), tidy(&desc, 1200), images)
+}
+
+// Tiny icons and ad strips make poor automatic previews. Explicit uploads
+// and direct image links are intentionally left alone.
+fn useful_photo(data: &[u8]) -> bool {
+    ImageReader::new(Cursor::new(data))
+        .with_guessed_format()
+        .ok()
+        .and_then(|reader| reader.into_dimensions().ok())
+        .is_some_and(|(w, h)| {
+            w >= 180 && h >= 96 && w <= h.saturating_mul(4) && h <= w.saturating_mul(3)
+        })
 }
 async fn fetch_meta(u: &str, library: Shared) -> Result<(String, String, String)> {
     let url = Url::parse(u)?;
@@ -229,16 +298,16 @@ async fn fetch_meta(u: &str, library: Shared) -> Result<(String, String, String)
         (
             tidy(json["title"].as_str().unwrap_or(""), 400),
             tidy(json["author_name"].as_str().unwrap_or(""), 200),
-            Some(Url::parse(&format!(
-                "https://i.ytimg.com/vi/{}/hqdefault.jpg",
-                id
-            ))?),
+            vec![
+                Url::parse(&format!("https://i.ytimg.com/vi/{id}/maxresdefault.jpg"))?,
+                Url::parse(&format!("https://i.ytimg.com/vi/{id}/hqdefault.jpg"))?,
+            ],
             None,
         )
     } else {
         let (base, bytes, ct) = load(url, 8 * MB).await?;
         if ct.starts_with("image/") {
-            (String::new(), String::new(), None, Some(bytes))
+            (String::new(), String::new(), Vec::new(), Some(bytes))
         } else {
             ensure!(
                 ct.is_empty() || ct.contains("html") || ct.contains("xml"),
@@ -248,61 +317,112 @@ async fn fetch_meta(u: &str, library: Shared) -> Result<(String, String, String)
             (t, d, p, None)
         }
     };
-    let data = if let Some(src) = preview {
-        timeout(Duration::from_secs(8), load(src, 8 * MB))
-            .await
-            .ok()
-            .and_then(Result::ok)
-            .map(|(_, b, _)| b)
-    } else {
-        body
-    };
-    let cover = if let Some(bytes) = data {
-        tokio::task::spawn_blocking(move || thumbnail(&bytes).and_then(|b| library.store(&b)))
-            .await?
-            .unwrap_or_default()
-    } else {
-        String::new()
-    };
+    let cover = timeout(Duration::from_secs(10), async {
+        let mut sources = preview.into_iter();
+        let mut direct = body;
+        loop {
+            let bytes = if let Some(data) = direct.take() {
+                data
+            } else if let Some(src) = sources.next() {
+                let Ok((_, bytes, _)) = load(src, 8 * MB).await else {
+                    continue;
+                };
+                if !useful_photo(&bytes) {
+                    continue;
+                }
+                bytes
+            } else {
+                break String::new();
+            };
+            let lib = library.clone();
+            if let Ok(Ok(key)) =
+                tokio::task::spawn_blocking(move || thumbnail(&bytes).and_then(|b| lib.store(&b)))
+                    .await
+            {
+                break key;
+            }
+        }
+    })
+    .await
+    .unwrap_or_default();
     ensure!(
         !title.is_empty() || !desc.is_empty() || !cover.is_empty(),
         "Пустое превью"
     );
     Ok((title, desc, cover))
 }
-fn next(lib: &Shared) -> Result<Option<(i64, String)>> {
+struct PreviewTask {
+    id: i64,
+    url: String,
+    cover_only: bool,
+    instance: String,
+}
+fn next(lib: &Shared) -> Result<Option<PreviewTask>> {
     let db = lib.conn()?;
-    let task: Option<(i64, String)> = db
+    let task: Option<PreviewTask> = db
         .query_row(
-            "SELECT id,url FROM items WHERE state='pending' AND trashed=0 ORDER BY id DESC LIMIT 1",
+            "SELECT id,url,state='cover_pending' FROM items
+            WHERE state IN ('pending','cover_pending') AND trashed=0 ORDER BY id DESC LIMIT 1",
             [],
-            |row| Ok((row.get(0)?, row.get(1)?)),
+            |row| {
+                Ok(PreviewTask {
+                    id: row.get(0)?,
+                    url: row.get(1)?,
+                    cover_only: row.get(2)?,
+                    instance: lib.sync_token().0,
+                })
+            },
         )
         .optional()?;
-    if let Some((id, _)) = task.as_ref() {
-        db.execute("UPDATE items SET state='fetching' WHERE id=?", [id])?;
+    if let Some(task) = task.as_ref() {
+        let state = if task.cover_only {
+            "cover_fetching"
+        } else {
+            "fetching"
+        };
+        db.execute(
+            "UPDATE items SET state=? WHERE id=?",
+            params![state, task.id],
+        )?;
     }
     Ok(task)
 }
+fn finish(lib: &Shared, task: PreviewTask, result: Option<(String, String, String)>) -> Result<()> {
+    let db = lib.conn()?;
+    if task.instance != lib.sync_token().0 {
+        return Ok(());
+    }
+    let state = if result.is_some() { "ready" } else { "missing" };
+    let (t, d, c) = result.unwrap_or_default();
+    let count = if task.cover_only {
+        db.execute(
+            "UPDATE items SET cover=CASE WHEN (manual&2)=0 AND cover='' THEN ?1 ELSE cover END,
+            state=CASE WHEN ?1='' AND cover='' THEN 'missing' ELSE 'ready' END
+            WHERE id=?2 AND state='cover_fetching' AND url=?3",
+            params![c, task.id, task.url],
+        )?
+    } else {
+        db.execute("UPDATE items SET title=CASE WHEN (manual&1)=0 AND ?1!='' THEN ?1 ELSE title END,
+            description=CASE WHEN ?2!='' THEN ?2 ELSE description END,
+            cover=CASE WHEN (manual&2)=0 AND ?3!='' THEN ?3 ELSE cover END,state=?4 WHERE id=?5 AND state='fetching' AND url=?6",
+            params![t,d,c,state,task.id,task.url])?
+    };
+    if count > 0 {
+        lib.changed(&db);
+    }
+    Ok(())
+}
 async fn worker(lib: Shared) {
     loop {
-        let Some((id, url)) = next(&lib).ok().flatten() else {
+        let Some(task) = next(&lib).ok().flatten() else {
             sleep(Duration::from_millis(850)).await;
             continue;
         };
-        let result = timeout(Duration::from_secs(20), fetch_meta(&url, lib.clone()))
+        let result = timeout(Duration::from_secs(20), fetch_meta(&task.url, lib.clone()))
             .await
             .ok()
             .and_then(Result::ok);
-        if let Ok(db) = lib.conn() {
-            let state = if result.is_some() { "ready" } else { "missing" };
-            let (t, d, c) = result.unwrap_or_default();
-            let _=db.execute("UPDATE items SET title=CASE WHEN (manual&1)=0 AND ?1!='' THEN ?1 ELSE title END,
-                description=CASE WHEN ?2!='' THEN ?2 ELSE description END,
-                cover=CASE WHEN (manual&2)=0 AND ?3!='' THEN ?3 ELSE cover END,state=?4 WHERE id=?5 AND state='fetching' AND url=?6",
-                params![t,d,c,state,id,url]);
-            lib.changed(&db)
-        };
+        let _ = finish(&lib, task, result);
     }
 }
 pub fn start(lib: Shared) {
@@ -334,10 +454,88 @@ mod tests {
         assert!(public_ip("93.184.216.34".parse().unwrap()));
     }
     #[test]
+    fn article_cover_candidates_are_relevant_bounded_and_relative() -> Result<()> {
+        let doc = r#"<meta name="twitter:image" content="/shared.png">
+            <main><img src="/logo.png"><img src="/ad.png" height="30">
+            <figure><img data-src="../lesson.webp" src="/pixel.gif"></figure>
+            <img src="../lesson.webp#fragment"><img src="/diagram.jpg">
+            <img src="http://example.org/downgrade.png"><img src="data:image/png;base64,abc"></main>"#;
+        let (_, _, normal) = parse(doc, &Url::parse("https://example.com/doc/")?);
+        assert_eq!(
+            normal.iter().map(Url::path).collect::<Vec<_>>(),
+            ["/shared.png", "/lesson.webp", "/diagram.jpg"]
+        );
+        let (_, _, specific) = parse(
+            doc,
+            &Url::parse("https://dev.epicgames.com/documentation/lesson/")?,
+        );
+        assert_eq!(specific[0].path(), "/documentation/lesson.webp");
+        assert_eq!(specific.len(), 3);
+        for (w, h, ok) in [
+            (88, 31, false),
+            (770, 120, false),
+            (100, 800, false),
+            (640, 360, true),
+            (800, 820, true),
+        ] {
+            let mut raw = Cursor::new(Vec::new());
+            image::DynamicImage::new_rgb8(w, h).write_to(&mut raw, ImageFormat::Png)?;
+            assert_eq!(useful_photo(raw.get_ref()), ok);
+        }
+        Ok(())
+    }
+    #[test]
+    fn cover_recovery_only_uses_requested_missing_links_and_preserves_text() -> Result<()> {
+        let temp = tempfile::tempdir()?;
+        let lib = crate::store::Library::open(temp.path().to_path_buf())?;
+        let rpc = |value| lib.execute(serde_json::from_value(value)?);
+        use serde_json::json;
+        rpc(json!({"op":"previews","done":false}))?;
+        rpc(json!({"op":"add","items":[
+            {"url":"https://example.org/a","title":"A","body":"my note"},
+            {"url":"https://example.org/b"},{"url":"https://example.org/c"},
+            {"url":"https://example.org/d"},{"body":"unused"},{"url":"https://example.org/private"}
+        ]}))?;
+        rpc(json!({"op":"trash","ids":[3],"trashed":true}))?;
+        lib.conn()?
+            .execute("UPDATE items SET manual=manual|2 WHERE id=2", [])?;
+        lib.conn()?
+            .execute("UPDATE items SET cover='mine' WHERE id=4", [])?;
+        let queue = || rpc(json!({"op":"missingCovers","ids":[1,2,3,4,5]}));
+        assert_eq!(queue()?["count"], 0);
+        rpc(json!({"op":"previews","done":true}))?;
+        let original = rpc(json!({"op":"state"}))?["items"][5].clone();
+        assert_eq!(queue()?["count"], 1);
+        assert_eq!(queue()?["count"], 0);
+        let task = next(&lib)?.unwrap();
+        assert_eq!(task.id, 1);
+        assert!(task.cover_only && next(&lib)?.is_none());
+        rpc(json!({"op":"previews","done":false}))?;
+        finish(
+            &lib,
+            task,
+            Some(("New".into(), "Caption".into(), "cancelled".into())),
+        )?;
+        assert_eq!(rpc(json!({"op":"state"}))?["items"][5], original);
+        rpc(json!({"op":"previews","done":true}))?;
+        assert_eq!(queue()?["count"], 1);
+        let task = next(&lib)?.unwrap();
+        finish(
+            &lib,
+            task,
+            Some(("New".into(), "Caption".into(), "photo".into())),
+        )?;
+        let mut expected = original;
+        expected["cover"] = json!("photo");
+        assert_eq!(rpc(json!({"op":"state"}))?["items"][5], expected);
+        assert_eq!(queue()?["count"], 0);
+        Ok(())
+    }
+    #[test]
     fn extract() {
         let (t,d,u)=parse("<title>Old</title><meta property='og:title' content='Лес &amp; свет'><meta name='description' content='Туман'><meta property='og:image' content='../a.jpg'>",&Url::parse("https://example.org/doc/").unwrap());
         assert_eq!(t, "Лес & свет");
         assert_eq!(d, "Туман");
-        assert_eq!(u.unwrap().as_str(), "https://example.org/a.jpg");
+        assert_eq!(u[0].as_str(), "https://example.org/a.jpg");
     }
 }

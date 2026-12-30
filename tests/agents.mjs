@@ -17,12 +17,20 @@ page.on('pageerror', (e) => errors.push(e.message))
 const dialog = page.getByRole('dialog')
 const button = (name, root = dialog) => root.getByRole('button', { name, exact: true })
 const shot = async (name) => page.screenshot({ path: path.join(result, 'agent-' + name + '.png') })
-const limited = dialog.getByRole('switch', { name: 'Подключить только для чтения' })
+const picker = dialog.getByRole('combobox')
+const option = (name) => page.getByRole('option', { name, exact: true })
+async function select(name) {
+  await picker.click()
+  await option(name).click()
+  await page.getByRole('listbox').waitFor({ state: 'hidden' })
+  assert.equal(await picker.textContent(), name)
+}
 const code = dialog.locator('.connection-code')
 const clipboard = () => page.evaluate(() => window.copiedText)
 // Do not change the computer clipboard, including on an interactive machine.
 await page.addInitScript(() => {
   window.copiedText = ''
+  localStorage.setItem('polka.mcp.client.read', '1')
   Object.defineProperty(navigator, 'clipboard', {
     value: {
       writeText: async (text) => {
@@ -37,7 +45,7 @@ async function fits() {
     [
       document.documentElement,
       ...document.querySelectorAll(
-        '.settings, .settings-page, .agent-connect, .client-choices button, .client-actions button, .agent-choice button, .connection-code, .client-target'
+        '.settings, .settings-page, .agent-connect, .agent-picker, .client-snippet, .prompt-code, .connection-code, .client-target'
       ),
     ]
       .filter((el) => el.scrollWidth > el.clientWidth + 1)
@@ -55,27 +63,38 @@ try {
   const windows = await page.evaluate(() => /Win/.test(navigator.platform))
   await code.waitFor()
   await shot('desktop')
-  assert.equal(await dialog.locator('.client-choices > button').count(), Object.keys(clients).length)
-  for (const readOnly of [false, true]) {
-    if (readOnly) await limited.click()
-    for (const [client, label] of Object.entries(clients)) {
-      const b = button(label)
-      await b.focus()
-      await page.keyboard.press('Enter')
-      assert.equal(await b.getAttribute('aria-pressed'), 'true')
-      const expected = connectionFor(client, { command: 'polka-server', windows, readOnly })
-      assert.equal(await code.textContent(), expected.text)
-      assert.ok(!expected.text.includes(db.key) && !expected.text.includes(db.clip))
-      await button(expected.kind === 'command' ? 'Скопировать команду' : 'Скопировать JSON').click()
-      assert.equal(await clipboard(), expected.text)
-      await button('Скопировать промпт').click()
-      const prompt = await clipboard()
-      assert.equal(prompt, setupPrompt(client, { command: 'polka-server', windows, readOnly }))
-      assert.ok(prompt.includes(expected.text) && prompt.includes('library_overview'))
-      assert.ok(!prompt.includes(db.key) && !prompt.includes(db.clip))
-      assert.equal(prompt.includes('--read-only'), readOnly)
-      await fits()
-    }
+  assert.equal(await dialog.getByRole('switch').count(), 0)
+  assert.equal(await dialog.locator('.client-snippet .snippet-copy').count(), 2)
+  assert.equal(await picker.locator('.agent-icon').count(), 1)
+  await picker.focus()
+  await page.keyboard.press('Enter')
+  await option('Codex').waitFor()
+  assert.equal(await page.locator('.agent-option .agent-icon').count(), Object.keys(clients).length)
+  assert.notEqual(
+    await page.getByRole('listbox').evaluate((el) => getComputedStyle(el).backgroundColor),
+    'rgba(0, 0, 0, 0)'
+  )
+  await shot('picker')
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('Enter')
+  await page.getByRole('listbox').waitFor({ state: 'hidden' })
+  assert.equal(await picker.textContent(), 'Claude Code')
+  const config = { command: 'polka-server', windows, readOnly: false }
+  for (const [client, label] of Object.entries(clients)) {
+    await select(label)
+    const expected = connectionFor(client, config)
+    assert.equal(await code.textContent(), expected.text)
+    assert.ok(!expected.text.includes(db.key) && !expected.text.includes(db.clip))
+    await button(expected.kind === 'command' ? 'Скопировать команду' : 'Скопировать JSON').click()
+    assert.equal(await clipboard(), expected.text)
+    await button('Скопировать промпт').click()
+    const prompt = await clipboard()
+    assert.equal(prompt, setupPrompt(client, config))
+    assert.equal(await dialog.locator('.prompt-code').textContent(), prompt)
+    assert.ok(prompt.includes(expected.text) && prompt.endsWith(checkPrompt()))
+    assert.ok(!prompt.includes(db.key) && !prompt.includes(db.clip))
+    assert.doesNotMatch(await dialog.locator('.agent-connect').innerText(), /--read-only|powershell/i)
+    await fits()
   }
   await page.evaluate(() => {
     window.refuseCopy = true
@@ -83,10 +102,7 @@ try {
   await button('Скопировать промпт').click()
   const field = page.getByRole('textbox', { name: 'Скопируй выделенный текст' })
   await field.waitFor()
-  assert.equal(
-    await field.inputValue(),
-    setupPrompt('json', { command: 'polka-server', windows, readOnly: true })
-  )
+  assert.equal(await field.inputValue(), setupPrompt('json', config))
   await page.waitForFunction(
     () =>
       document.activeElement?.selectionEnd === document.activeElement?.value?.length &&
@@ -97,27 +113,25 @@ try {
   await page.evaluate(() => {
     window.refuseCopy = false
   })
-  await button('Запрос для проверки').click()
-  assert.equal(await clipboard(), checkPrompt())
   assert.equal((await db.rpc('state')).rev, rev)
-  await button('Claude Code').click()
+  await select('Claude Code')
   await page.keyboard.press('Escape')
   await dialog.waitFor({ state: 'hidden' })
   await page.keyboard.press('Control+,')
   await button('Агенты · MCP').click()
   await code.waitFor()
-  assert.equal(await limited.getAttribute('aria-checked'), 'true')
+  assert.equal(await picker.textContent(), 'Claude Code')
   assert.ok((await code.textContent()).includes('claude mcp add'))
   await page.emulateMedia({ colorScheme: 'dark' })
   await page.waitForFunction(() => document.documentElement.classList.contains('dark'))
   await page.locator('[data-sonner-toast]').first().waitFor({ state: 'hidden', timeout: 8500 })
   await shot('claude')
-  for (const w of [360, 390, 415, 417, 456, 540, 680, 681, 740, 1024, 1440]) {
+  for (const w of [320, 360, 390, 415, 417, 456, 540, 680, 681, 740, 1024, 1440]) {
     await page.setViewportSize({ width: w, height: 760 })
     await page.waitForTimeout(100)
     await code.waitFor()
     for (const name of ['Claude Desktop', 'VS Code', 'Claude Code']) {
-      await button(name).click()
+      await select(name)
       await fits()
     }
     if (w === 360) {
@@ -130,7 +144,7 @@ try {
   }
   assert.deepEqual(errors, [])
   console.log(
-    'AGENTS UI PASS · 9 presets, two modes, check prompt, keyboard, saved choice, no writes, 11 widths, both themes'
+    'AGENTS UI PASS · 9 icons and presets, two copyable blocks, keyboard, saved choice, no writes, 12 widths, both themes'
   )
 } catch (error) {
   await shot('error')

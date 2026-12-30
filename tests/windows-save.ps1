@@ -1,5 +1,5 @@
-# Optional integration test. Scope all UIA queries to our own test app's Save dialog.
-param([int]$TestProcess, [string]$Destination)
+# Scope every lookup to the test process and the selected disposable profile.
+param([int]$TestProcess, [string]$Destination, [switch]$FolderPicker)
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot 'results')).Path
@@ -7,7 +7,12 @@ $folder = (Resolve-Path -LiteralPath (Split-Path -Parent $Destination)).Path
 if ((Split-Path -Parent $folder) -ne $root -or (Split-Path -Leaf $folder) -notmatch '^run-[A-Za-z0-9]{6}$') {
     throw 'Test save path must be in a disposable profile.'
 }
-if ((Split-Path -Leaf $Destination) -ne 'native-backup.zip' -or (Test-Path -LiteralPath $Destination)) {
+if ($FolderPicker) {
+    if ((Split-Path -Leaf $Destination) -ne 'sync-drive' -or !(Test-Path -LiteralPath $Destination -PathType Container)) {
+        throw 'Expected an empty test drive.'
+    }
+    if (Get-ChildItem -LiteralPath $Destination -Force) { throw 'Test drive must be empty.' }
+} elseif ((Split-Path -Leaf $Destination) -ne 'native-backup.zip' -or (Test-Path -LiteralPath $Destination)) {
     throw 'Unexpected backup name or file exists.'
 }
 $proc = Get-Process -Id $TestProcess
@@ -28,6 +33,8 @@ public class PolkaSaveDialog {
   [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr hwnd);
   [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hwnd,out uint pid);
   [DllImport("user32.dll",CharSet=CharSet.Unicode)] private static extern int GetClassName(IntPtr hwnd,StringBuilder buffer,int length);
+  [DllImport("user32.dll")] private static extern IntPtr GetParent(IntPtr hwnd);
+  [DllImport("user32.dll")] private static extern int GetDlgCtrlID(IntPtr hwnd);
   [DllImport("user32.dll")] private static extern IntPtr GetDlgItem(IntPtr hwnd,int id);
   [DllImport("user32.dll",CharSet=CharSet.Unicode,EntryPoint="SendMessageW")] private static extern IntPtr Read(IntPtr hwnd,uint code,IntPtr length,StringBuilder buffer);
   [DllImport("user32.dll",CharSet=CharSet.Unicode,EntryPoint="SendMessageW")] private static extern IntPtr Set(IntPtr hwnd,uint code,IntPtr zero,string value);
@@ -48,7 +55,7 @@ public class PolkaSaveDialog {
     Read(handle, 0x000D, (IntPtr)1024, text);
     return text.ToString();
   }
-  public static string TrySave(uint process,string output) {
+  public static string TrySave(uint process,string output,bool folder) {
     IntPtr field=IntPtr.Zero, confirm=IntPtr.Zero;
     string status="no dialog";
     EnumWindows(delegate(IntPtr dialog,IntPtr unused){
@@ -56,7 +63,11 @@ public class PolkaSaveDialog {
       status="no filename";
       EnumChildWindows(dialog,delegate(IntPtr box,IntPtr arg){
         if(!Target(box,process)||Kind(box)!="Edit")return true;
-        if(!Regex.IsMatch(Value(box),@"^Polka-\d{4}-\d\d-\d\d(\.zip)?$"))return true;
+        if(folder) {
+          // A common dialog's folder name field lives inside a ComboBox.
+          // Never type into the address bar or use system-wide input.
+          if(GetDlgCtrlID(box)!=1001 || Kind(GetParent(box))!="ComboBox")return true;
+        } else if(!Regex.IsMatch(Value(box),@"^Polka-\d{4}-\d\d-\d\d(\.zip)?$"))return true;
         field=box;
         return false;
       },IntPtr.Zero);
@@ -76,7 +87,7 @@ public class PolkaSaveDialog {
 $deadline = (Get-Date).AddSeconds(10)
 do {
     Start-Sleep -Milliseconds 250
-    $state = [PolkaSaveDialog]::TrySave($TestProcess,$Destination)
+    $state = [PolkaSaveDialog]::TrySave($TestProcess,$Destination,$FolderPicker.IsPresent)
     if ($state -eq 'saved') {exit 0}
 } while ((Get-Date) -lt $deadline)
 throw "Save dialog not ready ($state)."

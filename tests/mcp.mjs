@@ -51,17 +51,17 @@ async function watchUI() {
       await page.keyboard.press('Control+,')
       const dialog = page.getByRole('dialog')
       await B('Агенты · MCP', dialog).click()
-      for (const [label, access] of [
-        ['Только чтение', 'read_only'],
-        ['Выключено', null],
-        ['Чтение и добавление', 'read_add'],
-      ]) {
-        await B(label, dialog).click()
-        await dialog.locator('.agent-choice [aria-pressed=true]').filter({ hasText: label }).waitFor()
-        if (access) assert.equal((await call('library_overview')).access, access)
+      assert.equal(await dialog.getByRole('switch').count(), 0)
+      for (const id of [1, 0]) {
+        await db.rpc('agentAccess', { id })
+        await dialog.locator('.legacy-access').waitFor()
+        if (id) assert.equal((await call('library_overview')).access, 'read_only')
         else await call('library_overview', {}, true)
-        if (access !== 'read_add') await call('create_folder', { name: 'Заблокировано' }, true)
+        await call('create_folder', { name: 'Заблокировано' }, true)
       }
+      await B('Разрешить чтение и добавление', dialog).click()
+      await dialog.locator('.legacy-access').waitFor({ state: 'hidden' })
+      assert.equal((await call('library_overview')).access, 'read_add')
       assert.equal((await call('library_overview')).folders.length, 2)
       assert.deepEqual(errors, [])
       console.log(

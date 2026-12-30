@@ -17,11 +17,18 @@ import { ReactFlowProvider } from '@xyflow/react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { explain } from '../api'
+import { client, explain } from '../api'
 import { Hint, Menu, Modal, type Show } from '../ui'
 import type { Store } from '../useLibrary'
 import type { Shelf } from '../useShelf'
-import { BoardDocument, freshBoard, uniqueName, type BoardFile } from './document'
+import {
+  BoardDocument,
+  freshBoard,
+  prepareBoardRecovery,
+  uniqueName,
+  type BoardFile,
+  type CopyWarning,
+} from './document'
 import { Canvas } from './Canvas'
 import '@xyflow/react/dist/style.css'
 import './board.css'
@@ -88,7 +95,7 @@ export default function Board(props: BoardProps) {
         setError('')
         const file = id ? await s.api.rpc<BoardFile>('board', { id }) : freshBoard(scope)
         if (disposed || file.scope !== scope) return
-        const local = new BoardDocument(s.api, s.lib.identity!, file, (f) => {
+        const local = new BoardDocument(s.api, s.lib.generation ?? s.lib.identity!, file, (f) => {
           if (alive.current && local === current.current && f.id !== id) shelf.chooseBoard(f.id)
           void s.refresh()
         })
@@ -136,12 +143,14 @@ function Workspace({
   const state = useSyncExternalStore(doc.subscribe, doc.getSnapshot)
   const { boards, scope } = shelf
   const [prompt, ask] = useState<Prompt>()
+  const [warning, setWarning] = useState<CopyWarning>()
   const [name, setName] = useState('')
   const [busy, wait] = useState(false)
   const [snap, setSnap] = useState(() => localStorage.getItem('polka.snap') === '1')
   const [exporting, setExport] = useState(false)
   const conflict = state.phase === 'conflict' || state.phase === 'failed'
   function modal(p: Prompt) {
+    setWarning(undefined)
     setName(
       p === 'rename'
         ? state.name
@@ -167,13 +176,31 @@ function Workspace({
         toast.success(tr('Доска удалена. Материалы остались на полке.'))
       } else if (prompt === 'rename') {
         if (!(await doc.rename(title))) return
-      } else {
+      } else if (prompt === 'copy') {
         if (!title) return
-        if (prompt === 'create' && !(await doc.flush())) return
-        const saved =
-          prompt === 'copy'
-            ? await doc.copy(title, new Set(s.lib.items.map((i) => i.id)))
-            : await s.api.rpc<{ id: number }>('saveBoard', freshBoard(scope, title))
+        const latest = conflict || s.offline ? await s.api.state() : s.lib
+        const recovery = prepareBoardRecovery(doc.file, s.lib, latest)
+        if (recovery?.warning && recovery.warning.key !== warning?.key) {
+          setWarning(recovery.warning)
+          return
+        }
+        const saved = await doc.copy(
+          title,
+          new Set(latest.items.map((i) => i.id)),
+          recovery && { ...recovery, api: client(s.api.conn, recovery.generation) }
+        )
+        if (recovery) {
+          // Close the editor before unpausing generation changes in useLibrary.
+          ask(undefined)
+          shelf.visit(saved)
+          await s.refresh(undefined, true)
+          return
+        }
+        await s.refresh()
+        shelf.chooseBoard(saved.id)
+      } else {
+        if (!title || !(await doc.flush())) return
+        const saved = await s.api.rpc<{ id: number }>('saveBoard', freshBoard(scope, title))
         await s.refresh()
         shelf.chooseBoard(saved.id)
       }
@@ -207,7 +234,7 @@ function Workspace({
         : tr('Сохранится после первого действия')
   const confirm = prompt === 'delete' || prompt === 'reload'
   return (
-    <div className="board-frame">
+    <div className="board-frame" data-unsaved={state.phase === 'ready' ? undefined : true}>
       <div className="board-name glass-bar">
         <Menu
           items={[
@@ -327,6 +354,20 @@ function Workspace({
                 onFocus={(e) => e.target.select()}
                 onChange={(e) => setName(e.target.value)}
               />
+            )}
+            {prompt === 'copy' && warning && (
+              <div role="alert" className="muted grid gap-2">
+                {warning.cards && (
+                  <p>
+                    {tr(
+                      'Для некоторых карточек нет точного совпадения. В копии их заголовки станут заметками, а связи сохранятся.'
+                    )}
+                  </p>
+                )}
+                {warning.moved && (
+                  <p>{tr('Исходная папка изменилась. Копия появится в разделе «Все материалы».')}</p>
+                )}
+              </div>
             )}
             <div className="flex justify-end gap-2">
               <Button type="button" disabled={busy} onClick={() => ask(undefined)} variant="outline">

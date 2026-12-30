@@ -39,7 +39,7 @@
   <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="media/folder.webp" as="image">
   <link rel="stylesheet" href="style.css">
-  <noscript><style>.menu,.chooser,.prompts,.copy,.expand{display:none}.zoom{pointer-events:none}.showcase noscript{display:block;text-align:center;padding:1em}.showcase noscript a{text-decoration:underline}</style></noscript>
+  <noscript><style>.menu,.chooser,.prompts,.copy,.expand{display:none}.prompt-text p::before{display:none}.zoom{pointer-events:none}.showcase noscript{display:block;text-align:center;padding:1em}.showcase noscript a{text-decoration:underline}</style></noscript>
   <script src="site.js" defer></script>
 </head>
 <body id="top">
@@ -149,8 +149,8 @@
       <div class="agent-text">
         <div class="flourish"><svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c1 6 4 9 10 10-6 1-9 4-10 10-1-6-4-9-10-10 6-1 9-4 10-10Z"/></svg><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c1 6 4 9 10 10-6 1-9 4-10 10-1-6-4-9-10-10 6-1 9-4 10-10Z"/></svg></div>
         <h2 id="agents-title">让智能体来帮忙</h2>
-        <p>在 Polka 的 MCP 设置中选择 Codex、Claude Code、Cursor 或其他客户端。你可以复制命令，也可以把连接提示词发给智能体。</p>
-        <p>可以设置为只读。智能体读取的资料可能会发送给它使用的模型。</p>
+        <p>在 Polka 中打开“设置 → 智能体 · MCP”，从列表中选择智能体。点击各栏右上角的图标，即可复制命令、配置或连接提示词。</p>
+        <p>智能体读取的资料可能会发送给它使用的模型。</p>
         <a class="text-link" href="https://github.com/kuderr/polka/blob/main/docs/MCP.md">连接指南 <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
       </div>
       <div class="prompt-area">
@@ -163,20 +163,20 @@
         </div>
         <div class="sample">
           <div class="prompt-text" aria-live="polite">
-            <p id="prompt-setup">请通过 MCP 的 stdio 方式连接本机 Polka（<code>--mcp</code> <code>--read-only</code>）。请向我确认应用路径和 POLKA_DATA 的值（如已设置）。保留其他配置，不要索取密钥。仅调用 <code>library_overview</code>，报告有效资料数量和访问权限。</p>
+            <p id="prompt-setup">请通过 MCP 的 <code>stdio</code> 方式连接 Polka（<code>--mcp</code>）。向我确认应用路径和 <code>POLKA_DATA</code> 的值（如已设置）。替换配置前先征得我同意，不要索取密钥。仅调用 <code>library_overview</code> 并报告资料数量。</p>
             <p id="prompt-today" hidden>在 Polka 的今日清单中找到第一个未完成的步骤。15 分钟内我能完成什么？</p>
             <p id="prompt-sources" hidden>在 Polka 中找出三份关于虚幻引擎灯光的资料，附上各自的链接，并简要说明它们的用途。</p>
             <p id="prompt-study" hidden>根据我在 Polka 中收藏的 Lumen 资料，为我安排三个晚上的学习计划。每晚加一道实践练习，先给我看草稿。</p>
             <p id="prompt-board" hidden>比较我在 Polka 灯光项目中的参考图，建议如何在白板上将它们连接起来。请保持资料库不变。</p>
           </div>
-          <button type="button" class="copy" data-copied="已复制" data-selected="已选中 · Ctrl/Cmd+C"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8h12v13H8zM15 5V3H4v12h1"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 5 5L20 6"/></svg><span aria-live="polite">复制提示词</span></button>
+          <button type="button" class="copy" data-copied="已复制" data-selected="已选中 · Ctrl/Cmd+C"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8h12v13H8zM15 5V3H4v12h1"/></svg><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 5 5L20 6"/></svg><span aria-live="polite">复制提示词</span></button>
         </div>
       </div>
     </section>
     <section id="downloads" class="downloads wrap" aria-labelledby="download-title">
       <div class="intro">
         <h2 id="download-title">下载 Polka</h2>
-        <p>应用支持八种语言。请选择适合你设备的版本，并在更新前备份资料库。</p>
+        <p>Polka 支持八种语言。在一台电脑上只需安装应用。在两台电脑上使用时，可在两端选择同一个云盘文件夹，也可以连接自己的服务器。</p>
         <div class="sub-links"><a class="text-link" href="https://github.com/kuderr/polka/releases/latest">最新版本 <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a> <a class="text-link" href="https://github.com/kuderr/polka/releases/latest/download/SHA256SUMS.txt">SHA-256 <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a></div>
       </div>
       <div class="systems">
@@ -202,15 +202,15 @@
         </div>
         <div class="platform" id="server">
           <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18v6H3zM3 14h18v6H3zM6 7h1M6 17h1"/></svg>
-          <div><h3>网页服务器</h3><span>Windows · macOS · Linux</span></div>
-          <div class="files"><a href="https://github.com/kuderr/polka/releases/latest/download/Polka-Server.zip" aria-label="网页服务器 · ZIP">ZIP <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-4"/></svg></a></div>
+          <div><h3>服务器</h3><span>Windows · macOS · Linux</span></div>
+          <div class="files"><a href="https://github.com/kuderr/polka/releases/latest/download/Polka-Server.zip" aria-label="服务器 · ZIP">ZIP <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-4"/></svg></a></div>
         </div>
         <div class="platform" id="source">
           <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m7 6-5 6 5 6m10-12 5 6-5 6M14 3l-4 18"/></svg>
           <div><h3>源代码</h3><span>GitHub · ZIP</span></div>
           <div class="files"><a href="https://github.com/kuderr/polka/releases/latest/download/Polka-Source.zip" aria-label="源代码 · v1.3.0">v1.3.0 <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-4"/></svg></a><a href="https://github.com/kuderr/polka/archive/refs/heads/main.zip" aria-label="源代码 · main">main <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-4"/></svg></a></div>
         </div>
-        <p class="notice">Windows 版没有发布者签名，macOS 版未通过 Apple 公证流程。系统可能会阻止应用启动。 <a class="text-link" href="https://github.com/kuderr/polka/blob/main/docs/GUIDE.md">安装指南 <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a></p>
+        <p class="notice">更新前请备份资料库。Windows 版没有发布者签名，macOS 版未通过 Apple 公证流程。系统可能会阻止应用启动。 <a class="text-link" href="https://github.com/kuderr/polka/blob/main/docs/GUIDE.md">安装指南 <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a></p>
       </div>
     </section>
   </main>
