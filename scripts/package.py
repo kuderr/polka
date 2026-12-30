@@ -61,6 +61,9 @@ def one(folder: Path, pattern: str) -> Path:
 def native(system: str) -> None:
     if system != {'Windows': 'windows', 'Darwin': 'macos', 'Linux': 'linux'}.get(platform.system()):
         raise ValueError('Run the build on its target platform')
+    # Container workspaces can be owned by the host. Compare each lockfile with
+    # its original bytes even when Git does not recognise the mounted checkout.
+    original = {p: p.read_bytes() for p in (APP / 'Cargo.lock', ROOT / 'package-lock.json')}
     STAGE.mkdir(exist_ok=True, parents=True)
     universal = system == 'macos'
     desktop = TARGET / 'universal-apple-darwin' / 'release' if universal else TARGET / 'release'
@@ -96,7 +99,9 @@ def native(system: str) -> None:
         shutil.copyfile(desktop / 'polka-server.exe', STAGE / 'server-windows.exe')
     run('node', 'tests/mcp.mjs', env={**os.environ,
         'POLKA_MCP_EXE': str(app if universal else desktop / ('polka.exe' if system == 'windows' else 'polka'))})
-    run('git', 'diff', '--exit-code', '--', 'src-tauri/Cargo.lock', 'package-lock.json')
+    for lockfile, before in original.items():
+        if lockfile.read_bytes() != before:
+            raise RuntimeError(f'Native build changed {lockfile.name}')
 
 
 def archive(name: str, files: dict[str, Path]) -> None:
