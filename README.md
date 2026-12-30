@@ -87,4 +87,4 @@ npm run test:browser
 
 В приложении и браузере используется один интерфейс на React, TypeScript и shadcn/ui. Tauri запускает настольные окна. Rust отвечает за библиотеку, Axum, SQLite и MCP.
 
-[Разработка и выпуск](docs/GUIDE.md#разработка) · [Проверки](docs/STATUS.md) · [История версий](CHANGELOG.md) · [Зависимости и лицензии](docs/THIRD_PARTY.txt)
+[Разработка](docs/GUIDE.md#разработка) · [Сайт, CI и выпуск](docs/PUBLISHING.md) · [Проверки](docs/STATUS.md) · [История версий](CHANGELOG.md) · [Зависимости и лицензии](docs/THIRD_PARTY.txt)

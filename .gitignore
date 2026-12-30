@@ -12,6 +12,11 @@
 *.key
 *.session
 *.sqlite*
+*.zip
+*.exe
+*.dmg
+*.deb
+*.lnk
 *.db
 .env*
 !.env.example

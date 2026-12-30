@@ -2,7 +2,7 @@
 
 A local library for links, notes and files. Save a source while you work, arrange references on a board and turn a collection into a study plan. The app interface is in Russian.
 
-[Website](https://kuderr.github.io/polka/?lang=en) · [Download](https://github.com/kuderr/polka/releases/latest) · [Source ZIP](https://github.com/kuderr/polka/archive/refs/heads/main.zip) · [Русский](README.md)
+[Website](https://kuderr.github.io/polka/en.html) · [Download](https://github.com/kuderr/polka/releases/latest) · [Source ZIP](https://github.com/kuderr/polka/archive/refs/heads/main.zip) · [Русский](README.md)
 
 ![A board linking lighting references and sticky notes](site/media/board.png)
 
@@ -42,4 +42,4 @@ npm test
 npm run test:browser
 ```
 
-For the browser suite install Chrome or run `npm exec -- playwright-core install chromium --no-shell` and set `CHROME_CHANNEL=chromium`. See the [build guide](docs/GUIDE.md), [MCP reference](docs/MCP.md) and [third-party notices](docs/THIRD_PARTY.txt).
+For the browser suite install Chrome or run `npm exec -- playwright-core install chromium --no-shell` and set `CHROME_CHANNEL=chromium`. See the [build guide](docs/GUIDE.md), [MCP reference](docs/MCP.md), [site and release process](docs/PUBLISHING.md) and [third-party notices](docs/THIRD_PARTY.txt).

@@ -9,6 +9,8 @@
   "scripts": {
     "build": "tsc --noEmit && vite build",
     "dev": "vite",
+    "site": "node scripts/site.mjs",
+    "test:site": "node scripts/site.mjs --check && node tests/site.mjs",
     "tauri": "tauri",
     "start": "tauri dev",
     "desktop": "tauri build",
@@ -22,7 +24,7 @@
     "test:shelf": "node tests/shelf.mjs",
     "test:rust": "cargo test --locked --release --no-default-features --lib --manifest-path src-tauri/Cargo.toml",
     "test:browser": "npm run test:server && npm run test:flows && npm run test:ui && npm run test:shelf && npm run test:boards && npm run test:agents && npm run test:mcp -- --browser",
-    "format": "prettier --write \"src/**/*.{ts,tsx,css}\" \"tests/*.mjs\" \"extension/*.{js,html,css,json}\" \"scripts/*.mjs\" vite.config.ts index.html package.json && cargo fmt --manifest-path src-tauri/Cargo.toml",
+    "format": "prettier --write \"src/**/*.{ts,tsx,css}\" \"tests/*.mjs\" \"extension/*.{js,html,css,json}\" \"scripts/*.mjs\" site/style.css site/site.js vite.config.ts index.html package.json && cargo fmt --manifest-path src-tauri/Cargo.toml",
     "test:server": "node tests/server.mjs",
     "test:desktop": "node tests/desktop.mjs",
     "test:extension": "node tests/extension.mjs",

@@ -1,6 +1,6 @@
 # Руководство Polka
 
-[О проекте](../README.md) · [Агенты](MCP.md) · [Сервер](SERVER.md) · [Проверки](STATUS.md)
+[О проекте](../README.md) · [Агенты](MCP.md) · [Сервер](SERVER.md) · [Проверки](STATUS.md) · [Выпуск](PUBLISHING.md)
 
 ## Запуск готового приложения
 
@@ -139,4 +139,4 @@ npm run test:desktop
 
 Профили тестов создаются в `tests/results/run-*`, при выходе удаляются по возможности. Режим `POLKA_KEEP_TESTS=1` оставляет их для отладки. Не публикуй `tests/results`. Форматирование — `npm run format`. Уведомления о зависимостях — [THIRD_PARTY.txt](THIRD_PARTY.txt). Их можно обновить после `cargo fetch --manifest-path src-tauri/Cargo.toml --locked` командой `python scripts/notices.py` с Python 3.11+.
 
-В [AGENTS.md](AGENTS.md) и `.agents/skills/polka-*` есть инструкции для агента. Четыре навыка посвящены разработке и выпуску, а `polka-research` — подбору материалов и работе с библиотекой через MCP.
+В [AGENTS.md](../AGENTS.md) и `.agents/skills/polka-*` есть инструкции для агента. Четыре навыка посвящены разработке и выпуску, а `polka-research` — подбору материалов и работе с библиотекой через MCP.
