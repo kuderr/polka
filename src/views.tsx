@@ -32,6 +32,9 @@ import { cn } from './lib/utils'
 import { IconButton, Menu, Preview, SourceButton, type Show, type Actions } from './ui'
 import { LinkedText } from './Panels'
 import { copy, openLink } from './api'
+import { offerContext } from './ContextActions'
+import { copyPlace } from './copyPlace'
+import { shortcutLabel } from './shortcuts'
 import { copyMarkdown } from './share'
 import type { Draft } from './collect'
 import { source, size, moveOrder, cmdKey, dropped, type Item, type Folder, type Step } from './model'
@@ -75,6 +78,34 @@ export function FolderBar({
           className={cn('folder-button shadow-none', over === f.id && 'over')}
           key={f.id}
           onClick={() => s.go({ type: 'folder', id: f.id })}
+          onContextMenu={(e) => {
+            const place = { type: 'folder' as const, id: f.id }
+            offerContext(e, [
+              { name: tr('Открыть'), icon: <FolderIcon />, on: () => s.go(place) },
+              {
+                name: tr('Создать подпапку'),
+                icon: <FolderPlus />,
+                on: () => show({ type: 'folder', parent: f.id }),
+              },
+              {
+                name: tr('Переименовать или перенести'),
+                icon: <PenLine />,
+                on: () => show({ type: 'folder', parent: f.parent, folder: f }),
+              },
+              {
+                name: tr('Скопировать как Markdown'),
+                icon: <Copy />,
+                on: () => void copyPlace(s.lib, place),
+              },
+              'line',
+              {
+                name: tr('Удалить папку'),
+                icon: <Trash2 />,
+                warn: true,
+                on: () => show({ type: 'deleteFolder', id: f.id }),
+              },
+            ])
+          }}
           onDragOver={(e) => {
             if (acceptsMaterials(e.dataTransfer)) {
               e.preventDefault()
@@ -254,6 +285,8 @@ export function Selection({ s, show, shelf }: Props & { shelf: Shelf }) {
 type Controls = {
   today: Set<number>
   group: number[]
+  groupToday: boolean
+  groupFirst: boolean
   shelf: Shelf
   mark: (id: number, multi: boolean, shift: boolean) => void
   keyboard: (event: KeyboardEvent<HTMLButtonElement>, id: number) => void
@@ -267,7 +300,8 @@ function Card({ i, s, show, list, controls }: Props & { i: Item; list: boolean; 
     selected = s.selected.has(id),
     ids = selected && s.selected.size > 1 ? controls.group : [id]
   const [menu, setMenu] = useState(false)
-  const inPlan = controls.today.has(i.id)
+  const single = ids.length === 1
+  const inPlan = single ? controls.today.has(i.id) : controls.groupToday
   const details = () => show({ type: 'detail', id })
   const items: Actions = i.trashed
     ? [
@@ -280,32 +314,34 @@ function Card({ i, s, show, list, controls }: Props & { i: Item; list: boolean; 
         },
       ]
     : [
-        !!i.url && {
-          name: tr('Открыть источник'),
-          icon: <ExternalLink />,
-          on: () => void s.run(() => openLink(i.url)),
-        },
-        { name: tr('Открыть карточку'), icon: <PenLine />, on: details },
-        ids.length === 1 && {
+        single &&
+          !!i.url && {
+            name: tr('Открыть источник'),
+            icon: <ExternalLink />,
+            on: () => void s.run(() => openLink(i.url)),
+          },
+        single && { name: tr('Открыть карточку'), icon: <PenLine />, on: details },
+        single && {
           name: tr('Где используется'),
           icon: <Network />,
           on: () => show({ type: 'uses', id }),
         },
         {
           name: tr('Скопировать как Markdown'),
+          shortcut: selected ? shortcutLabel('markdown') : undefined,
           icon: <Copy />,
-          on: () =>
-            void copyMarkdown(ids.length === 1 ? [i] : shelf.grid.filter((item) => s.selected.has(item.id))),
+          on: () => void copyMarkdown(single ? [i] : shelf.grid.filter((item) => s.selected.has(item.id))),
         },
-        !!i.url && {
-          name: tr('Скопировать ссылку'),
-          icon: <Copy />,
-          on: () =>
-            void s.run(
-              () => copy(i.url),
-              () => toast.success(tr('Скопировано'))
-            ),
-        },
+        single &&
+          !!i.url && {
+            name: tr('Скопировать ссылку'),
+            icon: <Copy />,
+            on: () =>
+              void s.run(
+                () => copy(i.url),
+                () => toast.success(tr('Скопировано'))
+              ),
+          },
         'line',
         {
           name: inPlan ? tr('Убрать из «На сегодня»') : tr('На сегодня'),
@@ -316,7 +352,7 @@ function Card({ i, s, show, list, controls }: Props & { i: Item; list: boolean; 
         { name: tr('В другой список'), icon: <Plus />, on: () => show({ type: 'pickPlan', ids }) },
         { name: tr('Переместить'), icon: <FolderInput />, on: () => show({ type: 'move', ids }) },
         shelf.canArrange &&
-          !ids.includes(shelf.ids[0]) && {
+          (single ? id !== shelf.ids[0] : !controls.groupFirst) && {
             name: tr('В начало'),
             icon: <ArrowUpToLine />,
             on: () => shelf.arrange(ids, shelf.ids[0], false),
@@ -324,10 +360,16 @@ function Card({ i, s, show, list, controls }: Props & { i: Item; list: boolean; 
         {
           name: selected ? tr('Снять выделение') : tr('Выбрать'),
           icon: <SquareCheck />,
-          on: () => mark(id, true, false),
+          on: () => (single ? mark(id, true, false) : s.select(new Set())),
         },
         'line',
-        { name: tr('В корзину'), icon: <Trash2 />, on: () => void s.trash(ids), warn: true },
+        {
+          name: tr('В корзину'),
+          shortcut: selected ? shortcutLabel('remove') : undefined,
+          icon: <Trash2 />,
+          on: () => void s.trash(ids),
+          warn: true,
+        },
       ]
   return (
     <article
@@ -337,10 +379,7 @@ function Card({ i, s, show, list, controls }: Props & { i: Item; list: boolean; 
         s.selected.size > 0 && 'choosing',
         menu && 'options-open'
       )}
-      onContextMenu={(e) => {
-        e.preventDefault()
-        setMenu(true)
-      }}
+      onContextMenu={(e) => offerContext(e, items)}
       data-itemid={id}
       onDragOver={(e) => over(e, id)}
       onDragLeave={(e) => {
@@ -528,6 +567,10 @@ export function Grid({ s, show, shelf, layout }: Props & { shelf: Shelf; layout:
     () => new Set(s.lib.steps.filter((step) => step.plan === 1).map((step) => step.item)),
     [s.lib.steps]
   )
+  const group = useMemo(
+    () => (s.selected.size ? ids.filter((id) => s.selected.has(id)) : []),
+    [s.selected, ids]
+  )
   const controls = {
     today,
     shelf,
@@ -536,7 +579,9 @@ export function Grid({ s, show, shelf, layout }: Props & { shelf: Shelf; layout:
     forget,
     over,
     drop,
-    group: s.selected.size ? ids.filter((id) => s.selected.has(id)) : [],
+    group,
+    groupToday: group.every((id) => today.has(id)),
+    groupFirst: s.selected.has(ids[0]),
   }
   function heading(name: string, a: Sort, b: Sort = a) {
     const sorted = shelf.sort === a || shelf.sort === b
@@ -646,10 +691,48 @@ export function Study({ s, show }: Props) {
         })
       )
   }
+  function stepActions(step: Step, i: Item, k: number): Actions {
+    return [
+      !!i.url && {
+        name: tr('Открыть источник'),
+        icon: <ExternalLink />,
+        on: () => void s.run(() => openLink(i.url)),
+      },
+      { name: tr('Открыть карточку'), icon: <PenLine />, on: () => show({ type: 'detail', id: i.id }) },
+      { name: tr('Где используется'), icon: <Network />, on: () => show({ type: 'uses', id: i.id }) },
+      'line',
+      {
+        name: step.done ? tr('Вернуть к изучению') : tr('Изучено'),
+        icon: step.done ? <Undo2 /> : <Check />,
+        on: () => done(step),
+      },
+
+      {
+        name: tr('Выше'),
+        icon: <ChevronUp />,
+        disabled: k === 0,
+        on: () => reorder(i.id, visible[k - 1].item),
+      },
+      {
+        name: tr('Ниже'),
+        icon: <ChevronDown />,
+        disabled: k === visible.length - 1,
+        on: () => reorder(i.id, visible[k + 1].item),
+      },
+      {
+        name: tr('Убрать из списка'),
+        icon: <X />,
+        on: () => void s.run(() => s.rpc('removeSteps', { plan, ids: [i.id] })),
+      },
+    ]
+  }
   const left = visible.filter((v) => !v.done).length
   return (
     <div className="study">
-      <div className="study-main">
+      <div
+        className="study-main"
+        onContextMenu={(e) => offerContext(e, stepActions(current, item, visible.indexOf(current)))}
+      >
         {(item.cover || !item.body) && (
           <button
             aria-label={tr('Открыть карточку')}
@@ -696,10 +779,12 @@ export function Study({ s, show }: Props) {
         </div>
         {visible.map((step, k) => {
           const i = mapping.get(step.item)!
+          const rowActions = stepActions(step, i, k)
           return (
             <div
               className={cn('study-row', step.done && 'done', current.item === i.id && 'active')}
               key={i.id}
+              onContextMenu={(e) => offerContext(e, rowActions)}
               draggable
               onDragOver={(e) => e.preventDefault()}
               onDragStart={(e) => beginDrag(e, 'step', [i.id])}
@@ -720,29 +805,7 @@ export function Study({ s, show }: Props) {
                 <span className="mat-title">{i.title}</span>
                 <span className="mat-source">{source(i)}</span>
               </button>
-              <Menu
-                className="size-7"
-                label={tr('Изменить шаг ·') + ' ' + i.title}
-                items={[
-                  {
-                    name: tr('Выше'),
-                    icon: <ChevronUp />,
-                    disabled: k === 0,
-                    on: () => reorder(i.id, visible[k - 1].item),
-                  },
-                  {
-                    name: tr('Ниже'),
-                    icon: <ChevronDown />,
-                    disabled: k === visible.length - 1,
-                    on: () => reorder(i.id, visible[k + 1].item),
-                  },
-                  {
-                    name: tr('Убрать из списка'),
-                    icon: <X />,
-                    on: () => void s.run(() => s.rpc('removeSteps', { plan, ids: [i.id] })),
-                  },
-                ]}
-              />
+              <Menu className="size-7" label={tr('Изменить шаг ·') + ' ' + i.title} items={rowActions} />
             </div>
           )
         })}

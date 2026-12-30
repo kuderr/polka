@@ -20,7 +20,7 @@ async function fits(name) {
     const elements = [
       document.documentElement,
       ...document.querySelectorAll(
-        '.settings,.settings-page,.settings-nav button,.pref,.agent-connect,.agent-picker,.client-snippet,.prompt-code,.connection-code,.client-target,.gate,.shelf-selection,.capture,[role=dialog]'
+        '.settings,.settings-page,.settings-nav button,.pref,.agent-connect,.agent-picker,.client-snippet,.prompt-code,.connection-code,.client-target,.gate,.shelf-selection,.capture,[role=dialog],[data-slot=context-menu-content],.quick-search'
       ),
     ].filter((el) => el.clientWidth > 0)
     return elements
@@ -92,7 +92,22 @@ try {
     const toolbar = page.locator('.shelf-selection')
     await button('Скопировать как Markdown', toolbar).waitFor()
     await fits('selection')
+    await page.locator('.material-body').first().click({ button: 'right' })
+    const menu = page.locator('[data-slot=context-menu-content][data-state=open]')
+    await menu.getByRole('menuitem', { name: tr('Скопировать как Markdown'), exact: true }).waitFor()
+    await fits('context menu')
+    const bounds = await menu.boundingBox()
+    assert.ok(
+      bounds.x >= 6 && bounds.x + bounds.width <= 354 && bounds.y >= 6 && bounds.y + bounds.height <= 794,
+      code + ' · clipped group menu ' + JSON.stringify(bounds)
+    )
+    await page.keyboard.press('Escape')
+    await menu.waitFor({ state: 'hidden' })
     await button('Снять выделение', toolbar).click()
+    await page.keyboard.press('Control+k')
+    await page.locator('.quick-search input').waitFor()
+    await fits('search')
+    await button('Закрыть поиск').click()
     await page.keyboard.press('Shift+n')
     const dialog = page.getByRole('dialog')
     await dialog.locator('textarea').waitFor()

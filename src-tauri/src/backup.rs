@@ -1,11 +1,12 @@
-use crate::store::{hash, snapshot, stored_url, valid_hash, Shared, MB};
+use crate::store::{snapshot, stored_url, valid_hash, Shared, MB};
 use anyhow::{ensure, Context, Result};
 use rusqlite::params;
 use serde_json::Value;
+use sha2::{Digest, Sha256};
 use std::{
     collections::{BTreeSet, HashSet},
     fs::File,
-    io::{self, BufWriter, Read, Seek, Write},
+    io::{self, BufWriter, Read, Seek, SeekFrom, Write},
 };
 use tempfile::NamedTempFile;
 use zip::{write::SimpleFileOptions, CompressionMethod, ZipArchive, ZipWriter};
@@ -13,6 +14,70 @@ use zip::{write::SimpleFileOptions, CompressionMethod, ZipArchive, ZipWriter};
 // The format has one exclusive byte limit on both export and import.
 // Count encoded JSON, including escapes, while streaming it into the ZIP.
 pub(crate) const MAX_CATALOG: u64 = 128 * MB as u64;
+const MAX_BLOB: u64 = 128 * MB as u64;
+const MAX_ATTACHMENTS: u64 = 16 * 1024 * MB as u64;
+
+// A stored ZIP also contains the catalog, local headers and central directory.
+// Reserve 1 GiB for these, even when attachments fill the entire 16 GiB budget.
+#[derive(Clone, Copy)]
+pub(crate) struct ArchiveLimits {
+    attachments: u64,
+    container: u64,
+}
+pub(crate) const LIMITS: ArchiveLimits = ArchiveLimits {
+    attachments: MAX_ATTACHMENTS,
+    container: MAX_ATTACHMENTS + 1024 * MB as u64,
+};
+
+// Folder sync reports validation failures separately from disk I/O errors.
+#[derive(Debug)]
+pub(crate) struct InvalidMedia(&'static str);
+impl std::fmt::Display for InvalidMedia {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.0)
+    }
+}
+impl std::error::Error for InvalidMedia {}
+
+impl ArchiveLimits {
+    pub(crate) fn add_attachment(self, total: &mut u64, size: u64) -> Result<()> {
+        ensure!(size <= MAX_BLOB, InvalidMedia("Превышен размер файла"));
+        *total += size;
+        ensure!(
+            *total <= self.attachments,
+            InvalidMedia("Вложений в архиве больше 16 ГиБ")
+        );
+        Ok(())
+    }
+
+    pub(crate) fn check_container(self, size: u64) -> Result<()> {
+        ensure!(size <= self.container, "Архив превышает 17 ГиБ");
+        Ok(())
+    }
+}
+
+// Hash exactly the bytes written. One extra byte detects growth during the
+// copy without letting a changed file or a bad archive stream past its limit.
+pub(crate) fn copy_and_hash(
+    from: impl Read,
+    mut to: impl Write,
+    length: u64,
+) -> io::Result<(u64, String)> {
+    let mut input = from.take(length.saturating_add(1));
+    let mut digest = Sha256::new();
+    let mut buffer = vec![0; 64 * 1024];
+    let mut count = 0;
+    loop {
+        let n = input.read(&mut buffer)?;
+        if n == 0 {
+            break;
+        }
+        digest.update(&buffer[..n]);
+        to.write_all(&buffer[..n])?;
+        count += n as u64;
+    }
+    Ok((count, format!("{:x}", digest.finalize())))
+}
 
 struct CatalogWriter<W> {
     inner: W,
@@ -70,20 +135,35 @@ pub(crate) fn media(v: &Value) -> Result<BTreeSet<String>> {
 }
 pub fn backup(app: Shared) -> Result<NamedTempFile> {
     let state = app.archive_snapshot()?;
-    snapshot_zip(&app, &state)
+    snapshot_zip(&app, &state, LIMITS, |id| Ok(File::open(app.file(id)?)?))
 }
 
-pub(crate) fn snapshot_zip(app: &Shared, state: &Value) -> Result<NamedTempFile> {
+pub(crate) fn snapshot_zip(
+    app: &Shared,
+    state: &Value,
+    limits: ArchiveLimits,
+    open: impl Fn(&str) -> Result<File>,
+) -> Result<NamedTempFile> {
     let mut f = NamedTempFile::new_in(&app.root)?;
     let mut zip = ZipWriter::new(f.as_file_mut());
     let opts = SimpleFileOptions::default().compression_method(CompressionMethod::Stored);
     zip.start_file("library.json", opts)?;
     write_catalog(&mut zip, state, MAX_CATALOG)?;
+    let mut total = 0;
     for name in media(state)? {
+        let source = open(&name)?;
+        let size = source.metadata()?.len();
+        limits.add_attachment(&mut total, size)?;
         zip.start_file(format!("files/{name}"), opts.large_file(true))?;
-        std::io::copy(&mut File::open(app.file(&name)?)?, &mut zip)?;
+        let (copied, digest) = copy_and_hash(source, &mut zip, size)?;
+        ensure!(
+            copied == size && digest == name,
+            InvalidMedia("Повреждено вложение")
+        );
     }
-    zip.finish()?.rewind()?;
+    let archive = zip.finish()?;
+    limits.check_container(archive.metadata()?.len())?;
+    archive.rewind()?;
     Ok(f)
 }
 // Both transports validate and insert the same catalog inside a transaction.
@@ -152,7 +232,7 @@ pub(crate) fn insert_catalog(
                 !filename.is_empty()
                     && !filename.contains(['/', '\\', '\0'])
                     && !s(v, "attachment")?.is_empty()
-                    && (1..=(128 * MB) as i64).contains(&i(v, "size")?),
+                    && (1..=MAX_BLOB as i64).contains(&i(v, "size")?),
                 "Неверное вложение"
             );
             ensure!(
@@ -202,6 +282,16 @@ pub(crate) fn insert_catalog(
 }
 
 pub fn restore<R: Read + Seek>(app: Shared, file: R) -> Result<usize> {
+    restore_with_limits(app, file, LIMITS)
+}
+
+fn restore_with_limits<R: Read + Seek>(
+    app: Shared,
+    mut file: R,
+    limits: ArchiveLimits,
+) -> Result<usize> {
+    limits.check_container(file.seek(SeekFrom::End(0))?)?;
+    file.rewind()?;
     let mut zip = ZipArchive::new(file).context("Не удалось прочитать ZIP")?;
     let state: Value = {
         let f = zip
@@ -233,26 +323,19 @@ pub fn restore<R: Read + Seek>(app: Shared, file: R) -> Result<usize> {
     let mut expanded = 0u64;
     for name in &keys {
         let f = zip.by_name(&format!("files/{name}"))?;
-        ensure!(f.size() <= 128 * MB as u64, "Превышен размер файла");
-        expanded += f.size();
-        ensure!(
-            expanded <= 16 * 1024 * 1024 * 1024,
-            "Вложений в архиве больше 16 ГБ"
-        );
         let expected = f.size();
-        let mut b = Vec::new();
-        f.take((128 * MB + 1) as u64).read_to_end(&mut b)?;
-        ensure!(
-            b.len() as u64 == expected && hash(&b) == *name,
-            "Повреждено вложение"
-        );
-        std::fs::write(staged.path().join(name), &b)?;
+        limits.add_attachment(&mut expanded, expected)?;
+        let output = File::create(staged.path().join(name))?;
+        let (copied, digest) = copy_and_hash(f, output, expected)?;
+        ensure!(copied == expected && digest == *name, "Повреждено вложение");
     }
     for name in &keys {
         let to = app.file(name)?;
         if to.exists() {
+            let size = staged.path().join(name).metadata()?.len();
+            let (copied, digest) = copy_and_hash(File::open(&to)?, io::sink(), size)?;
             ensure!(
-                hash(&std::fs::read(&to)?) == *name,
+                copied == size && digest == *name,
                 "Повреждён ранее сохранённый файл"
             );
         } else {
@@ -279,7 +362,78 @@ pub fn clean_orphans(lib: &Shared) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::store::{hash, Library};
     use serde_json::json;
+
+    #[test]
+    fn stored_zip_can_exceed_the_attachment_limit_by_its_overhead() -> Result<()> {
+        let mut total = 0;
+        for _ in 0..128 {
+            LIMITS.add_attachment(&mut total, MAX_BLOB)?;
+        }
+        assert_eq!(total, MAX_ATTACHMENTS);
+        LIMITS.check_container(total + MAX_CATALOG + 128 * 512)?;
+        assert!(LIMITS.add_attachment(&mut total, 1).is_err());
+        assert!(LIMITS.check_container(LIMITS.container + 1).is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn full_attachment_budget_leaves_room_for_zip_headers_and_catalog() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let source = Library::open(dir.path().join("source"))?;
+        let target = Library::open(dir.path().join("target"))?;
+        source.upload(0, "a.bin", 0, b"first", 0)?;
+        source.upload(0, "b.bin", 0, b"second", 0)?;
+        let mut state = source.archive_snapshot()?;
+        // A second reference to the same bytes must not consume any budget.
+        state["items"][0]["originalCover"] = json!(hash(b"first"));
+        let export = |limits| {
+            snapshot_zip(&source, &state, limits, |id| {
+                Ok(File::open(source.file(id)?)?)
+            })
+        };
+        let mut limits = ArchiveLimits {
+            attachments: 11,
+            container: 64 * 1024,
+        };
+        let size = export(limits)?.as_file().metadata()?.len();
+        assert!(size > limits.attachments);
+        limits.container = size;
+        let mut zip = export(limits)?;
+        for too_small in [
+            ArchiveLimits {
+                attachments: 10,
+                ..limits
+            },
+            ArchiveLimits {
+                container: size - 1,
+                ..limits
+            },
+        ] {
+            assert!(export(too_small).is_err());
+            assert!(restore_with_limits(target.clone(), zip.as_file_mut(), too_small).is_err());
+            assert!(media(&target.archive_snapshot()?)?.is_empty());
+        }
+        assert_eq!(
+            restore_with_limits(target.clone(), zip.as_file_mut(), limits)?,
+            2
+        );
+        for data in [b"first".as_slice(), b"second".as_slice()] {
+            assert_eq!(std::fs::read(target.file(&hash(data))?)?, data);
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn export_refuses_a_corrupt_local_attachment_of_the_same_size() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let app = Library::open(dir.path().join("library"))?;
+        app.upload(0, "a.bin", 0, b"first", 0)?;
+        std::fs::write(app.file(&hash(b"first"))?, b"other")?;
+        assert_eq!(backup(app).unwrap_err().to_string(), "Повреждено вложение");
+        Ok(())
+    }
 
     #[test]
     fn catalog_limit_counts_encoded_bytes_and_is_exclusive() -> Result<()> {

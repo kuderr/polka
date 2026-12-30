@@ -6,16 +6,19 @@ import {
   ClipboardList,
   Copy,
   Download,
+  ExternalLink,
   Folder,
   FolderInput,
   ImagePlus,
   Network,
+  PenLine,
   Presentation,
   ChevronRight,
   Plus,
   RefreshCw,
   Trash2,
   Undo2,
+  ZoomIn,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -23,10 +26,12 @@ import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Settings } from './Settings'
 import { Reader, readerType } from './Reader'
-import { ImageViewer } from './ImageViewer'
+import { ImageViewer, saveImage } from './ImageViewer'
+import { ContextActions } from './ContextActions'
+import { copyOrSelect } from './ManualCopy'
 import { Capture, CollectPanel } from './Capture'
-import { explain, copy, openLink } from './api'
-import { tree, descend, source, webURL, label, alias, filterItems, type Item } from './model'
+import { copy, explain, openLink } from './api'
+import { tree, descend, source, webURL, label, alias, filterItems, containsSecret, type Item } from './model'
 import { shortDate, fullDate } from './shelf'
 import { reduced } from './Motion'
 import {
@@ -37,6 +42,8 @@ import {
   Preview,
   IconButton,
   Menu,
+  type Action,
+  type Actions,
   type Panel,
   type Show,
 } from './ui'
@@ -342,6 +349,27 @@ function PickItems({ s, close }: { s: Store; close: () => void }) {
     </Modal>
   )
 }
+function openAddress(url: string) {
+  void openLink(url).catch((e) => toast.error(explain(e)))
+}
+
+function copyLink(url: string): Action {
+  return {
+    name: tr('Скопировать ссылку'),
+    icon: <Copy />,
+    on: async () => {
+      try {
+        // Keep private links out of the manual clipboard fallback.
+        if (containsSecret(url)) await copy(url)
+        else if (!(await copyOrSelect(url))) return
+        toast.success(tr('Ссылка скопирована'))
+      } catch (e) {
+        toast.error(explain(e))
+      }
+    },
+  }
+}
+
 export function LinkedText({ text }: { text: string }) {
   const parts = text.split(/(\[[^\]\n]{1,500}\]\(https?:\/\/[^\s)]+\)|https?:\/\/[^\s<>"]+)/gi)
   return (
@@ -350,15 +378,16 @@ export function LinkedText({ text }: { text: string }) {
         const block = part.match(/^\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)$/i)
         const url = block ? block[2] : part.replace(/[.,!;:]+$/, '')
         if (!webURL(url)) return part
+        const open = () => openAddress(url)
         return (
           <Fragment key={i}>
-            <button
-              className="inline-link"
-              title={url}
-              onClick={() => openLink(url).catch((e) => toast.error(explain(e)))}
+            <ContextActions
+              items={() => [{ name: tr('Открыть'), icon: <ExternalLink />, on: open }, copyLink(url)]}
             >
-              {block?.[1] || url}
-            </button>
+              <button className="inline-link" title={url} onClick={open}>
+                {block?.[1] || url}
+              </button>
+            </ContextActions>
             {!block && part.slice(url.length)}
           </Fragment>
         )
@@ -414,6 +443,71 @@ function Detail({ item: i, s, show }: { item: Item; s: Store; show: Show }) {
   const flag = s.lib.folders.find((f) => f.id === i.folder)
   if (reading && type) return <Reader item={i} api={s.api} close={() => read(false)} download={download} />
   if (large) return <ImageViewer key={i.cover} api={s.api} item={i} close={close} />
+  const editAction = {
+    name: i.body ? tr('Изменить') : tr('Добавить заметку'),
+    icon: <PenLine />,
+    on: () => edit(true),
+  }
+  const restore = {
+    name: tr('Восстановить'),
+    icon: <Undo2 />,
+    on: () => void s.trash([id], false).then((r) => r && show(null)),
+  }
+  const enlarge = { name: tr('Увеличить изображение'), icon: <ZoomIn />, on: () => zoom(true) }
+  const coverActions: Actions = [
+    { name: tr('Загрузить обложку'), icon: <ImagePlus />, on: () => up.current?.click() },
+    !!i.url && {
+      name: tr('Обновить превью'),
+      icon: <RefreshCw />,
+      on: () =>
+        void s.run(
+          () => s.rpc('retry', { id }),
+          () => toast.success(tr('Загружаю данные'))
+        ),
+    },
+  ]
+  const menu: Actions = [
+    { name: tr('Где используется'), icon: <Network />, on: () => show({ type: 'uses', id, back: true }) },
+    { name: tr('Скопировать как Markdown'), icon: <Copy />, on: () => void copyMarkdown([i]) },
+    !!i.url && copyLink(i.url),
+    'line',
+    {
+      name: tr('В другой список'),
+      icon: <ClipboardList />,
+      on: () => show({ type: 'pickPlan', ids: [id] }),
+    },
+    { name: tr('Переместить'), icon: <FolderInput />, on: () => show({ type: 'move', ids: [id] }) },
+    'line',
+    ...coverActions,
+    'line',
+    {
+      name: tr('В корзину'),
+      warn: true,
+      icon: <Trash2 />,
+      on: () => void s.trash([id]).then((r) => r && show(null)),
+    },
+  ]
+  const cardActions: Actions = i.trashed
+    ? [restore]
+    : [
+        !!i.url && { name: tr('Открыть источник'), icon: <ExternalLink />, on: () => openAddress(i.url) },
+        !!i.attachment && { name: tr('Сохранить файл'), icon: <Download />, on: download },
+        editAction,
+        'line',
+        ...menu,
+      ]
+  const imageActions: Actions = [
+    enlarge,
+    {
+      name: tr('Сохранить изображение'),
+      icon: <Download />,
+      on: () =>
+        void s.run(async () => {
+          if (await saveImage(s.api, i)) toast.success(tr('Файл сохранён'))
+        }),
+    },
+  ]
+  if (!i.trashed) imageActions.push('line', ...coverActions)
   return (
     <Modal title={editing ? tr('Изменить материал') : i.title} close={close} width="sm:max-w-[600px]">
       {editing ? (
@@ -476,157 +570,112 @@ function Detail({ item: i, s, show }: { item: Item; s: Store; show: Show }) {
           </div>
         </div>
       ) : (
-        <>
-          {!!i.cover && (
-            <button className="zoomable" aria-label={tr('Увеличить изображение')} onClick={() => zoom(true)}>
-              <Preview api={s.api} it={i} large />
-            </button>
-          )}
-          <div className="flex gap-x-3 gap-y-1 flex-wrap items-center min-w-0 muted">
-            <span className="truncate" title={i.url}>
-              {source(i)}
-            </span>
-            <button
-              className="flex items-center gap-1 hover:underline"
-              onClick={() => {
-                s.go(flag ? { type: 'folder', id: i.folder } : { type: 'inbox', id: 0 })
-                show(null)
-              }}
-            >
-              <Folder className="size-3.5" />
-              {flag?.name ?? tr('Входящие')}
-            </button>
-            <time
-              className="ml-auto"
-              title={tr('Добавлено {date} · Изменено {updated}', {
-                date: fullDate(i.created),
-                updated: fullDate(i.updated),
-              })}
-            >
-              {shortDate(i.created)}
-            </time>
+        <ContextActions items={cardActions}>
+          <div className="grid gap-4 min-w-0">
+            {!!i.cover && (
+              <ContextActions items={imageActions}>
+                <button className="zoomable" aria-label={enlarge.name} onClick={enlarge.on}>
+                  <Preview api={s.api} it={i} large />
+                </button>
+              </ContextActions>
+            )}
+            <div className="flex gap-x-3 gap-y-1 flex-wrap items-center min-w-0 muted">
+              <span className="truncate" title={i.url}>
+                {source(i)}
+              </span>
+              <button
+                className="flex items-center gap-1 hover:underline"
+                onClick={() => {
+                  s.go(flag ? { type: 'folder', id: i.folder } : { type: 'inbox', id: 0 })
+                  show(null)
+                }}
+              >
+                <Folder className="size-3.5" />
+                {flag?.name ?? tr('Входящие')}
+              </button>
+              <time
+                className="ml-auto"
+                title={tr('Добавлено {date} · Изменено {updated}', {
+                  date: fullDate(i.created),
+                  updated: fullDate(i.updated),
+                })}
+              >
+                {shortDate(i.created)}
+              </time>
+            </div>
+            {i.description && (
+              <p className="text-sm text-muted-foreground line-clamp-5 wrap-anywhere select-text">
+                {i.description}
+              </p>
+            )}
+            {i.body && (
+              <div className="detail-text">
+                <LinkedText text={i.body} />
+              </div>
+            )}
+            {!i.trashed ? (
+              <div className="flex justify-between gap-2 flex-wrap items-center pt-2">
+                <div className="flex gap-2 flex-wrap">
+                  <SourceButton item={i} />
+                  {type && (
+                    <Button onClick={() => read(true)}>
+                      {type === 'pdf'
+                        ? tr('Открыть PDF')
+                        : type === 'text'
+                          ? tr('Читать')
+                          : tr('Воспроизвести')}
+                    </Button>
+                  )}
+                  {!!i.attachment && (
+                    <Button variant={type ? 'outline' : 'default'} onClick={download}>
+                      <Download />
+                      {tr('Сохранить файл')}
+                    </Button>
+                  )}
+                  <Button variant="outline" onClick={editAction.on}>
+                    {editAction.name}
+                  </Button>
+                </div>
+                <div className="flex items-center ml-auto">
+                  <IconButton
+                    label={inPlan ? tr('Убрать из «На сегодня»') : tr('На сегодня')}
+                    className={cn(inPlan && 'text-foreground bg-muted')}
+                    onClick={() =>
+                      inPlan
+                        ? void s.run(() => s.rpc('removeSteps', { plan: 1, ids: [id] }))
+                        : void s.addPlan([id])
+                    }
+                  >
+                    {inPlan ? <Check /> : <ClipboardList />}
+                  </IconButton>
+                  <Menu items={menu} />
+                  <input
+                    type="file"
+                    hidden
+                    ref={up}
+                    aria-label={tr('Обложка')}
+                    accept="image/png,image/jpeg,image/webp,image/gif,image/bmp"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0]
+                      e.target.value = ''
+                      if (!f) return
+                      void s.run(async () => {
+                        await s.api.upload(f, { folder: 0, plan: 0 }, id)
+                        await s.refresh(s.api)
+                        toast.success(tr('Обложка изменена'))
+                      })
+                    }}
+                  />
+                </div>
+              </div>
+            ) : (
+              <Button onClick={restore.on}>
+                {restore.icon}
+                {restore.name}
+              </Button>
+            )}
           </div>
-          {i.description && (
-            <p className="text-sm text-muted-foreground line-clamp-5 wrap-anywhere select-text">
-              {i.description}
-            </p>
-          )}
-          {i.body && (
-            <div className="detail-text">
-              <LinkedText text={i.body} />
-            </div>
-          )}
-          {!i.trashed ? (
-            <div className="flex justify-between gap-2 flex-wrap items-center pt-2">
-              <div className="flex gap-2 flex-wrap">
-                <SourceButton item={i} />
-                {type && (
-                  <Button onClick={() => read(true)}>
-                    {type === 'pdf'
-                      ? tr('Открыть PDF')
-                      : type === 'text'
-                        ? tr('Читать')
-                        : tr('Воспроизвести')}
-                  </Button>
-                )}
-                {!!i.attachment && (
-                  <Button variant={type ? 'outline' : 'default'} onClick={download}>
-                    <Download />
-                    {tr('Сохранить файл')}
-                  </Button>
-                )}
-                <Button variant="outline" onClick={() => edit(true)}>
-                  {i.body ? tr('Изменить') : tr('Добавить заметку')}
-                </Button>
-              </div>
-              <div className="flex items-center ml-auto">
-                <IconButton
-                  label={inPlan ? tr('Убрать из «На сегодня»') : tr('На сегодня')}
-                  className={cn(inPlan && 'text-foreground bg-muted')}
-                  onClick={() =>
-                    inPlan
-                      ? void s.run(() => s.rpc('removeSteps', { plan: 1, ids: [id] }))
-                      : void s.addPlan([id])
-                  }
-                >
-                  {inPlan ? <Check /> : <ClipboardList />}
-                </IconButton>
-                <Menu
-                  items={[
-                    {
-                      name: tr('В другой список'),
-                      icon: <ClipboardList />,
-                      on: () => show({ type: 'pickPlan', ids: [id] }),
-                    },
-                    {
-                      name: tr('Переместить'),
-                      icon: <FolderInput />,
-                      on: () => show({ type: 'move', ids: [id] }),
-                    },
-                    !!i.url && {
-                      name: tr('Скопировать ссылку'),
-                      icon: <Copy />,
-                      on: () =>
-                        void s.run(
-                          () => copy(i.url),
-                          () => toast.success(tr('Ссылка скопирована'))
-                        ),
-                    },
-                    {
-                      name: tr('Где используется'),
-                      icon: <Network />,
-                      on: () => show({ type: 'uses', id, back: true }),
-                    },
-                    {
-                      name: tr('Скопировать как Markdown'),
-                      icon: <Copy />,
-                      on: () => void copyMarkdown([i]),
-                    },
-                    { name: tr('Загрузить обложку'), icon: <ImagePlus />, on: () => up.current?.click() },
-                    !!i.url && {
-                      name: tr('Обновить превью'),
-                      icon: <RefreshCw />,
-                      on: () =>
-                        void s.run(
-                          () => s.rpc('retry', { id }),
-                          () => toast.success(tr('Загружаю данные'))
-                        ),
-                    },
-                    'line',
-                    {
-                      name: tr('В корзину'),
-                      warn: true,
-                      icon: <Trash2 />,
-                      on: () => void s.trash([id]).then((r) => r && show(null)),
-                    },
-                  ]}
-                />
-                <input
-                  type="file"
-                  hidden
-                  ref={up}
-                  aria-label={tr('Обложка')}
-                  accept="image/png,image/jpeg,image/webp,image/gif,image/bmp"
-                  onChange={(e) => {
-                    const f = e.target.files?.[0]
-                    e.target.value = ''
-                    if (!f) return
-                    void s.run(async () => {
-                      await s.api.upload(f, { folder: 0, plan: 0 }, id)
-                      await s.refresh(s.api)
-                      toast.success(tr('Обложка изменена'))
-                    })
-                  }}
-                />
-              </div>
-            </div>
-          ) : (
-            <Button onClick={() => void s.trash([id], false).then((r) => r && show(null))}>
-              <Undo2 />
-              {tr('Восстановить')}
-            </Button>
-          )}
-        </>
+        </ContextActions>
       )}
     </Modal>
   )

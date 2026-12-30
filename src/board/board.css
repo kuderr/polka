@@ -74,6 +74,10 @@
   --xy-handle-border-color: var(--background);
   --xy-edge-stroke-selected: var(--action);
 }
+.work-area .react-flow:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
 .work-area .react-flow__node {
   border: none;
   outline: none;
@@ -954,4 +958,8 @@ body:has(.board-space) [data-sonner-toaster][data-y-position='bottom'] {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   box-shadow: 0 1px 5px #12181a0b;
+}
+.work-area:not(.tool-pan) .wire-text {
+  pointer-events: auto;
+  cursor: pointer;
 }

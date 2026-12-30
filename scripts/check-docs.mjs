@@ -1,0 +1,102 @@
+// Check repository and website links offline, including file name case on Windows.
+import assert from 'node:assert/strict'
+import { readFile, readdir } from 'node:fs/promises'
+import { posix as path } from 'node:path'
+import { copy, locales, pagePath, picturePath } from './site-languages.mjs'
+
+const website = 'https://kuderr.github.io/polka/'
+const download = 'https://github.com/kuderr/polka/releases/latest/download/'
+const readme = (lang) => (lang === 'en' ? 'README.md' : 'README.' + lang + '.md')
+const text = (file) => readFile(file, 'utf8')
+
+export const assets = [
+  'Polka.exe',
+  'Polka-Setup.exe',
+  'Polka-macOS-universal.dmg',
+  'Polka-linux-amd64.deb',
+  'Polka-Extension.zip',
+  'Polka-Server.zip',
+  'Polka-Source.zip',
+  'SHA256SUMS.txt',
+]
+
+// A version bump must not hide a typo while Pages waits for the release.
+export async function checkDownloads() {
+  const pages = [
+    'site/index.html',
+    ...locales.map((lang) => 'site/' + pagePath(lang)),
+    ...locales.map(readme),
+  ]
+  for (const page of pages) {
+    const source = await text(page)
+    const files = source
+      .split(download)
+      .slice(1)
+      .map((link) => link.match(/^[\w.-]+/)?.[0])
+    assert.deepEqual(new Set(files), new Set(assets), page + ' · download targets')
+  }
+}
+
+const cache = new Map()
+async function exists(file) {
+  const dir = path.dirname(file)
+  if (!cache.has(dir)) {
+    if (dir !== '.') await exists(dir)
+    cache.set(dir, new Set(await readdir(dir)))
+  }
+  assert(cache.get(dir).has(path.basename(file)), 'Missing or miscapitalized path · ' + file)
+}
+
+function slug(title) {
+  return title
+    .trim()
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N} _-]/gu, '')
+    .replaceAll(' ', '-')
+}
+
+async function checkLink(from, link) {
+  const site = link.startsWith(website)
+  if (!site && /^(?:https?:|mailto:)/.test(link)) return
+  const [name, id] = decodeURIComponent(site ? link.slice(website.length) : link).split('#')
+  const file = site ? 'site/' + (name || 'index.html') : name ? path.join(path.dirname(from), name) : from
+  assert(!file.startsWith('..') && !path.isAbsolute(file), from + ' · outside repository · ' + link)
+  await exists(file)
+  if (!id) return
+  const target = await text(file)
+  const headings = [...target.matchAll(/^#{1,6}\s+(.+)$/gm)].map(([, title]) => slug(title))
+  assert(target.includes('id="' + id + '"') || headings.includes(id), from + ' · missing anchor · ' + link)
+}
+
+async function checkDocs() {
+  const files = (await readdir('.')).filter((file) => file.endsWith('.md'))
+  for (const dir of ['docs', '.agents/skills', '.github/ISSUE_TEMPLATE']) {
+    const entries = await readdir(dir, { recursive: true })
+    for (const entry of entries)
+      if (entry.endsWith('.md')) files.push(dir + '/' + entry.replaceAll('\\', '/'))
+  }
+  let count = 0
+  for (const file of files) {
+    const source = (await text(file)).replace(/^```[^]*?^```/gm, '')
+    const links = [...source.matchAll(/(?:\]\(|(?:href|src|srcset)=")([^)"\s]+)/g)].map(([, link]) => link)
+    for (const link of links) await checkLink(file, link)
+    count += links.length
+    const lang = locales.find((code) => readme(code) === file)
+    if (!lang) continue
+    assert(source.includes('<b>' + copy[lang].name + '</b>'), file + ' · active language')
+    for (const other of locales)
+      if (other !== lang) assert(links.includes(readme(other)), file + ' · ' + other)
+    for (const image of ['board', 'board-light', 'cards', 'study', 'preferences']) {
+      assert(links.includes('site/' + picturePath(lang, image)), file + ' · localized ' + image)
+    }
+    for (const id of ['sync', 'connect', 'speed', 'clipper']) {
+      assert(links.includes(website + pagePath(lang) + '#' + id), file + ' · ' + id)
+    }
+  }
+  console.log('Docs passed ·', files.length, 'files ·', count, 'references ·', locales.length, 'languages')
+}
+
+if (import.meta.main) {
+  await checkDownloads()
+  await checkDocs()
+}

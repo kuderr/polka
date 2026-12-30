@@ -63,10 +63,11 @@ export function connectionFor(client: McpClient, { command, windows, readOnly, p
   if (client === 'vscode') {
     const stdio = { type: 'stdio', ...server }
     if (!plain) return snippet({ servers: { polka: stdio } }, 'VS Code · MCP: Open User Configuration')
-    // code.cmd strips literal quotes in PowerShell, unlike the POSIX launcher.
+    // PowerShell 5 splits code.cmd JSON at spaces. Keep it a single argument,
+    // escaping spaces in JSON and doubling trailing slashes before a quoted boundary.
     const raw = JSON.stringify({ name: 'polka', ...stdio })
     return terminal(
-      'code --add-mcp ' + quote(windows ? raw.replaceAll('"', '\\"') : raw),
+      'code --add-mcp ' + quote(windows ? raw.replaceAll(' ', '\\u0020').replace(/(\\*)"/g, '$1$1\\"') : raw),
       tr('Открой «MCP: List Servers» в палитре команд и выбери polka.')
     )
   }

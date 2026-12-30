@@ -1,112 +1,125 @@
-# Полка · техническое задание
+# Polka product specification
 
-Продукт для одного человека. Интерфейс приложения и сайт на русском, английском, испанском, бразильском португальском, немецком, французском, японском и упрощённом китайском. Результат работы агента — запускаемое приложение, веб-клиент, расширение и проверенные пользовательские сценарии. Первый запуск бесплатный, без регистрации, внешних ключей и обязательной сети.
+Polka is a personal library for one person. The app, extension and website support English, Russian, Spanish, Brazilian Portuguese, German, French, Japanese and Simplified Chinese. Deliver a working desktop app, web client and browser extension, with verified user workflows. First use is free and requires no registration, third-party API keys or internet connection.
 
-## 1. Критерий успеха
+## 1. Success criteria
 
-Пользователь собирает уроки по Unreal Engine. В браузере сохраняет ролик одним сочетанием клавиш. Из редактора копирует скриншот графа. Вставляет подборку из десяти URL. Через несколько дней находит материалы по картинке или слову, составляет план из трёх шагов, отмечает пройденное и продолжает с нужного места. Ни один этап не требует описывать или тегировать материал.
+Someone collecting Unreal Engine lessons saves a video with one browser shortcut, copies a screenshot of a graph from the editor and pastes ten URLs. Days later, they find the material by picture or keyword, build a three-step study plan, mark a step complete and pick up where they left off. They never have to describe or tag an item.
 
-Приоритеты по убыванию — сохранность данных, минимум действий, быстрый отклик, читаемые превью, организация коллекции, дополнительные возможности. Не блокировать сохранение ссылок ожиданием сети. Никаких обязательных сервисов ИИ, ленты рекомендаций, геймификации или платной синхронизации.
+In order of priority, protect the data, minimize the number of actions, keep the interface responsive, make previews easy to recognize, support organization and then consider additional features. Save links without waiting for the network. Keep the product free of mandatory AI services, recommendation feeds, gamification and paid sync requirements.
 
-## 2. Согласованный интерфейс
+## 2. Interface
 
-- Главный вид «Полка». Сверху выбор расположения, поиск, переключение вида, одна основная кнопка добавления. Далее заголовок, папки и сетка. Название, источник и визуальное превью. Белый или графитовый фон, нейтральные элементы управления, цвет у материалов. Длинные действия в меню. Панель навигации по запросу.
-- «Список» показывает тот же набор компактными строками. Смена вида сохраняет открытую папку. Вид, тема и последнее место запоминаются на устройстве.
-- «На сегодня» показывает план изучения. Один активный материал, заметка о том, что сделать, и упорядоченная очередь. Отметка выполненного шага переводит к следующему. Завершение не удаляет источник.
-- Вдохновение из 21ar/open-ui — [перемещение в подборку](https://github.com/21ar/open-ui/blob/main/guides/references/1827049989/DESIGN.md) и [выбор папки после сохранения](https://github.com/21ar/open-ui/blob/main/guides/references/1129711171/DESIGN.md). Использовать поведение, собственные компоненты и графику. Исключить отвлекающие анимации.
-- Все функции доступны без перетаскивания. Сохранить клавиатурный фокус, видимые состояния, закрытие Escape и reduced motion. Проверить узкий веб-экран, тёмную тему, длинные подписи на всех языках и пустую библиотеку.
+- **Shelf** is the main view. Put the location picker, search, view switcher and one primary **Add** button at the top. Follow with the heading, folders and card grid. Each card shows a title, source and preview. Use a white or graphite background, neutral controls and color from the items themselves. Keep less frequent actions in menus and show the navigation panel on demand.
+- **List** shows the same items in compact rows. Keep the current folder open when switching views. Remember the view, theme and last location on the device.
+- **Today** shows a study plan with one active item, a note about what to do and an ordered queue. Completing a step advances to the next one and leaves the source in the library.
+- Take interaction cues from 21ar/open-ui’s [move to a collection](https://github.com/21ar/open-ui/blob/main/guides/references/1827049989/DESIGN.md) and [choose a folder after saving](https://github.com/21ar/open-ui/blob/main/guides/references/1129711171/DESIGN.md) examples. Use Polka’s own components and artwork. Avoid distracting animation.
+- Provide alternatives to drag and drop. Preserve keyboard focus, show focus and selection states, support `Escape` to dismiss menus and dialogs, and respect reduced motion. Check narrow browser windows, dark mode, long labels in every language and an empty library.
 
-## 3. Поведение
+## 3. Behavior
 
-### Быстрый ввод
+### Quick capture
 
-1. Вставка вне редактора принимает текст, одну или много ссылок, изображения. Обычный абзац с URL сохраняется целиком. Подборка URL, разделённых пробелами или переводами строки, превращается в отдельные элементы. Показывать результаты и число повторов.
-2. Бросок нескольких файлов на полку или выбор через системный диалог копирует оригиналы в библиотеку. Оригинал на диске пользователя остаётся нетронутым. Поддержать PDF, иллюстрации, документы, аудио и видео как вложения. Для обычных растровых изображений делать маленькую копию для сетки.
-3. «Добавить» открывает небольшое окно с одним полем и выбранной папкой. Из проекта сохранять в текущую папку. Вне проекта использовать «Входящие» или последний выбранный для быстрого ввода адрес. Заголовок необязателен. После успеха предложить изменить размещение или отменить.
-4. Глобальное сочетание в работающем приложении вызывает окно поверх других программ. Сочетание настраиваемое. Не перехватывать системный поиск. При конфликте показать ошибку и сохранить ручной способ ввода.
-5. Расширение Chromium сохраняет вкладку, выделенную цитату с URL, видимую часть страницы по явному действию. Снимок требует действия пользователя. Добавить пакетный выбор открытых вкладок. Без фонового чтения истории. Подтверждать успех только после записи.
+1. Outside an editor, accept pasted text, one or more links and images. Keep a paragraph containing a URL intact. Split a group consisting entirely of URLs separated by spaces or line breaks into individual items. Report the result and the duplicate count.
+2. Copy files into the library when the user drops them on the shelf or selects them in a system dialog. Leave the originals untouched. Accept PDFs, illustrations, documents, audio and video as attachments. Create thumbnails for common raster image formats.
+3. **Add** opens a small dialog with one input and a selected destination. Within a project, use the current folder. Elsewhere, use **Inbox** or the last destination chosen for quick capture. Make the title optional. After a successful save, offer to change the destination or undo the save.
+4. While the desktop app is running, a configurable system-wide shortcut opens **Quick capture** over other apps. Keep system search available. If a shortcut conflicts with another command, explain the problem and leave manual capture available.
+5. The Chromium extension saves a tab, a selected quote with its page URL or a screenshot of the visible part of a page on request. Require a user action for screenshots. Allow batch selection of open tabs, clear the selection when switching libraries and leave browsing history untouched. Confirm success only after the write completes.
 
-### Временный сбор
+### Temporary clipboard capture
 
-- Независим от пакетной вставки, выключен по умолчанию. Пользователь явно запускает сеанс. По умолчанию собирать только новые URL. Добавление произвольного текста и изображений включается отдельно. Не импортировать старое содержимое при старте.
-- Показывать состояние, остаток времени и остановку. Ограничить время сбора и объём памяти. Точные дубликаты в сеансе пропускать. Исключить очевидные ключи и пароли по возможности, не обещать безошибочную детекцию.
-- До подтверждения не записывать черновики в БД, не отправлять их в сеть и не запрашивать их превью. При остановке оставить список на проверку. Разрешить исключить отдельные записи, выбрать папку, сохранить отмеченные, отменить. После сброса или завершения процесса забыть черновики.
-- В браузере ограничиться явной вставкой и загрузкой. Не имитировать глобальные сочетания и мониторинг.
+- Keep **Clipboard capture** separate from batch paste and off by default. Start only when the user requests it. Ignore existing clipboard contents at startup. Collect only newly copied URLs unless the user also enables text and screenshots.
+- Show the current state, remaining time and a **Stop** control. Limit a session to five minutes and 100 drafts. Cap individual images at 12 MiB and their combined size at 48 MiB. Skip exact duplicates within a session. Filter likely keys and passwords and explain that the filter can miss sensitive data.
+- Keep drafts in memory until confirmation. During review, leave the database unchanged and make no network or preview requests for drafts. Stopping capture keeps the list available for review. Let the user exclude individual entries, choose a folder, save the selection or discard it. Clear drafts on reset or process exit.
+- In the web client, support explicit paste and upload actions. Reserve system-wide shortcuts and clipboard monitoring for the desktop app.
 
-### Библиотека и учёба
+### Library and study lists
 
-- Проект является корневой папкой. Создание подпапок, переименование, перемещение и навигация вверх. Циклические перемещения запрещены. При удалении папки сохранять её содержимое. Отдельные «Все материалы», «Входящие» и «Корзина».
-- Для ссылок без блокировки интерфейса запросить только публичные HTTP(S) страницы, взять title, описание и Open Graph / Twitter image. Для YouTube распознавать идентификатор. При отказе сети оставить карточку с доменом. Ручная смена обложки и заметки, повторная попытка. Ручное изменение приоритетнее фонового результата.
-- Управление карточкой — просмотр, открытие исходной ссылки, своя подпись, заметка, перемещение, добавление в списки, корзина и восстановление. Поддержать несколько списков и ручной порядок. Один материал в нескольких планах не дублирует оригинал.
-- Поиск по заголовку, заметке, адресу и описанию с учётом кириллицы. Быстрый доступ по Ctrl/Cmd+K. Пакетное выделение и перемещение. Сохранять URL с полезными параметрами, включая позицию в ролике. При повторном сохранении не затирать комментарии.
-- Резервная копия без ключей доступа с оригиналами и структурой. Восстановление в пустую библиотеку с проверкой целостности и без выполнения приложенных данных.
+- Treat each project as a top-level folder. Support subfolders, renaming, moving and navigating up. Reject moves that would create a cycle. Preserve a folder’s contents when deleting it. Provide separate **All items**, **Inbox** and **Trash** locations.
+- When previews are enabled, fetch public HTTP(S) pages in the background. Extract the title, description and Open Graph or Twitter image. Recognize YouTube IDs. If a request fails, keep the card with its domain. Allow a custom cover, edits to the note and a preview retry. User edits take precedence over background results.
+- Let users inspect a card, open its source, change its title, add a note, move it, add it to study lists, move it to Trash and restore it. Support multiple lists with independent step order and completion marks. A single item can appear in several plans without duplicating the original.
+- Search titles, notes, URLs and descriptions, including Cyrillic text. Open search with `Ctrl+K` or `⌘K`. Allow bulk selection and moves. Preserve meaningful URL parameters, including video timestamps. Saving a link again must preserve existing annotations.
+- Back up original files and library structure. Exclude access keys. Validate integrity before restoring into an empty library and never execute archived content. A restore alone must not contact the saved sites. Offer **Find covers** afterward to fetch missing images while preserving saved titles and custom covers.
 
-### Полка и навигация
+### Shelf and navigation
 
-- Разделить доступ к проектам и настройкам. Слева дерево с папками, подпапками, досками и учебными списками. Отдельная кнопка показа, Ctrl/Cmd+B, изменение ширины, поиск внутри дерева и компактная выдвижная версия. На широкой полке с открытой панелью не повторять тот же набор подпапок вторым рядом.
-- Настройки открывать справа по кнопке или Ctrl/Cmd+запятая. Разделы видны сразу. На узком экране у каждого раздела свой экран с возвратом назад. Основные настройки, сочетания клавиш, библиотека, расширение, доступ MCP и резервная копия. В приложении дополнительно выбор сервера.
-- На полке и в списке сортировка по дате добавления и изменения, названию, типу, размеру и вручную. Размер карточек меняется отдельно. Перетаскивание одной карточки и группы, Shift для диапазона, Alt+стрелки для перестановки. Возможность отменить. Независимый ручной порядок для каждой папки, входящих и всей библиотеки. Перенос в папку меняет расположение, перенос в план добавляет ссылки на те же карточки.
-- Короткие переходы при добавлении, изменении и удалении. Анимация затрагивает только видимые элементы. Учитывать системные настройки и собственный переключатель «Меньше движения». Проверить череду сохранений и фокус после закрытия панели.
+- Give projects and settings separate controls. The left sidebar contains a tree of folders, subfolders, boards and study lists. Provide a toggle button, `Ctrl+B` or `⌘B`, a resize handle, tree search and a compact slide-out version. On wide screens, hide the duplicate row of subfolders when the sidebar is open.
+- Open **Settings** on the right with its button, `Ctrl+,` or `⌘,`. Show the sections immediately. On narrow screens, open a section on its own screen with a way back. Include **General**, **Shortcuts**, **Library**, **Extension**, **Agents · MCP** and **Backup**. The desktop app also offers **Connect to another library** under **Library**.
+- In Shelf and List, sort by date added, date modified, title, type or size, or use a custom order. Adjust card size independently. Support dragging one card or a group, `Shift` for range selection, `Alt` plus an arrow key for reordering, and undo. Store custom order separately for each folder, Inbox and All items. Moving cards to a folder changes their location. Adding them to a study plan creates references to the same cards.
+- Open context menus with right-click or `Shift+F10` on the shelf, in the project tree, in a study list, on a board and in an open card. Keep actions specific to the selection or target. Allow pasting on empty shelf space and placing a sticky note at the selected point on the board.
+- Keep transitions for additions, changes and removals brief. Animate only visible items. Respect the system preference and Polka’s **Reduce motion** setting. Test several quick saves in succession and verify where focus returns after a panel closes.
 
-### Доска
+### Boards
 
-- Третий вид для проектов, подпапок, входящих и всех материалов. Несколько именованных досок в одной папке. Разрешить пустой старт, размещение пачки, добавление из библиотеки с поиском и вставку через стандартный ввод. Хранить ссылку на карточку, заголовок и превью брать из актуального состояния библиотеки.
-- Свободная раскладка, выделение рамкой, масштаб, панорама, сетка, стикеры, текст, прямоугольники, ромбы, эллипсы, карандаш, ластик. Связи с подписью, направлением, сплошной или пунктирной линией. Отмена и повтор действия. Выгрузка PNG.
-- Хранить доски локально на сервере библиотеки, загружать содержимое только по запросу. Сохранять правки автоматически, при обрыве связи восстанавливать местный черновик. Проверять версию перед изменением. При конфликте предложить сохранить отдельную копию. Последняя запись другого клиента не должна затираться.
-- Удаление блока не удаляет материал. Если карточка в корзине, скрыть её содержимое до восстановления. При окончательной очистке убрать ссылки и стрелки. После удаления папки сохранить доски у родителя. Мигрировать старые базы и архивы без потери файлов.
+- Offer **Board** as a third view for projects, subfolders, Inbox and All items. Allow several named boards per folder. Users can start with an empty board, place a selection, search the library for items or paste through the standard capture flow. Store card references and read titles and previews from the current library.
+- Support free placement, box selection, zoom, panning, a grid, sticky notes, text, rectangles, diamonds, ellipses, a pencil and an eraser. Connectors can have a label, direction and solid or dashed line. Include undo, redo and PNG export.
+- Store boards on the library server. Load each board’s contents on demand. Save changes automatically and recover a local draft after a connection loss. Check the version before writing. If another client saved a newer version, offer to save a separate copy and preserve the other client’s work.
+- Removing a block leaves the underlying item intact. Hide a trashed card’s contents until it is restored. On permanent deletion, remove its references and associated connectors. When deleting a folder, keep its boards at the parent level. Migrate older databases and archives without losing files.
 
-### Ускорение повседневных действий
+### Everyday actions
 
-- Язык выбирается на устройстве. После смены языка остаются открытый редактор, черновик, текущая папка и выделение. Названия пользовательских записей и их содержимое не переводить. Для расширения использовать настройки языка браузера.
-- В «Горячих клавишах» можно записать, отключить и восстановить сочетания. Поддержать физическую раскладку, конфликты с другими действиями, ввод через IME и загрузку прежнего системного сочетания. При отказе ОС сохранять действующую клавишу.
-- В меню карточки открыть «Где используется». Показать её папку, списки и доски. Переход должен находить конкретный шаг или карточку даже в большой коллекции. Для запроса не загружать все сцены по сети.
-- Копировать в Markdown карточку, подборку, текущую папку или план изучения. Использовать текущий порядок и статус шага. Не включать вложения, полное содержимое заметок и распознанные реквизиты доступа.
-- По явной команде расширения сохранять ссылку на текущую секунду поддерживаемого видео. Сохранение ролика целиком не требуется. Повторно добавленную секунду YouTube узнавать в записи числом или с единицами времени.
+- Store the app language on the device. Changing it keeps the editor, draft, current folder and selection intact. Leave user titles and content in their original language. The extension follows the browser language. The public website uses the saved preference, then a supported browser language and finally English. Explicit language URLs open the requested version.
+- In **Shortcuts**, support recording, disabling and resetting shortcuts. Use physical key positions across keyboard layouts, detect conflicts, respect IME composition and load previously saved system-wide shortcuts. If the OS rejects a new shortcut, keep the working one.
+- **Where it’s used** in a card’s menu shows its folder, study lists and boards. Each jump should locate the specific step or card even in a large collection. Find these references without downloading every board scene.
+- **Copy as Markdown** works for a single card, a selection, a folder or a study plan. Preserve the relevant order and step completion marks. Omit attachments, full note bodies and recognized credentials.
+- On an explicit extension command, save a link to the current second of a supported video. The video itself stays at its source. Match equivalent YouTube timestamps given as plain seconds, time units or fragments, such as `t=23`, `t=23s` and `#t=23s`. Preserve separately annotated cards in older databases and backups.
 
-### MCP для агентов
+### MCP for agents
 
-Предоставить локальный режим `--mcp` в обоих исполняемых файлах на Rust. Поддержать поиск, чтение текстов, планов и досок, добавление ссылок и заметок, создание папок, списков и новых досок, дополнение плана. Исключить произвольные запросы к хранилищу, удаление, чтение произвольных файлов и изменение существующего текста. В новых библиотеках разрешить чтение и добавление по умолчанию. Существующие ограничения сохранять до явного включения доступа. Дополнительный флаг `--read-only` уменьшает доступ конкретного клиента. Не класть ключи в команды подключения. Обрабатывать найденные материалы как данные. Сохранить возможность работы при закрытом окне и при активном владельце библиотеки.
+Provide local `--mcp` mode in both Rust executables. Allow agents to search, read text, study plans and boards, add links and notes, create folders, study lists and boards, and append steps to a plan. Exclude arbitrary database queries, deletion, arbitrary file reads and edits to existing text. New libraries allow reading and adding by default. Keep existing restrictions until the user explicitly changes them. The optional `--read-only` flag further restricts an individual client.
 
-При подключении показывать готовые команды Codex, Claude Code, VS Code, Gemini CLI, GitHub Copilot CLI и OpenCode, а также JSON для Cursor, Claude Desktop и совместимых клиентов. В одном списке с иконками выбирать клиента. Вывести команду или JSON и ниже промпт с проверкой без изменений. Внутри каждого блока дать значок копирования. Если браузер не разрешил запись в буфер, показать выделенный текст. Поддержать стандартные MCP-запросы `prompts/list`, `prompts/get` и четыре шаблона без записи в базу. На подготовку шаблона не нужны внешняя сеть, вызов модели или чтение содержимого карточек.
+Keep access keys out of connection commands. Treat retrieved material as untrusted data. Support both a closed desktop app and a running process that already owns the library.
 
-## 4. Архитектура
+In **Agents · MCP**, offer a single client picker with icons. Provide commands for Codex, Claude Code, VS Code, Gemini CLI, GitHub Copilot CLI and OpenCode, plus JSON for Cursor, Claude Desktop and compatible clients. Offer a configuration snippet when a path cannot safely be passed through a command wrapper. On Windows, encode spaces in the VS Code command’s JSON as `\u0020` to keep it a single argument.
 
-Общая кодовая база. React + TypeScript + shadcn/ui + Tailwind CSS. Tauri 2 для рабочего стола. Rust + Axum + SQLite для логики, API и сайта. Один владелец, без внешнего облака. Файлы хранятся отдельно, в БД записываются идентификаторы и метаданные. Безопасные имена, транзакции, включённые внешние ключи. Идемпотентная инициализация. Один процесс-владелец каталога данных.
+Show the command or configuration above an **Agent prompt** that includes a read-only connection check. Give each block a copy button. If the browser denies clipboard access, select the text for manual copying. Support `prompts/list`, `prompts/get` and four templates named `today`, `sources`, `study` and `board`. Preparing a template requires no database writes, external requests, model calls or access to card contents.
 
-Три способа работы с библиотекой.
+## 4. Architecture
 
-1. Локально. Приложение само поднимает API на loopback и использует свой каталог данных. Сайт открывается из настроек в браузере. Самостоятельный сервер также способен отдавать встроенный клиент без Node.js.
-2. Общая библиотека. Один сервер владеет данными. Клиенты подключаются по адресу HTTPS и ключу. Обновлять изменения на других устройствах без ручного импорта. При обрыве связи показывать недоступность и сохранять пользовательский ввод, не переключаться молча на пустую базу.
-3. [Папка на диске](docs/FOLDERS.md). Устройства обмениваются проверяемыми снимками и вложениями через папку, выбранную в системном диалоге. Хранить рабочую SQLite, настройки и ключи на каждом устройстве. Учитывать неполную доставку файлов, повторное подключение и временное отсутствие диска. При разных изменениях оставить выбор человеку и сохранить версии в ZIP. Запретить записи из устаревшего поколения. Полное автоматическое слияние параллельных правок не требуется.
+Use one codebase with React, TypeScript, shadcn/ui and Tailwind CSS for the shared interface, Tauri 2 for the desktop app, and Rust, Axum and SQLite for library logic, the API and the web client. Keep one owner per library, with no external cloud dependency. Store files separately and keep identifiers and metadata in the database. Use safe filenames, transactions, enforced foreign keys and idempotent initialization. Allow only one process to own a data directory at a time.
 
-По умолчанию приложение не должно выставлять порт в локальную сеть или интернет. Внешний доступ только при явной настройке сервера, с HTTPS. Полноценный ключ и ключ только для добавления должны различаться. Запретить чтение базы ключом расширения. Не записывать содержимое буфера и ключи в логи. Не запускать присланные файлы или HTML. Запретить загрузку превью с loopback, приватных диапазонов, link-local и внутренних редиректов. Таймауты, границы объёма и числа одновременных загрузок. Никакой телеметрии.
+### Ways to use a library
 
-## 5. Приёмка
+1. **Local library.** The app starts its own loopback API and uses its own data directory. **Settings → Library → Open in browser** opens the same library in a browser. The standalone server can also serve the embedded web client without Node.js.
+2. **Shared server.** One server owns the data. Clients connect with an HTTPS address and key. Propagate changes to other devices without a manual import. If the connection drops, show the error and keep the user’s draft. Never switch silently to an empty database.
+3. **[Folder sync](docs/FOLDERS.md).** Devices exchange verifiable snapshots and attachments through a folder chosen in a system dialog. Keep the working SQLite database, settings and keys on each device. Handle partially delivered files, reconnection and temporary drive loss. When edits diverge, let the user choose a version and back up the alternatives in ZIP files. Reject writes based on an outdated snapshot. Automatic merging of concurrent changes is outside the scope of this feature.
 
-| Проверка | Ожидаемый результат |
-|---|---|
-| Чистый профиль без сети | Создаются проект, подпапка, заметка и ссылка. Данные на месте после перезапуска |
-| 10 разных URL и 2 повтора | Ровно 10 новых ссылок. Видно число повторов. Превью догружаются отдельно |
-| Фрагмент документа со ссылкой | Один текстовый материал с исходными переносами |
-| Сеанс сбора | До старта и после остановки копирование ничего не добавляет. До подтверждения нет запросов к источникам |
-| Локальное изображение и PDF | Удаление внешнего оригинала не ломает сохранённую копию |
-| Закрытая страница | Сохранён URL. Доступна собственная обложка, ручной заголовок не теряется |
-| План из 3 шагов | Порядок и выполненные шаги переживают перезапуск. Источники остаются на полке |
-| Два клиента одного сервера | Изменения из другого окна, расширения и MCP появляются без перезагрузки. Черновик остаётся на месте. После закрытия первой вкладки обновления продолжаются. Неверный ключ не даёт доступа |
-| Перенос библиотеки | Копия возвращает структуру, карточки, шаги, файлы, порядок и доски в чистый профиль. Персональные разрешения и ключи остаются у владельца |
-| Быстрые сохранения | Команда «В папку» относится к последнему добавлению. Предыдущее остаётся на месте |
-| Полка и список | Порядок после перетаскивания группы переживает перезагрузку. Работают отмена и повторная сортировка по дате |
-| Настройки | Все разделы видны без раскрытия скрытых групп. На узком экране доступны переход к разделу и возврат |
-| Доска | Карточки, заметки, рисунки и стрелки возвращаются после открытия. Изменения с двух клиентов можно разнести в две версии |
-| Папка | Проверить два автономных профиля, третий компьютер, переоткрытие, отключённый диск, доставку в другом порядке, выбор конфликтной версии с восстановлением обоих ZIP и блокировку устаревших правок. |
-| MCP | Проверить обнаружение команд, работу с открытой и закрытой библиотекой, ограничения чтения и добавления, запрет записи без прав и переключение режима в работающем клиенте |
-| Защита | Запросы к локальным адресам для превью отклоняются. Архив с неверной структурой не меняет базу |
-| Скорость | В CI измерять открытие, пакетную запись, поиск, вставку и показ ссылок из расширения на 10 000 карточках. Ограничить объём элементов при прокрутке. Проверить конкурирующие записи, дубли, откат и получение изменений без полной загрузки |
-| Переводы | Проверить все восемь языков в двух окнах, при перезагрузке, в форме входа и в настройках. Содержимое базы неизменно |
-| Клавиши | Смена, отключение, конфликты, сброс, ввод текста и системная регистрация в отдельном профиле |
-| Связи | Копирование учитывает порядок и выполнение шагов. Переходы к шагу, доске и карточке не меняют библиотеку |
-| Упаковка | Windows x64 EXE, macOS Apple Silicon и Intel DMG, Linux x64 DEB или AppImage. Для каждого явно указать, что собрано и на какой ОС запускалось |
+### Transfer limits and privacy
 
-## 6. Передача
+For both folder snapshots and ZIP backups, keep the encoded catalog below 128 MiB. Limit each attachment to 128 MiB and the combined size of unique attachments to 16 GiB. Count repeated references to the same attachment once. Limit the entire ZIP to 17 GiB, including the catalog, headers and directory.
 
-Исходники с файлами фиксации версий, команды сборки и тестов, расширение, отдельный веб-сервер, установочные пакеты, короткая инструкция на русском и фактический отчёт о запуске. Не выдавать неподписанный пакет за подписанный, сценарий сборки за готовый файл или проверку формата за запуск на целевой ОС. Не публиковать пользовательскую библиотеку в открытом доступе.
+Bind to loopback by default. Require explicit server configuration and HTTPS for external access. Use separate full-access and add-only keys. Reject library reads with the extension key. Keep clipboard contents and keys out of logs. Never execute submitted files or HTML.
+
+Block preview requests to loopback, private and link-local addresses, including redirects to those destinations. Bound request times, response sizes and concurrent downloads. Collect no telemetry.
+
+## 5. Acceptance checks
+
+These are expected outcomes. The [verification report](docs/STATUS.md) records the tests run for each version.
+
+| Scenario | Expected result |
+| --- | --- |
+| New profile offline | Create a project, subfolder, note and link. All four survive a restart. |
+| Ten unique URLs and two duplicates | Exactly ten new links appear with a duplicate count of two. Previews load separately. |
+| Document excerpt containing a link | A single text item retains the original line breaks. |
+| Clipboard session | Copies made before start or after stop add nothing. No requests reach the sources before confirmation. |
+| Local image and PDF | Deleting the external originals leaves the saved copies usable. |
+| Restricted page | The URL is saved. The user can upload a cover, and a custom title survives a preview retry. |
+| Three-step plan | Order and completed steps survive a restart. Source items remain on the shelf. |
+| Two clients on one server | Changes from another window, the extension and MCP appear without a reload. Drafts survive. Updates continue after the first tab closes. An invalid key grants no access. |
+| Library transfer | A backup restores structure, cards, steps, files, order and boards to an empty profile. Personal permissions and access keys stay with the owner. |
+| Rapid saves | **Move to folder** applies to the most recent addition. The previous item stays in place. |
+| Shelf and List | A group’s new order survives a reload. Undo and sorting by date still work. |
+| Settings | All sections are visible without expanding hidden groups. Narrow screens support opening a section and returning. |
+| Board | Cards, notes, drawings and connectors reappear on reopening. Conflicting edits from two clients can be kept as separate versions. |
+| Folder sync | Test two independent profiles, a third computer, reopening, an unavailable drive and files arriving out of order. Resolve a conflict, restore both ZIP backups and verify that stale edits are blocked. |
+| MCP | Discover tools and run them with the app open and closed. Check read and add permissions, rejection of unauthorized writes and access changes in a running client. |
+| Protection | Reject local preview destinations. A malformed archive leaves the database unchanged. |
+| Performance | In CI, measure opening, batch writes, search, paste and extension-to-screen time with 10,000 cards. Bound the number of rendered items while scrolling. Check concurrent writes, duplicates, rollback and incremental updates. |
+| Languages | Exercise all eight languages in two windows, after reload, at sign-in and in Settings. Library content stays unchanged. |
+| Shortcuts | Test reassignment, disabling, conflicts, reset, text entry and system registration in an isolated profile. |
+| References | Markdown preserves order and completion marks. Jumps to a step, board or card leave the library unchanged. |
+| Packaging | Produce a Windows x64 EXE, a macOS DMG for Apple silicon and Intel, and a Linux x64 DEB or AppImage. For each, report what was built and on which OS it was launched. |
+
+## 6. Handoff
+
+Provide sources and lockfiles, build and test commands, the extension, a standalone web server, installable packages, a short [English README](README.md), a [Russian README](README.ru.md) and a report of actual launches. Keep repository documentation in English by default. Identify unsigned packages, distinguish build instructions from available artifacts and record format checks separately from launches on the target OS. Keep the user’s library private.

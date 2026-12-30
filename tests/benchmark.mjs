@@ -22,7 +22,11 @@ const measure = async (f) => {
   await f()
   return +(performance.now() - t).toFixed(1)
 }
-const median = (a) => a.slice().sort((x, y) => x - y)[Math.floor(a.length / 2)]
+const median = (samples) => {
+  const values = samples.slice().sort((a, b) => a - b)
+  const middle = Math.floor(values.length / 2)
+  return values.length % 2 ? values[middle] : Math.round((values[middle - 1] + values[middle]) * 5) / 10
+}
 const sample = (i) => ({
   title: 'Урок ' + i + ' · ' + ['Blueprints', 'Материалы', 'Интерфейс', 'Проекты'][i % 4],
   url: 'https://example.org/lesson/' + i,

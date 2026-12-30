@@ -38,7 +38,11 @@ test('Each client can limit access and can target a custom local profile without
       })
       assert.equal(v.text.includes('--read-only'), readOnly)
       assert.ok(v.text.includes('--mcp'))
-      assert.ok(v.text.includes('POLKA_DATA') && v.text.includes('Учёба и работа'))
+      assert.ok(v.text.includes('POLKA_DATA'))
+      if (id === 'vscode') {
+        const config = JSON.parse(v.text.slice(16, -1).replaceAll('\\"', '"'))
+        assert.equal(config.env.POLKA_DATA, profile)
+      } else assert.ok(v.text.includes('Учёба и работа'))
       assert.ok(!/TEST_SECRET|invalid\.local/.test(v.text))
       if (v.kind === 'json') {
         assert.deepEqual(JSON.parse(v.text), {

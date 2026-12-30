@@ -1,12 +1,12 @@
 ---
 name: polka-ui
-description: Изменение интерфейса Polka, навигации по проектам, карточек, сетки, списка и режима изучения в React и shadcn/ui.
+description: Work on Polka’s React and shadcn/ui interface, including project navigation, cards, grid and list views, and study mode.
 ---
 
-# Интерфейс Polka
+# Polka interface
 
-Сверь сценарий с разделами 1 и 2 в SPEC.md. Один путь ввода для ссылок и текста. Папка и заголовок необязательны. Предпочитай настройки по месту, короткие подписи, одно главное действие на поверхности. Выводи частые действия на клавиатуру и в доступное меню. При закрытии панели возвращай фокус.
+Check the workflow against sections 1 and 2 of [SPEC.md](../../../SPEC.md). Use a single input for links and text. Make the folder and title optional. Prefer controls near the items they affect, short labels and one primary action per view. Make frequent actions available through the keyboard and an accessible menu. Restore focus when a panel closes.
 
-«Полка» и «Список» используют общую выборку, поиск и папку. Учебный план содержит ссылки на карточки и собственный порядок. Завершение шага не меняет оригинал. Храни выбор вида на устройстве. После смены сервера сбрасывай идентификаторы старой библиотеки.
+**Shelf** and **List** share the same selection, search and current folder. A study plan stores references to cards and maintains its own order. Completing a step leaves the original card unchanged. Remember the selected view on the device. Clear IDs from the previous library when switching servers.
 
-Для взаимодействий смотри в SPEC.md прямые ссылки на 21ar/open-ui. Заимствуй принцип, сохраняй иерархию Polka. Проверь сценарий с клавиатуры, в светлой и тёмной темах, при ширине 360 и 1280 пикселей. Текст в поле ввода не должен запускать глобальные команды интерфейса. Запусти сборку и соответствующий сценарий UI-тестов.
+For interaction examples, follow the direct links to 21ar/open-ui in [SPEC.md](../../../SPEC.md). Adapt the interaction principles while preserving Polka’s hierarchy. Test the workflow with the keyboard, in light and dark themes and at widths of 360 and 1,280 pixels. Typing in an input field must never trigger global UI commands. Run the build and the relevant UI test scenario.

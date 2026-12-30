@@ -5,6 +5,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import { dir, result } from './fixture.mjs'
 
+import { guide } from '../scripts/site-guide.mjs'
 import { copy, locales, pagePath, picturePath } from '../scripts/site-languages.mjs'
 const root = path.join(dir, 'site')
 const prefix = '/polka/'
@@ -17,6 +18,7 @@ const types = {
   '.webp': 'image/webp',
   '.svg': 'image/svg+xml',
   '.js': 'text/javascript',
+  '.json': 'application/json',
   '.css': 'text/css',
   '.woff2': 'font/woff2',
 }
@@ -30,7 +32,7 @@ const browser = await engine.launch({
 console.log(engineName, browser.version())
 const publicBase = 'https://kuderr.github.io/polka/'
 const url = live ? publicBase : 'https://polka.example' + prefix
-const route = (lang) => (lang === 'ru' ? '' : pagePath(lang))
+const route = (lang) => (lang ? pagePath(lang) : '')
 await fs.mkdir(result, { recursive: true })
 const failures = []
 async function tab(width, height, lang = 'ru', options = {}) {
@@ -172,6 +174,42 @@ try {
           .filter((id) => !document.getElementById(id))
       )
       assert.deepEqual(broken, [])
+      assert.deepEqual(
+        await page
+          .locator('a')
+          .evaluateAll((as) => as.filter((a) => /\.md$/i.test(new URL(a.href).pathname)).map((a) => a.href)),
+        []
+      )
+      const data = await page.evaluate(async () => (await fetch('measurements.json')).json())
+      assert.equal(data.runs.length, 15)
+      assert.equal(await page.locator('#connect li').count(), 2)
+      assert.equal(await page.locator('#sync li').count(), 3)
+      assert.equal(await page.locator('#install dt').count(), 3)
+      assert.equal(
+        await page.locator('#storage .route-description p').last().textContent(),
+        guide[lang].storage.cloud
+      )
+      assert.equal(await page.locator('#method a[download]').getAttribute('href'), 'measurements.json')
+      assert.equal(await page.locator('#connect code').first().textContent(), 'library_overview')
+      assert.equal(await page.locator('details.explain').count(), 8)
+      for (const id of ['sync', 'move', 'connect', 'method', 'install', 'begin', 'clipper', 'web']) {
+        await page.locator('#' + id + ' summary').click()
+        await page.locator('#' + id + '[open] > div').waitFor()
+      }
+      const screen = page.locator('#connect a[data-screen]')
+      assert.equal(await screen.getAttribute('href'), picturePath(lang, 'preferences'))
+      await screen.click()
+      const shot = page.locator('dialog[open] img')
+      await shot.waitFor()
+      assert.equal(
+        await shot.evaluate(async (img) => {
+          await img.decode()
+          return img.naturalWidth
+        }),
+        1440
+      )
+      await page.keyboard.press('Escape')
+      assert(await screen.evaluate((link) => document.activeElement === link))
       for (const width of widths) {
         await page.setViewportSize({ width, height: 900 })
         await page.evaluate(() => document.fonts.ready)
@@ -190,11 +228,16 @@ try {
                 problems.push('copy icon overlaps ' + prompt.id)
             }
           }
+          for (const row of document.querySelectorAll('.bars,.sync-flow,.switcher')) {
+            const labels = Array.from(row.querySelectorAll('span'), (node) => node.getBoundingClientRect())
+            if (labels.some((r, i) => i && r.left < labels[i - 1].right - 1))
+              problems.push('overlap ' + row.className)
+          }
           const headline = document.querySelector('h1')
           if (headline.clientHeight / parseFloat(getComputedStyle(headline).lineHeight) > 2.15)
             problems.push('headline wraps')
           for (const el of document.querySelectorAll(
-            'h1,h2,.primary,.platforms,.files a,.platform,.prompts button,.chooser button,.sample,.keys kbd,.agents,.agent-text,.header a,.hero p,.language summary,.meta,.prompt-text code,.copy'
+            'h1,h2,.primary,.platforms,.files a,.platform,.prompts button,.chooser button,.sample,.keys kbd,.agents,.agent-text,.header a,.hero p,.language summary,.meta,.prompt-text code,.copy,.explain,.explain summary,.switcher,.switcher label span,.storage-demo,.reading,.timing h3,.bars,.bars span,.route-description p,.sync-point span'
           )) {
             if (!el.offsetWidth) continue
             const r = el.getBoundingClientRect()
@@ -210,9 +253,53 @@ try {
         assert.deepEqual(layout, [], lang + ' at ' + width + 'px · ' + layout.join(', '))
       }
       await page.setViewportSize({ width: 320, height: 656 })
+      await page.locator('.storage .switcher label').first().click()
+      await page.locator('.storage .sync-point.remote').waitFor({ state: 'hidden' })
+      assert.equal(
+        await page.locator('.route-description p:visible').textContent(),
+        guide[lang].storage.local
+      )
+      await page.locator('#where-0').focus()
+      await page.keyboard.press('ArrowRight')
+      await page.locator('.storage .sync-point.remote').waitFor()
+      assert.equal(
+        await page.locator('.route-description p:visible').textContent(),
+        guide[lang].storage.cloud
+      )
+      for (const [k, count] of [10000, 50000, 100000].entries()) {
+        if (k === 1) {
+          await page.locator('#size-0').focus()
+          await page.keyboard.press('ArrowRight')
+        } else if (k === 2) await page.locator('.bars label[for="size-2"]').first().click()
+        else await page.locator('.speed .switcher label').first().click()
+        assert.ok(await page.locator('#size-' + k).isChecked())
+        const rows = data.runs.filter((run) => run.items === count)
+        assert.equal(rows.length, 5)
+        for (const [j, key] of ['openToFirstCardMs', 'searchEndToEndMs', 'newNoteEndToEndMs'].entries()) {
+          const value = rows.map((row) => row[key]).sort((a, b) => a - b)[2]
+          const shown = page.locator('.timing').nth(j).locator('.reading span:visible')
+          const format = new Intl.NumberFormat(lang, {
+            minimumFractionDigits: j ? 1 : 2,
+            maximumFractionDigits: j ? 1 : 2,
+          })
+          const expected =
+            format.format(j ? value : value / 1000) +
+            ' ' +
+            (j ? guide[lang].speed.ms : guide[lang].speed.second)
+          assert.equal(await shown.textContent(), expected)
+        }
+      }
+      await page.locator('.explain[open]').evaluateAll((ds) =>
+        ds.forEach((d) => {
+          d.open = false
+        })
+      )
+      await page.locator('.notice a[href="#install"]').click()
+      await page.locator('#install[open] dd').first().waitFor()
+      assert.equal(new URL(page.url()).hash, '#install')
       await page.locator('.lang').focus()
       await page.keyboard.press('ArrowDown')
-      await page.waitForSelector('.languages a:focus')
+      await page.waitForSelector('.languages .system-lang:focus')
       const picker = await page.locator('.languages').boundingBox()
       assert(picker?.x >= 0 && picker.x + picker.width <= 320)
       await page.keyboard.press('End')
@@ -298,7 +385,7 @@ try {
       console.log(lang, widths.length, 'widths · screenshots, menu, keyboard, clipboard, links')
       await page.close()
     }
-    const preference = await tab(1280, 800)
+    const preference = await tab(1280, 800, 'ru', { locale: 'ru-RU' })
     await preference.locator('.lang').click()
     await preference.locator('.languages a[lang="es"]').click()
     await preference.waitForURL(url + 'es.html')
@@ -315,12 +402,44 @@ try {
         },
       })
     )
-    await preference.goto(url)
+    await preference.goto(url, { waitUntil: 'commit' })
+    await preference.waitForURL(url + 'ru.html')
     assert.equal(await preference.locator('html').getAttribute('lang'), 'ru')
     await preference.locator('.lang').click()
     await preference.locator('.languages a[lang="ja"]').click()
     await preference.waitForURL(url + 'ja.html')
     await preference.close()
+
+    // A real language click takes priority over browser preferences on the
+    // neutral entry page. Named pages stay shareable and never override it.
+    const auto = await tab(960, 720, 'fr', { locale: 'pt-PT' })
+    await auto.goto(url + '#sync', { waitUntil: 'commit' })
+    await auto.waitForURL(url + 'pt-br.html#sync')
+    await auto.locator('#sync[open]').waitFor()
+    await auto.locator('.lang').click()
+    await auto.locator('a[hreflang="de"]').click()
+    await auto.waitForURL(url + 'de.html#sync')
+    await auto.goto(url + 'en.html')
+    assert.equal(await auto.locator('html').getAttribute('lang'), 'en')
+    await auto.goto(url + 'index.html#speed', { waitUntil: 'commit' })
+    await auto.waitForURL(url + 'de.html#speed')
+    await auto.locator('.lang').click()
+    await auto.locator('.system-lang').click()
+    await auto.waitForURL(url + 'pt-br.html#speed')
+    assert.equal(await auto.evaluate(() => localStorage.getItem('polka.site.language')), null)
+    await auto.addInitScript(() => {
+      Object.defineProperty(navigator, 'languages', { value: ['fi-FI', 'zh-Hans-CN', 'ja'] })
+      Object.defineProperty(navigator, 'language', { value: 'fi-FI' })
+      localStorage.setItem('polka.site.language', 'unknown')
+    })
+    await auto.goto(url + '#agents', { waitUntil: 'commit' })
+    await auto.waitForURL(url + 'zh-cn.html#agents')
+    assert.equal(await auto.locator('html').getAttribute('lang'), 'zh-CN')
+    await auto.close()
+    const fallback = await tab(920, 740, 'en', { locale: 'nl-NL' })
+    await fallback.goto(url)
+    assert.equal(await fallback.locator('html').getAttribute('lang'), 'en')
+    await fallback.close()
 
     const mac = await tab(1280, 800, 'ru', { platform: 'MacIntel', reducedMotion: 'no-preference' })
     assert((await mac.locator('#get').getAttribute('href')).endsWith('.dmg'))
@@ -371,10 +490,19 @@ try {
     const noJS = await tab(360, 780, 'ru', { javaScriptEnabled: false })
     assert.equal(await noJS.locator('#get').getAttribute('href'), '#downloads')
     assert.equal(await noJS.locator('.files a').count(), 8)
+    await noJS.locator('#connect summary').click()
+    await noJS.locator('#connect li').last().waitFor()
+    await noJS.locator('.storage .switcher label').first().click()
+    await noJS.locator('.route-description p').first().waitFor()
+    await noJS.locator('.speed .switcher label').first().click()
+    assert.equal(await noJS.locator('.reading span[data-series="0"]:visible').count(), 3)
     await noJS.locator('.lang').click()
     await noJS.locator('.languages a[lang="zh-CN"]').click()
     await noJS.waitForURL(url + 'zh-cn.html')
     assert.equal(await noJS.locator('html').getAttribute('lang'), 'zh-CN')
+    await noJS.goto(url)
+    assert.equal(await noJS.locator('html').getAttribute('lang'), 'en')
+    assert.ok(await noJS.locator('.system-lang').isHidden())
     await noJS.close()
     console.log('Windows, macOS, Linux and mobile suggestions · animation · static fallback')
   }

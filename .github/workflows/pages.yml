@@ -8,7 +8,11 @@ on:
       - 'tests/site.mjs'
       - 'scripts/site.mjs'
       - 'scripts/site-languages.mjs'
+      - 'scripts/site-guide.mjs'
+      - 'scripts/site-panels.mjs'
       - 'scripts/check-downloads.mjs'
+      - 'scripts/check-docs.mjs'
+      - 'README*.md'
       - 'package.json'
       - '.github/workflows/pages.yml'
   pull_request:
@@ -17,7 +21,11 @@ on:
       - 'tests/site.mjs'
       - 'scripts/site.mjs'
       - 'scripts/site-languages.mjs'
+      - 'scripts/site-guide.mjs'
+      - 'scripts/site-panels.mjs'
       - 'scripts/check-downloads.mjs'
+      - 'scripts/check-docs.mjs'
+      - 'README*.md'
       - 'package.json'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
@@ -55,6 +63,7 @@ jobs:
           npm ci --no-fund --no-audit
           npm exec -- playwright-core install --with-deps chromium firefox webkit --no-shell
           node scripts/site.mjs --check
+          npm run test:docs
           for engine in chromium firefox webkit; do
             POLKA_SITE_BROWSER="$engine" node tests/site.mjs
           done

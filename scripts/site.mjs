@@ -1,15 +1,17 @@
 // Static localized marketing pages. No app data, server or runtime packages required.
+import { createHash } from 'node:crypto'
 import { readFile, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
 import { strict as assert } from 'node:assert'
+import { guide } from './site-guide.mjs'
+import { panels } from './site-panels.mjs'
 import { copy, locales, pagePath, picturePath } from './site-languages.mjs'
 
 const site = fileURLToPath(new URL('../site/', import.meta.url))
 const { version } = JSON.parse(await readFile(join(site, '../package.json'), 'utf8'))
 const repo = 'https://github.com/kuderr/polka'
 const homepage = 'https://kuderr.github.io/polka/'
-const docs = repo + '/blob/main/docs/'
 const release = repo + '/releases/latest'
 const download = release + '/download/'
 const source = repo + '/archive/refs/heads/main.zip'
@@ -31,6 +33,8 @@ const shapes = {
   code: 'm7 6-5 6 5 6m10-12 5 6-5 6M14 3l-4 18',
   browser: 'M2.5 4h19v16h-19zM2.5 9h19M6 6.5h.2M9 6.5h.2',
   server: 'M3 4h18v6H3zM3 14h18v6H3zM6 7h1M6 17h1',
+  find: 'M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0ZM16 16l5 5',
+  note: 'M6 3h12a2 2 0 0 1 2 2v10l-6 6H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm8 18v-6h6M8 8h8M8 12h5',
   copy: 'M8 8h12v13H8zM15 5V3H4v12h1',
   check: 'm4 12 5 5L20 6',
   star: 'M12 2c1 6 4 9 10 10-6 1-9 4-10 10-1-6-4-9-10-10 6-1 9-4 10-10Z',
@@ -51,7 +55,36 @@ function verify(value, expected, path) {
   assert.deepEqual(Object.keys(value).sort(), Object.keys(expected).sort(), path)
   for (const key of Object.keys(expected)) verify(value[key], expected[key], path + '.' + key)
 }
-const url = (lang) => homepage + (lang === 'ru' ? '' : pagePath(lang))
+const url = (lang) => homepage + pagePath(lang)
+// The neutral entry page has useful English content without scripts. On normal
+// visits decide before CSS or media load. Language-specific links never redirect.
+function choosePage(pages) {
+  let saved
+  try {
+    saved = localStorage.getItem('polka.site.language')
+  } catch {
+    /* Storage is optional. */
+  }
+  const requested = new URLSearchParams(location.search).get('lang')
+  const candidates = [requested, saved, ...(navigator.languages || []), navigator.language]
+  for (const candidate of candidates) {
+    if (!candidate) continue
+    const code = candidate.toLowerCase().replaceAll('_', '-')
+    const match =
+      Object.keys(pages).find((key) => key.toLowerCase() === code) ||
+      Object.keys(pages).find((key) => key.split('-')[0] === code.split('-')[0])
+    if (!match) continue
+    if (match !== document.documentElement.lang) location.replace(pages[match] + location.hash)
+    return
+  }
+}
+const preferenceScript =
+  '(' +
+  choosePage.toString().replaceAll('\r\n', '\n') +
+  ')(' +
+  JSON.stringify(Object.fromEntries(locales.map((l) => [l, pagePath(l)]))) +
+  ')'
+const policyHash = createHash('sha256').update(preferenceScript).digest('base64')
 const link = (url, label) => `<a class="text-link" href="${url}">${label} ${icon('arrow', 16)}</a>`
 const brand = (label) =>
   `<a class="brand" href="#top" aria-label="Polka · ${label}"><img src="mark.svg" width="37" height="37" alt="">Polka</a>`
@@ -62,8 +95,9 @@ const screens = [
 ]
 const prompts = ['setup', 'today', 'sources', 'study', 'board']
 const highlight = (text) => text.replace(/--mcp|POLKA_DATA|library_overview|stdio/g, '<code>$&</code>')
-function page(lang) {
+function page(lang, entry = false) {
   const language = copy[lang]
+  const sections = panels(lang, guide[lang], language, icon, repo)
   const { title, description, nav, hero, gallery, shortcuts, agents, downloads, footer, viewer } = language
   const share = `${homepage}media/share-${lang.toLowerCase()}.png`
   const targets = [
@@ -102,9 +136,9 @@ function page(lang) {
 <html lang="${lang}">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self';${entry ? ` script-src 'self' 'sha256-${policyHash}';` : ''} style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  ${entry ? '<script>' + preferenceScript + '</script>\n  ' : ''}<meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${title}</title>
   <meta name="description" content="${description}">
   <link rel="canonical" href="${url(lang)}">
@@ -138,6 +172,7 @@ function page(lang) {
     ${brand(nav.top)}
     <nav id="nav" aria-label="${nav.label}">
       <a href="#demo">${nav.demo}</a>
+      <a href="#storage">${guide[lang].storage.nav}</a>
       <a href="#agents">${nav.agents}</a>
       <a href="#downloads">${nav.download}</a>
     </nav>
@@ -145,6 +180,7 @@ function page(lang) {
       <details class="language">
         <summary class="lang" aria-label="${language.short} · ${nav.language} · ${language.name}" title="${nav.language}">${icon('globe', 17)}${language.short}${icon('chevron', 14)}</summary>
         <div class="languages" role="group" aria-label="${nav.language}">
+          <button type="button" class="system-lang" hidden>${nav.system} ${icon('screen', 16)}</button>
           ${locales.map((code) => `<a href="${pagePath(code)}" hreflang="${code}" lang="${code}"${code === lang ? ' aria-current="page"' : ''}>${copy[code].name}${code === lang ? icon('check', 16) : ''}</a>`).join('\n          ')}
         </div>
       </details>
@@ -208,13 +244,14 @@ function page(lang) {
         })
         .join('\n      ')}
     </section>
+    ${sections.storage}
     <section class="agents wrap" id="agents" aria-labelledby="agents-title">
       <div class="agent-text">
         <div class="flourish">${icon('star', 32)}${icon('star', 15)}</div>
         <h2 id="agents-title">${agents.title}</h2>
         <p>${agents.lead}</p>
         <p>${agents.privacy}</p>
-        ${link(docs + 'MCP.md', agents.docs)}
+        ${sections.connect}
       </div>
       <div class="prompt-area">
         <div class="prompts" role="group" aria-label="${agents.label}">
@@ -228,6 +265,7 @@ function page(lang) {
         </div>
       </div>
     </section>
+    ${sections.speed}
     <section id="downloads" class="downloads wrap" aria-labelledby="download-title">
       <div class="intro">
         <h2 id="download-title">${downloads.title}</h2>
@@ -244,15 +282,16 @@ function page(lang) {
         </div>`
           )
           .join('\n        ')}
-        <p class="notice">${downloads.notice} ${link(docs + 'GUIDE.md', downloads.install)}</p>
+        <p class="notice">${downloads.notice} <a class="text-link" href="#install">${downloads.install} ${icon('down', 16)}</a></p>
       </div>
     </section>
+    ${sections.guide}
   </main>
   <footer class="footer wrap">
     ${brand(nav.top)}
     <nav aria-label="${footer.label}">
-      <a href="${docs}GUIDE.md">${footer.guide}</a>
-      <a href="${repo}/blob/main/CHANGELOG.md">${footer.changes}</a>
+      <a href="#guide">${footer.guide}</a>
+      <a href="${repo}/releases">${footer.changes}</a>
       <a href="${repo}/issues">${footer.issues}</a>
       <a href="${repo}/blob/main/LICENSE">${footer.license}</a>
       ${link(repo, 'GitHub')}
@@ -263,11 +302,14 @@ function page(lang) {
 </html>
 `
 }
-for (const lang of locales) {
+for (const file of ['index', ...locales]) {
+  const entry = file === 'index'
+  const lang = entry ? 'en' : file
   verify(copy[lang], copy.ru, lang)
+  verify(guide[lang], guide.ru, lang + '.guide')
   assert.equal(copy[lang].hero.os.split('{os}').length, 2, lang + ' · missing platform token')
-  const name = pagePath(lang)
-  const output = page(lang)
+  const name = entry ? 'index.html' : pagePath(lang)
+  const output = page(lang, entry)
   if (process.argv.includes('--check'))
     assert.equal(await readFile(join(site, name), 'utf8'), output, 'Run npm run site to update ' + name)
   else await writeFile(join(site, name), output)

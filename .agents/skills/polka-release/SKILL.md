@@ -1,14 +1,14 @@
 ---
 name: polka-release
-description: Локальные сборки, функциональная проверка и упаковка Polka под Windows, macOS, Linux и веб. Применяется при выпуске и аудите готовности.
+description: Build, test and package Polka locally for Windows, macOS, Linux and the web. Use this skill for releases and readiness reviews.
 ---
 
-# Выпуск Polka
+# Releasing Polka
 
-Сначала прочитай README.md, docs/STATUS.md и docs/PUBLISHING.md. Создай чистый временный профиль с POLKA_DATA. Собери фронтенд до компиляции Rust, поскольку файлы dist встраиваются в оба бинарных файла. Зафиксируй версии, платформу и архитектуру. Проверь, что standalone-сервер собирается без desktop feature, а настольная сборка содержит текущий интерфейс.
+Start with the [README](../../../README.md), [verification report](../../../docs/STATUS.md) and [publishing guide](../../../docs/PUBLISHING.md). Use `POLKA_DATA` to create a clean temporary profile. Build the frontend before compiling Rust because both binaries embed the files in `dist/`. Record versions, platform and architecture. Verify that the standalone server builds without the `desktop` feature and that the desktop app contains the current interface.
 
-Прогони тесты данных, сценарий с двумя браузерными клиентами, импорт папок, пакета URL, файлов, планов и восстановление резервной копии. Для рабочего стола проверь запуск, закрытие в трей и быстрый ввод. Сравни контрольные суммы упакованных файлов. Не включай рабочий профиль, ключи или кэш инструментов.
+Run the data tests and the scenario with two browser clients. Test importing folders, a batch of URLs, files and study plans. Restore a backup. On desktop, check launch, closing to the system tray and quick capture. Compare the checksums of the packaged files. Exclude the working profile, keys and tool caches.
 
-Раздели в отчёте проверенные запуски и проверки структуры пакетов. Если целевая ОС недоступна, передай проверяемый способ родной сборки и явно отметь отсутствующие тесты. Укажи состояние подписи издателя и нотариальной проверки. Не используй чужие ключи.
+Report actual launches separately from package structure checks. If the target operating system is unavailable, provide reproducible native build instructions and identify the tests you could not run. Report the publisher signature and notarization status. Never use someone else’s keys.
 
-Публичный выпуск выполняй по запросу владельца. Сначала проверь версию и релизные заметки. Запусти пробный Release в GitHub Actions, посмотри файлы и результаты тестов. При публикации отправь тег проверенного коммита, дождись Release и Pages. Проверь загрузки, SHA-256 и все языковые версии сайта. Сверь артефакт `load-test` с предыдущим замером на аналогичной машине. Для иллюстраций используй только встроенную демобиблиотеку.
+Publish a release only at the owner’s request. Check the version and release notes first. Run a trial of the `Release` workflow in GitHub Actions and inspect the files and test results. When publishing, push the tag for the verified commit and wait for both `Release` and `Pages` to finish. Verify downloads, SHA-256 checksums and every language version of the website. Compare the `load-test` artifact with the previous measurement on comparable hardware. Use only the built-in demo library for illustrations.

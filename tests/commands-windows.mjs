@@ -39,6 +39,33 @@ for (const client of Object.keys(prefix)) {
   }
 }
 await fs.writeFile(path.join(dir, 'arguments.ps1'), 'ConvertTo-Json -Compress -InputObject $args\n')
+if (process.platform === 'win32') {
+  // VS Code uses a .cmd shim. Check the actual Windows argument boundaries
+  // with the same percent-star forwarding, without editing the user's settings.
+  await fs.writeFile(path.join(dir, 'arguments.cmd'), '@echo off\r\n@node "%~dp0arguments.cjs" %*\r\n')
+  await fs.writeFile(path.join(dir, 'arguments.cjs'), 'console.log(JSON.stringify(process.argv.slice(2)))\n')
+  for (const [command, profile] of [
+    ['polka-server'],
+    ['C:\\Program Files\\Polka\\Polka.exe'],
+    ["C:\\Users\\O'Connor\\Моя Полка\\Polka.exe", 'D:\\Моя учёба'],
+    ['C:\\Users\\$Display\\Polka.exe', 'E:\\Apps\\Мои данные\\'],
+  ]) {
+    const recipe = connectionFor('vscode', { command, profile, windows: true, readOnly: false })
+    assert.equal(recipe.kind, 'command')
+    assert.ok(recipe.text.startsWith('code --add-mcp '))
+    commands.push('& "$PSScriptRoot/arguments.cmd" ' + recipe.text.slice(5))
+    expected.push([
+      '--add-mcp',
+      {
+        name: 'polka',
+        type: 'stdio',
+        command,
+        args: ['--mcp'],
+        ...(profile ? { env: { POLKA_DATA: profile } } : {}),
+      },
+    ])
+  }
+}
 const script = path.join(dir, 'check.ps1')
 await fs.writeFile(script, '\ufeff' + commands.join('\r\n') + '\r\n')
 for (const shell of process.platform === 'win32' ? ['powershell.exe', 'pwsh'] : ['pwsh']) {
@@ -51,6 +78,7 @@ for (const shell of process.platform === 'win32' ? ['powershell.exe', 'pwsh'] : 
     .trim()
     .split(/\r?\n/)
     .map((line) => JSON.parse(line))
+    .map((args) => (args[0] === '--add-mcp' && args.length === 2 ? [args[0], JSON.parse(args[1])] : args))
   assert.deepEqual(argv, expected)
-  console.log(shell, 'PASS · 5 CLI wrappers, both modes, argument separators, profile and special paths')
+  console.log(shell, 'PASS · CLI wrappers, both modes, argument separators, profile and special paths')
 }

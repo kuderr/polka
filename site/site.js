@@ -1,33 +1,26 @@
 'use strict'
 const $ = (selector) => document.querySelector(selector)
 const all = (selector) => [...document.querySelectorAll(selector)]
-// Keep explicit links shareable. Only visits to the root use the saved choice.
-// All navigation targets come from the page's own static language links.
 function languageMenu() {
   const panel = $('.language')
   const toggle = $('.lang')
   const list = $('.languages')
   const choices = all('.languages a')
   const key = 'polka.site.language'
-  const requested = new URLSearchParams(location.search).get('lang')
-  let preferred = requested
-  if (!requested && location.pathname.endsWith('/')) {
+  const system = $('.system-lang')
+  system.hidden = false
+  const options = [system, ...choices]
+  system.addEventListener('click', () => {
     try {
-      preferred = localStorage.getItem(key)
+      localStorage.removeItem(key)
     } catch {
-      /* Storage is optional. */
+      /* Still follow the browser language. */
     }
-  }
-  if (preferred) {
-    const code = preferred.toLowerCase().replace('_', '-')
-    const match =
-      choices.find((a) => a.lang.toLowerCase() === code) ??
-      choices.find((a) => a.lang.toLowerCase().split('-')[0] === code.split('-')[0])
-    if (match && match.lang !== document.documentElement.lang) {
-      location.replace(match.href + location.hash)
-      return
-    }
-  }
+    const root = new URL('./', location.href)
+    root.hash = location.hash
+    if (root.href === location.href) location.reload()
+    else location.assign(root.href)
+  })
 
   function close(restore = false) {
     panel.open = false
@@ -58,23 +51,32 @@ function languageMenu() {
   })
   panel.addEventListener('keydown', (event) => {
     if (event.metaKey || event.ctrlKey || event.altKey) return
-    const index = choices.indexOf(event.target)
+    const index = options.indexOf(event.target)
     const next = {
       ArrowDown: index + 1,
-      ArrowUp: index === -1 ? choices.length - 1 : index - 1,
+      ArrowUp: index === -1 ? options.length - 1 : index - 1,
       Home: 0,
-      End: choices.length - 1,
+      End: options.length - 1,
     }[event.key]
     if (next === undefined || (!panel.open && ['Home', 'End'].includes(event.key))) return
     event.preventDefault()
     panel.open = true
-    choices[(next + choices.length) % choices.length].focus({ preventScroll: true })
+    options[(next + options.length) % options.length].focus({ preventScroll: true })
     if (list.scrollHeight > list.clientHeight) {
       document.activeElement.scrollIntoView({ block: 'nearest', behavior: 'instant' })
     }
   })
 }
 languageMenu()
+
+// A shared link to a guide step should reveal the answer, including on reload.
+function reveal(hash) {
+  const part = document.getElementById(hash.slice(1))
+  if (part?.matches('details.explain')) part.open = true
+}
+reveal(location.hash)
+window.addEventListener('hashchange', () => reveal(location.hash))
+for (const link of all('a[href^="#"]')) link.addEventListener('click', () => reveal(link.hash))
 
 function suggestBuild() {
   const os = navigator.userAgentData?.platform || navigator.platform || ''
@@ -164,9 +166,18 @@ for (const [i, tab] of tabs.entries()) {
 }
 const modal = $('dialog')
 const viewer = $('.viewer')
-for (const button of all('.zoom')) {
-  button.addEventListener('click', () => {
-    const image = button.querySelector('img').cloneNode()
+for (const button of all('.zoom, [data-screen]')) {
+  button.addEventListener('click', (event) => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+    const image = button.querySelector('img')?.cloneNode() ?? new Image()
+    if (button.hasAttribute('data-screen')) {
+      if (typeof modal.showModal !== 'function') return
+      event.preventDefault()
+      image.src = button.href
+      image.alt = button.textContent.trim()
+      image.width = 1440
+      image.height = 900
+    }
     image.loading = 'eager'
     if (typeof modal.showModal !== 'function') {
       location.href = image.src

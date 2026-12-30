@@ -3,8 +3,77 @@ import path from 'node:path'
 import fs from 'node:fs/promises'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
+import { pageEntry } from '../extension/bridge.js'
 import { atTime, readTime } from '../extension/video.js'
-import { wait } from './fixture.mjs'
+import { fresh, start, wait } from './fixture.mjs'
+
+export function checkSelection() {
+  const tab = { title: 'Page', url: 'https://demo.example.test/page' }
+  const info = {
+    linkUrl: 'https://demo.example.test/link',
+    srcUrl: 'https://demo.example.test/image.png',
+    selectionText: 'Text selected outside the visible part of the page',
+  }
+  assert.deepEqual(pageEntry(tab, 'quote', info), { ...tab, body: info.selectionText })
+  for (const kind of ['shot', 'save']) assert.deepEqual(pageEntry(tab, kind, info), tab)
+  assert.deepEqual(pageEntry(tab, 'link', info), { url: info.linkUrl })
+  assert.deepEqual(pageEntry(tab, 'image', info), { url: info.srcUrl })
+}
+
+export async function checkReconnect(ctx, page, server, msg) {
+  const before = (await server.rpc('state')).items.length
+  await page.locator('#list').click()
+  await page.locator('#tabs input').first().check()
+  const other = await start(await fresh())
+  let settings
+  try {
+    await other.rpc('previews', { done: false })
+    settings = await ctx.newPage()
+    await settings.goto(page.url())
+    await settings.locator('#unlink').click()
+    await page.locator('#pairing').waitFor()
+    assert.equal(await page.locator('#tabs input').count(), 0)
+    await settings.locator('#key').fill(other.base + '/#clip=' + other.clip)
+    await settings.locator('#connect').click()
+    await page.getByText(other.base, { exact: true }).waitFor()
+    assert.ok(await page.locator('#send').isHidden())
+    // A long-running action may still have the original destination even if
+    // the picker is cleared. Neither a changed address nor a new key is OK.
+    const errors = await page.evaluate(
+      async (previous) => {
+        const { sendCurrent } = await import('./bridge.js')
+        const { cfg } = await chrome.storage.local.get('cfg')
+        const results = []
+        for (const expected of [
+          { ...cfg, base: previous.base },
+          { ...cfg, clip: previous.clip },
+        ]) {
+          try {
+            await sendCurrent([{ url: 'https://demo.example.test/stale' }], expected)
+            results.push('sent')
+          } catch (e) {
+            results.push(e.message)
+          }
+        }
+        return results
+      },
+      { base: server.base, clip: server.clip }
+    )
+    assert.deepEqual(errors, Array(2).fill(await msg('connectionChanged')))
+    assert.equal((await other.rpc('state')).items.length, 0)
+    await page.locator('#list').click()
+    await page.locator('#tabs input').first().check()
+    await page.locator('#send').click()
+    await page.getByText(await msg('added', '1'), { exact: true }).waitFor()
+    assert.equal((await other.rpc('state')).items.length, 1)
+    assert.equal((await server.rpc('state')).items.length, before)
+    await page.locator('#unlink').click()
+    await settings.locator('#pairing').waitFor()
+  } finally {
+    await settings?.close()
+    await other.stop()
+  }
+}
 
 export async function checkLocales(ext) {
   const locales = ['de', 'en', 'es', 'fr', 'ja', 'pt_BR', 'ru', 'zh_CN']

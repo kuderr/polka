@@ -1,4 +1,5 @@
-import { message, send, summary, parseAddress, usable } from './bridge.js'
+import { message, send, sendCurrent, summary, parseAddress, usable } from './bridge.js'
+import { containsAccessData } from './privacy.js'
 const $ = (id) => document.getElementById(id)
 document.documentElement.lang = chrome.i18n.getUILanguage()
 for (const el of document.querySelectorAll('[data-msg]')) el.textContent = message(el.dataset.msg)
@@ -42,11 +43,20 @@ document.addEventListener('visibilitychange', () => {
 })
 void bindings()
 
-const read = async () => {
-  const { cfg, lastError } = await chrome.storage.local.get(['cfg', 'lastError'])
+let connection
+function showConnection(cfg) {
+  if (connection?.base !== cfg?.base || connection?.clip !== cfg?.clip) {
+    clearTabs()
+    $('key').value = ''
+    connection = cfg
+  }
   $('paired').hidden = $('batch').hidden = !cfg
   $('pairing').hidden = !!cfg
   report('server', cfg?.base || '')
+}
+const read = async () => {
+  const { cfg, lastError } = await chrome.storage.local.get(['cfg', 'lastError'])
+  showConnection(cfg)
   if (lastError) report('connection', lastError, true)
 }
 function connecting(busy) {
@@ -101,6 +111,11 @@ async function forget(cfg) {
 }
 
 const tabs = []
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== 'local' || !changes.cfg) return
+  showConnection(changes.cfg.newValue)
+  report('connection', message(connection ? 'connected' : 'disconnected'))
+})
 function clearTabs() {
   $('tabs').replaceChildren()
   tabs.length = 0
@@ -129,7 +144,8 @@ $('search').oninput = () => {
   update()
 }
 $('list').onclick = async () => {
-  if ($('list').disabled) return
+  if ($('list').disabled || !connection) return
+  const target = connection
   $('list').disabled = true
   try {
     if (!(await chrome.permissions.request({ permissions: ['tabs'] })))
@@ -140,8 +156,13 @@ $('list').onclick = async () => {
     } finally {
       await chrome.permissions.remove({ permissions: ['tabs'] }).catch(() => {})
     }
+    if (target !== connection) return
     clearTabs()
-    for (const tab of records.filter((t) => usable(t.url))) {
+    for (const tab of records) {
+      if (!usable(tab.url)) continue
+      const hostName = new URL(tab.url).hostname
+      const vimeo = /(^|\.)vimeo\.com$/i.test(hostName)
+      if (containsAccessData(tab.url, vimeo) || containsAccessData(tab.title || '', vimeo)) continue
       const l = document.createElement('label'),
         box = document.createElement('input')
       box.type = 'checkbox'
@@ -149,7 +170,7 @@ $('list').onclick = async () => {
       const text = document.createElement('span'),
         host = document.createElement('small')
       text.textContent = tab.title || tab.url
-      host.textContent = new URL(tab.url).hostname
+      host.textContent = hostName
       text.append(host)
       box.onchange = update
       l.append(box, text)
@@ -172,6 +193,7 @@ $('list').onclick = async () => {
   }
 }
 $('send').onclick = async () => {
+  const target = connection
   const selected = tabs.filter((t) => t.box.checked)
   if (!selected.length) return report('status', message('selectFirst'))
   for (const field of document.querySelectorAll('button,input')) field.disabled = true
@@ -180,7 +202,10 @@ $('send').onclick = async () => {
   try {
     for (let i = 0; i < selected.length; i += 250) {
       const batch = selected.slice(i, i + 250)
-      const r = await send(batch.map((t) => t.item))
+      const r = await sendCurrent(
+        batch.map((t) => t.item),
+        target
+      )
       count += r.count
       repeated += r.repeated
       for (const row of batch) row.box.checked = false

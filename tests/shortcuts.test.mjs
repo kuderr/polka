@@ -86,6 +86,8 @@ test('Preferences validate the final map, including swaps, unbound actions and d
   const read = (edits) => decodeBindings(JSON.stringify(edits), false)
   const edits = { search: 'Shift+KeyK', select: 'KeyH', pan: 'KeyV', zoomIn: '', picker: 'Shift+Equal' }
   assert.deepEqual(read(edits), { ...keys, ...edits })
+  assert.equal(bindingIssue('search', 'Shift+F10', keys, '', false).issue, 'reserved')
+  assert.deepEqual(read({ ...edits, search: 'Shift+F10' }), { ...keys, ...edits, search: '' })
   const freedAlias = read({ redo: 'KeyJ', picker: 'Mod+KeyY' })
   assert.equal(freedAlias.picker, 'Mod+KeyY')
   assert.equal(bindingIssue('redo', keys.redo, freedAlias, '', false).other, 'picker')

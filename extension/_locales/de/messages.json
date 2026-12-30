@@ -77,7 +77,7 @@
     "message": "Tabs in diesem Fenster"
   },
   "tabHelp": {
-    "message": "Wähle die Seiten aus, die du zusammen speichern möchtest. Der Tab-Zugriff wird nur zum Erstellen der Liste benötigt."
+    "message": "Wähle die Seiten aus, die du zusammen speichern möchtest. Der Tab-Zugriff wird nur zum Erstellen der Liste benötigt. Tabs mit erkannten Zugangsdaten in der Adresse oder im Titel werden ausgelassen."
   },
   "chooseTabs": {
     "message": "Tabs auswählen"
@@ -165,6 +165,9 @@
   },
   "notConfirmed": {
     "message": "Polka hat das Speichern nicht bestätigt. Versuche es erneut."
+  },
+  "connectionChanged": {
+    "message": "Die Verbindung hat sich geändert. Prüfe die Bibliothek und versuche es erneut."
   },
   "connectFirst": {
     "message": "Verbinde Polka zuerst in den Einstellungen der Erweiterung."

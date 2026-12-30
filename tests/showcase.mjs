@@ -285,12 +285,7 @@ async function showcase(code) {
     if (process.argv.includes('--site')) {
       const folder = path.join(dir, 'site/media', code === 'ru' ? '' : code.toLowerCase())
       await mkdir(folder, { recursive: true })
-      for (const name of [
-        'board',
-        'cards',
-        'study',
-        ...(code === 'ru' ? ['preferences', 'board-light'] : []),
-      ])
+      for (const name of ['board', 'cards', 'study', 'preferences', 'board-light'])
         await copyFile(file(name), path.join(folder, name + '.png'))
     }
     console.log(code, 'SHOWCASE PASS · cards, labels, strokes, settings, tree, light & dark')

@@ -133,7 +133,15 @@ pub fn stored_url(s: &str) -> Result<(String, String)> {
             .find(|(k, _)| k == "t" || k == "start")
             .map(|(_, v)| v.into_owned())
             .unwrap_or_default();
-        return Ok((source, format!("youtube:{}:{}", id, t)));
+        // Old libraries could already have both ?t=23s and #t=23s with
+        // different notes. Keep distinct storage keys and compare by second
+        // only for new inserts and edits. The query takes precedence.
+        if t.is_empty() {
+            if let Some(time) = url.fragment().and_then(fragment_time) {
+                return Ok((source, format!("youtube:{id}#:{time}")));
+            }
+        }
+        return Ok((source, format!("youtube:{id}:{t}")));
     }
     Ok((source, url.to_string()))
 }
@@ -158,6 +166,51 @@ fn playhead(value: &str) -> Option<u64> {
     (!value.is_empty() && rest.is_empty()).then_some(result)
 }
 
+fn fragment_time(fragment: &str) -> Option<String> {
+    url::form_urlencoded::parse(fragment.as_bytes())
+        .find(|(k, v)| (k == "t" || k == "start") && playhead(v).is_some())
+        .map(|(_, v)| v.into_owned())
+}
+
+// The archive reader rebuilds keys from URLs. Apply the same rule once to
+// existing databases, including cards in the trash. No item or note is merged.
+fn migrate_fragment_times(db: &mut Connection) -> Result<()> {
+    if db.query_row(
+        "SELECT EXISTS(SELECT 1 FROM prefs WHERE name='fragment_times')",
+        [],
+        |row| row.get::<_, bool>(0),
+    )? {
+        return Ok(());
+    }
+    let tx = db.transaction()?;
+    {
+        let mut select = tx.prepare(
+            "SELECT id,url FROM items WHERE canonical GLOB 'youtube:*:' AND instr(url,'#')>0",
+        )?;
+        let mut rows = select.query([])?;
+        let mut keys = Vec::new();
+        while let Some(row) = rows.next()? {
+            let url: String = row.get(1)?;
+            if let Ok((_, key)) = stored_url(&url) {
+                if key.starts_with("youtube:") && key.contains("#:") {
+                    keys.push((row.get::<_, i64>(0)?, key));
+                }
+            }
+        }
+        drop(rows);
+        let mut update = tx.prepare("UPDATE items SET canonical=? WHERE id=?")?;
+        for (id, key) in keys {
+            update.execute(params![key, id])?;
+        }
+    }
+    tx.execute(
+        "INSERT INTO prefs(name,value) VALUES('fragment_times',1)",
+        [],
+    )?;
+    tx.commit()?;
+    Ok(())
+}
+
 fn find_url(db: &Connection, key: &str) -> Result<Option<i64>> {
     let exact = db
         .prepare_cached("SELECT id FROM items WHERE canonical=? AND canonical<>'' AND trashed=0")?
@@ -177,7 +230,8 @@ fn find_url(db: &Connection, key: &str) -> Result<Option<i64>> {
     let mut q = db.prepare_cached(
         "SELECT id,canonical FROM items WHERE canonical<>'' AND trashed=0 AND canonical GLOB ? ORDER BY id"
     )?;
-    let mut rows = q.query([format!("youtube:{video}:*")])?;
+    let video = video.strip_suffix('#').unwrap_or(video);
+    let mut rows = q.query([format!("youtube:{video}[:#]*")])?;
     while let Some(row) = rows.next()? {
         let other: String = row.get(1)?;
         if other.splitn(3, ':').nth(2).and_then(playhead) == Some(second) {
@@ -401,6 +455,7 @@ impl Library {
             tx.commit()?;
         }
         crate::board::migrate(&mut db)?;
+        migrate_fragment_times(&mut db)?;
         // Temporary triggers participate in the same transaction, including rollbacks
         // and implicit updates by foreign keys. New IDs are stamped after commit.
         db.execute_batch(

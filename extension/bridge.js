@@ -31,6 +31,25 @@ export function usable(url) {
   }
 }
 
+export function pageEntry(tab, kind, info = {}) {
+  const url = kind === 'link' ? info.linkUrl : kind === 'image' ? info.srcUrl : tab.url
+  if (!usable(url)) throw Error(message('needPage'))
+  const entry = { url }
+  if (url === tab.url && tab.title) entry.title = tab.title
+  // A selection can accompany other menu actions, including a screenshot.
+  if (kind === 'quote' && info.selectionText) entry.body = info.selectionText.slice(0, 200000)
+  return entry
+}
+
+// A picker, screenshot or video lookup may outlive its original connection.
+// Check the destination again and keep that exact pair for the request.
+export async function sendCurrent(items, expected) {
+  const { cfg } = await chrome.storage.local.get('cfg')
+  if (!cfg || !expected || cfg.base !== expected.base || cfg.clip !== expected.clip)
+    throw Error(message('connectionChanged'))
+  return send(items, cfg)
+}
+
 // Translate errors sent by older local servers. Preserve unexpected details for troubleshooting.
 function failure(status, reason) {
   if (status === 401) return message('invalidKey')

@@ -56,6 +56,9 @@ def check_version() -> None:
         raise ValueError(f'Version mismatch: {VERSION}, {rust}, {rust_lock}, {app}, {lock}')
     if os.environ.get('GITHUB_REF_TYPE') == 'tag' and os.environ.get('GITHUB_REF_NAME') != 'v' + VERSION:
         raise ValueError(f'Expected tag v{VERSION}')
+    notes = ROOT / 'docs' / 'releases' / f'v{VERSION}.md'
+    if not notes.is_file() or not notes.read_text('utf-8').strip():
+        raise ValueError(f'Missing release notes for Polka {VERSION}')
     print(f'Building Polka {VERSION}', flush=True)
 
 

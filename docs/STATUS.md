@@ -1,151 +1,183 @@
-# Проверки Polka
+# Polka verification
 
-## Версия 1.3
+## Version 1.3
 
-### Локальные проверки
+### Local checks
 
-- Windows x64, Node 24, Rust 1.101.0. Прошли 30 модульных тестов JavaScript и 46 тестов Rust. Проверены форматирование и Clippy для полной сборки и отдельного сервера. Получены переносной EXE и установщик NSIS.
-- На восьми языках проверены выбор при первом запуске и вручную, вход, полка, редактор, настройки и быстрое добавление. Открытый черновик, пользовательские названия и содержимое библиотеки сохраняются при смене языка. Для сайта проверены 19 размеров экрана на язык в Chromium, Firefox и WebKit, 456 комбинаций. В иллюстрациях только демонстрационная библиотека.
-- В Chromium, Firefox и WebKit проверены назначение и сброс сочетаний, конфликт клавиш, ввод с другой раскладкой и через IME, смена вкладок, команды доски и сохранение из редактора. Отдельно проверена ситуация, когда ОС отклоняет новую комбинацию, с имитацией ответа системы.
-- Для девяти клиентов MCP проверены выбор, копирование команд, конфигураций и промптов, ручное выделение текста при отказе буфера обмена, отсутствие ключей подключения в результате. Новая команда разрешает чтение и добавление. Для библиотек со старыми ограничениями проверено явное включение. Переключение клиента сохраняет права.
-- Проверена настоящая регистрация из PowerShell в чистых профилях Codex, Claude Code, Gemini CLI, Copilot CLI, VS Code и OpenCode. Сверены сохранённые пути с пробелами и кириллицей, `POLKA_DATA`, `--mcp` и `--read-only`. Для скриптов-обёрток npm разделитель `'--'` передаётся в кавычках. Тест аргументов проходит в Windows PowerShell 5.1 и PowerShell 7. В изолированной библиотеке Codex обнаружил десять инструментов. OpenCode подтвердил подключение. Gemini CLI подтвердил подключение в доверенной тестовой папке. В недоверенной папке Claude Code сохранил настройки, но не запускал сервер. Варианты JSON для редакторов сверены без запуска редакторов. Запросов к моделям не было.
-- Папка с данными проверена с отдельными профилями SQLite и копированием файлов между двумя каталогами. Проверены задержка доставки, пропавшие вложения, подмена файла без изменения его размера и времени модификации, старые версии, расходящиеся правки, восстановление обеих копий из ZIP и защита от устаревшей записи после перезапуска. Повторные правки текста проверены счётчиком прочитанных байтов. Кэш отправителя действует в рамках одного сеанса. Получатель проверяет данные по SHA-256. Для несохранённого черновика доски проверено сохранение отдельной копии. В Windows создана синтетическая библиотека с картинкой, меткой времени, списком и доской. В Debian под QEMU открыли каталог через системный диалог, добавили заметку и вернули файлы в Windows. Исходные данные и новая заметка сохранились. Затем скрыли окно в трей и проверили доставку новой заметки через MCP в ту же папку. В отдельной проверке на трёх профилях два устройства выбрали разные версии. Третье отклонило устаревший выбор. Восстановлены все девять архивов с вложениями. После согласования и перезапуска выполнены 27 последовательных передач между профилями. В сборку каждого пакета включены тесты папки с фиксированным примером из Windows. Реальные облачные аккаунты в тестах не использовались.
-- На Windows в Chromium, Firefox и WebKit восстановлен архив с семью публичными страницами, одной ручной обложкой и двумя локальными или тестовыми адресами. До кнопки «Найти обложки» задания на получение картинок не создавались. Во всех трёх движках после нажатия семь картинок загрузились. Текст и ручная обложка не изменились. Внешние сайты могут менять разметку и ограничивать загрузку.
-- Отдельный тест открыл тестовую библиотеку версии 1.2 в 1.3 напрямую и из архива, проверил данные, порядок, списки и обратные ссылки на карточки. Два старых комментария к разным форматам одной секунды сохранились. Повторный запуск 1.2, изменение доски и открытие в 1.3 подтвердили обновление индекса связей.
-- В тех же трёх движках проверены порядок Markdown, прогресс списка и переход к исходной карточке, её шагу и месту на доске. Для папки из 2 003 карточек проверены прокрутка до границ в четырёх размерах окна, смена сетки и списка, отмена переноса за пределами экрана, выбор диапазона, перестановка с клавиатуры и повторное открытие. Улучшено восстановление позиции при перезагрузке Firefox.
-- В отдельных профилях Chromium и Microsoft Edge для Windows проверены расширение Manifest V3 и переназначение команды в браузере. На локальном WebM сохранены две разные секунды, повторная запись распознана, ссылки и заголовки с признаками ключа отклонены. Для YouTube и Vimeo использованы локальные модели плееров. Выдача необязательного разрешения на список вкладок имитировалась. Фильтр приватных данных эвристический.
-- Проверено появление обложек на доске при быстрой смене масштаба. В Chrome для Windows удалось воспроизвести пакетное уведомление `IntersectionObserver`, в котором скрытая карточка успевает появиться на экране до вызова обработчика. После исправления все изображения на доске загрузились в 30 открытиях подряд. В тесте доски воспроизводится тот же порядок уведомлений.
-- Автоматический аудит axe-core не нашёл нарушений в 34 состояниях приложения и 16 вариантах главной страницы. Полная проверка с программой экранного доступа не проводилась.
-- В каждом из трёх браузерных движков проверены три окна в CI-сценарии и девять вкладок отдельно. Одно окно получает уведомления для всей группы, при его закрытии подписку берёт другое окно. Тесты подтвердили сохранность черновика после перезапуска сервера и показ изменений во всех вкладках. Интерфейс 1.3 с локальным сервером из релиза 1.2 проверен в обе стороны. Если команда `watch` недоступна, окно получает изменения по таймеру.
-- В Debian 12 под QEMU и X11 проверены WebKitGTK, системный быстрый ввод, временный сбор, карточки и доска. В отдельном Chromium проверены три системных сочетания расширения, включая сохранение секунды локального видео.
+On Windows x64 with Node.js 24 and Rust 1.101.0, 30 JavaScript unit tests and 54 Rust tests passed. Formatting and Clippy checks covered the full build and the standalone server. The Windows build produced a portable EXE and an NSIS installer.
 
-### Нагрузка
+#### Interface and accessibility
 
-`npm run test:load` запускает отдельный сервер на loopback, наполняет пустую библиотеку синтетическими карточками, отключает загрузку превью и открывает Chromium. Поиск и добавление учитывают ожидание результата в интерфейсе и двух кадров браузера. Время первого открытия измеряется с перехода на страницу до первой видимой карточки. Результаты зависят от компьютера и параллельной нагрузки.
+- Tests in all eight languages covered automatic language selection on first launch, manual selection, sign-in, the shelf, the editor, settings and quick capture. Switching languages preserved the open draft, user-defined titles and library contents.
+- Chromium, Firefox and WebKit tests covered assigning and resetting shortcuts, key conflicts, alternate keyboard layouts, IME input, tab switching, board commands and saving from the editor. A separate test simulated the operating system rejecting a new shortcut.
+- The four scenarios in `npm run test:context` exercise right-click and `Shift+F10` on the shelf, in the navigation tree, on the board and in the card dialog. They cover multi-selection, restoring items from Trash, pasting, focus after closing a menu, editing sticky notes, working with connectors, keyboard controls and link handling. The search field’s spacing and vertical alignment were measured at nine widths from 320 to 1,250 pixels.
+- In the same three browser engines, tests checked the order of items copied as Markdown, study list progress and navigation to a source card, its list step and its position on a board. With a folder of 2,003 cards, tests covered scrolling to both ends at four window sizes, switching between grid and list, undoing an off-screen move, selecting a range, reordering by keyboard and reopening the folder. Scroll position restoration after a Firefox reload was improved.
+- Rapid zoom changes on a board exposed a timing issue in Chrome on Windows. A hidden card could become visible before the browser delivered a batch of `IntersectionObserver` entries. After the fix, every board image loaded on 30 consecutive opens. The board test reproduces the same notification order.
+- Automated axe-core scans found no violations across 49 app states and 32 website variants. The checks did not include a full screen reader review.
 
-Медианы локальных прогонов в миллисекундах. Сборка для выпуска, окно 1 250 × 840, движение отключено.
+#### Website
 
-| Карточек | Прогонов | Открытие | Повторный поиск в памяти | Поиск до показа | Вставка до показа | Запись пачки, p95 |
+- Tests covered 19 viewport sizes per language across Chromium, Firefox and WebKit, for 456 combinations. Product screenshots use the demo library. Browser tests covered system language selection, manual preference, explicit language links and unavailable storage. Screenshots of MCP settings opened in each language and returned keyboard focus to the link.
+- Checks covered the built-in guides to installation, sync, ZIP backups and agent setup. The library size comparison and storage diagram work with the keyboard and with JavaScript disabled. An automated test checks that the landing page has no direct links to Markdown files and compares its displayed values with a separate file of raw measurements.
+
+#### MCP clients
+
+- For nine clients, tests covered selecting a client, copying commands, configurations and prompts, and selecting text manually when clipboard access was denied. The output contained no connection keys. New commands allow reading and adding items by default. Tests verified that libraries with earlier restrictions still require explicit opt-in and that switching clients preserves permissions.
+- Registration commands ran in PowerShell with clean profiles for Codex, Claude Code, Gemini CLI, Copilot CLI, VS Code and OpenCode. Checks covered saved paths with spaces and Cyrillic characters, `POLKA_DATA`, `--mcp` and `--read-only`. Commands for npm wrapper scripts quote the `'--'` separator. Argument tests passed in Windows PowerShell 5.1 and PowerShell 7.
+- Codex discovered ten tools in an isolated library. OpenCode confirmed the connection, as did Gemini CLI in a trusted test directory. In an untrusted directory, Claude Code saved the settings without starting the server. Checks of the JSON configurations for editors did not involve launching those editors. No requests went to models.
+
+#### Folder sync
+
+- Tests used separate SQLite profiles and copied files between two directories. They covered delayed delivery, missing attachments, file replacement with the same size and modification time, older versions, divergent edits, recovery of both versions from ZIP backups and rejection of stale writes after a restart. An unsaved board draft could be saved as a separate copy.
+- A regression test interrupted the first snapshot between reading the folder and writing the catalog. Only the original computer could finish setup after disconnecting and restarting. The second computer waited and received the complete version.
+- Two local Syncthing clients on Windows synchronized a synthetic library over loopback. With both clients offline, changes on each side produced a conflict. After resolution and restart, all 55 cards, the board, the list and the attachment contents matched. No files were manually copied between these folders.
+- A byte counter tracked reads during repeated text edits. The sender caches data for one session. The receiver verifies it with SHA-256.
+- A synthetic Windows library contained an image, a timestamp, a study list and a board. On Debian under QEMU, the tester opened the directory through the native dialog, added a note and transferred the files back to Windows. Both the original data and the new note survived. With the window minimized to the system tray, a new note added through MCP reached the same folder.
+- In a separate test with three profiles, two devices chose different versions. The third rejected a stale choice. All nine archives were restored with their attachments. After the profiles agreed on a version and restarted, they completed 27 consecutive transfers.
+- Each package build runs folder sync tests with a fixed sample from Windows. The tests used no live cloud accounts.
+
+#### Backups, covers and upgrades
+
+- On Windows, Chromium, Firefox and WebKit each restored an archive with seven public pages, one custom cover and two local or test addresses. Polka queued no image requests until the tester clicked **Find covers**. All three engines then loaded seven images and preserved the text and custom cover. Third-party sites may change their markup or restrict downloads.
+- ZIP attachment limits now match the capacity of the archive. Checks covered boundary cases with reduced limits, repeated references to the same attachment, byte corruption without a change in file size and the size calculation for 128 attachments of 128 MiB each. The 16 GiB case was a calculation only.
+- Tests covered YouTube timestamps in query parameters and in `#t=` fragments. Opening an older database and importing a ZIP both preserved previously saved comments as separate entries.
+- A separate test opened a version 1.2 sample library in 1.3 directly and from an archive. Checks covered data, order, study lists and references back to cards. Two older comments on different timestamp formats for the same second survived. After a board edit in 1.2, reopening the library in 1.3 refreshed the reference index.
+
+#### Extension, live updates and desktop
+
+- Separate Chromium and Microsoft Edge profiles on Windows were used to test the Manifest V3 extension and browser shortcut reassignment. Tests saved two different timestamps in a local WebM video, detected a duplicate and rejected links and titles that appeared to contain keys. YouTube and Vimeo tests used local simulations of their players. The optional permission grant for listing tabs was simulated. The sensitive data filter uses heuristics.
+- Each of the three browser engines ran the three-window CI scenario and a separate nine-tab check. One window subscribed to changes for the whole group. When it closed, another window took over. The tests confirmed that a draft survived a server restart and that updates appeared in all tabs.
+- Changes flowed in both directions between the 1.3 interface and a local server from the 1.2 release. When the `watch` command is unavailable, the window polls for updates.
+- Tests on Debian 12 under QEMU with X11 covered WebKitGTK, the system-wide quick capture shortcut, temporary clipboard capture, cards and the board. A separate Chromium instance exercised three system-wide extension shortcuts, including saving a timestamp from a local video.
+
+### Load tests
+
+`npm run test:load` starts a dedicated loopback server, populates an empty library with synthetic cards, disables preview downloads and opens Chromium. Opening time runs from page navigation to the first visible card. Search and paste timings include the wait for the result to appear and two more browser frames. Hardware and concurrent workloads affect the results.
+
+The table reports local medians in milliseconds. The test machine ran Windows 11 x64 and Chromium 161.0.8219.4 on an Intel Core i7-13700K with 32 GiB of RAM. The tests used a release build, a 1,250 × 840 viewport and reduced motion. Each of five consecutive rounds used libraries of 10,000, 50,000 and 100,000 cards in that order. Each run recorded the median of six searches and the median of five pastes. The site builds its interactive charts in [English](https://kuderr.github.io/polka/en.html#speed) and [Russian](https://kuderr.github.io/polka/ru.html#speed) from the [opening, search and paste times for all 15 runs](../site/measurements.json).
+
+| Cards | Runs | Open to first card | Repeated in-memory search | Search to visible result | Paste to visible note | Batch write, p95 |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 10 000 | 5 | 478,7 | 2,4 | 30,8 | 62,6 | 23,4 |
-| 50 000 | 3 | 1 177,1 | 16,4 | 45,4 | 69,9 | 27,2 |
-| 100 000 | 1 | 2 089,3 | 34,8 | 67,5 | 83,8 | 23,1 |
+| 10,000 | 5 | 391.2 | 1.4 | 24.1 | 54.4 | 20.8 |
+| 50,000 | 5 | 1,058.6 | 9.2 | 30.3 | 54.6 | 24.0 |
+| 100,000 | 5 | 1,131.1 | 20.4 | 42.7 | 66.7 | 19.2 |
 
-Пачка из 200 карточек через интерфейс расширения появилась в окне за 105,9, 114,8 и 136,5 мс соответственно. Для всех трёх размеров при первом открытии браузер держал на странице 63 карточки.
+The test sent 200 cards per run through the extension module in five batches of 40. The median time for a batch to appear in the open window was 84.9 ms, 91.0 ms and 106.8 ms respectively. For all three library sizes, the browser initially kept 63 cards in the DOM.
 
-В каждом прогоне восемь клиентов за десять раундов записали 2 010 материалов. Семь повторов общей ссылки за раунд распознаны без потери записей. Девятый клиент получил все изменения, каждая карточка пришла один раз. Проверены откат некорректной пачки, полное обновление при смене процесса и отсутствие повторной загрузки библиотеки после правки. Пять заметок потребовали 1 849 байт обновления при полном снимке в 5,27 МБ для 10 000 карточек.
+In each run, eight clients wrote 2,010 items over ten rounds. Each round included a shared URL. Polka recognized all seven duplicate submissions without losing any writes. A ninth client received every change, with each new card arriving exactly once. Tests also confirmed that an invalid batch rolled back, a change of server process triggered a full refresh and a small edit needed only an incremental update. For a library of 10,000 cards, five new notes required a 1,849-byte update. The full snapshot was 5.27 MB.
 
-Дополнительно открыли в двух окнах библиотеку с 10 000 карточек. В первом оставили недописанную заметку. После показа очередной пачки во втором попеременно отправляли по 40 ссылок через модуль расширения и MCP по stdio. За восемь отправок медиана времени до появления последней карточки пачки в Chromium сократилась с 3 919 мс при опросе по таймеру до 155 мс с уведомлениями. Для Firefox получено 357 мс, WebKit — 224 мс. Это время с ожиданием кнопки через Playwright и двух кадров. В каждом движке получены два начальных снимка на два окна и затем только изменения. Во всех трёх прогонах сохранились 320 ссылок и исходный текст черновика.
+A separate test opened a library of 10,000 cards in two windows and left an unfinished note in the first. Eight batches of 40 links alternated between the extension module and MCP over stdio. Each batch went out once the previous batch appeared in the second window. The median time to the last visible card in a batch fell from 3,919 ms with polling to 155 ms with notifications in Chromium. With notifications, Firefox took 357 ms and WebKit took 224 ms. The timing includes Playwright waiting for the card button and two browser frames. Each engine received two initial snapshots, one per window, followed by incremental updates only. All three runs preserved all 320 links and the original draft text.
 
-В CI запускается вариант с 10 000 карточек. Сводка и артефакт `load-test` содержат времена, объём данных, число карточек на странице и пороги крупных регрессий. Расширенный локальный прогон можно повторить с `POLKA_BENCH_ITEMS=50000` или `100000`.
+CI runs the 10,000-card case. The job summary and `load-test` artifact record timings, data volumes, the number of cards in the DOM and thresholds for major regressions. To repeat a larger run locally, use `npm run test:load` with `POLKA_BENCH_ITEMS=50000` or `POLKA_BENCH_ITEMS=100000` in the environment.
 
-## Версия 1.2
+## Version 1.2
 
-[Релиз 1.2.0](https://github.com/kuderr/polka/releases/tag/v1.2.0) прошёл [сборку и проверку на трёх платформах](https://github.com/kuderr/polka/actions/runs/52728019381). Все девять файлов скачаны по открытым ссылкам и сверены с артефактами GitHub Actions. Содержимое 261 файла в ZIP исходников совпало с [тегом v1.2.0](https://github.com/kuderr/polka/tree/v1.2.0). Все 53 файла [первой публикации сайта](https://github.com/kuderr/polka/actions/runs/52729478511) совпали с каталогом `site/`.
+[Release 1.2.0](https://github.com/kuderr/polka/releases/tag/v1.2.0) passed the [build and verification workflow on three platforms](https://github.com/kuderr/polka/actions/runs/52728019381). All nine files downloaded from the public links matched the GitHub Actions artifacts. All 261 files in the source ZIP matched [tag v1.2.0](https://github.com/kuderr/polka/tree/v1.2.0). All 53 files in the [first website deployment](https://github.com/kuderr/polka/actions/runs/52729478511) matched the `site/` directory.
 
-- Проверены 14 тестов Node и 17 тестов Rust. Когда основной порт занят, проверяется запуск на другом локальном адресе с портом, доступным браузеру. Отдельно проверены форматы команд PowerShell и POSIX, пробелы, кириллица, кавычки, нестандартный каталог данных и ограничение клиента чтением.
-- В отдельных профилях проверена регистрация в Codex, Claude Code, Gemini CLI, VS Code, Copilot CLI и OpenCode. Для редакторов с конфигурацией JSON проверена структура данных. Полные сеансы с моделями не запускались.
-- В Chromium, Firefox и WebKit через Playwright на Windows проверены папки, быстрая вставка, поиск, перенос групп в сетке и списке, отмена переноса, добавление текста извне, перетаскивание шагов и перенос карточек на доску. При переносе группа сохраняет ссылки на оригиналы, число материалов библиотеки прежнее.
-- В тех же трёх движках проверены девять вариантов подключения, два уровня прав нового клиента, запрос для проверки, навигация с клавиатуры, сохранение выбора, тёмная и светлая темы. Права всей библиотеки при выборе клиента не меняются.
-- В Chromium, Firefox и WebKit проверены перезагрузка сразу после перетаскивания, прерывание записи до отправки, повторное открытие и приоритет другой вкладки, успевшей сохранить более новую версию. По три последовательных прогона на каждом движке прошли успешно.
-- В отдельной библиотеке из 15 000 заметок проверены все позиции после принудительной перезагрузки до отправки запроса. В трёх движках также проверены потеря ответа после записи, повреждённый черновик и изоляция черновиков разных библиотек.
-- Проверка доступности axe в Chromium охватила 25 состояний интерфейса в светлой и тёмной темах и на узком экране. После исправления подписей кнопок и порядка фокуса автоматических нарушений не обнаружено. Проверка не заменяет работу с экранным диктором.
-- В расширении 1.2 проверена вставка сразу после запуска при замедленной загрузке настроек. Форма ждёт чтения ключа. Полный ключ библиотеки отклоняется, отдельный ключ расширения позволяет сохранить материал.
-- Оба варианта протокола MCP проверены на десяти инструментах и четырёх шаблонах. Тесты проверяют обработку ошибок, отсутствие записи при получении шаблона и отключение доступа в уже открытом сеансе.
+- Checks included 14 Node.js tests and 17 Rust tests. With the default port occupied, the app started on an alternate local address using a port the browser could reach. Other checks covered PowerShell and POSIX command syntax, spaces, Cyrillic characters, quoting, a custom data directory and read-only client access.
+- Registration tests used separate profiles for Codex, Claude Code, Gemini CLI, VS Code, Copilot CLI and OpenCode. For editors configured through JSON, checks covered the structure of the data. No full model sessions ran.
+- On Windows, Playwright tests in Chromium, Firefox and WebKit covered folders, quick paste, search, moving groups in grid and list views, undoing moves, adding external text, dragging study steps and placing cards on a board. Each group retained references to the original items. The library item count stayed the same.
+- The same three engines covered nine connection options, both permission levels for a new client, the test prompt, keyboard navigation, persistence of the selection and both dark and light themes. Choosing a client left library-wide permissions unchanged.
+- Three consecutive runs passed in each engine for reloading immediately after a drag, interrupting a save before submission and reopening the library. A newer version saved by another tab took precedence.
+- In a separate library of 15,000 notes, the test verified every position after forcing a reload before the request went out. All three engines also covered a lost response after a successful write, a corrupted draft and draft isolation between libraries.
+- An axe accessibility scan in Chromium covered 25 interface states across light and dark themes and a narrow viewport. After fixes to button labels and focus order, the automated checks found no violations. Screen reader testing remains a separate task.
+- A test of the 1.2 extension pasted content immediately after startup while settings loaded slowly. The form waited for the key to load, rejected a full library key and saved the item with a dedicated extension key.
+- Both MCP protocol versions were tested with ten tools and four prompt templates. Checks covered error handling, fetching a template without writing to the database and revoking access in an active session.
 
-### Пакеты и сайт · 30 декабря 2026 года
+### Packages and website · December 30, 2026
 
-- Windows 11 x64. В отдельных профилях WebView2 проверены переносная программа и извлечённая из установщика версия. Быстрый ввод, переходы между полкой и доской, смена библиотеки, закрытие в трей и восстановление прошли проверку. На копии непустой библиотеки проверены импорт, повторное открытие и отказ от перезаписи. Мастер установки и системные ярлыки не проверялись.
-- В [пробной сборке Windows](https://github.com/kuderr/polka/actions/runs/52725759383/job/163183034312) запущен установщик NSIS в тихом режиме. Установленная и переносная версии создали отдельные профили. Для каждой в Chromium проверены вход по одноразовой ссылке, сохранение заметок, прерванная запись, ручная сортировка и доска. Извлечённая программа отличается от переносной тремя байтами метки NSIS. На сервере из этого же комплекта проверены ключи доступа, параллельная запись, ZIP, подключение агентов и совместное редактирование доски из браузера и MCP.
-- Linux. Пакет из [сборки Debian](https://github.com/kuderr/polka/actions/runs/52724155574/job/163177088979) распакован через `dpkg-deb` в отдельной Debian 12 x86_64 с X11. Проверены 169 связей с системными библиотеками и запуск обычным пользователем с WebKitGTK. Проверены перетаскивание мышью, ввод с клавиатуры, глобальное сочетание, временный сбор буфера и поиск из MCP. Текст созданного на доске стикера подтверждён через API. Отдельно проверены самостоятельный сервер, сохранение вкладки и снимка из Chromium. В [чистой Ubuntu 24.04](https://github.com/kuderr/polka/actions/runs/52725759383/job/163189334254) пакет установлен через APT. Под X11 в окне WebKitGTK через Ctrl+N введена заметка и подтверждена её запись в библиотеку. Wayland не проверялся.
-- macOS. В [пробной сборке](https://github.com/kuderr/polka/actions/runs/52725759383/job/163183033696) смонтирован готовый образ DMG. Проверены архитектуры arm64 и x86_64, целостность подписи, MCP внутри Polka.app и запуск программы с новым профилем. Приложение отдало встроенный интерфейс, данные библиотеки и архив расширения. В WebKit через одноразовую ссылку проверены заметки, перемещение и восстановление порядка, сохранение доски. Интерфейс на физическом Mac и открытие загруженного файла через Gatekeeper не проверялись. Нотариального заверения Apple нет.
-- [Лендинг](https://kuderr.github.io/polka/) проверен на двух языках в Chromium, Firefox и WebKit через Playwright при 16 значениях ширины от 320 до 1920 пикселей. Проверки включают мобильное меню, управление галереей с клавиатуры, полноэкранный просмотр, четыре примера запросов, выбор загрузки для каждой ОС, анимацию и её отключение. Для основных загрузок JavaScript не нужен. При отдельной автоматической проверке доступности axe на четырёх размерах ошибок не обнаружено.
-- Из чистого ZIP восстановлены зависимости через `npm ci` и собран интерфейс. Все 29 файлов `dist` побайтно совпали с рабочей сборкой той же версии на этой машине.
+- **Windows 11 x64.** The portable app and the executable extracted from the installer ran in separate WebView2 profiles. Tests covered quick capture, switching between shelf and board, switching libraries, closing to the tray and restoring the window. A copy of a nonempty library was used to check import, reopening and protection against overwrites. The installer wizard and system shortcuts were outside the scope of this run.
+- **Windows installer and server.** The [Windows trial build](https://github.com/kuderr/polka/actions/runs/52725759383/job/163183034312) ran the NSIS installer in silent mode. The installed and portable apps created separate profiles. Chromium tested one-time link sign-in, saving notes, interrupted writes, manual sorting and the board in both. The extracted executable differed from the portable one by three bytes in the NSIS marker. Tests on the server from the same package covered access keys, concurrent writes, ZIP backups, agent connections and shared board edits from a browser and MCP.
+- **Linux.** The package from the [Debian build](https://github.com/kuderr/polka/actions/runs/52724155574/job/163177088979) was extracted with `dpkg-deb` on an isolated Debian 12 x86_64 system running X11. Checks covered 169 system library dependencies and a WebKitGTK launch as an unprivileged user. Tests exercised mouse dragging, keyboard input, the global shortcut, temporary clipboard capture and MCP search. An API request confirmed the text of a sticky note created on the board. Separate checks covered the standalone server and saving a tab and screenshot from Chromium. APT installed the package on a [clean Ubuntu 24.04 system](https://github.com/kuderr/polka/actions/runs/52725759383/job/163189334254). Under X11, the test used `Ctrl+N` in the WebKitGTK window to enter a note and confirmed it reached the library. Wayland was untested.
+- **macOS.** The [trial build](https://github.com/kuderr/polka/actions/runs/52725759383/job/163183033696) mounted the finished DMG. Checks covered the arm64 and x86_64 architectures, signature integrity, MCP inside Polka.app and launch with a new profile. The app served the embedded interface, library data and extension archive. WebKit connected through a one-time link and tested notes, moving cards, restoring their order and saving a board. Testing did not cover the interface on a physical Mac or opening a downloaded copy through Gatekeeper. The app lacked Apple notarization.
+- **Website.** Playwright checked the [landing page](https://kuderr.github.io/polka/) in two languages across Chromium, Firefox and WebKit at 16 widths from 320 to 1,920 pixels. Tests covered the mobile menu, keyboard controls for the gallery, full-screen viewing, four sample prompts, download selection for each operating system, animation and disabling motion. The primary downloads worked without JavaScript. A separate automated axe scan at four viewport sizes found no violations.
+- **Source archive.** A clean ZIP extraction was used to restore dependencies with `npm ci` and build the interface. All 29 files in `dist` matched the working build of the same version on this machine byte for byte.
 
-### Скорость с 10 000 карточек
+### Performance with 10,000 cards
 
-Пять запусков `npm run test:benchmark` на Windows 11 в Chrome с локальным сервером из сборки GitHub Actions. Показаны медианы. Время операций в окне включает управление Chromium и ожидание двух кадров. Использованы синтетические записи без загрузки превью. Цифры зависят от компьютера и браузера.
+The table shows medians from five runs of `npm run test:benchmark` in Chrome on Windows 11. The local server came from a GitHub Actions build. UI timings include Chromium automation and the wait for two frames. The tests used synthetic entries with preview downloads disabled. Results vary by computer and browser.
 
-| Операция | Время |
+| Operation | Time |
 | --- | ---: |
-| Записать сразу 10 URL | 4,0 мс |
-| Записать 500 URL | 24,7 мс |
-| Получить состояние 10 000 карточек | 134,7 мс |
-| Найти по двум словам без отрисовки | 11,5 мс |
-| От ввода запроса до показа результата | 38,0 мс |
-| От вставки заметки до её показа | 61,3 мс |
-| От открытия до первой карточки | 491 мс |
+| Add 10 URLs in one request | 4.0 ms |
+| Add 500 URLs in one batch | 24.7 ms |
+| Fetch the state of 10,000 cards | 134.7 ms |
+| Search for two words without rendering | 11.5 ms |
+| From entering a query to seeing the result | 38.0 ms |
+| From pasting a note to seeing it | 61.3 ms |
+| From opening the page to seeing the first card | 491 ms |
 
-При открытии в DOM появляются 60 карточек. Редактор доски и просмотрщик PDF загружаются по мере надобности.
+The browser initially rendered 60 cards in the DOM. The board editor and PDF viewer loaded on demand.
 
-## Предыдущая проверка 1.1.0
+## Version 1.1.0
 
-Сборка от 30 декабря 2026 года. Рабочая машина — Windows 11 Pro x64. Node.js 24.13.1, npm 11.8.0, Rust 1.101.0, Tauri 2.13.1. Установленные Chrome 159 и WebView2 159. Для проверки Linux использован отдельный гостевой Debian 12 x86_64 с X11, WebKitGTK 4.1 и Chromium. Проверки приложения проводились в отдельных каталогах данных на искусственных примерах и изолированной копии библиотеки.
+The December 30, 2026 build used Windows 11 Pro x64, Node.js 24.13.1, npm 11.8.0, Rust 1.101.0 and Tauri 2.13.1. The host had Chrome 159 and WebView2 159 installed. Linux tests ran in a separate Debian 12 x86_64 guest with X11, WebKitGTK 4.1 and Chromium. App tests used separate data directories with synthetic examples and an isolated copy of the library.
 
-### Пакеты
+### Packages
 
-| Поставка | Проверено | Граница проверки |
+| Package | What was verified | Limits of the checks |
 | --- | --- | --- |
-| `Polka.exe` | Запуск переносной версии в Windows 11. Окно WebView2, повторное открытие, два окна, трей, смена сервера, экспорт через API и восстановление | Нужен WebView2. Нет сертификата издателя |
-| `Polka-Setup.exe` | Проверка архива NSIS, извлечение и запуск вложенного EXE. Он совпадает с переносным EXE с учётом трёх байтов метки типа установщика Tauri | Мастер установки не запускался. Системные ярлыки и удаление через Windows не проверялись |
-| `Polka-linux-amd64.deb` | Проверены структура пакета, права, иконки и ELF. В Debian пакет извлечён через dpkg-deb, проверены 169 связанных библиотек. Приложение запущено обычным пользователем, проверен ввод с клавиатуры | Не проверены установка через apt на другой системе и Wayland. Требуются glibc от 2.36 и системные зависимости из пакета |
-| `Polka-macOS-universal.dmg` | Собран образ HFS+ с Polka.app. Проверены обе архитектуры Mach-O, ссылки на системные библиотеки, Info.plist, ресурсы, контрольные суммы всех страниц подписи и извлечённого файла | Кросс-сборка в Windows, локальная подпись ad hoc. Нет Developer ID и нотариального заверения. **Запуск на Mac не проверен**, возможна блокировка Gatekeeper |
-| `Polka-Server.zip` | Самостоятельные серверы Windows, Linux и универсальный macOS. Запуск и проверка сайта на Windows и Linux. У Mac проверены форматы, обе архитектуры и подпись. Проверены права запуска в ZIP | Сервер по умолчанию слушает только loopback. Удалённая инфраструктура и публичный домен не развёртывались |
-| `Polka-Extension.zip` | Реальная фоновая служба Chromium MV3 и проверка содержимого восьми файлов. Сохранение активной вкладки и снимка сочетаниями клавиш в изолированном Chromium | Подключается вручную в Chrome или Edge. Диалог выдачи временного разрешения для массового выбора вкладок имитировался в автоматическом тесте. Edge отдельно не запускался |
+| `Polka.exe` | The portable app ran on Windows 11. Tests covered the WebView2 window, reopening the app, two windows, the system tray, switching servers, API export and restoring a backup. | Requires WebView2. No publisher certificate. |
+| `Polka-Setup.exe` | The NSIS archive was checked and the embedded EXE was extracted and launched. It matched the portable EXE except for three bytes in Tauri’s installer type marker. | The installation wizard, system shortcuts and Windows uninstallation were untested. |
+| `Polka-linux-amd64.deb` | Checks covered package structure, permissions, icons and ELF format. On Debian, the package was extracted with `dpkg-deb` and 169 linked libraries were checked. An unprivileged user launched the app and tested keyboard input. | Installation through APT on another system and Wayland were untested. Requires glibc 2.36 or later and the system dependencies listed in the package. |
+| `Polka-macOS-universal.dmg` | The build produced an HFS+ image containing Polka.app. Checks covered both Mach-O architectures, system library references, Info.plist, resources, every signed page hash and the extracted file’s checksum. | Cross-compiled on Windows and signed locally with an ad hoc signature. No Developer ID or Apple notarization. **Launch on a Mac was untested.** Gatekeeper may block the app. |
+| `Polka-Server.zip` | The archive contained standalone servers for Windows, Linux and universal macOS. Tests launched the Windows and Linux servers and checked their web interfaces. macOS checks covered the binary formats, both architectures and the signature. The ZIP preserved executable permissions. | The server listens on loopback by default. No remote infrastructure or public domain was deployed. |
+| `Polka-Extension.zip` | Checks covered a live Chromium Manifest V3 service worker and the contents of eight files. Keyboard shortcuts saved the active tab and a screenshot in isolated Chromium. | Chrome and Edge require manual setup. The automated test simulated the temporary permission dialog for bulk tab selection. No separate Edge run took place. |
 
-Для кросс-сборки macOS использовались цели Rust aarch64 и x86_64, LLD и текстовые описания интерфейсов системных библиотек. Xcode на машине сборки отсутствует. Для сопровождаемого выпуска на Mac предусмотрена родная сборка с Xcode. Для Linux использовались целевая среда GNU x86_64 и системные библиотеки Debian. Способы родной сборки приведены в [руководстве](GUIDE.md).
+The macOS cross-build used the aarch64 and x86_64 Rust targets, LLD and text-based stubs for system libraries. The build host had no Xcode installation. A native build with Xcode is the supported path for a Mac release. The Linux build used the GNU x86_64 target and Debian system libraries. The [guide](GUIDE.md) describes native builds.
 
-### Приёмка
+### Acceptance tests
 
-- `npm test` прошёл полностью. 11 тестов Node покрывают ввод, кириллицу, папки, подключение расширения, сбор из буфера, сортировку, перестановку, блоки и восстановление правок доски. 16 тестов Rust покрывают обработку URL и адресов сети, изменения и отмену транзакций, целостность архива, миграции, исключительное открытие, планы, восстановление, поставку расширения, сохранность пользовательских файлов, версии досок, порядок карточек и перенос между схемами.
-- `cargo clippy --release --locked --all-targets --manifest-path src-tauri/Cargo.toml -- -D warnings` и форматирование кода прошли.
-- Выполнен весь набор `npm run test:browser`. В отдельной распакованной копии после `npm ci` и `npm run build` совпали байты всех 29 файлов веб-клиента. Повторно прошли 11 тестов Node, Cargo прочитал метаданные с зафиксированными зависимостями без сети.
-- Сервер выдержал 20 одновременных записей. Проверены неверный ключ, запрет чтения ключом расширения, одноразовая ссылка на 60 секунд, отказ при повторном использовании, ограничение CORS, восстановление после перезапуска, повреждённый архив и запрет поверх существующих записей.
-- В браузере проверены проект и подпроект, вставка 10 адресов и 2 повторов, заметка с переносами, перетаскивание ссылки на папку, свой заголовок и обложка, поиск, сортировка, перемещение выделения, корзина, восстановление и экспорт ZIP.
-- Список из трёх шагов можно переупорядочить. После перезапуска продолжение начинается с первого незавершённого шага. Файлы и отметки в других списках сохраняются. Изменения видны во втором клиенте. После разрыва связи текст остаётся в форме.
-- Проверены ширины от 360 до 1440 пикселей, светлая и тёмная темы, компактный список, карточки с длинными подписями и очередь изучения. Просмотр PNG, JPEG, полноразмерной обложки, скачивание оригинала с побайтовой сверкой, чтение PDF из двух страниц с масштабированием и открытие текста без выполнения вставленных тегов.
-- В Windows в версии 1.0 проверены запись ZIP через системный диалог и восстановление на отдельном сервере. В 1.1 системный диалог сохранения открылся, но подтвердить сохранение автоматически в Windows не удалось. Через API настольной версии получен ZIP. В отдельном пустом профиле из него восстановились доска с шестью карточками, пять обложек и три шага плана. Восстановление с новой панели проверено в WebView2. Проверены отключение и повторная регистрация сочетания, быстрое окно и запрет смены сервера во время ввода. Пройдено переключение между локальной и второй серверной библиотеками с сохранением из быстрого окна в нужную базу.
-- В изолированной системе Debian без внешней сети проверены Ctrl+N, Ctrl+Enter и глобальная Ctrl+Shift+Space. Изменения тестового буфера до запуска и после остановки пропущены. Две новые ссылки и повтор дали ровно два черновика. До подтверждения база оставалась неизменной, после подтверждения сохранились обе ссылки. Системный буфер основной машины не использовался.
-- Перенос между системами проверен в версии 1.1. Через раздел «Резервная копия» и системный диалог GTK в Debian записан ZIP с двумя заметками и доской. Чистый сервер Windows прочитал заметки и текст стикера до и после перезапуска. Повторный импорт отклонён.
-- В Chromium проверены привязка, отказ на полном ключе, фильтрация вкладок, выбор всех результатов, добавление, дедупликация, дополнение карточки цитатой и картинкой, отключение. На отдельной Linux-системе реальные сочетания Alt+Shift+L и Alt+Shift+U создали одну ссылку и добавили снимок видимой части к той же карточке.
-- Встроенный сайт самостоятельного сервера Windows совпал с 29 файлами собранного веб-клиента. Запрос метаданных публичных страниц дал четыре заголовка и три обложки. Ручная подпись сохранилась, обращение за превью к loopback отклонено.
-- В чистом профиле Windows через WebView2 восстановлены карточки, папки, списки и шаги. Повторный импорт заблокирован. После перезагрузки открылись карточка и план. Проверены целостность SQLite, внешние ключи и контрольные суммы файлов во время обновления со схемы 2 на 3.
+- The full `npm test` suite passed. The 11 Node.js tests covered input, Cyrillic text, folders, extension pairing, clipboard capture, sorting, reordering, board blocks and recovery of board edits. The 16 Rust tests covered URLs and network addresses, writes and transaction rollback, archive integrity, migrations, exclusive access to a library, study plans, restores, extension packaging, preservation of user files, board versions, card order and transfers between schema versions.
+- Code formatting checks and `cargo clippy --release --locked --all-targets --manifest-path src-tauri/Cargo.toml -- -D warnings` passed.
+- The full `npm run test:browser` suite ran. In a separate extracted copy, `npm ci` and `npm run build` reproduced all 29 web client files byte for byte. All 11 Node.js tests passed again. Cargo read the metadata offline using the locked dependencies.
+- The server handled 20 simultaneous writes. Checks covered an invalid key, denial of read access with the extension key, a one-time link valid for 60 seconds, rejection of link reuse, CORS restrictions, recovery after a restart, a corrupt archive and protection against overwriting existing entries.
+- Browser tests covered a project and subproject, pasting 10 URLs and 2 duplicates, a multiline note, dragging a link onto a folder, a custom title and cover, search, sorting, moving a selection, Trash, restoring items and ZIP export.
+- A three-step study list could be reordered. After a restart, the list resumed at the first unfinished step. Files and completion marks in other lists survived. A second client displayed the changes. Entered text stayed in the form after a connection loss.
+- UI tests covered widths from 360 to 1,440 pixels, light and dark themes, the compact list, cards with long captions and the study queue. File checks covered PNG and JPEG viewing, a full-size cover, downloading an original and comparing it byte for byte, zooming a two-page PDF and displaying text without executing embedded markup.
+- On Windows, version 1.0 saved a ZIP through the native dialog and restored it on a separate server. In 1.1, automation opened the native Windows dialog but could not confirm the save. A ZIP obtained through the desktop API restored a board with six cards, five covers and three study steps in an empty profile. WebView2 tests also covered restoring from the new panel.
+- Windows tests covered disabling and re-registering the shortcut, the quick capture window and preventing a server switch during input. After switching between the local library and a second server library, quick capture saved to the intended database.
+- Tests on an isolated Debian system without external network access covered `Ctrl+N`, `Ctrl+Enter` and the global `Ctrl+Shift+Space` shortcut. Clipboard changes before capture started and after it stopped were ignored. Two new links and a duplicate produced exactly two drafts. The database stayed unchanged until confirmation, then both links were saved. The host clipboard was untouched.
+- The 1.1 cross-platform transfer test saved a ZIP with two notes and a board through **Backup** and the native GTK dialog on Debian. A clean Windows server read both notes and the sticky note text before and after a restart. It rejected a repeat import.
+- Chromium checks covered pairing, rejection of a full library key, filtering tabs, selecting all results, adding items, deduplication, adding a quote and image to an existing card and disconnecting. On a separate Linux system, the actual `Alt+Shift+L` and `Alt+Shift+U` shortcuts created one link and added a screenshot of the visible tab area to the same card.
+- The standalone Windows server’s embedded site matched all 29 files of the built web client. Metadata requests to public pages returned four titles and three covers. A custom caption survived. Polka rejected a preview request to a loopback address.
+- In a clean Windows profile, WebView2 restored cards, folders, lists and steps. A repeat import was blocked. A card and a study plan reopened after a reload. Checks during the upgrade from schema 2 to 3 covered SQLite integrity, foreign keys and file checksums.
 
-### Полка, доска и настройки
+### Shelf, board and settings
 
-- В Chrome проверены сворачивание и восстановление дерева, переходы по иерархии, поиск папок и списков, перенос группы в папку и в список, отмена, ручной порядок в двух видах, смена плотности, дата, выделение диапазона и перестановка клавишами. Три повторных прогона быстрой вставки с ошибкой сети подтвердили, что команда переноса относится к последнему сохранению.
-- Выделенные материалы помещаются на доску. Проверены две разные доски, свободная раскладка, стык стрелок с карточками, подписи, цвет, редактирование, фигуры, штрихи, отмена, возврат, выгрузка PNG и повторный вход. При создании и переименовании клавиатурный фокус остаётся в поле названия после закрытия меню.
-- Два клиента изменили доску одновременно. Вторая версия сохранилась отдельной копией. При разрыве связи черновик восстановился после перезагрузки. Правки на полке видны на доске. Проверены помещение материала в корзину, возврат и окончательное удаление ссылок и связей.
-- Проверены правая панель настроек, все разделы на рабочем столе, переход в подраздел и возврат на экране шириной 365 пикселей, системное ограничение анимации и собственная настройка «Меньше движения». На настольной сборке проверены сочетания Ctrl+1, Ctrl+3, Ctrl+B и Ctrl+запятая, а также путь к исполняемому файлу в команде Codex.
-- В Debian с X11 нажатия Ctrl+3 и N открыли доску и поместили стикер. После ввода текста содержимое прочитано обратно через локальный API. Запуск того же файла с аргументом `--mcp` вернул инструменты и нашёл тестовую карточку.
+- Chrome tests covered collapsing and reopening the tree, navigating the hierarchy, finding folders and lists, moving a group into a folder or list, undo, manual ordering in both views, display density, date sorting, range selection and keyboard reordering. Three repeat runs with rapid pastes and a network error confirmed that the move command applied to the latest save.
+- Tests placed selected items on two different boards and checked free positioning, arrow attachment to cards, labels, color, editing, shapes, pen strokes, undo, redo, PNG export and reopening. When creating or renaming a board, keyboard focus stayed in the name field after the menu closed.
+- Two clients edited a board simultaneously. The second version was saved as a separate copy. After a connection loss, the draft returned on reload. Shelf edits appeared on the board. Tests covered moving an item to Trash, restoring it and removing references and connectors on permanent deletion.
+- Checks covered the right-hand settings panel, every desktop section, opening a subsection and going back at a width of 365 pixels, the system motion preference and Polka’s **Reduce motion** setting. Desktop checks also covered `Ctrl+1`, `Ctrl+3`, `Ctrl+B` and `Ctrl+,` as well as the executable path in the Codex command.
+- On Debian with X11, `Ctrl+3` opened the board and `N` placed a sticky note. The local API returned the text entered into the note. Running the same executable with `--mcp` listed the tools and found the test card.
 
 ### MCP
 
-- Исполняемый файл Windows и отдельный сервер прошли инициализацию MCP, получение списка инструментов и вызовы десяти операций. Проверены диалоги протоколов 2025-11-25 и 2026-07-28, работа при открытом и закрытом приложении, повторное открытие, старые и новые ссылки, обработка ошибок, запрет записи при ограничении и недоступность корзины. Подмена ключей приложения, расширения и внутреннего сеанса отклонена.
-- Проверка `node tests/mcp.mjs --browser` начинается с пустой библиотеки. В уже открытом браузере появились созданные агентом проект, список, карточки и доска с подписями. Изменённый в браузере текст получен через `read_board`. Режимы доступа менялись через настройки. Уже работающий клиент сразу получил отказ на запрещённые операции.
-- Проверена регистрация в локальной конфигурации Codex. В отдельном тестовом профиле клиент Codex распознал сервер Polka 1.1.0 и десять инструментов. Через зарегистрированную команду выполнены только операции чтения живой библиотеки с поиском материалов и списка «На сегодня». Нового разговора с моделью для проверки не запускали.
+- Both the Windows executable and the standalone server initialized MCP, listed tools and handled calls to ten operations. Checks covered protocol versions `2025-11-25` and `2026-07-28`, use with the app open and closed, reopening, old and new links, error handling, denied writes under restricted permissions and exclusion of Trash. Attempts to substitute app, extension and internal session keys for each other failed.
+- `node tests/mcp.mjs --browser` started with an empty library. An open browser displayed the project, list, cards and labeled board created by the agent. `read_board` returned text edited in the browser. After an access change in settings, the running client immediately lost access to disallowed operations.
+- Registration in the local Codex configuration was verified. In a separate test profile, Codex recognized the Polka 1.1.0 server and ten tools. The registered command ran read-only searches of the live library for items and the **Today** list. The check did not start a new conversation with a model.
 
-### Скорость
+### Performance
 
-`npm run test:benchmark` выполняет локальную проверку на 10 000 синтетических карточек. Сеть для превью выключена. Время операций в интерфейсе включает автоматизацию Chromium и ожидание двух кадров. Приведена медиана пяти прогонов в Chrome с ограниченной анимацией. Внутри каждого прогона для повторных операций также берётся медиана. Это ориентир на машине сборки.
+`npm run test:benchmark` used 10,000 synthetic cards on the local machine with network requests for previews disabled. UI timings include Chromium automation and the wait for two frames. The table shows medians from five Chrome runs with reduced motion. Repeated operations within a run also use medians. These figures describe the build machine.
 
-| Операция | Время |
+| Operation | Time |
 | --- | ---: |
-| Добавление 10 URL одним запросом | 4,1 мс |
-| Добавление пачки 500 URL | 24,7 мс |
-| Получение всех данных 10 000 карточек | 129,5 мс |
-| Поиск по двум словам без отрисовки | 11,7 мс |
-| Поиск с отображением результата | 46,1 мс |
-| Вставка заметки до отображения | 64,4 мс |
-| Открытие страницы до первой карточки | 519,3 мс |
+| Add 10 URLs in one request | 4.1 ms |
+| Add 500 URLs in one batch | 24.7 ms |
+| Fetch the state of 10,000 cards | 129.5 ms |
+| Search for two words without rendering | 11.7 ms |
+| From entering a query to seeing the result | 46.1 ms |
+| From pasting a note to seeing it | 64.4 ms |
+| From opening the page to seeing the first card | 519.3 ms |
 
-Изначально отрисовывается 60 карточек. При последующих изменениях клиент получает изменённые строки. Быстрое окно запрашивает только навигацию. Редактор досок и модуль PDF загружаются по запросу.
+The browser initially rendered 60 cards. Subsequent updates sent only changed rows. The quick capture window requested only navigation data. The board editor and PDF module loaded on demand.
 
-## Что важно знать
+## Known limitations
 
-- Расширение и системный сбор можно использовать независимо. Сбор выключен при старте. Периодическое чтение буфера может пропустить очень частые копирования. Фильтр секретов не распознаёт все пароли.
-- У некоторых сайтов превью недоступны. Картинку можно добавить вручную или снять видимую часть вкладки. Автоматического входа на защищённые сайты нет.
-- Размер одного файла ограничен 128 МиБ. Воспроизведение аудио и видео зависит от доступных кодеков. Все сочетания кодеков и форматов документов не проверялись.
-- Одна библиотека обслуживается одним процессом. Для нескольких компьютеров нужен доступ к одному серверу. Слияние разных офлайн-коллекций и автоматическая публикация данных в облако отсутствуют.
-- На одну доску допускаются до 3 000 блоков, 5 000 связей и 200 000 точек рисунка при размере сцены до 8 МиБ. Для операций агента действуют [отдельные ограничения](MCP.md).
-- Копии содержат личные материалы без ключей доступа. Они не зашифрованы. Сохраняй приватный ZIP отдельно от программ и кода.
+- The browser extension and system clipboard capture work independently. Clipboard capture is off at startup. Polling can miss items copied in quick succession. The sensitive data filter can miss passwords.
+- Some sites do not provide previews. You can add a cover manually or capture the visible part of a tab. Polka does not sign in to protected sites automatically.
+- The file size limit is 128 MiB per file. Audio and video playback depends on the available codecs. Tests covered a subset of codec combinations and document formats.
+- One process owns each library data directory. To work on the same live library, all computers must reach the same server. Version 1.3 also supports [folder sync](FOLDERS.md) between local libraries. Polka does not merge divergent offline collections or upload library data to the cloud automatically.
+- Each board supports up to 3,000 blocks, 5,000 connectors and 200,000 drawing points, with an 8 MiB scene limit. Agent operations have [separate limits](MCP.md).
+- Backups contain personal material and exclude access keys. The ZIP is unencrypted. Keep it private and store it separately from programs and source code.

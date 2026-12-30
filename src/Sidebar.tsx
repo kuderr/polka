@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } 
 import {
   ChevronRight,
   ClipboardList,
+  Copy,
   Folder,
   FolderOpen,
   FolderPlus,
@@ -20,8 +21,10 @@ import {
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { cn } from './lib/utils'
-import { Hint, IconButton, Menu, type Show, type Panel, type Actions } from './ui'
-import { withShortcut } from './shortcuts.ts'
+import { Hint, IconButton, Menu, type Show, type Panel, type Action, type Actions } from './ui'
+import { ContextActions } from './ContextActions'
+import { shortcutLabel, withShortcut } from './shortcuts.ts'
+import { copyPlace } from './copyPlace'
 import {
   chain,
   alias,
@@ -136,10 +139,31 @@ function SidebarBody({ s, show, wide, close, open, paste, visit, visitShelf, act
   const [filtering, setFiltering] = useState(false)
   const [query, search] = useState('')
   const [over, setOver] = useState('')
+  const top = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const current = useRef<HTMLDivElement>(null)
   const q = alias(query.trim())
   const rows = useMemo(() => tree(lib.folders), [lib.folders])
+  const folderById = useMemo(() => new Map(lib.folders.map((f) => [f.id, f])), [lib.folders])
+  const planById = useMemo(() => new Map(lib.plans.map((p) => [p.id, p])), [lib.plans])
+  // A folder includes its descendants. Compute availability once, never a
+  // separate shelf sort or a scan of all materials for each visible row.
+  const available = useMemo(() => {
+    const folders = new Set<number>()
+    if (!open) return { folders, lists: new Set<number>() }
+    const items = new Set<number>()
+    for (const item of lib.items) {
+      if (item.trashed) continue
+      folders.add(item.folder)
+      if (lib.steps.length) items.add(item.id)
+    }
+    for (let i = rows.length - 1; i >= 0; i--) {
+      const row = rows[i]
+      if (row.parent && folders.has(row.id)) folders.add(row.parent)
+    }
+    const lists = new Set(lib.steps.filter((step) => items.has(step.item)).map((step) => step.plan))
+    return { folders, lists }
+  }, [lib.items, lib.steps, rows, open])
   const children = new Set(lib.folders.map((f) => f.parent))
   const boardsByScope = useMemo(() => {
     const result = new Map<number, BoardInfo[]>()
@@ -203,6 +227,35 @@ function SidebarBody({ s, show, wide, close, open, paste, visit, visitShelf, act
     done()
     visitShelf(p)
   }
+  function filter(on: boolean) {
+    setFiltering(on)
+    if (!on) search('')
+    requestAnimationFrame(() => {
+      if (on) input.current?.focus()
+      else top.current?.querySelector<HTMLButtonElement>('.tree-find')?.focus()
+    })
+  }
+  const newProject = {
+    name: tr('Новый проект'),
+    icon: <FolderPlus />,
+    on: () => panel({ type: 'folder', parent: 0 }),
+  }
+  const newList = { name: tr('Новый список'), icon: <ClipboardList />, on: () => panel({ type: 'plan' }) }
+  const hide = {
+    name: tr('Скрыть панель'),
+    icon: <PanelLeftClose />,
+    shortcut: shortcutLabel('sidebar'),
+    on: close,
+  }
+  const treeActions: Actions = [
+    newProject,
+    newList,
+    'line',
+    filtering
+      ? { name: tr('Очистить фильтр'), icon: <X />, on: () => filter(false) }
+      : { name: tr('Найти папку или список'), icon: <Search />, on: () => filter(true) },
+    hide,
+  ]
   function dropTarget(p: Place, key: string) {
     if (!['folder', 'plan', 'inbox'].includes(p.type)) return {}
     return {
@@ -239,36 +292,59 @@ function SidebarBody({ s, show, wide, close, open, paste, visit, visitShelf, act
     return boardsByScope
       .get(scope)
       ?.filter((b) => alias(b.name).includes(q))
-      .map((b) => (
-        <div
-          key={'board' + b.id}
-          className={cn('tree-line tree-board', activeBoard === b.id && 'current')}
-          ref={activeBoard === b.id ? current : null}
-          style={{ paddingLeft: Math.min(depth, 6) * 15 + 10 }}
-        >
-          <button
-            className="tree-target"
-            title={b.name}
-            onClick={() => {
-              done()
-              visit(b)
-            }}
-            aria-current={activeBoard === b.id ? 'page' : undefined}
-          >
-            <Presentation />
-            <span>{b.name}</span>
-          </button>
-        </div>
-      ))
+      .map((b) => {
+        const open = () => {
+          done()
+          visit(b)
+        }
+        const shelf: Place =
+          scope === -1 ? { type: 'inbox', id: 0 } : scope ? { type: 'folder', id: scope } : all
+        const options: Actions = [
+          { name: tr('Открыть'), icon: <Presentation />, on: open },
+          { name: tr('Открыть полку'), icon: <Library />, on: () => navigate(shelf) },
+        ]
+        return (
+          <ContextActions key={'board' + b.id} items={options}>
+            <div
+              className={cn('tree-line tree-board', activeBoard === b.id && 'current')}
+              ref={activeBoard === b.id ? current : null}
+              style={{ paddingLeft: Math.min(depth, 6) * 15 + 10 }}
+            >
+              <button
+                className="tree-target"
+                title={b.name}
+                onClick={open}
+                aria-current={activeBoard === b.id ? 'page' : undefined}
+              >
+                <Presentation />
+                <span>{b.name}</span>
+              </button>
+              <Menu label={tr('Действия ·') + ' ' + b.name} items={options} className="tree-more" />
+            </div>
+          </ContextActions>
+        )
+      })
   }
   function nav(p: Place, icon: ReactNode, depth = 0) {
-    const name = label(lib, p)
-    const folder = p.type === 'folder' ? lib.folders.find((f) => f.id === p.id) : undefined
-    const plan = p.type === 'plan' && p.id !== 1 ? lib.plans.find((f) => f.id === p.id) : undefined
+    const folder = p.type === 'folder' ? folderById.get(p.id) : undefined
+    const list = p.type === 'plan' ? planById.get(p.id) : undefined
+    const plan = list?.id !== 1 ? list : undefined
+    const name = folder?.name ?? list?.name ?? label(lib, p)
     const key = p.type + p.id
     const has = !!folder && children.has(p.id)
     const open = expanded.has(p.id) || !!q
     const active = p.type === place.type && p.id === place.id && !s.query && !activeBoard
+    const canCopy =
+      p.type === 'plan'
+        ? available.lists.has(p.id)
+        : p.type === 'all'
+          ? available.folders.size > 0
+          : p.type !== 'trash' && available.folders.has(p.id)
+    const copy = canCopy && {
+      name: tr('Скопировать как Markdown'),
+      icon: <Copy />,
+      on: () => void copyPlace(lib, p),
+    }
     const options: Actions = folder
       ? [
           {
@@ -281,6 +357,7 @@ function SidebarBody({ s, show, wide, close, open, paste, visit, visitShelf, act
             icon: <PenLine />,
             on: () => panel({ type: 'folder', parent: folder.parent, folder }),
           },
+          copy,
           'line',
           {
             name: tr('Удалить папку'),
@@ -292,6 +369,8 @@ function SidebarBody({ s, show, wide, close, open, paste, visit, visitShelf, act
       : plan
         ? [
             { name: tr('Переименовать'), icon: <PenLine />, on: () => panel({ type: 'plan', plan }) },
+            copy,
+            'line',
             {
               name: tr('Удалить список'),
               icon: <Trash2 />,
@@ -299,53 +378,69 @@ function SidebarBody({ s, show, wide, close, open, paste, visit, visitShelf, act
               on: () => panel({ type: 'deletePlan', id: p.id }),
             },
           ]
-        : []
+        : [copy]
+    const context: Actions = [
+      { name: tr('Открыть'), icon, on: () => navigate(p) },
+      has &&
+        !q && {
+          name: open ? tr('Свернуть') : tr('Раскрыть'),
+          icon: <ChevronRight className={open ? 'rotate-90' : undefined} />,
+          on: () => toggle(p.id, !open),
+        },
+      ...options,
+    ]
     return (
-      <div
-        key={key}
-        className={cn('tree-line', active && 'current', over === key && 'tree-over', folder && 'tree-folder')}
-        ref={active ? current : null}
-        style={{ paddingLeft: folder ? Math.min(depth, 6) * 15 + 2 : 10 }}
-        {...dropTarget(p, key)}
-      >
-        {folder &&
-          (has ? (
-            <button
-              className="tree-fold"
-              aria-expanded={open}
-              aria-label={(open ? tr('Свернуть') + ' ' : tr('Раскрыть') + ' ') + name}
-              onClick={() => toggle(p.id)}
-            >
-              <ChevronRight />
-            </button>
-          ) : (
-            <span className="tree-fold" />
-          ))}
-        <button
-          className="tree-target"
-          aria-current={active ? 'page' : undefined}
-          title={name}
-          onClick={() => navigate(p)}
-          onKeyDown={(e) => {
-            if (!folder) return
-            if (e.key === 'ArrowRight' && has) {
-              e.preventDefault()
-              toggle(p.id, true)
-            }
-            if (e.key === 'ArrowLeft') {
-              e.preventDefault()
-              if (has && open) toggle(p.id, false)
-              else if (folder.parent) navigate({ type: 'folder', id: folder.parent })
-            }
-          }}
+      <ContextActions key={key} items={context}>
+        <div
+          className={cn(
+            'tree-line',
+            active && 'current',
+            over === key && 'tree-over',
+            folder && 'tree-folder'
+          )}
+          ref={active ? current : null}
+          style={{ paddingLeft: folder ? Math.min(depth, 6) * 15 + 2 : 10 }}
+          {...dropTarget(p, key)}
         >
-          {icon}
-          <span>{name}</span>
-        </button>
-        {!!options.length && (
-          <Menu label={tr('Действия ·') + ' ' + name} items={options} className="tree-more" />
-        )}
-      </div>
+          {folder &&
+            (has ? (
+              <button
+                className="tree-fold"
+                aria-expanded={open}
+                aria-label={(open ? tr('Свернуть') + ' ' : tr('Раскрыть') + ' ') + name}
+                onClick={() => toggle(p.id)}
+              >
+                <ChevronRight />
+              </button>
+            ) : (
+              <span className="tree-fold" />
+            ))}
+          <button
+            className="tree-target"
+            aria-current={active ? 'page' : undefined}
+            title={name}
+            onClick={() => navigate(p)}
+            onKeyDown={(e) => {
+              if (!folder) return
+              if (e.key === 'ArrowRight' && has) {
+                e.preventDefault()
+                toggle(p.id, true)
+              }
+              if (e.key === 'ArrowLeft') {
+                e.preventDefault()
+                if (has && open) toggle(p.id, false)
+                else if (folder.parent) navigate({ type: 'folder', id: folder.parent })
+              }
+            }}
+          >
+            {icon}
+            <span>{name}</span>
+          </button>
+          {!!(folder || plan) && (
+            <Menu label={tr('Действия ·') + ' ' + name} items={options} className="tree-more" />
+          )}
+        </div>
+      </ContextActions>
     )
   }
   const visible = new Set([0])
@@ -356,133 +451,152 @@ function SidebarBody({ s, show, wide, close, open, paste, visit, visitShelf, act
         for (const parent of chain(lib.folders, f.id)) matches.add(parent.id)
     }
   const lists = lib.plans.filter((p) => alias(p.name).includes(q))
-  function group(title: string, expanded: boolean, toggle: () => void, add: string, create: () => void) {
+  function group(title: string, expanded: boolean, toggle: () => void, create: Action) {
     return (
-      <div className="tree-head">
-        <button aria-expanded={expanded} onClick={toggle}>
-          {title}
-          <ChevronRight />
-        </button>
-        <IconButton label={add} className="size-6" onClick={create}>
-          <Plus />
-        </IconButton>
-      </div>
+      <ContextActions
+        items={[
+          create,
+          !q && {
+            name: expanded ? tr('Свернуть') : tr('Раскрыть'),
+            icon: <ChevronRight className={expanded ? 'rotate-90' : undefined} />,
+            on: toggle,
+          },
+        ]}
+      >
+        <div className="tree-head">
+          <button aria-expanded={expanded} onClick={toggle}>
+            {title}
+            <ChevronRight />
+          </button>
+          <IconButton label={create.name} className="size-6" onClick={create.on}>
+            <Plus />
+          </IconButton>
+        </div>
+      </ContextActions>
     )
   }
   return (
     <>
-      <div className="drawer-top">
-        {filtering ? (
-          <div className="drawer-search">
-            <Search />
-            <Input
-              placeholder={tr('Папка или список')}
-              aria-label={tr('Поиск по папкам и спискам')}
-              ref={input}
-              value={query}
-              onChange={(e) => search(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Escape') {
-                  e.preventDefault()
-                  e.stopPropagation()
-                  setFiltering(false)
-                  search('')
-                }
-              }}
-            />
-            <IconButton
-              label={tr('Очистить фильтр')}
-              className="size-6"
-              onClick={() => {
-                setFiltering(false)
-                search('')
-              }}
-            >
-              <X />
-            </IconButton>
-          </div>
-        ) : (
-          <>
-            <span>{tr('Библиотека')}</span>
-            <IconButton
-              label={tr('Найти папку или список')}
-              className="size-7"
-              onClick={() => {
-                setFiltering(true)
-                requestAnimationFrame(() => input.current?.focus())
-              }}
-            >
+      <ContextActions items={treeActions}>
+        <div ref={top} className="drawer-top">
+          {filtering ? (
+            <div className="drawer-search">
               <Search />
-            </IconButton>
-          </>
-        )}
-        {!wide && (
-          <Hint label={withShortcut(tr('Скрыть панель'), 'sidebar')}>
-            <button className="tree-hide" onClick={close} aria-label={tr('Скрыть панель')}>
-              <PanelLeftClose />
+              <Input
+                placeholder={tr('Папка или список')}
+                aria-label={tr('Поиск по папкам и спискам')}
+                ref={input}
+                value={query}
+                onChange={(e) => search(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') {
+                    e.preventDefault()
+                    e.stopPropagation()
+                    filter(false)
+                  }
+                }}
+              />
+              <IconButton label={tr('Очистить фильтр')} className="size-6" onClick={() => filter(false)}>
+                <X />
+              </IconButton>
+            </div>
+          ) : (
+            <>
+              <span>{tr('Библиотека')}</span>
+              <IconButton
+                label={tr('Найти папку или список')}
+                className="tree-find size-7"
+                onClick={() => filter(true)}
+              >
+                <Search />
+              </IconButton>
+            </>
+          )}
+          {!wide && (
+            <Hint label={withShortcut(tr('Скрыть панель'), 'sidebar')}>
+              <button className="tree-hide" onClick={close} aria-label={tr('Скрыть панель')}>
+                <PanelLeftClose />
+              </button>
+            </Hint>
+          )}
+        </div>
+      </ContextActions>
+      <ContextActions
+        items={(e) =>
+          e.target === e.currentTarget || (e.target instanceof Element && e.target.closest('.tree-empty'))
+            ? treeActions
+            : null
+        }
+      >
+        <div className="drawer-scroll">
+          {!q && nav(all, <Library />)}
+          {boardRows(0, 1)}
+          {!q && nav({ type: 'inbox', id: 0 }, <Inbox />)}
+          {boardRows(-1, 1)}
+          {(!q || !!matches.size) &&
+            group(tr('Проекты'), !!q || projects, () => setProjects(!projects), newProject)}
+          {(!!q || projects) &&
+            rows.map((f) => {
+              if (q ? !matches.has(f.id) : !visible.has(f.parent)) return null
+              const open = !!q || expanded.has(f.id)
+              if (open) visible.add(f.id)
+              return (
+                <div key={f.id}>
+                  {nav(
+                    { type: 'folder', id: f.id },
+                    open && children.has(f.id) ? <FolderOpen /> : <Folder />,
+                    f.depth
+                  )}
+                  {open && boardRows(f.id, f.depth + 2)}
+                </div>
+              )
+            })}
+          {!rows.length && !q && projects && (
+            <button className="tree-empty" onClick={newProject.on}>
+              {tr('Создать первый проект')}
             </button>
-          </Hint>
-        )}
-      </div>
-      <div className="drawer-scroll">
-        {!q && nav(all, <Library />)}
-        {boardRows(0, 1)}
-        {!q && nav({ type: 'inbox', id: 0 }, <Inbox />)}
-        {boardRows(-1, 1)}
-        {(!q || !!matches.size) &&
-          group(
-            tr('Проекты'),
-            !!q || projects,
-            () => setProjects(!projects),
-            tr('Новый проект'),
-            () => panel({ type: 'folder', parent: 0 })
           )}
-        {(!!q || projects) &&
-          rows.map((f) => {
-            if (q ? !matches.has(f.id) : !visible.has(f.parent)) return null
-            const open = !!q || expanded.has(f.id)
-            if (open) visible.add(f.id)
-            return (
-              <div key={f.id}>
-                {nav(
-                  { type: 'folder', id: f.id },
-                  open && children.has(f.id) ? <FolderOpen /> : <Folder />,
-                  f.depth
-                )}
-                {open && boardRows(f.id, f.depth + 2)}
-              </div>
-            )
-          })}
-        {!rows.length && !q && projects && (
-          <button className="tree-empty" onClick={() => panel({ type: 'folder', parent: 0 })}>
-            {tr('Создать первый проект')}
-          </button>
-        )}
-        {(!q || !!lists.length) &&
-          group(
-            tr('Списки'),
-            !!q || plans,
-            () => {
-              setPlans(!plans)
-              localStorage.setItem('polka.plans', plans ? 'closed' : 'open')
-            },
-            tr('Новый список'),
-            () => panel({ type: 'plan' })
-          )}
-        {(!!q || plans) && lists.map((pl) => nav({ type: 'plan', id: pl.id }, <ClipboardList />))}
-        {q &&
-          !matches.size &&
-          !lists.length &&
-          !(lib.boards ?? []).some((b) => alias(b.name).includes(q)) && (
-            <p className="tree-empty">{tr('Ничего не найдено')}</p>
-          )}
-      </div>
-      <div className="drawer-bottom">
-        {nav({ type: 'trash', id: 0 }, <Trash2 />)}
-        <IconButton label={tr('Настройки')} className="size-8" onClick={() => panel({ type: 'settings' })}>
-          <Settings2 />
-        </IconButton>
-      </div>
+          {(!q || !!lists.length) &&
+            group(
+              tr('Списки'),
+              !!q || plans,
+              () => {
+                setPlans(!plans)
+                localStorage.setItem('polka.plans', plans ? 'closed' : 'open')
+              },
+              newList
+            )}
+          {(!!q || plans) && lists.map((pl) => nav({ type: 'plan', id: pl.id }, <ClipboardList />))}
+          {q &&
+            !matches.size &&
+            !lists.length &&
+            !(lib.boards ?? []).some((b) => alias(b.name).includes(q)) && (
+              <p className="tree-empty">{tr('Ничего не найдено')}</p>
+            )}
+        </div>
+      </ContextActions>
+      <ContextActions
+        items={(e) =>
+          e.target instanceof Element && e.target.closest('.tree-line')
+            ? null
+            : [
+                {
+                  name: tr('Настройки'),
+                  shortcut: shortcutLabel('settings'),
+                  icon: <Settings2 />,
+                  on: () => panel({ type: 'settings' }),
+                },
+                hide,
+              ]
+        }
+      >
+        <div className="drawer-bottom">
+          {nav({ type: 'trash', id: 0 }, <Trash2 />)}
+          <IconButton label={tr('Настройки')} className="size-8" onClick={() => panel({ type: 'settings' })}>
+            <Settings2 />
+          </IconButton>
+        </div>
+      </ContextActions>
     </>
   )
 }

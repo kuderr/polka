@@ -650,5 +650,16 @@
   "В очереди на обложку · {count}": "Queued for cover lookup · {count}",
   "Выбери папку для библиотеки и вложений. Для синхронизации дождись загрузки в iCloud Drive, OneDrive или Dropbox и выбери ту же папку на втором компьютере.": "Choose a folder for the library and attachments. To sync, let iCloud Drive, OneDrive or Dropbox finish uploading it, then choose the same folder on the second computer.",
   "Для некоторых карточек нет точного совпадения. В копии их заголовки станут заметками, а связи сохранятся.": "Some cards no longer have an exact match. Their titles will become notes in the copy, with all connections preserved.",
-  "Исходная папка изменилась. Копия появится в разделе «Все материалы».": "The original folder has changed. The copy will appear in All items."
+  "Исходная папка изменилась. Копия появится в разделе «Все материалы».": "The original folder has changed. The copy will appear in All items.",
+  "Скопировать": "Copy",
+  "Открыть полку": "Open shelf",
+  "Начать связь": "Start connection",
+  "Вместить выделение": "Zoom to selection",
+  "Выделить всё": "Select all",
+  "Буфер обмена пуст": "Clipboard is empty",
+  "Вставить": "Paste",
+  "Контекстное меню": "Context menu",
+  "Вложений в архиве больше 16 ГиБ": "Attachments in this archive exceed 16 GiB",
+  "Архив превышает 17 ГиБ": "The archive exceeds 17 GiB",
+  "Архив превышает 16 ГБ": "The archive exceeds 16 GB"
 }

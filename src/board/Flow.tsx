@@ -34,6 +34,14 @@ export type CanvasContext = {
   finish: () => void
 }
 export const Context = createContext<CanvasContext | null>(null)
+export function nodeLabel(block: Block) {
+  if (block.kind === 'card') return tr('Карточка') + ' ' + block.item
+  if (block.kind === 'ink') return tr('Рисунок')
+  return block.text || tr('Блок')
+}
+export function edgeLabel(wire?: Wire) {
+  return wire?.text || tr('Связь')
+}
 export function nodeFor(block: Block, selected = false): CardNode {
   const { id, x, y, w, h, kind } = block
   return {
@@ -46,12 +54,7 @@ export function nodeFor(block: Block, selected = false): CardNode {
     selected,
     connectable: kind !== 'ink',
     className: 'node-' + kind,
-    ariaLabel:
-      kind === 'card'
-        ? tr('Карточка') + ' ' + block.item
-        : kind === 'ink'
-          ? tr('Рисунок')
-          : block.text || tr('Блок'),
+    ariaLabel: nodeLabel(block),
   }
 }
 export function edgeFor(wire: Wire, selected = false): LinkEdge {
@@ -71,7 +74,7 @@ export function edgeFor(wire: Wire, selected = false): LinkEdge {
       : { type: MarkerType.ArrowClosed, color: stroke, width: 17, height: 17 },
     interactionWidth: 22,
     reconnectable: true,
-    ariaLabel: wire.text || tr('Связь'),
+    ariaLabel: edgeLabel(wire),
   }
 }
 const ConnectionLine = memo(function ConnectionLine(props: EdgeProps<LinkEdge>) {
@@ -88,7 +91,10 @@ const ConnectionLine = memo(function ConnectionLine(props: EdgeProps<LinkEdge>) 
       />
       {wire.text && (
         <EdgeLabelRenderer>
-          <span className="wire-text" style={{ transform: `translate(-50%, -50%) translate(${x}px,${y}px)` }}>
+          <span
+            className="wire-text nodrag nopan"
+            style={{ transform: `translate(-50%, -50%) translate(${x}px,${y}px)` }}
+          >
             {wire.text}
           </span>
         </EdgeLabelRenderer>

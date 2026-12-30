@@ -1,7 +1,6 @@
 import { tr } from './i18n.ts'
 import React, { useEffect, useRef, useState } from 'react'
 import {
-  Check,
   ChevronDown,
   ChevronRight,
   ClipboardList,
@@ -22,13 +21,7 @@ import {
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
 import { Input } from '@/components/ui/input'
@@ -48,6 +41,7 @@ import {
 import { openLink, explain, type Api } from './api'
 import { toast } from 'sonner'
 import { cn } from './lib/utils'
+import { MenuItems, keepActiveFocus } from './MenuItems'
 import type { Store } from './useLibrary'
 type Node = React.ReactNode
 export type Action = {
@@ -55,6 +49,7 @@ export type Action = {
   icon?: Node
   on: () => void
   warn?: boolean
+  shortcut?: string
   checked?: boolean
   disabled?: boolean
 }
@@ -138,28 +133,10 @@ export function Menu({
         className="min-w-52"
         align="end"
         sideOffset={5}
-        onCloseAutoFocus={(event) => {
-          // A command may have opened a new dialog before this menu finished its exit transition.
-          if (document.activeElement?.closest('[role="dialog"][data-state="open"]')) event.preventDefault()
-        }}
+        onCloseAutoFocus={keepActiveFocus}
         onClick={(e) => e.stopPropagation()}
       >
-        {items.map((it, i) =>
-          !it ? null : it === 'line' ? (
-            <DropdownMenuSeparator key={i} />
-          ) : (
-            <DropdownMenuItem
-              disabled={it.disabled}
-              key={i}
-              variant={it.warn ? 'destructive' : 'default'}
-              onSelect={() => setTimeout(it.on, 0)}
-            >
-              {it.icon}
-              {it.name}
-              {it.checked && <Check className="ml-auto" />}
-            </DropdownMenuItem>
-          )
-        )}
+        <MenuItems items={items} />
       </DropdownMenuContent>
     </DropdownMenu>
   )

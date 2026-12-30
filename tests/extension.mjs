@@ -1,7 +1,7 @@
 // Run npm exec -- playwright-core install chromium --no-shell first.
 import { chromium } from 'playwright-core'
 import { start, fresh, wait, result, dir } from './fixture.mjs'
-import { checkOptions, checkVideo, checkLocales } from './clipper.mjs'
+import { checkOptions, checkVideo, checkLocales, checkSelection, checkReconnect } from './clipper.mjs'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import assert from 'node:assert/strict'
@@ -10,6 +10,7 @@ const server = await start(await fresh()),
 let ctx
 try {
   await checkLocales(ext)
+  checkSelection()
   await server.rpc('previews', { done: false })
   ctx = await chromium.launchPersistentContext(path.join(server.root, 'chromium'), {
     channel: 'chromium',
@@ -77,6 +78,17 @@ try {
   await tab2.evaluate(() => {
     document.title = 'Вторая вкладка'
   })
+  const privateURL = await ctx.newPage()
+  await privateURL.goto(server.base + '/?%74oken=synthetic')
+  const privateTitle = await ctx.newPage()
+  await privateTitle.goto(server.base + '/?example=3')
+  await privateTitle.evaluate(() => {
+    document.title = 'Bearer synthetic-only'
+  })
+  await page.waitForFunction(async () => {
+    const tabs = await chrome.tabs.query({ currentWindow: true })
+    return tabs.some((t) => t.title === 'Bearer synthetic-only')
+  })
   // Grant only in this throwaway profile, without interaction with any host browser.
   const perms = await worker.evaluate(() => chrome.permissions.getAll())
   console.log('installed permissions', perms.permissions.join(', '))
@@ -91,6 +103,12 @@ try {
   const boxes = page.locator('#tabs input')
   await boxes.first().waitFor()
   assert.equal(await boxes.count(), 2)
+  assert.deepEqual(await page.locator('#tabs label').evaluateAll((labels) => labels.map((l) => l.title)), [
+    tab.url(),
+    tab2.url(),
+  ])
+  await privateURL.close()
+  await privateTitle.close()
   await page.getByLabel(await msg('searchTabs')).fill('пример=нет')
   assert.equal(await page.locator('#tabs input:visible').count(), 0)
   await page.getByLabel(await msg('searchTabs')).fill('example=2')
@@ -121,12 +139,12 @@ try {
   assert.ok(update[0].cover)
   assert.equal(update[0].body, 'Цитата для проверки')
   await checkVideo(ctx, page, worker, server)
-  await page.locator('#unlink').click()
+  await checkReconnect(ctx, page, server, msg)
   await page.getByText(await msg('disconnected')).waitFor()
   assert.equal(await worker.evaluate(async () => !!(await chrome.storage.local.get('cfg')).cfg), false)
   assert.deepEqual(messages, [])
   console.log(
-    'EXTENSION PASS · real MV3 worker, browser shortcut remap, delayed storage, wrong/full vs scoped key, selected tabs, duplicate with quote and screenshot payload, unlink. Optional tabs grant simulated.'
+    'EXTENSION PASS · real MV3 worker, shortcut remap, delayed storage, scoped key, private tabs skipped, explicit quotes, screenshot, reconnect in a second window, stale destination refused, unlink. Optional tabs grant simulated.'
   )
 } finally {
   await ctx?.close()

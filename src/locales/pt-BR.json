@@ -650,5 +650,16 @@
   "В очереди на обложку · {count}": "Na fila para buscar capas · {count}",
   "Выбери папку для библиотеки и вложений. Для синхронизации дождись загрузки в iCloud Drive, OneDrive или Dropbox и выбери ту же папку на втором компьютере.": "Escolha uma pasta para a biblioteca e os anexos. Para sincronizar, aguarde o envio pelo iCloud Drive, OneDrive ou Dropbox e selecione a mesma pasta no outro computador.",
   "Для некоторых карточек нет точного совпадения. В копии их заголовки станут заметками, а связи сохранятся.": "Alguns cartões não têm uma correspondência exata. Na cópia, os títulos vão virar notas e as conexões serão mantidas.",
-  "Исходная папка изменилась. Копия появится в разделе «Все материалы».": "A pasta original mudou. A cópia aparecerá em “Todos os materiais”."
+  "Исходная папка изменилась. Копия появится в разделе «Все материалы».": "A pasta original mudou. A cópia aparecerá em “Todos os materiais”.",
+  "Скопировать": "Copiar",
+  "Открыть полку": "Abrir estante",
+  "Начать связь": "Iniciar conexão",
+  "Вместить выделение": "Ajustar à seleção",
+  "Выделить всё": "Selecionar tudo",
+  "Буфер обмена пуст": "A área de transferência está vazia",
+  "Вставить": "Colar",
+  "Контекстное меню": "Menu de contexto",
+  "Вложений в архиве больше 16 ГиБ": "Os anexos do ZIP ultrapassam 16 GiB",
+  "Архив превышает 17 ГиБ": "O ZIP ultrapassa 17 GiB",
+  "Архив превышает 16 ГБ": "O ZIP ultrapassa 16 GB"
 }

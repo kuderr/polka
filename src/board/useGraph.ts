@@ -1,8 +1,9 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import type { NodeChangeset, EdgeChangeset } from '@xyflow/react'
 import type { BoardDocument } from './document'
-import { fromScene, pack, type Graph, type CardNode, type LinkEdge } from './Flow'
+import { watchLanguage } from '../i18n.ts'
+import { edgeLabel, fromScene, nodeLabel, pack, type Graph, type CardNode, type LinkEdge } from './Flow'
 import { duplicate, sceneLimit, without, type Block, type Scene, type Wire } from './scene'
 
 export function useGraph(doc: BoardDocument) {
@@ -19,6 +20,18 @@ export function useGraph(doc: BoardDocument) {
     current.current = g
     render(g)
   }, [])
+  // Refresh only the display labels. Keep selection, in-progress edits and history intact.
+  useEffect(
+    () =>
+      watchLanguage(() => {
+        const { nodes, edges } = current.current
+        draw({
+          nodes: nodes.map((n) => ({ ...n, ariaLabel: nodeLabel(n.data.block) })),
+          edges: edges.map((e) => ({ ...e, ariaLabel: edgeLabel(e.data?.wire) })),
+        })
+      }),
+    [draw]
+  )
   const commit = useCallback(
     (scene: Scene, keep?: Set<string>, merge = false) => {
       const previous = doc.file.scene
@@ -81,7 +94,8 @@ export function useGraph(doc: BoardDocument) {
         const lines = text.split('\n').reduce((n, line) => n + Math.max(1, Math.ceil(line.length / width)), 0)
         h = Math.min(3000, Math.max(node.height || b.h, lines * (b.kind === 'note' ? 23 : 30) + 34))
       }
-      nodes[index] = { ...node, height: h, data: { block: { ...b, text, h } } }
+      const block = { ...b, text, h }
+      nodes[index] = { ...node, height: h, data: { block }, ariaLabel: nodeLabel(block) }
       const next = { ...graph, nodes }
       draw(next)
       commit(pack(next), undefined, writing.current === id)
@@ -118,7 +132,12 @@ export function useGraph(doc: BoardDocument) {
       edit(blocks[0].id)
     }
   }
+  // Cards are unique on a board. Never duplicate just part of a mixed selection.
+  function canDuplicate(nodes = current.current.nodes.filter((n) => n.selected)) {
+    return nodes.length > 0 && nodes.every((n) => n.data.block.kind !== 'card')
+  }
   function clone() {
+    if (!canDuplicate()) return
     const { scene, created } = duplicate(pack(current.current), selection())
     if (created.size) commit(scene, created)
   }
@@ -155,6 +174,7 @@ export function useGraph(doc: BoardDocument) {
     canRedo: !!future.current.length,
     add,
     remove,
+    canDuplicate,
     clone,
     select,
     selection,

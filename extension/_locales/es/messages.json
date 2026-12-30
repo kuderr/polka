@@ -77,7 +77,7 @@
     "message": "Pestañas de esta ventana"
   },
   "tabHelp": {
-    "message": "Elige qué páginas guardar juntas. Solo se pide acceso a las pestañas para mostrar la lista."
+    "message": "Elige qué páginas guardar juntas. Solo se pide acceso a las pestañas para mostrar la lista. Se omiten las pestañas si se detectan credenciales en la URL o el título."
   },
   "chooseTabs": {
     "message": "Elegir pestañas"
@@ -165,6 +165,9 @@
   },
   "notConfirmed": {
     "message": "Polka no confirmó que se guardara. Inténtalo de nuevo."
+  },
+  "connectionChanged": {
+    "message": "La conexión ha cambiado. Comprueba la biblioteca e inténtalo de nuevo."
   },
   "connectFirst": {
     "message": "Conecta primero Polka en los ajustes de la extensión."

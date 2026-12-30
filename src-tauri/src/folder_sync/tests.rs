@@ -207,6 +207,67 @@ fn round_trip_preserves_device_settings_and_does_not_echo() -> Result<()> {
 }
 
 #[test]
+fn matching_zip_waits_for_a_complete_folder_without_publishing_or_replacing() -> Result<()> {
+    let dir = tempdir()?;
+    let cloud = tempdir()?;
+    let a = Library::open(dir.path().join("a"))?;
+    let b = Library::open(dir.path().join("b"))?;
+    let data = b"normal";
+    a.upload(0, "a.bin", 0, data, 0)?;
+    connect(&a, cloud.path())?;
+    let mut zip = backup::backup(a.clone())?;
+    backup::restore(b.clone(), zip.as_file_mut())?;
+    let original = content(&b)?;
+    assert_eq!(original, content(&a)?);
+    let token = b.sync_token();
+    let object = cloud.path().join("Polka/objects").join(hash(data));
+    fs::remove_file(&object)?;
+    assert_eq!(connect(&b, cloud.path())?["state"], "waiting");
+    assert!(!object.exists());
+    fs::write(&object, b"broken")?;
+    assert_eq!(tick(&b).unwrap_err().to_string(), "damaged");
+    fs::write(&object, data)?;
+    let head = cloud
+        .path()
+        .join(format!("Polka/heads/{}.polka", get(&a)?.device));
+    let bytes = fs::read(&head)?;
+    let mut broken = bytes.clone();
+    *broken.last_mut().unwrap() = b'!';
+    fs::write(&head, broken)?;
+    assert_eq!(tick(&b).unwrap_err().to_string(), "damaged");
+    fs::write(&head, &bytes)?;
+    clear_bytes();
+    assert_eq!(tick(&b)?["state"], "ready");
+    assert_eq!(hashed_bytes(), 2 * data.len() as u64);
+    assert_eq!(b.sync_token(), token);
+    assert_eq!(content(&b)?, original);
+    assert_eq!(inspect(&b, cloud.path())?.len(), 1);
+    clear_bytes();
+    assert_eq!(tick(&b)?["state"], "ready");
+    assert_eq!(hashed_bytes(), 0);
+    Ok(())
+}
+
+#[test]
+fn confirming_an_already_verified_digest_does_not_reread_media() -> Result<()> {
+    let dir = tempdir()?;
+    let cloud = tempdir()?;
+    let a = Library::open(dir.path().join("a"))?;
+    let b = Library::open(dir.path().join("b"))?;
+    a.upload(0, "a.bin", 0, b"contents", 0)?;
+    connect(&a, cloud.path())?;
+    add(&b, "Unrelated")?;
+    let conflict = connect(&b, cloud.path())?;
+    assert_eq!(conflict["state"], "conflict");
+    run(&b, choose(&conflict, false), true)?;
+    assert_eq!(inspect(&a, cloud.path())?.len(), 2);
+    clear_bytes();
+    assert_eq!(tick(&a)?["state"], "ready");
+    assert_eq!(hashed_bytes(), 0);
+    Ok(())
+}
+
+#[test]
 fn attaching_nonempty_library_requires_a_fresh_choice_and_keeps_both_archives() -> Result<()> {
     let dir = tempdir()?;
     let cloud = tempdir()?;
@@ -507,6 +568,44 @@ fn refuses_database_paths_foreign_directories_and_changed_collection_id() -> Res
     Ok(())
 }
 
+#[test]
+fn swapping_the_collection_after_reading_heads_prevents_uploading_local_media() -> Result<()> {
+    let dir = tempdir()?;
+    let cloud = tempdir()?;
+    let a = Library::open(dir.path().join("a"))?;
+    let b = Library::open(dir.path().join("b"))?;
+    connect(&a, cloud.path())?;
+    let data = b"only for the first collection";
+    a.upload(0, "private.bin", 0, data, 0)?;
+    let stale = Folder::open(&a, cloud.path(), false)?;
+    let heads = stale.heads()?;
+    let head = heads.values().next().unwrap();
+    let previous = stale.read(head)?;
+    let catalog = Catalog::new(a.archive_snapshot()?)?;
+    fs::rename(cloud.path().join("Polka"), cloud.path().join("previous"))?;
+    add(&b, "Other collection")?;
+    connect(&b, cloud.path())?;
+    let other_heads = inspect(&b, cloud.path())?;
+    clear_bytes();
+    assert_eq!(
+        stale.transfer(&a, &catalog, true).unwrap_err().to_string(),
+        "invalid_folder"
+    );
+    assert_eq!(hashed_bytes(), 0);
+    assert_eq!(
+        stale
+            .publish(head, &previous, &heads, || Ok(()))
+            .unwrap_err()
+            .to_string(),
+        "invalid_folder"
+    );
+    assert!(other_heads == inspect(&b, cloud.path())?);
+    assert_eq!(fs::read_dir(cloud.path().join("Polka/objects"))?.count(), 0);
+    assert_eq!(fs::read_dir(cloud.path().join("Polka/heads"))?.count(), 1);
+    assert_eq!(fs::read(a.file(&hash(data))?)?, data);
+    Ok(())
+}
+
 #[cfg(unix)]
 #[test]
 fn symlink_instead_of_an_object_is_refused() -> Result<()> {
@@ -546,6 +645,42 @@ fn fractional_ink_points_survive_a_round_trip() -> Result<()> {
     )?;
     connect(&a, cloud.path())?;
     assert_eq!(connect(&b, cloud.path())?["state"], "changed");
+    assert_eq!(content(&a)?, content(&b)?);
+    Ok(())
+}
+
+#[test]
+fn failed_first_write_preserves_the_creators_right_to_retry_after_disconnect() -> Result<()> {
+    let dir = tempdir()?;
+    let cloud = tempdir()?;
+    let a = Library::open(dir.path().join("a"))?;
+    let b = Library::open(dir.path().join("b"))?;
+    add(&a, "First")?;
+    let folder = Folder::open(&a, cloud.path(), true)?;
+    let mut profile = Profile::new(&*a.conn()?, cloud.path().into(), &folder)?;
+    let heads = folder.heads()?;
+
+    // Simulate a drive whose heads directory disappeared after enumeration,
+    // before Polka could finish writing the very first snapshot.
+    let target = cloud.path().join("Polka/heads");
+    let parked = cloud.path().join("parked");
+    fs::rename(&target, &parked)?;
+    let mut pass = Pass {
+        lib: &a,
+        p: &mut profile,
+        folder: &folder,
+        heads,
+        token: a.sync_token(),
+    };
+    assert!(pass.step(None, true).is_err());
+    run(&a, Action::Disconnect, false)?;
+    drop(a);
+    fs::rename(&parked, &target)?;
+
+    assert_eq!(connect(&b, cloud.path())?["state"], "waiting");
+    let a = Library::open(dir.path().join("a"))?;
+    assert_eq!(connect(&a, cloud.path())?["state"], "ready");
+    assert_eq!(tick(&b)?["state"], "changed");
     assert_eq!(content(&a)?, content(&b)?);
     Ok(())
 }

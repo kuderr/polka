@@ -1,44 +1,76 @@
-# Сборка и выпуск Polka
+# Building and releasing Polka
 
-Обычный запуск из исходников описан в [руководстве](GUIDE.md#разработка). Здесь собраны шаги для выпуска пакетов и обновления [публичного сайта](https://kuderr.github.io/polka/). Для проверки достаточно чистой копии репозитория. Библиотека, профиль и ключи пользователя не нужны.
+For a normal build from source, see [Development](GUIDE.md#development). This guide covers release packages and the [public website](https://kuderr.github.io/polka/). Work from a clean checkout at the repository root. Use disposable profiles and the built-in demo library for testing and screenshots. Keep personal libraries, profiles and keys out of the checkout and all artifacts.
 
-## Что запускается в GitHub Actions
+## GitHub Actions
 
-| Процесс | Когда работает | Результат |
+| Workflow | When it runs | What it does |
 | --- | --- | --- |
-| [CI](../.github/workflows/ci.yml) | Запросы на слияние, изменения кода в `main`, ручной запуск | Проверки TypeScript, тесты Node и Rust, Clippy, Chromium, Firefox, WebKit, расширение, MCP и нагрузка на 10 000 карточках |
-| [Release](../.github/workflows/release.yml) | Изменение сценария упаковки, ручной запуск, тег версии | Сборки на Windows, Debian и macOS, тест MCP в настольной сборке, архивы и SHA-256 |
-| [Pages](../.github/workflows/pages.yml) | Изменения сайта, успешная сборка Release, ручной запуск | Проверка восьми языков, клавиатуры, ссылок, адаптивности и публикация `site/` |
+| [CI](../.github/workflows/ci.yml) | Pull requests, most pushes to `main`, manual runs and calls from Release | Checks TypeScript, builds the shared client, runs Node and Rust tests, checks formatting and Clippy, tests the app in Chromium, Firefox and WebKit, exercises the extension and MCP, and runs a 10,000-card load test |
+| [Release](../.github/workflows/release.yml) | Changes to the listed packaging scripts and tests on `main`, manual runs and version tags | Calls CI, builds on Windows, Debian and macOS, tests the packages and MCP, assembles downloads and writes SHA-256 checksums |
+| [Pages](../.github/workflows/pages.yml) | Relevant site changes on pull requests and `main`, successful Release runs and manual runs | Checks eight languages, keyboard controls, links and responsive layouts in three browsers. Deploys `site/` from `main` once matching downloads are available |
 
-Шаг `test:load` пишет сводку в GitHub Actions и сохраняет `benchmark-load.json` и `benchmark-load.md` в артефакте `load-test` на 14 дней. В проверку входят восемь одновременных клиентов записи, один клиент чтения, обработка дублей и откат пакета с ошибкой. Для пяти пачек по 40 ссылок отдельно измеряется время от отправки через модуль расширения до показа в открытом окне. Пороги в [тесте](../tests/benchmark.mjs) ловят большие замедления на общих машинах. Для точных сравнений повтори замеры несколько раз на одной машине.
+CI skips pushes to `main` that change only `site/`, Markdown files, `docs/images/` or the Pages workflow. The [load test](../tests/benchmark.mjs) runs eight concurrent writers and one reader. It checks duplicate handling, incremental updates and rollback of an invalid batch. For five batches of 40 links, it times each batch from submission through the extension module to display in an open window. The thresholds catch large slowdowns on shared runners. Compare several runs on the same machine for closer measurements.
 
-**Только отправка тега версии публикует релиз.** Ручной запуск Release в [Actions](https://github.com/kuderr/polka/actions/workflows/release.yml) даёт пробные файлы в артефакте `downloads`. Сайт публикуется из `main` после проверки состава релиза. Пока текущая версия не выпущена, предыдущий сайт остаётся доступен.
+`npm run test:load` writes a GitHub Actions job summary. The `load-test` artifact retains `benchmark-load.json` and `benchmark-load.md` for 14 days.
 
-После публикации отдельная задача с доступом на чтение сверяет все восемь HTML-страниц, стили и сценарий с текущим коммитом. Затем Chromium открывает публичный адрес на восьми языках и проверяет меню, галерею, анимацию, выбор загрузки, работу без JavaScript и отсутствие внешних запросов. Если проверка не прошла, проверь журнал задачи и сам сайт. Повторный запуск проверки доступен в Actions.
+**Only a version tag push publishes a GitHub release.** A manual [Release run](https://github.com/kuderr/polka/actions/workflows/release.yml) produces a trial `downloads` artifact, available for seven days. A successful run also triggers Pages. The [download check](../scripts/check-downloads.mjs) compares the latest public release with the version in `package.json` and checks the linked assets. If that version is still pending, the previous site stays online.
 
-Во время Release каждая настольная сборка проходит проверку MCP. На чистом Windows-раннере `node tests/commands-windows.mjs` сначала передаёт команды подключения тестовому сценарию в Windows PowerShell и PowerShell 7. Проверяются точные аргументы npm-обёртки, пути и флаги обоих режимов доступа. Для проверки окна WebView2 сценарий `tests/desktop-windows.ps1` создаёт временного обычного пользователя на одноразовой машине GitHub и удаляет его по завершении. Так действуют настройки [изоляции профиля WebView2](https://github.com/MicrosoftEdge/WebView2Feedback/issues/5645). `node tests/desktop.mjs` проверяет переназначение сочетаний, смену языка, быстрый ввод, трей и подключение к другой библиотеке. Затем отдельный тест запускает установщик NSIS для текущего пользователя и по очереди открывает установленную и переносную программы. Для каждой Chromium открывает встроенный сайт, сохраняет заметки, перетаскивает карточку и создаёт доску. Установщик использует [стандартную загрузку WebView2 в Tauri](https://v2.tauri.app/distribute/windows-installer/). Тест проверяет наличие среды по [инструкции Microsoft](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/distribution). В macOS на Intel собираются универсальные приложение и сервер. Сценарий монтирует DMG, проверяет обе архитектуры с `lipo`, запускает приложение и подключает WebKit к его встроенному серверу через одноразовую ссылку. Linux-пакет собирается на Debian 12, затем устанавливается на отдельную Ubuntu 24.04. Под X11 тест открывает программу, вводит заметку и проверяет запись через API.
+After deployment, a separate read-only job compares the published HTML files, stylesheet and script with the checked-out commit. Chromium then checks the live site in eight languages, including the menu, gallery, animation, platform downloads, basic functionality without JavaScript and requests to other origins. If the check fails, inspect the job log and the live site. You can rerun the check in Actions.
 
-## Подготовка версии
+## What the package tests cover
 
-1. Согласуй версии в `package.json`, `package-lock.json`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock` и `src-tauri/tauri.conf.json`. У расширения собственная версия. Обнови [историю](../CHANGELOG.md) и создай `docs/releases/vX.Y.Z.md`.
-2. Выполни `npm ci`, `npm run site` и `python scripts/package.py check`. Нужен Python 3.11 или новее. Если изменились зависимости, обнови [уведомления](THIRD_PARTY.txt) через `python scripts/notices.py` после `cargo fetch --manifest-path src-tauri/Cargo.toml --locked`.
-3. Проверь [приложение](GUIDE.md#проверки) и сайт. Для проверок на машине с Chrome используй `npm run test:site`. Для Chromium, установленного Playwright, задай `CHROME_CHANNEL=chromium`. Переменная `POLKA_SITE_BROWSER` выбирает движок лендинга, `POLKA_TEST_BROWSER` задаёт движок приложения. В Pages и CI проходят все три варианта — `chromium`, `firefox` и `webkit`. Для установки используй `npm exec -- playwright-core install chromium firefox webkit --no-shell`.
-4. После отправки изменений в `main` проверь CI, Pages и пробный Release. Убедись, что в исходниках и снимках нет реальных данных пользователя. Для выпуска отправь аннотированный тег из проверенного коммита.
+Each packaging host runs the folder sync tests against a shared set of fixtures, including a snapshot created on Windows. The workflow tests MCP in each desktop build. On macOS, the packaging script tests the universal server first, then the DMG test runs MCP from the mounted app.
 
-```sh
-git tag -a vX.Y.Z -m "Polka X.Y.Z"
-git push origin refs/tags/vX.Y.Z
-```
+- **Windows.** On a clean runner, `node tests/commands-windows.mjs` passes sample connection commands to a test script in Windows PowerShell and PowerShell 7. It checks the paths and flags received by npm wrappers in both access modes. A separate `.cmd` wrapper verifies that the VS Code command passes a single JSON argument, even when a path contains spaces. For the WebView2 test, `tests/desktop-windows.ps1` creates a temporary standard user on a disposable GitHub runner and removes the account afterward. This allows [WebView2 profile isolation](https://github.com/MicrosoftEdge/WebView2Feedback/issues/5645) to take effect. `node tests/desktop.mjs --folder-picker` exercises shortcut changes, language switching, quick capture, the system tray, the native folder picker and connecting to a different library.
+- **Windows installer.** A separate test runs the per-user NSIS installer, then launches the installed and portable apps in turn. For each one, Chromium opens the embedded web client, saves notes, drags a card and creates a board. The installer uses [Tauri’s default WebView2 download mechanism](https://v2.tauri.app/distribute/windows-installer/). The test checks the runtime using [Microsoft’s detection instructions](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/distribution).
+- **macOS.** An Intel runner builds the universal app and server. The test mounts the DMG, verifies the code signature, checks both architectures with `lipo`, launches the app and connects WebKit to the embedded server through a one-time link. The builds use ad hoc signatures. Native startup on Apple silicon and Gatekeeper checks on a downloaded app require separate verification.
+- **Linux.** The workflow builds the DEB on Debian 12 and installs it on a separate Ubuntu 24.04 runner. The X11 test opens the WebKitGTK app, types a note and verifies the saved content through the API.
 
-5. Свежий [релиз](https://github.com/kuderr/polka/releases/latest) должен содержать файлы для трёх платформ, расширение, сервер, ZIP со снимком кода, уведомления и контрольные суммы. После выпуска выполни `node scripts/check-downloads.mjs` и `node tests/site.mjs --deployed`. В настройках Pages в качестве источника выбери GitHub Actions.
+See the [verification report](STATUS.md) for what has actually run for each version, including any gaps in platform coverage.
 
-Проверяй файлы рядом со скачанным `SHA256SUMS.txt`. Для Linux можно выполнить `sha256sum -c SHA256SUMS.txt`, для macOS — `shasum -a 256 -c SHA256SUMS.txt`. В PowerShell команда `Get-FileHash .\Polka.exe -Algorithm SHA256` выведет хеш переносной версии. Архив ветки `main` меняется после каждого обновления. Для воспроизведения конкретной сборки нужен `Polka-Source.zip` из того же релиза.
+## Prepare a version
 
-Для локальной проверки упаковки есть `python scripts/package.py windows`, `macos` и `linux`. Каждую команду запускай на соответствующей ОС после установки [зависимостей Tauri](https://v2.tauri.app/start/prerequisites/). Для Mac добавь обе цели Rust из руководства. Сборка рабочего стола и отдельный сервер используют разные возможности Cargo. У команды `npm run server` уже есть параметры `--no-default-features --features server`.
+1. Match the version in `package.json`, `package-lock.json`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock` and `src-tauri/tauri.conf.json`. The extension has its own version. Update the [changelog](../CHANGELOG.md) and add `docs/releases/vX.Y.Z.md` for the release notes. Check that the Pages source in the repository settings is **GitHub Actions**.
+2. Use Node.js 24.13 or later and Python 3.11 or later. Run `npm ci`, `npm run site` and `python scripts/package.py check`. Use `npm.cmd` in Windows PowerShell and `python3` on systems where that is the Python 3 command. The package check validates versions, MIT license metadata and the extension file list. Review the [third-party notices](THIRD_PARTY.txt) when the version or dependencies change. Run `cargo fetch --manifest-path src-tauri/Cargo.toml --locked` and then `python scripts/notices.py` to regenerate them. Check the reported count of uncached crates.
+3. Run the [app tests](GUIDE.md#tests) and `npm run test:site`. The default Chromium channel uses installed Chrome. To use Playwright’s browsers, run `npm exec -- playwright-core install chromium firefox webkit --no-shell` and set `CHROME_CHANNEL=chromium`. Choose the website engine with `POLKA_SITE_BROWSER` and the app engine with `POLKA_TEST_BROWSER`. CI and Pages exercise `chromium`, `firefox` and `webkit`.
+4. Review the files you plan to commit, especially screenshots and generated pages. Confirm that the checkout includes every source file and contains no personal data. After pushing to `main`, check CI and Pages and run a trial Release for the commit you intend to tag. Download and inspect the `downloads` artifact, verify its checksums and compare the load test results with prior runs on comparable hardware.
+5. For an authorized release, check out the verified commit, replace `X.Y.Z` with the version number and push an annotated tag.
 
-## Сайт и иллюстрации
+   ```sh
+   git tag -a vX.Y.Z -m "Polka X.Y.Z"
+   git push origin refs/tags/vX.Y.Z
+   ```
 
-Страницы не требуют сервера приложения или ключей. Тексты восьми языков находятся в [scripts/site-languages.mjs](../scripts/site-languages.mjs), разметка в [scripts/site.mjs](../scripts/site.mjs). Команда `npm run site` обновляет все восемь HTML-страниц в `site/`. Стили и поведение находятся в `site/style.css` и `site/site.js`. Локальная проверка использует тот же префикс `/polka/`, что и GitHub Pages.
+6. Check the [published release](https://github.com/kuderr/polka/releases/latest) against the release notes. Expect four desktop files across three platforms, the extension ZIP, server ZIP, source ZIP, third-party notices and checksum manifest. Once the workflows finish, run `node scripts/check-downloads.mjs` and `node tests/site.mjs --deployed`. If the download check reports that it is waiting for a release, the matching version is still unavailable.
+
+### Check the downloads
+
+Put the eight downloads and `SHA256SUMS.txt` in the same directory. Run `sha256sum -c SHA256SUMS.txt` on Linux or `shasum -a 256 -c SHA256SUMS.txt` on macOS. In PowerShell, `Get-FileHash .\Polka.exe -Algorithm SHA256` prints the portable app’s hash for comparison with the manifest.
+
+The `main` branch archive changes with each update. Use `Polka-Source.zip` from the same release to reproduce a specific build. The [packaging script](../scripts/package.py) creates that archive from Git `HEAD`, so it includes only committed files.
+
+### Check native packaging locally
+
+Install the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) on the target OS and run the matching command. On macOS, add both Rust targets listed under [Development](GUIDE.md#development).
+
+| Host | Command |
+| --- | --- |
+| Windows x64 | `python scripts/package.py windows` |
+| macOS | `python3 scripts/package.py macos` |
+| Linux x64 | `python3 scripts/package.py linux` |
+
+The script places native packages and server binaries in `build/packages/`. The desktop and standalone server builds use different Cargo features. `npm run server` builds the shared client first and passes `--no-default-features --features server` to Cargo.
+
+To reproduce the assembly step, gather the staged files from all three platforms under `build/packages/` in a clean checkout of the same commit, then run `python scripts/package.py assemble`. The nine release files go to `build/release/`.
+
+## Website and illustrations
+
+Run `npm run test:docs` to check links to local files and website sections across the repository. It also checks the language menus, localized screenshots and download targets in all eight README files. The [download check](../scripts/check-downloads.mjs) compares those targets with the published assets when the release is available.
+
+The static site works independently of the library server and requires no keys. The [home page](https://kuderr.github.io/polka/) checks for a saved language first, then the browser’s preferred language, and falls back to English. An explicit `?lang=ja` query takes priority for that visit. Without JavaScript, the home page shows English. For a stable language link, use a localized path such as [English](https://kuderr.github.io/polka/en.html) or [Russian](https://kuderr.github.io/polka/ru.html). Link directly to `#sync`, `#storage`, `#speed`, `#connect` or `#install` for a specific section.
+
+Edit the copy in [site-languages.mjs](../scripts/site-languages.mjs) and [site-guide.mjs](../scripts/site-guide.mjs). The templates live in [site.mjs](../scripts/site.mjs) and [site-panels.mjs](../scripts/site-panels.mjs). Styles and behavior live in [style.css](../site/style.css) and [site.js](../site/site.js). Rebuild the entry page and all eight language pages with `npm run site`. Local tests use the same `/polka/` prefix as GitHub Pages.
 
 ```sh
 npm run site
@@ -47,9 +79,17 @@ node tests/site.mjs --preview
 node tests/site.mjs --social
 ```
 
-Снимки для просмотра лежат в `tests/results/`. Только команда `--social` обновляет обложки для ссылок в `site/media/`. Для новых снимков приложения выполни `npm run server` и `npm run showcase` с установленным Chromium. Скрипт создаёт отдельную учебную библиотеку на каждом языке и обновляет галереи 1440 × 900. После этого снова запусти `npm run site`. Для проверки одной локали без записи в `site/` укажи `POLKA_SHOWCASE_LOCALE` и запусти `node tests/showcase.mjs`. В репозиторий попадают только демонстрационные снимки.
+### Update the measurements
 
-3D-папка построена из геометрии и иллюстраций примера Polka. Сцена создаётся в отдельном фоновом процессе Blender 5.3. Файлы уже отрендерены и включены в репозиторий. Для изменения сцены используй [scripts/site_art.py](../scripts/site_art.py).
+The storage diagram and charts work without JavaScript. The charts show the median of five runs for each library size. To refresh them, build the server with `npm run server` and run `npm run test:load` with `POLKA_BENCH_ITEMS` set to `10000`, `50000` and `100000` in turn. Repeat the series five times on the same machine with the same settings. Save `tests/results/benchmark-load.json` after each run, before the next one overwrites it.
+
+Update the environment details and the 15 measurements in [site/measurements.json](../site/measurements.json). Each entry contains `items`, `openToFirstCardMs`, `searchEndToEndMs` and `newNoteEndToEndMs`. Each chart uses a zero baseline and the largest median for that operation as its upper bound. Rebuild and test the site after updating the file.
+
+### Refresh screenshots and artwork
+
+`--preview` writes review screenshots to `tests/results/`. `--social` updates the social sharing images in `site/media/`. For new app screenshots, use Chrome or set `CHROME_CHANNEL=chromium` for the Chromium build from Playwright. Run `npm run server` and then `npm run showcase`. The script creates an isolated demo library for each language and updates the 1440 × 900 galleries. To preview one language without changing `site/`, set `POLKA_SHOWCASE_LOCALE` to a locale such as `en` and run `node tests/showcase.mjs`. Commit only demo screenshots. Run `npm run site` and `npm run test:site` again after changing the galleries.
+
+The 3D folder uses custom geometry and artwork from Polka’s demo. The rendered assets are already in the repository. To edit the scene, use [scripts/site_art.py](../scripts/site_art.py) in a separate Blender 5.3 background process.
 
 ```sh
 blender -b --factory-startup --python-exit-code 1 --python scripts/site_art.py -- preview
@@ -57,4 +97,6 @@ blender -b --factory-startup --python-exit-code 1 --python scripts/site_art.py -
 blender -b --factory-startup --python-exit-code 1 --python scripts/site_art.py -- motion
 ```
 
-Шрифты [Inter](../site/fonts/Inter.txt) и [Lora](../site/fonts/Lora.txt) взяты из Fontsource 6.0.1. Значок GitHub взят из [Octicons](../site/media/Octicons.txt) 19.44.0. Сайт загружает шрифты, иллюстрации и сценарии со своего домена.
+`preview` writes two PNGs to `build/art/`. `cover` updates the two WebP stills in `site/media/` and `motion` writes the frames to `site/motion/`.
+
+[Inter](../site/fonts/Inter.txt) and [Lora](../site/fonts/Lora.txt) come from Fontsource 6.0.1. The GitHub mark comes from [Octicons](../site/media/Octicons.txt) 19.44.0. The site serves fonts, images and scripts from its own origin.

@@ -134,6 +134,7 @@ const protectedKeys = new Set([
   'Alt+Shift+KeyU',
   'Alt+Shift+KeyV',
   'F2',
+  'Shift+F10',
   'F5',
   'F11',
   'F12',
@@ -190,7 +191,8 @@ export function decodeBindings(raw: string | null, native = desktop): Bindings {
     for (const id of actions) {
       if (!Object.hasOwn(change, id)) continue
       if (typeof change[id] !== 'string') return base
-      keys[id] = change[id]
+      // Betas allowed overriding the platform context menu. Keep the rest of the user's map.
+      keys[id] = change[id] === 'Shift+F10' ? '' : change[id]
     }
     if (actions.some((id) => bindingIssue(id, keys[id], keys, '', native))) return base
     return keys

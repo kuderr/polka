@@ -1,12 +1,12 @@
 ---
-name: Идея
-about: Как упростить работу с материалами
+name: Feature idea
+about: Suggest a way to make working with your library easier
 ---
 
-**Какую задачу ты решаешь?**
+**What are you trying to do?**
 
-<!-- Приведи короткий пример без личных материалов и ссылок доступа. -->
+<!-- Give a short example. Leave out personal content and links that grant access to your library. -->
 
-**Что сейчас приходится делать вручную?**
+**Which steps do you have to do by hand today?**
 
-**Какой результат хочется получить?**
+**What would you like to happen instead?**

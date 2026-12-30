@@ -308,8 +308,8 @@ async fn restore(State(app): State<Shared>, data: Body) -> Response {
             return error("Передача архива прервана");
         };
         size += chunk.len() as u64;
-        if size > 16 * 1024 * 1024 * 1024 {
-            return error("Архив превышает 16 ГБ");
+        if let Err(e) = backup::LIMITS.check_container(size) {
+            return error(&e.to_string());
         }
         if file.write_all(&chunk).await.is_err() {
             return error("Ошибка записи архива");

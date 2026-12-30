@@ -1,0 +1,106 @@
+{
+  "polka": "1.3.0",
+  "os": "Windows 11 x64",
+  "cpu": "Intel Core i7-13700K",
+  "memoryGiB": 32,
+  "chromium": "161.0.8219.4",
+  "viewport": [
+    1250,
+    840
+  ],
+  "previews": false,
+  "reducedMotion": true,
+  "command": "npm run test:load",
+  "runs": [
+    {
+      "items": 10000,
+      "openToFirstCardMs": 500.7,
+      "searchEndToEndMs": 24.2,
+      "newNoteEndToEndMs": 61.2
+    },
+    {
+      "items": 50000,
+      "openToFirstCardMs": 1357.1,
+      "searchEndToEndMs": 36.3,
+      "newNoteEndToEndMs": 72.8
+    },
+    {
+      "items": 100000,
+      "openToFirstCardMs": 1654.2,
+      "searchEndToEndMs": 60.6,
+      "newNoteEndToEndMs": 90.6
+    },
+    {
+      "items": 10000,
+      "openToFirstCardMs": 483.4,
+      "searchEndToEndMs": 24.1,
+      "newNoteEndToEndMs": 60.9
+    },
+    {
+      "items": 50000,
+      "openToFirstCardMs": 1311.4,
+      "searchEndToEndMs": 36.3,
+      "newNoteEndToEndMs": 66.7
+    },
+    {
+      "items": 100000,
+      "openToFirstCardMs": 1131.1,
+      "searchEndToEndMs": 42.7,
+      "newNoteEndToEndMs": 66.3
+    },
+    {
+      "items": 10000,
+      "openToFirstCardMs": 391.2,
+      "searchEndToEndMs": 24.2,
+      "newNoteEndToEndMs": 48.5
+    },
+    {
+      "items": 50000,
+      "openToFirstCardMs": 1058.6,
+      "searchEndToEndMs": 30.3,
+      "newNoteEndToEndMs": 54.6
+    },
+    {
+      "items": 100000,
+      "openToFirstCardMs": 1123.5,
+      "searchEndToEndMs": 42.3,
+      "newNoteEndToEndMs": 66.7
+    },
+    {
+      "items": 10000,
+      "openToFirstCardMs": 380.7,
+      "searchEndToEndMs": 21.2,
+      "newNoteEndToEndMs": 48.4
+    },
+    {
+      "items": 50000,
+      "openToFirstCardMs": 1011.7,
+      "searchEndToEndMs": 30.2,
+      "newNoteEndToEndMs": 54.3
+    },
+    {
+      "items": 100000,
+      "openToFirstCardMs": 1106,
+      "searchEndToEndMs": 42.3,
+      "newNoteEndToEndMs": 66.5
+    },
+    {
+      "items": 10000,
+      "openToFirstCardMs": 385.9,
+      "searchEndToEndMs": 24.1,
+      "newNoteEndToEndMs": 54.4
+    },
+    {
+      "items": 50000,
+      "openToFirstCardMs": 1041.1,
+      "searchEndToEndMs": 27.5,
+      "newNoteEndToEndMs": 48.8
+    },
+    {
+      "items": 100000,
+      "openToFirstCardMs": 1138.9,
+      "searchEndToEndMs": 45.9,
+      "newNoteEndToEndMs": 68.1
+    }
+  ]
+}

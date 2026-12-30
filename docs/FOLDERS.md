@@ -1,46 +1,57 @@
-# Одна библиотека на двух компьютерах через папку
+# Sync your library through a folder
 
-Работай по очереди на Windows, Mac и Linux, даже без интернета. На каждом компьютере останется своя библиотека Polka. Когда появится связь, файлы между ними перенесёт установленный клиент облака, например iCloud Drive, OneDrive или Dropbox. Подойдёт любая доступная для записи папка, если её содержимое переносится между устройствами.
+Use Polka on Windows, macOS and Linux, switching between computers even when you work offline. Each computer keeps its own local library. When you reconnect, your sync app transfers the files between devices. You can use iCloud Drive, OneDrive, Dropbox or any writable folder you can copy between computers.
 
-Для разового переезда удобнее **ZIP**. Для одновременной работы с одной базой с нескольких устройств подойдёт [общий сервер](SERVER.md).
+For a one-time move, use a [ZIP backup](GUIDE.md#move-or-share-your-library). To edit the same library on several devices at once, use a [shared server](SERVER.md#share-one-library-across-devices).
 
-Если в соседней вкладке открыт несохранённый черновик доски, после смены версии выбери «Сохранить копию» до перезагрузки. Так правки останутся на отдельной доске. Если Polka не сможет однозначно определить карточку, она предложит оставить на её месте заметку с исходным заголовком и связями.
+## Set up the first computer
 
-## Подключить первый компьютер
+1. Start on the computer that already has your items. Open **Settings → Backup → Save ZIP**. Keep the archive outside the folder you plan to sync.
+2. Create a folder such as `Study` on your cloud drive. Set it to stay available offline so you can open the files without an internet connection.
+3. In the desktop app, go to **Settings → Library → Library folder → Choose folder**. Select `Study`. Polka creates a `Polka` subfolder inside it.
+4. Click **Check now**. Wait for your sync app to finish uploading and for the files in `Study/Polka` to appear on the second computer. The time shown in Polka refers to the version on this computer. Check your sync app to confirm delivery to the other device.
 
-1. Начни с компьютера, где уже собраны материалы. Открой «Настройки» → «Резервная копия» → «Сохранить ZIP». Положи архив отдельно от синхронизируемой папки.
-2. Создай в своём облаке папку, например `Учёба`. Включи для неё хранение на устройстве, чтобы файлы открывались и без интернета.
-3. В Polka открой «Настройки» → «Библиотека» → «Папка с данными» → «Выбрать папку». Укажи `Учёба`. Polka сама создаст внутри каталог `Polka`.
-4. Нажми «Проверить сейчас». Дождись, пока облачный клиент закончит отправку и на втором компьютере появятся файлы из `Учёба/Polka`. Время в Polka отражает состояние на этом компьютере. Доставку на другие устройства подтверждает облачный клиент.
+## Connect the second computer
 
-## Подключить второй компьютер
+1. Download the entire folder and keep it available offline. If you already have items on this computer, save a separate ZIP backup first.
+2. Open the same settings in the desktop app. Select **the same `Study` folder**, one level above `Polka`. The full path can differ between computers.
+3. If the local library is empty, Polka loads the items automatically. Find a familiar card and open an attachment. If both libraries contain data and the versions differ, Polka asks which version to use.
 
-1. Скачай папку целиком и оставь её доступной без интернета. Если на этом компьютере уже есть материалы, сначала сохрани их в отдельный ZIP.
-2. В настольной Polka выбери через те же настройки **ту же папку `Учёба`**, на уровень выше `Polka`. Путь на диске может отличаться.
-3. В пустую библиотеку материалы загрузятся автоматически. Проверь знакомую карточку и открой вложение. Если две заполненные библиотеки различаются, Polka предложит выбрать версию.
+Polka checks for changes automatically while the desktop app is running with the local library open. Before switching computers, save your edits, close **Quick capture** and click **Check now**. Wait for your sync app to finish transferring the files. When you quit, Polka tries to write the latest changes to the folder. If it runs out of time, it tries again the next time it starts.
 
-Проверки идут автоматически, пока запущена настольная Polka с местной библиотекой. Перед сменой компьютера сохрани правки, закрой быстрый ввод, нажми «Проверить сейчас» и дождись завершения передачи в облаке. При выходе Polka попробует записать последние изменения в папку. Если не успеет, повторит попытку при следующем запуске.
+## Resolve conflicting edits
 
-## Если версии расходятся
+If you edit both copies before the transfer finishes, Polka may ask you to choose a version. Pause editing on both computers.
 
-Так бывает, если на двух компьютерах поработали до завершения обмена. Приостанови правки на обоих. В разделе «Папка с данными» сравни число материалов, время и короткий код версий. Выбери «На этом компьютере» или «В папке» и нажми «Применить выбранную версию». **Выбор касается всей библиотеки.** Отдельные правки из разных версий автоматически не объединяются.
+1. In **Settings → Library → Library folder**, compare the item counts, timestamps and seven-character version codes.
+2. Select **On this computer** or **In folder**, then click **Use selected version**. **Your choice applies to the whole library on all devices.** Polka cannot automatically merge individual edits. If the versions change before you confirm, refresh the list and choose again.
+3. Wait for the selected version to reach your other devices before resuming work.
 
-Перед применением Polka сохраняет все предложенные версии в ZIP на этом компьютере. Путь появится в строке «Копии версий» под кнопками. В каталоге `sync-conflicts` у архивов есть тот же короткий код, что и у версий. `polka-local-…` соответствует местной версии, `polka-folder-…` — версии из папки. Нужный архив восстанови через «Настройки» → «Резервная копия» → «Восстановить» в **отдельной пустой библиотеке** без подключённой папки. Пример запуска отдельной библиотеки есть в [инструкции для сервера](SERVER.md).
+If another tab has an unsaved board draft when the library changes, choose **Save a copy** in that tab before reloading. Polka saves your edits on a separate board. If a card no longer has an exact match, Polka offers to replace it with a note that keeps the original title and connections.
 
-## Если Polka ждёт файлы
+### Recover a different version
 
-Проверь, что диск подключён, облачный клиент завершил загрузку, а для папки включено хранение на устройстве. Заверши редактирование и нажми «Проверить сейчас». Если первый запуск прервался, начни с компьютера, который создавал папку. Когда в папке нет файлов версий, другой компьютер ждёт их появления. Местные материалы сохраняются.
+Before applying your choice, Polka saves **every version offered**, including the one you selected, as a ZIP on this computer. Look under **Version backups** below the buttons for the path to `sync-conflicts`. Each archive name includes the version code from the list. Files starting with `polka-local-` hold the local version. Files starting with `polka-folder-` hold versions from the folder.
 
-Если обмен так и не начался или папка повреждена, сохрани отдельные ZIP на каждом компьютере. Отключи папку на обоих, оставь старые файлы на месте и повтори подключение с **новой пустой папкой**, начиная с нужной версии.
+To inspect another version, [run a second library](SERVER.md#run-a-second-library). In that **empty library with no sync folder connected**, go to **Settings → Backup → Restore** and select the ZIP you need.
 
-## Что лежит на диске
+## If Polka is waiting for files
 
-- В `Polka` хранятся идентификатор коллекции, каталоги устройств в `heads` и вложения с обложками в `objects`. Передаются карточки, корзина, папки, списки, ручной порядок и доски. Polka не шифрует эти данные и ZIP. Храни их в закрытой папке.
-- Рабочая база SQLite, ключи доступа, разрешения агентов и настройки интерфейса остаются на устройстве. Не переноси рабочую базу в облако и не редактируй служебные файлы вручную.
-- Заложи место для местной библиотеки, копии в облачной папке и ZIP. Одинаковые вложения хранятся в `objects` один раз. Старые вложения могут оставаться там для других устройств. Удаления карточек тоже синхронизируются, поэтому регулярно сохраняй независимый ZIP.
+Check that the drive is connected, your sync app has finished downloading and the folder is available offline. Finish editing, close **Quick capture** and save or discard any clipboard drafts. Then click **Check now**.
 
-## Отключить папку или перейти на сервер
+If the initial setup was interrupted, reopen Polka on the computer that created the folder first. While the folder has no version files, other computers wait for them to arrive. Your local items stay in place.
 
-Выбери «Отключить папку» → «Отключить и оставить файлы». Обмен прекратится на этом компьютере. Местная библиотека и файлы в облаке сохранятся.
+If syncing still fails or the files are damaged, make a separate ZIP backup on each computer. Disconnect the folder on both computers and leave the old files in place. Start again with a **new, empty folder** on the computer that has the version you want to keep.
 
-Для работы с [сервером](SERVER.md) открой «Настройки» → «Библиотека» → «Подключиться к другой библиотеке». Пока открыт удалённый сервер, обмен с местной папкой приостановлен. Местные данные на сервер автоматически не отправляются. Для возврата выбери там же «На этом компьютере».
+## What stays on disk
+
+- The `Polka` subfolder contains a collection ID, each device’s catalog in `heads`, and attachments and covers in `objects`. The catalog includes cards, Trash, folders, study lists, custom order and boards. Polka leaves these files and ZIP backups unencrypted. Keep them private.
+- The live SQLite database, access keys, agent permissions and interface settings stay on each device. Keep the live database outside your cloud drive and leave Polka’s internal files untouched.
+- Each attachment can be up to 128 MiB. Folder sync and ZIP backups each allow up to 16 GiB of unique attachments per library snapshot. The catalog must be smaller than 128 MiB. A complete ZIP can be up to 17 GiB including the catalog and ZIP records. Polka verifies the attachment contents during export and restore.
+- Allow space for the local library, the synced copy and your ZIP backups. Identical attachments share one copy in `objects`. Older files may remain there for other devices. Deletions sync too, so keep making independent ZIP backups.
+
+## Disconnect the folder or switch to a server
+
+Under **Settings → Library → Library folder**, choose **Disconnect folder → Disconnect and keep files**. Sync stops on this computer. Both the local library and the files on your cloud drive stay in place.
+
+To use a [shared server](SERVER.md#share-one-library-across-devices), open **Settings → Library → Connect to another library**. Folder sync pauses while the remote library is open. Polka keeps the local data on this computer and won’t upload it to the server automatically. To switch back, choose **On this computer** in the same panel.

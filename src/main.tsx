@@ -7,6 +7,8 @@ import {
   ArrowLeft,
   ChevronDown,
   ClipboardList,
+  ClipboardPaste,
+  SquareDashedMousePointer,
   Copy,
   FileUp,
   FolderPlus,
@@ -27,8 +29,9 @@ import {
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { IconButton, Hint, Navigator, Menu, type Panel } from './ui'
+import { IconButton, Hint, Navigator, Menu, type Actions, type Panel } from './ui'
 import { Capture } from './Capture'
+import { ContextHost, offerContext, useDismissContextMenu } from './ContextActions'
 import { PanelStack } from './Panels'
 import { Sidebar, useWide } from './Sidebar'
 import { useShelf } from './useShelf'
@@ -39,9 +42,9 @@ import { SignIn, setTheme } from './Settings'
 import { Grid, Study, FolderBar } from './views'
 import { useLibrary, dest } from './useLibrary'
 import { useFolderSync } from './folderSync'
-import { explain, native, quickMode, openLink } from './api'
+import { explain, native, quickMode, readClipboard, openLink } from './api'
 import { all, label, isEditable, parseInput, dropped, type Destination } from './model'
-import { resolveShortcut, useShortcuts, withShortcut } from './shortcuts.ts'
+import { shortcutLabel, displayKeys, resolveShortcut, useShortcuts, withShortcut } from './shortcuts.ts'
 import type { Draft } from './collect'
 import { copyMarkdown } from './share'
 import { ManualCopy } from './ManualCopy'
@@ -73,6 +76,7 @@ function App() {
     }
   )
   const { lib, place: p, go, selected, select, query, search, session } = s
+  useDismissContextMenu(lib.generation ?? lib.identity)
   const shelf = useShelf(s)
   useFolderSync(s, !!(drag || shelf.arranging || shelf.queued || (panel && panel.type !== 'settings')))
   const { kind, pick, grid, isTrash, folder, onBoard } = shelf
@@ -94,6 +98,7 @@ function App() {
   useEffect(() => setMobile(false), [wide])
   const searchField = useRef<HTMLInputElement>(null)
   const plan = lib.plans.find((f) => p.type === 'plan' && p.id === f.id)
+  const inPlan = !!plan && !query
   const paste = async (data: Draft[], d: Destination = dest(p)) => {
     try {
       const r = await s.submit(data, d)
@@ -104,6 +109,16 @@ function App() {
         })
     } catch (e) {
       toast.error(explain(e))
+    }
+  }
+  async function pasteFromMenu() {
+    try {
+      const value = native ? await readClipboard(true) : await navigator.clipboard.readText()
+      const drafts = typeof value === 'string' ? parseInput(value) : [value]
+      if (!drafts.length) return toast(tr('Буфер обмена пуст'))
+      await paste(drafts)
+    } catch {
+      toast.error(tr('Чтение буфера недоступно'))
     }
   }
   function find() {
@@ -164,13 +179,13 @@ function App() {
         show({ type: 'add' })
         return
       }
-      if (!plan && (action === 'grid' || action === 'list' || action === 'board')) {
+      if (!inPlan && (action === 'grid' || action === 'list' || action === 'board')) {
         if (action === 'board' && !shelf.canBoard) return
         e.preventDefault()
         shelf.changeView(action)
         return
       }
-      if (onBoard || plan) return
+      if (onBoard || inPlan) return
       if (action === 'selectAll' && grid.length) {
         e.preventDefault()
         select(new Set(shelf.ids))
@@ -218,21 +233,80 @@ function App() {
       </main>
     )
   if (quickMode) return <Capture s={s} close={() => {}} />
-  const inPlan = !!plan && !query
   const active = !!session.until || !!session.drafts.length
-  const more = [
-    { name: tr('Создать проект'), icon: <FolderPlus />, on: () => show({ type: 'folder', parent: 0 }) },
-    { name: tr('Новый список'), icon: <ClipboardList />, on: () => show({ type: 'plan' }) },
-    {
-      name: native ? tr('Сбор из буфера') : tr('Пакетный ввод'),
-      icon: <Layers />,
-      on: () => show({ type: 'collect' }),
-    },
+  const newProject = {
+    name: tr('Создать проект'),
+    icon: <FolderPlus />,
+    on: () => show({ type: 'folder', parent: 0 }),
+  }
+  const newPlan = { name: tr('Новый список'), icon: <ClipboardList />, on: () => show({ type: 'plan' }) }
+  const collect = {
+    name: native ? tr('Сбор из буфера') : tr('Пакетный ввод'),
+    icon: <Layers />,
+    on: () => show({ type: 'collect' }),
+  }
+  const settings = { name: tr('Настройки'), icon: <Settings2 />, on: () => show({ type: 'settings' }) }
+  const more: Actions = [
+    newProject,
+    newPlan,
+    collect,
     'line',
     { name: tr('Входящие'), icon: <Inbox />, on: () => go({ type: 'inbox', id: 0 }) },
     { name: tr('Корзина'), icon: <Trash2 />, on: () => go({ type: 'trash', id: 0 }) },
-    { name: tr('Настройки'), icon: <Settings2 />, on: () => show({ type: 'settings' }) },
-  ] as const
+    settings,
+  ]
+  const folderActions: Actions = folder
+    ? [
+        {
+          name: tr('Переименовать или перенести'),
+          icon: <PenLine />,
+          on: () => show({ type: 'folder', folder, parent: folder.parent }),
+        },
+        {
+          name: tr('Создать подпапку'),
+          icon: <FolderPlus />,
+          on: () => show({ type: 'folder', parent: folder.id }),
+        },
+        !onBoard &&
+          !!grid.length && {
+            name: tr('Скопировать как Markdown'),
+            icon: <Copy />,
+            on: () => void copyMarkdown(grid),
+          },
+        {
+          name: tr('Удалить папку'),
+          warn: true,
+          icon: <Trash2 />,
+          on: () => show({ type: 'deleteFolder', id: folder.id }),
+        },
+      ]
+    : []
+  const planActions: Actions = inPlan
+    ? [
+        newPlan,
+        lib.steps.some((step) => step.plan === plan.id) && {
+          name: tr('Скопировать как Markdown'),
+          icon: <Copy />,
+          on: () =>
+            void copyMarkdown(
+              lib.items,
+              lib.steps.filter((step) => step.plan === plan.id)
+            ),
+        },
+        plan.id !== 1 && {
+          name: tr('Переименовать'),
+          icon: <PenLine />,
+          on: () => show({ type: 'plan', plan }),
+        },
+        plan.id !== 1 && {
+          name: tr('Удалить список'),
+          icon: <Trash2 />,
+          warn: true,
+          on: () => show({ type: 'deletePlan', id: plan.id }),
+        },
+      ]
+    : []
+  const searchLabel = isTrash ? tr('Поиск в корзине') : tr('Поиск по всей библиотеке')
   const page = label(lib, p)
   const back = folder?.parent ? { type: 'folder' as const, id: folder.parent } : all
   return (
@@ -261,7 +335,23 @@ function App() {
         if (data.length) void paste(data)
       }}
     >
-      <header className="app-header">
+      <header
+        className="app-header"
+        onContextMenu={(e) =>
+          offerContext(e, [
+            {
+              name: opened ? tr('Скрыть панель') : tr('Показать панель'),
+              icon: <PanelLeft />,
+              shortcut: shortcutLabel('sidebar'),
+              on: () => toggleSidebar(),
+            },
+            { name: tr('Поиск'), icon: <Search />, shortcut: shortcutLabel('search'), on: find },
+            collect,
+            'line',
+            { ...settings, shortcut: shortcutLabel('settings') },
+          ])
+        }
+      >
         <div className="top-inner">
           <Hint label={withShortcut(opened ? tr('Скрыть панель') : tr('Показать панель'), 'sidebar')}>
             <Button
@@ -276,11 +366,11 @@ function App() {
             </Button>
           </Hint>
           {searching ? (
-            <div className="quick-search">
+            <div className="quick-search" role="search">
               <Search />
               <Input
-                placeholder={isTrash ? tr('Поиск в корзине') : tr('Поиск по всей библиотеке')}
-                aria-label={tr('Поиск по всей библиотеке')}
+                placeholder={searchLabel}
+                aria-label={searchLabel}
                 ref={searchField}
                 value={query}
                 onKeyDown={(e) => {
@@ -353,7 +443,7 @@ function App() {
               <Plus />
               <span>{tr('Добавить')}</span>
             </Button>
-            <Menu label={tr('Главное меню')} items={[...more]} />
+            <Menu label={tr('Главное меню')} items={more} />
           </div>
         </div>
       </header>
@@ -369,7 +459,65 @@ function App() {
         paste={(data, d) => void paste(data, d)}
         stopDrag={() => setDrag(false)}
       />
-      <div className="main-region">
+      <div
+        className="main-region"
+        onContextMenu={(e) => {
+          if (onBoard || panel) return
+          const actions: Actions = isTrash
+            ? []
+            : [
+                {
+                  name: tr('Добавить материал'),
+                  icon: <Plus />,
+                  shortcut: shortcutLabel('add'),
+                  on: () => show({ type: 'add' }),
+                },
+                {
+                  name: tr('Вставить'),
+                  icon: <ClipboardPaste />,
+                  shortcut: displayKeys('Mod+KeyV'),
+                  on: () => void pasteFromMenu(),
+                },
+                inPlan
+                  ? { name: tr('Выбрать с полки'), icon: <Layers />, on: () => show({ type: 'pickItems' }) }
+                  : folder && !query
+                    ? {
+                        name: tr('Создать подпапку'),
+                        icon: <FolderPlus />,
+                        on: () => show({ type: 'folder', parent: folder.id }),
+                      }
+                    : newProject,
+                !inPlan && newPlan,
+              ]
+          if (inPlan) actions.push('line', ...planActions)
+          else {
+            if (grid.length)
+              actions.push(
+                'line',
+                selected.size < grid.length && {
+                  name: tr('Выделить всё'),
+                  icon: <SquareDashedMousePointer />,
+                  shortcut: shortcutLabel('selectAll'),
+                  on: () => select(new Set(shelf.ids)),
+                },
+                !!selected.size && {
+                  name: tr('Снять выделение'),
+                  icon: <X />,
+                  shortcut: 'Esc',
+                  on: () => select(new Set()),
+                }
+              )
+            const list = shelf.mode === 'grid'
+            actions.push({
+              name: list ? tr('Список') : tr('Полка'),
+              icon: list ? <List /> : <LayoutGrid />,
+              shortcut: shortcutLabel(list ? 'list' : 'grid'),
+              on: () => shelf.changeView(list ? 'list' : 'grid'),
+            })
+          }
+          offerContext(e, actions)
+        }}
+      >
         <main className="content">
           {s.offline && (
             <div className="warning" role="alert">
@@ -390,7 +538,12 @@ function App() {
             </div>
           )}
           <div className="page-title">
-            <div className="page-label">
+            <div
+              className="page-label"
+              onContextMenu={(e) => {
+                if (!query) offerContext(e, inPlan ? planActions : folderActions)
+              }}
+            >
               {p.type !== 'all' && !query && (
                 <IconButton label={tr('Назад')} onClick={() => go(back)}>
                   <ArrowLeft />
@@ -398,33 +551,7 @@ function App() {
               )}
               <h1>{query ? tr('Поиск') : page}</h1>
               {!query && folder && (
-                <Menu
-                  label={tr('Изменить папку')}
-                  items={[
-                    {
-                      name: tr('Переименовать или перенести'),
-                      icon: <PenLine />,
-                      on: () => show({ type: 'folder', folder, parent: folder.parent }),
-                    },
-                    {
-                      name: tr('Создать подпапку'),
-                      icon: <FolderPlus />,
-                      on: () => show({ type: 'folder', parent: folder.id }),
-                    },
-                    !onBoard &&
-                      !!grid.length && {
-                        name: tr('Скопировать как Markdown'),
-                        icon: <Copy />,
-                        on: () => void copyMarkdown(grid),
-                      },
-                    {
-                      name: tr('Удалить папку'),
-                      warn: true,
-                      icon: <Trash2 />,
-                      on: () => show({ type: 'deleteFolder', id: folder.id }),
-                    },
-                  ]}
-                >
+                <Menu label={tr('Изменить папку')} items={folderActions}>
                   <Button size="icon-sm" variant="ghost" aria-label={tr('Действия с папкой')}>
                     <ChevronDown className="text-muted-foreground" />
                   </Button>
@@ -440,27 +567,7 @@ function App() {
                       on: () => go({ type: 'plan', id: pl.id }),
                     })),
                     'line',
-                    { name: tr('Новый список'), icon: <Plus />, on: () => show({ type: 'plan' }) },
-                    lib.steps.some((step) => step.plan === plan.id) && {
-                      name: tr('Скопировать как Markdown'),
-                      icon: <Copy />,
-                      on: () =>
-                        void copyMarkdown(
-                          lib.items,
-                          lib.steps.filter((step) => step.plan === plan.id)
-                        ),
-                    },
-                    plan.id !== 1 && {
-                      name: tr('Переименовать'),
-                      icon: <PenLine />,
-                      on: () => show({ type: 'plan', plan }),
-                    },
-                    plan.id !== 1 && {
-                      name: tr('Удалить список'),
-                      icon: <Trash2 />,
-                      warn: true,
-                      on: () => show({ type: 'deletePlan', id: plan.id }),
-                    },
+                    ...planActions,
                   ]}
                 >
                   <Button variant="ghost" size="icon-sm" aria-label={tr('Выбрать список')}>
@@ -574,7 +681,9 @@ void startLanguage()
   .then(() =>
     createRoot(document.getElementById('root')!).render(
       <TooltipProvider delayDuration={420}>
-        <App />
+        <ContextHost>
+          <App />
+        </ContextHost>
         <Notifications />
       </TooltipProvider>
     )

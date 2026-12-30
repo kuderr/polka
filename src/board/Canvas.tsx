@@ -1,4 +1,4 @@
-import { tr } from '../i18n.ts'
+import { language, tr } from '../i18n.ts'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { LayoutGrid, Plus } from 'lucide-react'
 import {
@@ -16,10 +16,13 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { isEditable, cmdKey } from '../model'
 import { Modal, Preview } from '../ui'
+import { openLink } from '../api'
+import { offerContext } from '../ContextActions'
 import { reduced } from '../Motion'
 import { Context, nodeTypes, edgeTypes, type CardNode, type LinkEdge, pack } from './Flow'
 import { useGraph } from './useGraph'
 import { Tools, ShelfPicker, icons } from './Tools'
+import { canvasActions, selectionActions } from './actions'
 import { resolveShortcut } from '../shortcuts.ts'
 import { dragKind, dragIds } from '../drag'
 import { Paint } from './Paint'
@@ -57,7 +60,7 @@ export function Canvas({ s, shelf, doc, show, blocked, snap }: Props) {
   const flow = useReactFlow<CardNode, LinkEdge>()
   const surface = useRef<HTMLDivElement>(null)
   const [tool, setTool] = useState<Tool>('select')
-  const [picker, toggle] = useState(false)
+  const [picker, toggle] = useState<boolean | Point>(false)
   const [connecting, connect] = useState('')
   const [label, caption] = useState<Wire>()
   const [fill, setFill] = useState<Tone>('yellow'),
@@ -162,6 +165,8 @@ export function Canvas({ s, shelf, doc, show, blocked, snap }: Props) {
     }
     s.target(0)
   }, [ready, s.targetItem, doc, shelf.activeBoard])
+  // Memoized blocks also render localized button labels and placeholders.
+  const locale = language()
   const ctx = useMemo(
     () => ({
       items,
@@ -169,11 +174,18 @@ export function Canvas({ s, shelf, doc, show, blocked, snap }: Props) {
       tool,
       editing: g.editing,
       connecting,
-      open: (id: number) => show({ type: 'detail', id }),
+      open: (id: number) => {
+        const item = items.get(id)
+        if (!item || item.trashed) {
+          toast(item ? tr('Материал в корзине') : tr('Материал удалён'))
+          return
+        }
+        show({ type: 'detail', id })
+      },
       write: g.write,
       finish: g.finish,
     }),
-    [items, s.api, tool, g.editing, connecting, show, g.write, g.finish]
+    [items, s.api, tool, g.editing, connecting, show, g.write, g.finish, locale]
   )
   function link(from: string, to: string, start?: string | null, end?: string | null, old?: Wire) {
     if (from === to) return
@@ -209,6 +221,57 @@ export function Canvas({ s, shelf, doc, show, blocked, snap }: Props) {
     const z = flow.getZoom()
     void flow.zoomTo(n ? z * (n > 0 ? 1.24 : 1 / 1.24) : 1, { duration: motion() })
   }
+  function selectAll() {
+    const { nodes, edges } = g.current.current
+    g.select(new Set([...nodes, ...edges].map((n) => n.id)))
+  }
+  function selectionMenu(e: React.MouseEvent, id?: string) {
+    if (blocked || label || isEditable(e.target)) return
+    const selected = g.selection()
+    const ids = id && !selected.has(id) ? new Set([id]) : selected
+    if (!ids.size) return
+    choose('select')
+    if (ids !== selected) g.select(ids)
+    offerContext(
+      e.nativeEvent,
+      selectionActions(g, ids, {
+        ctx,
+        caption,
+        source: (url) => void s.run(() => openLink(url)),
+        connect: (start) => {
+          choose('connect')
+          connect(start)
+        },
+        fit: () => fit(pack(g.current.current).nodes.filter((node) => ids.has(node.id))),
+      })
+    )
+  }
+  function canvasMenu(e: React.MouseEvent | MouseEvent, atCenter = false) {
+    if (blocked || label || isEditable(e.target)) return
+    const at =
+      !atCenter && (e.clientX || e.clientY)
+        ? flow.screenToFlowPosition({ x: e.clientX, y: e.clientY }, { snapToGrid: snap })
+        : center()
+    if (g.selection().size) g.select(new Set())
+    // Keep the drawing surface mounted while its context menu is open.
+    const pickHere = () => {
+      choose('select')
+      toggle(at)
+    }
+    offerContext(
+      'nativeEvent' in e ? e.nativeEvent : e,
+      canvasActions(g, {
+        picker: s.lib.items.some((i) => !i.trashed) ? pickHere : null,
+        capture: () => show({ type: 'add' }),
+        add: (kind) => add(makeBlock(kind, at, kind === 'text' ? pen : fill)),
+        selectAll: () => {
+          choose('select')
+          selectAll()
+        },
+        fit: () => fit(),
+      })
+    )
+  }
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if (
@@ -234,8 +297,7 @@ export function Canvas({ s, shelf, doc, show, blocked, snap }: Props) {
         if (action === 'redo' || action === 'undo') g.history(action === 'redo')
         else if (action === 'duplicate') g.clone()
         else if (action === 'save') void doc.flush()
-        else if (action === 'selectAll')
-          g.select(new Set([...g.graph.nodes, ...g.graph.edges].map((n) => n.id)))
+        else if (action === 'selectAll') selectAll()
         else if (action === 'remove') g.remove()
         else if (action === 'fit') fit()
         else if (action === 'resetZoom') zoomBy(0)
@@ -247,6 +309,13 @@ export function Canvas({ s, shelf, doc, show, blocked, snap }: Props) {
         return
       }
       if (e.altKey || e.ctrlKey || e.metaKey || e.repeat) return
+      // Enter and Space activate the focused control even with a block selected.
+      if (
+        (e.key === 'Enter' || e.code === 'Space') &&
+        e.target instanceof Element &&
+        e.target.closest('button,a[href],[role=button]')
+      )
+        return
       if (e.code === 'Space') {
         e.preventDefault()
         hold(true)
@@ -298,6 +367,8 @@ export function Canvas({ s, shelf, doc, show, blocked, snap }: Props) {
       <Context.Provider value={ctx}>
         <ReactFlow<CardNode, LinkEdge>
           id="polka-canvas"
+          tabIndex={0}
+          aria-label={tr('Доска')}
           nodes={g.graph.nodes}
           edges={g.graph.edges}
           nodeTypes={nodeTypes}
@@ -327,6 +398,7 @@ export function Canvas({ s, shelf, doc, show, blocked, snap }: Props) {
           nodesDraggable={tool === 'select' && !hand}
           nodesConnectable={!hand && (tool === 'select' || tool === 'connect')}
           elementsSelectable={!hand && tool === 'select'}
+          elevateEdgesOnSelect={false}
           panOnDrag={hand || tool === 'select' || tool === 'connect'}
           panActivationKeyCode="Space"
           selectionKeyCode="Shift"
@@ -360,23 +432,22 @@ export function Canvas({ s, shelf, doc, show, blocked, snap }: Props) {
             if (tool !== 'select') return
             const b = n.data.block
             if (b.kind === 'card') {
-              if (b.item && items.get(b.item)?.trashed) toast(tr('Материал в корзине'))
-              else if (b.item) ctx.open(b.item)
+              if (b.item) ctx.open(b.item)
             } else if (b.kind !== 'ink') g.edit(n.id)
           }}
           onEdgeClick={(_, w) => {
             if (tool === 'erase') g.remove(new Set([w.id]))
           }}
           onEdgeDoubleClick={(_, w) => caption(w.data!.wire)}
-          onNodeContextMenu={(e, n) => {
-            e.preventDefault()
-            choose('select')
-            g.select(new Set([n.id]))
-          }}
-          onEdgeContextMenu={(e, w) => {
-            e.preventDefault()
-            choose('select')
-            g.select(new Set([w.id]))
+          onNodeContextMenu={(e, n) => selectionMenu(e, n.id)}
+          onEdgeContextMenu={(e, w) => selectionMenu(e, w.id)}
+          onSelectionContextMenu={(e) => selectionMenu(e)}
+          onPaneContextMenu={canvasMenu}
+          onContextMenu={(e) => {
+            // A keyboard menu on the focused canvas targets the selection or the viewport centre.
+            if (e.target !== e.currentTarget) return
+            if (g.selection().size) selectionMenu(e)
+            else canvasMenu(e, true)
           }}
           onError={(code, message) => {
             if (before.current === code) return
@@ -388,7 +459,17 @@ export function Canvas({ s, shelf, doc, show, blocked, snap }: Props) {
           <Background gap={20} size={1.35} variant={BackgroundVariant.Dots} color="var(--board-dots)" />
         </ReactFlow>
       </Context.Provider>
-      {paint && !hand && <Paint key={tool} tool={tool} add={add} tone={tone} weight={weight} snap={snap} />}
+      {paint && !hand && (
+        <Paint
+          key={tool}
+          tool={tool}
+          add={add}
+          tone={tone}
+          weight={weight}
+          snap={snap}
+          onContextMenu={canvasMenu}
+        />
+      )}
       {noContent && (
         <div className="blank-board">
           <div className="blank-art" aria-hidden="true">
@@ -440,11 +521,17 @@ export function Canvas({ s, shelf, doc, show, blocked, snap }: Props) {
       <Tools
         {...{ g, tool, choose, tone, weight, penSize, zoom, zoomBy, caption, connecting }}
         color={darkInk ? setPen : setFill}
-        insert={picker}
+        insert={!!picker}
         toggle={togglePicker}
         fit={() => fit()}
       />
-      {picker && <ShelfPicker {...{ s, shelf, placed }} add={insert} close={() => toggle(false)} />}
+      {picker && (
+        <ShelfPicker
+          {...{ s, shelf, placed }}
+          add={(ids) => insert(ids, picker === true ? undefined : picker)}
+          close={() => toggle(false)}
+        />
+      )}
       {label && (
         <Modal title={tr('Подписать связь')} close={() => caption(undefined)} width="sm:max-w-sm">
           <form

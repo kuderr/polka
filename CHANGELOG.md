@@ -1,36 +1,40 @@
-# История версий
+# Changelog
 
 ## 1.3.0
 
-- Переводы на восемь языков, выбор языка без перезагрузки и обновление подписей во втором окне. Отдельная галерея на каждом языке сайта.
-- Настраиваемые клавиши полки, доски, сохранения и системного ввода. Проверка конфликтов и возврат к стандартным настройкам.
-- «Где используется» с переходом к карточке в папке, шагу списка или узлу доски. Копирование подборок и планов как Markdown.
-- Команда расширения для сохранения текущего момента видео. Разные записи одной секунды YouTube учитываются при проверке дублей.
-- Кнопки копирования команды и промпта рядом в настройках MCP. Выделение текста для ручного копирования при запрете доступа к буферу.
-- Меньше повторных вычислений при поиске и прокрутке. Тесты нагрузки и одновременной записи в GitHub Actions.
+- The app, browser extension and website now support eight languages. Switching the app language updates labels in other open windows without a reload. Each language has its own screenshot gallery and README. The default README and technical documentation are in English.
+- Made shelf, board, save and system-wide capture shortcuts customizable. Polka checks for conflicts and lets you restore the defaults.
+- Added a shared context menu for right-click and `Shift+F10` on the shelf, in the project tree, in study lists, on boards and in open cards. Aligned the icons and spacing in the search field.
+- Added folder sync for library snapshots and attachments through an installed cloud drive client. Polka backs up conflicting versions and lets you choose which one to use. After a ZIP restore, you can look up missing covers.
+- Folder snapshots and ZIP backups now share the same limit of 16 GiB of unique attachments per snapshot. The ZIP container can hold up to 17 GiB including the catalog and headers.
+- Added installation and MCP guides, a sync diagram, charts and raw timings for 10,000, 50,000 and 100,000 cards to the website. The home page uses your saved language, then your browser language, with English as the fallback.
+- Added **Where it’s used** to jump to a card in its folder, a study step or a board node. Selections, folders and study lists can be copied as Markdown.
+- Added an extension command to save the current playback time. Duplicate checks recognize different ways of writing the same YouTube timestamp, including `#t=23s`. Switching libraries clears the extension’s tab selection.
+- Added separate copy buttons for the connection details and agent prompt in **Agents · MCP**. If clipboard access fails, Polka selects the text for manual copying. On Windows, the VS Code command encodes spaces in its JSON as `\u0020` to preserve paths with spaces.
+- Reduced repeated work during search and scrolling. Added load and concurrent write tests to GitHub Actions.
 
-[Файлы релиза](https://github.com/kuderr/polka/releases/tag/v1.3.0) · [Что скачать](docs/releases/v1.3.0.md)
+[Release files](https://github.com/kuderr/polka/releases/tag/v1.3.0) · [Release notes and downloads](docs/releases/v1.3.0.md)
 
 ## 1.2.0
 
-- Девять вариантов подключения в «Настройки → Агенты · MCP», включая универсальный JSON. Путь к программе, отдельный профиль и флаг чтения попадают в команду автоматически. Ключей доступа в ней нет.
-- Четыре шаблона MCP для следующего шага, поиска по теме, плана из трёх занятий и эскиза доски.
-- Автотесты генератора, переключения прав и работы команд с клавиатуры.
-- В WebKit при перетаскивании карточки сохраняют свои номера, даже если движок передаёт только текст. Перенос в другую папку и на доску сохраняет связь с оригиналом.
-- В расширении Chrome и Edge можно вставить подключение, как только готовы настройки. Кнопка блокируется на время проверки ключа.
-- Если сразу после перетаскивания перезагрузить вкладку, Polka восстановит прерванное перемещение. Изменения в другом окне имеют приоритет.
-- Клавиатурный фокус на карточках виден в списке и сетке. Кнопки доски и сортировки передают экранному диктору текущие значения.
-- Сборка для трёх платформ, проверка клиентских сценариев в Chromium, Firefox и WebKit, выпуск по тегу.
+- Added nine connection options in **Settings → Agents · MCP**, including generic JSON. Commands include the executable path, a custom profile and the read-only flag when applicable. Access keys stay out of commands.
+- Added four MCP prompts for finding the next step, gathering sources on a topic, planning three lessons and sketching a board.
+- Added automated tests for connection commands, permission changes and keyboard navigation.
+- Fixed drag and drop in WebKit. Cards retain their IDs even when the browser passes only text, so moving them to another folder or onto a board preserves the link to the original.
+- In the Chrome and Edge extension, you can paste connection details as soon as the settings are ready. The button stays disabled while Polka checks the key.
+- Polka recovers an interrupted move if you reload the tab immediately after dragging. Newer changes from another window take priority.
+- Made keyboard focus visible on cards in both grid and list views. Board and sort controls report their current values to screen readers.
+- Added builds for three platforms, client tests in Chromium, Firefox and WebKit, and publishing from version tags.
 
-[Файлы релиза](https://github.com/kuderr/polka/releases/tag/v1.2.0) · [Что скачать](docs/releases/v1.2.0.md)
+[Release files](https://github.com/kuderr/polka/releases/tag/v1.2.0) · [Release notes and downloads](docs/releases/v1.2.0.md)
 
 ## 1.1.0
 
-- Свободные доски с карточками, стикерами, фигурами, рисованием, связями и экспортом в PNG.
-- Дерево проектов, групповое выделение, ручной порядок в сетке и списке, сортировка и плавное перемещение.
-- Панель настроек и локальный MCP-сервер с десятью инструментами. Архив библиотеки версии 3 хранит доски и порядок карточек.
+- Added freeform boards with cards, sticky notes, shapes, drawing, connectors and PNG export.
+- Added a project tree, multi-selection, custom order in grid and list views, sorting and animated moves.
+- Added a settings panel and a local MCP server with ten tools. Version 3 of the backup format preserves boards and card order.
 
 ## 1.0.0
 
-- Личная библиотека ссылок, заметок, иллюстраций и файлов. Папки, проекты и планы изучения.
-- Рабочий стол и браузер с общей SQLite-базой, расширение Chrome и Edge, быстрый ввод, временный сбор буфера и резервное копирование.
+- Introduced a personal library for links, notes, images and files, with folders, projects and study plans.
+- Added desktop and web clients sharing a SQLite database, a Chrome and Edge extension, quick capture, temporary clipboard capture and backups.

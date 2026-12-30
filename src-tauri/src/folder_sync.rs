@@ -424,8 +424,10 @@ impl Pass<'_> {
             items: catalog.items,
         };
         ensure!(self.lib.sync_token() == self.token, "busy");
-        self.p.release_seed(self.lib, self.folder)?;
-        self.folder.publish(&head, catalog, &self.heads)?;
+        self.folder.publish(&head, catalog, &self.heads, || {
+            ensure!(self.lib.sync_token() == self.token, "busy");
+            self.p.release_seed(self.lib, self.folder)
+        })?;
         self.heads.insert(head.writer.clone(), head);
         self.p
             .accept(self.heads.clone(), catalog, self.token.clone(), false);
@@ -591,6 +593,16 @@ impl Pass<'_> {
             return self.apply(&other, false);
         } else if self.p.pending {
             return self.publish(&local);
+        } else if self.p.base != local.digest {
+            // A ZIP restore can match the incoming digest before the cloud
+            // delivers its objects. Validate this first checkout without
+            // replacing the database or pushing a missing object. A peer
+            // confirming an already accepted digest needs no media scan.
+            for head in incoming {
+                self.folder.read(head)?;
+            }
+            self.folder.transfer(self.lib, &local, false)?;
+            self.unchanged()?;
         }
         self.p
             .accept(self.heads.clone(), &local, self.token.clone(), false);

@@ -2,6 +2,7 @@ import { tr } from './i18n.ts'
 import { useEffect, useState } from 'react'
 import { ArrowLeft, Download, LoaderCircle, ZoomIn, ZoomOut } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { ContextActions } from './ContextActions'
 import { Modal } from './ui'
 import { explain, type Api, save } from './api'
 import type { Item } from './model'
@@ -17,9 +18,33 @@ function bitmap(b: Uint8Array) {
   throw Error(tr('Нет изображения для просмотра'))
 }
 
+function imageHash(item: Item) {
+  return item.originalCover || (item.kind === 'image' ? item.attachment : item.cover)
+}
+
+type Bitmap = { blob: Blob; extension: string }
+async function loadImage(api: Api, hash: string, signal?: AbortSignal): Promise<Bitmap> {
+  const data = await api.media(hash, signal)
+  const extension = bitmap(new Uint8Array(await data.slice(0, 12).arrayBuffer()))
+  return { blob: data.slice(0, data.size, 'image/' + extension), extension }
+}
+
+// The card and viewer both export the original, never the thumbnail.
+export async function saveImage(api: Api, item: Item, cached?: Bitmap) {
+  const hash = imageHash(item)
+  const { blob, extension } = cached ?? (await loadImage(api, hash))
+  const ext = extension === 'jpeg' ? 'jpg' : extension
+  const file = item.title
+    .replace(/[<>:"/\\|?*]/g, '-')
+    .replace(/\.(?:png|bmp|gif|webp|jpe?g)$/i, '')
+    .slice(0, 150)
+  const name = (file || 'Polka') + '.' + ext
+  return api.conn.root ? api.download(hash, name) : save(blob, name)
+}
+
 export function ImageViewer({ api, item, close }: { api: Api; item: Item; close: () => void }) {
-  const hash = item.originalCover || (item.kind === 'image' ? item.attachment : item.cover)
-  const [src, set] = useState<{ blob: Blob; url: string; extension: string }>()
+  const hash = imageHash(item)
+  const [src, set] = useState<Bitmap & { url: string }>()
   const [problem, error] = useState('')
   const [actual, zoom] = useState(false)
   const [width, measure] = useState(0)
@@ -30,12 +55,9 @@ export function ImageViewer({ api, item, close }: { api: Api; item: Item; close:
     error('')
     measure(0)
     zoom(false)
-    void api
-      .media(hash, abort.signal)
-      .then(async (data) => {
-        const extension = bitmap(new Uint8Array(await data.slice(0, 12).arrayBuffer()))
+    void loadImage(api, hash, abort.signal)
+      .then(({ blob, extension }) => {
         if (abort.signal.aborted) return
-        const blob = data.slice(0, data.size, 'image/' + extension)
         address = URL.createObjectURL(blob)
         set({ url: address, blob, extension })
       })
@@ -47,21 +69,11 @@ export function ImageViewer({ api, item, close }: { api: Api; item: Item; close:
       if (address) URL.revokeObjectURL(address)
     }
   }, [api, hash])
-  async function download() {
-    if (!src) return
-    const ext = src.extension === 'jpeg' ? 'jpg' : src.extension
-    const file = item.title
-      .replace(/[<>:"/\\|?*]/g, '-')
-      .replace(/\.(?:png|bmp|gif|webp|jpe?g)$/i, '')
-      .slice(0, 150)
-    const name = (file || 'Polka') + '.' + ext
-    try {
-      if (api.conn.root) await api.download(hash, name)
-      else await save(src.blob, name)
-    } catch (e) {
-      error(explain(e))
-    }
+  const download = () => {
+    if (src) void saveImage(api, item, src).catch((e) => error(explain(e)))
   }
+  const zoomLabel = actual ? tr('Вписать в окно') : tr('Увеличить до 100%')
+  const toggleZoom = () => zoom((value) => !value)
   return (
     <Modal title={item.title} close={close} width="sm:max-w-[min(1220px,96vw)]">
       {problem && (
@@ -69,32 +81,37 @@ export function ImageViewer({ api, item, close }: { api: Api; item: Item; close:
           {problem}
         </p>
       )}
-      <div className="image-viewer" tabIndex={0} role="region" aria-label={tr('Изображение')}>
-        {src ? (
-          <button
-            aria-label={actual ? tr('Вписать в окно') : tr('Увеличить до 100%')}
-            className={actual ? 'actual' : ''}
-            onClick={() => zoom(!actual)}
-          >
-            <img
-              src={src.url}
-              alt={item.title}
-              onLoad={(e) => measure(e.currentTarget.naturalWidth)}
-              style={actual ? { width } : undefined}
-              onError={() => error(tr('Не удалось показать изображение'))}
-            />
-          </button>
-        ) : (
-          !problem && <LoaderCircle className="animate-spin text-muted-foreground m-auto" />
-        )}
-      </div>
+      <ContextActions
+        items={[
+          { name: zoomLabel, icon: actual ? <ZoomOut /> : <ZoomIn />, disabled: !width, on: toggleZoom },
+          { name: tr('Сохранить изображение'), icon: <Download />, disabled: !src, on: download },
+          'line',
+          { name: tr('К карточке'), icon: <ArrowLeft />, on: close },
+        ]}
+      >
+        <div className="image-viewer" tabIndex={0} role="region" aria-label={tr('Изображение')}>
+          {src ? (
+            <button aria-label={zoomLabel} className={actual ? 'actual' : ''} onClick={toggleZoom}>
+              <img
+                src={src.url}
+                alt={item.title}
+                onLoad={(e) => measure(e.currentTarget.naturalWidth)}
+                style={actual ? { width } : undefined}
+                onError={() => error(tr('Не удалось показать изображение'))}
+              />
+            </button>
+          ) : (
+            !problem && <LoaderCircle className="animate-spin text-muted-foreground m-auto" />
+          )}
+        </div>
+      </ContextActions>
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <Button size="sm" variant="ghost" onClick={close}>
           <ArrowLeft />
           {tr('К карточке')}
         </Button>
         <div className="flex items-center gap-1">
-          <Button size="sm" variant="ghost" disabled={!width} onClick={() => zoom(!actual)}>
+          <Button size="sm" variant="ghost" disabled={!width} onClick={toggleZoom}>
             {actual ? (
               <>
                 <ZoomOut />

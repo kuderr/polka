@@ -54,6 +54,7 @@ jobs:
           npm ci --no-fund --no-audit
           npm run build
           npm run test:core
+          npm run test:docs
       - name: Check and test Rust
         run: |
           cargo fmt --manifest-path src-tauri/Cargo.toml --check

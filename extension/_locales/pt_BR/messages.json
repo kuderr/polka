@@ -77,7 +77,7 @@
     "message": "Abas desta janela"
   },
   "tabHelp": {
-    "message": "Escolha as páginas para salvar juntas. O acesso às abas só é necessário para obter a lista."
+    "message": "Escolha as páginas para salvar juntas. O acesso às abas só é necessário para obter a lista. Abas com credenciais detectadas no endereço ou no título são ignoradas."
   },
   "chooseTabs": {
     "message": "Escolher abas"
@@ -165,6 +165,9 @@
   },
   "notConfirmed": {
     "message": "O Polka não confirmou o salvamento. Tente novamente."
+  },
+  "connectionChanged": {
+    "message": "A conexão mudou. Confira a biblioteca e tente novamente."
   },
   "connectFirst": {
     "message": "Conecte o Polka nas configurações da extensão primeiro."

@@ -33,6 +33,7 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu'
+import { keepActiveFocus } from './MenuItems'
 import { sortNames, type Sort } from './shelf'
 import { copyMarkdown } from './share'
 import type { Shelf } from './useShelf'
@@ -69,7 +70,12 @@ export function ShelfOptions({ s, shelf }: { s: Store; shelf: Shelf }) {
           <ChevronDown className="size-3.5 sort-chevron" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent className="shelf-options" align="end" sideOffset={6}>
+      <DropdownMenuContent
+        onCloseAutoFocus={keepActiveFocus}
+        className="shelf-options"
+        align="end"
+        sideOffset={6}
+      >
         <div className="shelf-setting">
           <span>{tr('Размер')}</span>
           <div>

@@ -4,10 +4,10 @@ use super::{
     verified::{self, Scope, Stamp},
     Catalog, Head, Heads, MAX_CATALOG,
 };
-use crate::store::{hash, valid_hash, Shared, MB};
+use crate::backup::{self, LIMITS};
+use crate::store::{hash, valid_hash, Shared};
 use anyhow::{ensure, Context, Result};
 use serde::{Deserialize, Serialize};
-use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 use std::fs::{self, File, Metadata};
 use std::io::{BufRead, BufReader, Read, Write};
@@ -17,8 +17,6 @@ use tempfile::NamedTempFile;
 
 const MAX_HEADER: u64 = 64 * 1024;
 const MAX_DEVICES: usize = 256;
-const MAX_BLOB: u64 = 128 * MB as u64;
-const MAX_TOTAL: u64 = 16 * 1024 * 1024 * 1024;
 
 pub(super) fn uuid() -> String {
     uuid::Uuid::new_v4().simple().to_string()
@@ -207,12 +205,17 @@ impl Folder {
         self.root.join("heads").join(format!("{device}.polka"))
     }
 
-    pub(super) fn heads(&self) -> Result<Heads> {
+    fn check_collection(&self) -> Result<()> {
         directory(&self.root)?;
         ensure!(
             Self::collection(&self.root, false)? == self.collection,
             "invalid_folder"
         );
+        Ok(())
+    }
+
+    pub(super) fn heads(&self) -> Result<Heads> {
+        self.check_collection()?;
         let dir = self.root.join("heads");
         directory(&dir)?;
         let mut headers = BTreeMap::new();
@@ -290,12 +293,21 @@ impl Folder {
         Ok(())
     }
 
-    pub(super) fn publish(&self, head: &Head, catalog: &Catalog, expected: &Heads) -> Result<()> {
+    pub(super) fn publish(
+        &self,
+        head: &Head,
+        catalog: &Catalog,
+        expected: &Heads,
+        before_commit: impl FnOnce() -> Result<()>,
+    ) -> Result<()> {
         ensure!(
             identifier(&head.writer) && head.clock.len() <= MAX_DEVICES,
             "damaged"
         );
         let mut f = temp(&self.root.join("heads"))?;
+        // Verify the destination after opening the empty file, before writing
+        // any catalog data. A removable drive may have changed mid-pass.
+        self.check_collection()?;
         let header = Header {
             head: head.clone(),
             checksum: hash(&serde_json::to_vec(head)?),
@@ -306,6 +318,9 @@ impl Folder {
         f.as_file().sync_all()?;
         ensure!(self.heads()? == *expected, "conflict_changed");
         let path = self.head_path(&head.writer);
+        // Keep the right to retry through staging, flushing and checking the
+        // destination. Once the rename starts its outcome may be ambiguous.
+        before_commit()?;
         if expected.contains_key(&head.writer) {
             f.persist(path)?;
         } else {
@@ -325,8 +340,12 @@ impl Folder {
         let local = lib.root.join("files");
         let remote = self.root.join("objects");
         directory(&local)?;
-        directory(&self.root)?;
+        self.check_collection()?;
         directory(&remote)?;
+        let marker = push.then(|| {
+            self.root
+                .join(format!("collection-{}.polka", self.collection))
+        });
         let (from, to) = if push {
             (&local, &remote)
         } else {
@@ -342,14 +361,15 @@ impl Folder {
         });
         let mut sizes = BTreeMap::new();
         let mut total = 0;
-        for id in crate::backup::media(&catalog.state).context("damaged")? {
+        for id in backup::media(&catalog.state).context("damaged")? {
             ensure!(!id.bytes().any(|b| b.is_ascii_uppercase()), "damaged");
             let source =
                 Object::open(&from.join(&id))?.context(if push { "damaged" } else { "waiting" })?;
             let length = source.meta.len();
-            total += length.min(MAX_BLOB + 1);
-            ensure!(length <= MAX_BLOB && total <= MAX_TOTAL, "damaged");
-            source.transfer(&id, to, scope.as_ref())?;
+            LIMITS
+                .add_attachment(&mut total, length)
+                .context("damaged")?;
+            source.transfer(&id, to, scope.as_ref(), marker.as_deref())?;
             sizes.insert(id, length);
         }
         Ok(sizes)
@@ -403,7 +423,13 @@ impl Object {
         Ok(Some(Self { file, meta }))
     }
 
-    fn transfer(&self, id: &str, to: &Path, scope: Option<&Arc<Scope>>) -> Result<()> {
+    fn transfer(
+        &self,
+        id: &str,
+        to: &Path,
+        scope: Option<&Arc<Scope>>,
+        marker: Option<&Path>,
+    ) -> Result<()> {
         let path = to.join(id);
         let source = scope.and_then(|_| Stamp::from(&self.file, &self.meta));
         let other = if let Some(dest) = Self::open(&path)? {
@@ -420,6 +446,14 @@ impl Object {
             before
         } else {
             let mut staged = stage_object(to)?;
+            // Only a new upload needs this extra stat. Reused objects and
+            // downloads do not rescan the collection for each attachment.
+            if let Some(marker) = marker {
+                ensure!(
+                    metadata(marker)?.is_some_and(|m| m.is_file()),
+                    "invalid_folder"
+                );
+            }
             self.copy_verified(id, staged.as_file_mut())?;
             staged.as_file().sync_all()?;
             match staged.persist_noclobber(&path) {
@@ -444,27 +478,12 @@ impl Object {
         Ok(())
     }
 
-    fn copy_verified(&self, id: &str, mut to: impl Write) -> Result<()> {
+    fn copy_verified(&self, id: &str, to: impl Write) -> Result<()> {
         let length = self.meta.len();
-        let mut input = (&self.file).take(length + 1);
-        let mut digest = Sha256::new();
-        let mut buffer = vec![0; 64 * 1024];
-        let mut count = 0;
-        loop {
-            let n = input.read(&mut buffer)?;
-            if n == 0 {
-                break;
-            }
-            digest.update(&buffer[..n]);
-            to.write_all(&buffer[..n])?;
-            count += n as u64;
-        }
+        let (count, digest) = backup::copy_and_hash(&self.file, to, length)?;
         #[cfg(test)]
         HASHED_BYTES.with(|counter| counter.set(counter.get() + count));
-        ensure!(
-            length == count && format!("{:x}", digest.finalize()) == id,
-            "damaged"
-        );
+        ensure!(length == count && digest == id, "damaged");
         Ok(())
     }
 }
@@ -487,25 +506,24 @@ pub(super) fn save_conflict(
     local: bool,
     version: &str,
 ) -> Result<PathBuf> {
-    // The local branch may be rejected by the user. Backing it up must
-    // never publish those media to a previously unrelated cloud folder.
-    if local {
-        directory(&lib.root.join("files"))?;
-        let mut total = 0;
-        for id in crate::backup::media(&catalog.state).context("damaged")? {
-            let object = Object::open(&lib.file(&id)?)?.context("damaged")?;
-            let length = object.meta.len();
-            total += length.min(MAX_BLOB + 1);
-            ensure!(length <= MAX_BLOB && total <= MAX_TOTAL, "damaged");
-            object.copy_verified(&id, std::io::sink())?;
-        }
-    }
+    // Both branches are archived from local handles. Backing up a local
+    // branch must never publish its media to an unrelated cloud folder.
+    directory(&lib.root.join("files"))?;
     let dir = std::path::absolute(lib.root.join("sync-conflicts"))?;
     if metadata(&dir)?.is_none() {
         make_dir(&dir)?;
     }
     directory(&dir)?;
-    let zip = crate::backup::snapshot_zip(lib, &catalog.state)?;
+    let zip = backup::snapshot_zip(lib, &catalog.state, LIMITS, |id| {
+        Ok(Object::open(&lib.file(id)?)?.context("damaged")?.file)
+    })
+    .map_err(|e| {
+        if e.is::<backup::InvalidMedia>() {
+            e.context("damaged")
+        } else {
+            e
+        }
+    })?;
     zip.as_file().sync_all()?;
     let label = if local { "local" } else { "folder" };
     zip.persist_noclobber(dir.join(format!(

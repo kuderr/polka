@@ -77,7 +77,7 @@
     "message": "Tabs in this window"
   },
   "tabHelp": {
-    "message": "Choose the pages to save together. Tab access is only needed to list them."
+    "message": "Choose the pages to save together. Tab access is only needed to list them. Tabs with detected credentials in the URL or title are skipped."
   },
   "chooseTabs": {
     "message": "Choose tabs"
@@ -165,6 +165,9 @@
   },
   "notConfirmed": {
     "message": "Polka didn’t confirm the save. Try again."
+  },
+  "connectionChanged": {
+    "message": "The connection changed. Check the library and try again."
   },
   "connectFirst": {
     "message": "Connect to Polka in the extension settings first."

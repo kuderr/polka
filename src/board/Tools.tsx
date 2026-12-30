@@ -1,7 +1,6 @@
 import { tr } from '../i18n.ts'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
-  ArrowRight,
   Circle,
   Copy,
   Diamond,
@@ -24,7 +23,6 @@ import {
   Undo2,
   X,
   Check,
-  Minus as Line,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -37,6 +35,7 @@ import { fills, pens, tones, isShape, type Tone, type Tool, type Shape, type Wir
 import type { GraphActions } from './useGraph'
 import type { Shelf } from '../useShelf'
 import { beginDrag } from '../drag'
+import { wireActions } from './actions'
 
 export const icons: Record<Tool, ReactNode> = {
   select: <MousePointer2 />,
@@ -300,20 +299,11 @@ export function Tools({
               <ToolButton name={tr('Подписать связь')} click={() => caption(wire)}>
                 <PenLine />
               </ToolButton>
-              <ToolButton
-                name={tr('Пунктир')}
-                active={!!wire.dashed}
-                click={() => g.update({}, { dashed: !wire.dashed })}
-              >
-                <span className="dashed-sample" />
-              </ToolButton>
-              <ToolButton
-                name={tr('Стрелка')}
-                active={!wire.plain}
-                click={() => g.update({}, { plain: !wire.plain })}
-              >
-                {wire.plain ? <Line /> : <ArrowRight />}
-              </ToolButton>
+              {wireActions(g, wire).map(({ name, icon, checked, on }) => (
+                <ToolButton key={name} name={name} active={checked} click={on}>
+                  {icon}
+                </ToolButton>
+              ))}
             </>
           )}
           {editable && (
@@ -324,7 +314,7 @@ export function Tools({
                   <PenLine />
                 </ToolButton>
               )}
-              {block && (
+              {g.canDuplicate(nodes) && (
                 <ToolButton name={tr('Дублировать')} shortcut={shortcutLabel('duplicate')} click={g.clone}>
                   <Copy />
                 </ToolButton>

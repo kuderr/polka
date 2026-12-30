@@ -1,39 +1,41 @@
-# Как устроена Polka
+# Design decisions behind Polka
 
-Задача возникла при изучении Unreal Engine. В одном месте нужно видеть урок, пример из видео, собственный скриншот графа и короткое задание. Главный риск в момент находки — потерять мысль, пока выбираешь рубрику, формат и теги. Поэтому вставка уже сохраняет материал. Разложить коллекцию можно позже.
+Polka grew out of studying Unreal Engine. A single lesson might involve a tutorial, a specific moment in a video, a screenshot of your own graph and a short exercise. By the time you choose a category, format and tags, it’s easy to forget what caught your eye. That’s why pasting into Polka saves the item. You can organize it later.
 
-## Что подсказали аналоги
+## What we learned from other tools
 
-| Наблюдение | Решение в Polka |
+| Observation | How Polka applies it |
 | --- | --- |
-| Коллекции, визуальный обзор, фильтры и поиск повторов помогают разбирать закладки. [Raindrop.io](https://raindrop.io/) | Проект и его подпапки, сетка и список, открытие существующей карточки при повторе. |
-| В одной личной коллекции удобно держать ссылки, картинки и текст. Есть вариант самостоятельного размещения. [Karakeep](https://karakeep.com/) | Один ввод, локальная SQLite, загрузка метаданных в фоне, сервер для собственной инфраструктуры. |
-| Один и тот же источник может участвовать в нескольких коллекциях. [Zotero](https://www.zotero.org/support/collections_and_tags) | Папка определяет место, списки изучения задают порядок. Каждый список хранит свою отметку о прохождении. |
-| Полезно забирать только интересующий фрагмент страницы с адресом оригинала. [Obsidian Web Clipper](https://obsidian.md/clipper) | Выделенная цитата добавляется в карточку страницы. Новая цитата дополняет прежнюю заметку. |
+| [Raindrop.io](https://raindrop.io/) uses collections, visual browsing, filters and duplicate detection to help people sort bookmarks. | Projects have subfolders, and you can browse cards in a grid or a list. If you paste a link you have already saved, Polka offers to open its card. |
+| [Karakeep](https://karakeep.com/) keeps links, images and text together in a personal collection and supports self-hosting. | A single input accepts different kinds of material. SQLite stores the library locally, metadata loads in the background and you can run a server on your own infrastructure. |
+| [Zotero](https://www.zotero.org/support/collections_and_tags) lets one source belong to several collections. | A folder gives an item a home. Study lists each keep their own order and completion marks for the same item. |
+| [Obsidian Web Clipper](https://obsidian.md/clipper) can save a passage together with the original page address. | A selected quote goes on the page’s card. Later quotes append to the existing note. |
 
-## От выбора к интерфейсу
+## From a collection to a study plan
 
-1. **Полка.** Сразу видны проекты и последние материалы. Важнее всего узнаваемая картинка или первая фраза заметки. Плитка открывает карточку. Стрелка на ней открывает источник напрямую.
-2. **Список.** Для сортировки большой подборки достаточно названия, источника и папки. У выделенных карточек появляется общая панель действий.
-3. **На сегодня.** Слева текущий материал и следующее действие, справа порядок изучения. На телефоне очередь идёт после задания. Можно вернуться к любому шагу.
+1. **Shelf** shows projects and recent items at a glance. A familiar image or the first line of a note helps you recognize what you saved. Click the card to see its details or the arrow to open the source directly.
+2. **List** shows the title, source and folder in compact rows so you can sort a large collection. Select several cards to bring up a shared action bar.
+3. **Today** shows the current item and what to do next on the left, with the study queue on the right. On a phone the queue follows the task. You can return to any step.
 
-Для меню перемещения и выбора места после вставки использованы принципы из подборки [21ar/open-ui](https://github.com/21ar/open-ui), в частности [выбор коллекции](https://github.com/21ar/open-ui/blob/main/guides/references/1827049989/DESIGN.md) и [действие после сохранения](https://github.com/21ar/open-ui/blob/main/guides/references/1129711171/DESIGN.md). Интерфейс реализован на React и shadcn/ui. Графика чужих продуктов в него не включалась.
+The move menu and the choice of destination after pasting draw on [21ar/open-ui](https://github.com/21ar/open-ui), particularly [choosing a collection](https://github.com/21ar/open-ui/blob/main/guides/references/1827049989/DESIGN.md) and [actions after saving](https://github.com/21ar/open-ui/blob/main/guides/references/1129711171/DESIGN.md). We built Polka’s controls in React and shadcn/ui and used our own artwork.
 
-## Почему так работает быстрый ввод
+## Why quick capture works this way
 
-- Разовая вставка подходит для готового текста, группы ссылок и файлов. Сбор на пять минут полезен во время просмотра многих страниц. Два сценария разделены, чтобы после обычной вставки не оставалось активного наблюдения.
-- Превью строится из общедоступных метаданных страницы. У защищённых и динамических страниц часто нет подходящей картинки. Здесь помогает явная команда снимка в браузере или собственная обложка.
-- Для получения активной страницы есть временное разрешение по действию пользователя. [Документация Chrome по activeTab](https://developer.chrome.com/docs/extensions/develop/concepts/activeTab) Пакетный выбор отдельно запрашивает доступ к вкладкам. После чтения списка расширение снимает это разрешение.
-- [Tauri 2](https://v2.tauri.app/start/) позволяет соединить системное окно и WebView с Rust. В Polka Rust обслуживает и рабочий стол, и сайт. Пользователь выбирает локальную или одну общую базу. У каждой базы свой владелец, настройки и ключи.
+- A single paste works well for finished text, a group of links or files. A five-minute clipboard session helps when you’re browsing many pages. Keeping these actions separate means a normal paste leaves clipboard monitoring off.
+- Previews come from public page metadata. Sites that require sign-in or build their content dynamically often have no usable preview image. You can capture the visible part of a tab or supply a cover yourself.
+- The extension uses Chrome’s [temporary `activeTab` permission](https://developer.chrome.com/docs/extensions/develop/concepts/activeTab) when you act on a tab. Selecting a batch requires separate permission to list tabs. The extension releases that permission after reading the list and clears the selection if you switch libraries.
+- [Tauri 2](https://v2.tauri.app/start/) connects a native window and a WebView to Rust. The same Rust code serves Polka’s desktop and web clients. You can keep a local library or connect several devices to one server. One process manages each database, which has its own settings and keys.
 
-## Доска рядом с полкой
+## A board alongside the shelf
 
-Для свободной раскладки важны живая карточка из библиотеки и один короткий набор действий. У [Unidraw](https://unidraw.io/docs/faq/) есть удобные сценарии совместной работы. В открытой документации не нашлось готового способа встроить автономный React-редактор в локальное приложение. [Excalidraw](https://github.com/excalidraw/excalidraw) предлагает встраиваемую доску под MIT. Он подходит для самостоятельной рисовалки. В Polka большую часть времени на доске нужны собственные карточки с обложками и переходами к материалам.
+The board needs a small set of tools and cards that stay up to date as the library changes. [Unidraw](https://unidraw.io/docs/faq/) has useful collaboration features. When we reviewed its public documentation, we couldn’t find a way to embed a standalone React editor in a local app. [Excalidraw](https://github.com/excalidraw/excalidraw) offers an embeddable MIT-licensed board that works well for drawing. Most of the work on a Polka board involves arranging cards with covers and links back to their sources.
 
-В реализации выбраны [React Flow](https://github.com/xyflow/xyflow) с [произвольными React-компонентами на узлах](https://reactflow.dev/learn/customization/custom-nodes) и [perfect-freehand](https://github.com/steveruizok/perfect-freehand) для штрихов. Обе зависимости под MIT. Этот выбор оставляет в приложении обычные карточки Polka, не требует отдельного сервиса и позволяет отделить лёгкий список досок от загрузки рисунков. Подробные условия поставляемых зависимостей есть в [уведомлениях](THIRD_PARTY.txt).
+We chose [React Flow](https://github.com/xyflow/xyflow) for its [custom React nodes](https://reactflow.dev/learn/customization/custom-nodes) and [perfect-freehand](https://github.com/steveruizok/perfect-freehand) for drawing strokes. Both use the MIT license. This lets us reuse Polka cards, keep the board local and load the list of boards before fetching individual drawings. The [third-party notices](THIRD_PARTY.txt) cover the dependencies we ship.
 
-Для агентских сценариев взят [официальный SDK на Rust](https://github.com/modelcontextprotocol/rust-sdk) и [локальный транспорт stdio](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports). Клиенту доступны предметные операции над библиотекой. Примеры и проверяемые границы приведены в [MCP.md](MCP.md).
+## Local agent access
 
-## Оценка
+Polka uses the [official Rust SDK](https://github.com/modelcontextprotocol/rust-sdk) and [local stdio transport](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports) for MCP. Clients get a set of tools for specific library tasks. See the [MCP guide](MCP.md) for examples and the limits on what an agent can do.
 
-Критерии проверки описаны в [техническом задании](../SPEC.md), результаты — в [отчёте](STATUS.md). Главные измерения для дальнейших выпусков — время от вставки до появления карточки, время поиска и число шагов от находки до сохранения. Отдельно проверяются восстановление из копии и отсутствие записей до подтверждения сбора.
+## How we evaluate changes
+
+The [product specification](../SPEC.md) defines acceptance criteria. The [verification report](STATUS.md) records the results. For future releases, we track how long it takes a pasted card to appear, how long a search takes and how many actions it takes to save a find. We also test restoring a backup and check that clipboard capture leaves the library unchanged until you confirm.

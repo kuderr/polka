@@ -9,6 +9,7 @@ export const copy = {
     description:
       'Сохраняй ссылки, заметки и файлы, связывай их на доске и собирай планы занятий. Бесплатно для Windows, macOS и Linux. Без аккаунта.',
     nav: {
+      system: 'Как в системе',
       top: 'Наверх',
       skip: 'Перейти к загрузкам',
       label: 'Навигация',
@@ -67,6 +68,7 @@ export const copy = {
       lead: 'Открой в Polka «Настройки → Агенты · MCP» и выбери агента. Нажми значок в углу блока, чтобы скопировать команду, конфигурацию или промпт.',
       privacy: 'Агент может передать запрошенные материалы своей модели.',
       docs: 'Как подключить',
+      screen: 'Посмотреть настройки MCP',
       label: 'Запросы для агента',
       setup: [
         'Подключить',
@@ -125,6 +127,7 @@ export const copy = {
     description:
       'Collect links, notes and files, connect them on a board and build your own study plan. Free for Windows, macOS and Linux. No account needed.',
     nav: {
+      system: 'System default',
       top: 'Back to top',
       skip: 'Skip to downloads',
       label: 'Site navigation',
@@ -183,6 +186,7 @@ export const copy = {
       lead: 'In Polka, open Settings → Agents · MCP and pick your agent. Use the copy icon in the corner of each block to get the command, configuration or setup prompt.',
       privacy: 'Your agent may share the materials it retrieves with its model.',
       docs: 'How to connect',
+      screen: 'View MCP settings',
       label: 'Agent prompts',
       setup: [
         'Connect',
@@ -241,6 +245,7 @@ export const copy = {
     description:
       'Guarda enlaces, notas y archivos, relaciónalos en un tablero y crea planes de estudio. Gratis para Windows, macOS y Linux. Sin necesidad de registrarte.',
     nav: {
+      system: 'Idioma del sistema',
       top: 'Volver arriba',
       skip: 'Ir a las descargas',
       label: 'Navegación',
@@ -299,6 +304,7 @@ export const copy = {
       lead: 'En Polka, abre Ajustes → Agentes · MCP y elige tu agente. Usa el icono de la esquina de cada bloque para copiar el comando, la configuración o el prompt.',
       privacy: 'El agente puede compartir con su modelo los materiales que consulte.',
       docs: 'Cómo conectar',
+      screen: 'Ver ajustes de MCP',
       label: 'Solicitudes para el agente',
       setup: [
         'Conectar',
@@ -357,6 +363,7 @@ export const copy = {
     description:
       'Guarde links, notas e arquivos, conecte tudo em um quadro e crie planos de estudo. Grátis para Windows, macOS e Linux. Não precisa de conta.',
     nav: {
+      system: 'Idioma do sistema',
       top: 'Voltar ao topo',
       skip: 'Ir para os downloads',
       label: 'Navegação',
@@ -415,6 +422,7 @@ export const copy = {
       lead: 'No Polka, abra Configurações → Agentes · MCP e escolha seu agente. Use o ícone no canto de cada bloco para copiar o comando, a configuração ou o prompt.',
       privacy: 'O agente pode compartilhar com o modelo os materiais que consultar.',
       docs: 'Como conectar',
+      screen: 'Ver configurações do MCP',
       label: 'Pedidos para o agente',
       setup: [
         'Conectar',
@@ -473,6 +481,7 @@ export const copy = {
     description:
       'Sammle Links, Notizen und Dateien, verbinde sie auf einem Board und erstelle Lernpläne. Kostenlos für Windows, macOS und Linux. Ohne Konto.',
     nav: {
+      system: 'Systemsprache',
       top: 'Nach oben',
       skip: 'Zu den Downloads',
       label: 'Navigation',
@@ -531,6 +540,7 @@ export const copy = {
       lead: 'Öffne in Polka Einstellungen → Agenten · MCP und wähle deinen Agenten. Über das Symbol in der Ecke des jeweiligen Blocks kopierst du Befehl, Konfiguration oder Prompt.',
       privacy: 'Der Agent kann abgerufene Inhalte an sein Modell weitergeben.',
       docs: 'Verbindung einrichten',
+      screen: 'MCP-Einstellungen ansehen',
       label: 'Anfragen an den Agenten',
       setup: [
         'Verbinden',
@@ -589,6 +599,7 @@ export const copy = {
     description:
       'Enregistrez liens, notes et fichiers, reliez-les sur un tableau et créez des plans d’étude. Gratuit pour Windows, macOS et Linux. Sans compte.',
     nav: {
+      system: 'Langue du système',
       top: 'Haut de page',
       skip: 'Aller aux téléchargements',
       label: 'Navigation',
@@ -647,6 +658,7 @@ export const copy = {
       lead: 'Dans Polka, ouvrez Réglages → Agents · MCP et choisissez votre agent. L’icône dans le coin de chaque bloc permet de copier la commande, la configuration ou le prompt.',
       privacy: 'L’agent peut transmettre à son modèle les contenus qu’il consulte.',
       docs: 'Guide de connexion',
+      screen: 'Voir les paramètres MCP',
       label: 'Demandes pour l’agent',
       setup: [
         'Connexion',
@@ -705,6 +717,7 @@ export const copy = {
     description:
       'リンクやメモ、ファイルを保存し、ボードでつなげて学習プランを作成。Windows、macOS、Linux で無料で使えます。アカウントは不要です。',
     nav: {
+      system: 'システム設定に従う',
       top: 'ページの先頭へ',
       skip: 'ダウンロードへ移動',
       label: 'サイト内の移動',
@@ -763,6 +776,7 @@ export const copy = {
       lead: 'Polka の「設定 → エージェント · MCP」でエージェントを選びます。各欄の右上のアイコンからコマンド、設定、接続用プロンプトをコピーできます。',
       privacy: 'エージェントが取得した資料は、利用中のモデルに送信される場合があります。',
       docs: '接続方法',
+      screen: 'MCP 設定を見る',
       label: 'エージェントへの依頼例',
       setup: [
         '接続',
@@ -821,6 +835,7 @@ export const copy = {
     description:
       '收藏链接、笔记和文件，在白板上建立关联，制定学习计划。免费支持 Windows、macOS 和 Linux，无需注册。',
     nav: {
+      system: '跟随系统',
       top: '返回顶部',
       skip: '跳到下载区',
       label: '网站导航',
@@ -876,6 +891,7 @@ export const copy = {
       lead: '在 Polka 中打开“设置 → 智能体 · MCP”，从列表中选择智能体。点击各栏右上角的图标，即可复制命令、配置或连接提示词。',
       privacy: '智能体读取的资料可能会发送给它使用的模型。',
       docs: '连接指南',
+      screen: '查看 MCP 设置',
       label: '智能体提示词',
       setup: [
         '连接',
@@ -922,6 +938,6 @@ export const copy = {
   },
 }
 export const locales = Object.keys(copy)
-export const pagePath = (lang) => (lang === 'ru' ? 'index.html' : lang.toLowerCase() + '.html')
+export const pagePath = (lang) => lang.toLowerCase() + '.html'
 export const picturePath = (lang, name) =>
   'media/' + (lang === 'ru' ? '' : lang.toLowerCase() + '/') + name + '.png'

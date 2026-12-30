@@ -3,6 +3,7 @@ import { Select } from 'radix-ui'
 import { Check, ChevronDown, Copy, FileCode2, MessageSquareText, Terminal } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { tr } from './i18n'
+import { offerContext } from './ContextActions'
 import { copyOrSelect } from './ManualCopy'
 import { clientName, clients, connectionFor, setupPrompt, type McpClient } from './mcp'
 import { AgentIcon } from './AgentIcon'
@@ -71,7 +72,10 @@ function Snippet({
     timer.current = setTimeout(() => mark(false), 1600)
   }
   return (
-    <div className="client-snippet">
+    <div
+      className="client-snippet"
+      onContextMenu={(e) => offerContext(e, [{ name: label, icon: <Copy />, on: () => void give() }])}
+    >
       <div className="client-target">
         {icon}
         <span>{title}</span>

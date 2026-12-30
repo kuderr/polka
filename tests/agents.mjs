@@ -75,7 +75,11 @@ try {
     'rgba(0, 0, 0, 0)'
   )
   await shot('picker')
+  // Radix moves focus in a later task. Assert that the selected option really
+  // changed before pressing Enter, including on a busy WebKit worker.
+  await page.locator('.agent-option:focus').filter({ hasText: 'Codex' }).waitFor()
   await page.keyboard.press('ArrowDown')
+  await page.locator('.agent-option:focus').filter({ hasText: 'Claude Code' }).waitFor()
   await page.keyboard.press('Enter')
   await page.getByRole('listbox').waitFor({ state: 'hidden' })
   assert.equal(await picker.textContent(), 'Claude Code')

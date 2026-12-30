@@ -1,12 +1,12 @@
 ---
 name: polka-library
-description: Изменение общей библиотеки Polka на Rust, контракта Axum, SQLite, загрузчика превью и резервных копий.
+description: Work on Polka’s shared Rust library, Axum API contract, SQLite storage, preview fetcher and backups.
 ---
 
-# Данные Polka
+# Polka library data
 
-Проверь оба режима запуска, описанные в SPEC.md. Один каталог данных принадлежит одному процессу. Операции над связанными строками выполняй в транзакции. Не держи блокировку БД во время внешних запросов. Изменение схемы сопровождай миграцией и тестом старой копии.
+Check both launch modes described in [SPEC.md](../../../SPEC.md), the desktop app and the standalone server. Only one process may own a data directory at a time. Use a transaction for operations on related rows. Release database locks before making external requests. Include a migration and a test using a copy of an older database with every schema change.
 
-Не позволяй обновлению метаданных перезаписать ручную подпись или обложку. Проверяй все адреса DNS и каждое перенаправление перед запросом, не допускай перехода к локальным сервисам. Ключ добавления не даёт прав чтения. Не открывай сервер на внешних интерфейсах по умолчанию.
+Preserve custom titles and covers when refreshing metadata. Check every IP address returned by DNS and validate each redirect before following it. Block requests to local services. The add-only key must grant no read access. By default, keep the server off external network interfaces.
 
-Используй временные каталоги и фикстуры. При изменении архива проверь успешное восстановление в пустую базу, ошибочный хеш, несовместимую версию и отсутствие изменений при неудаче. В архиве не должно быть ключей или настроек активного сеанса.
+Use temporary directories and test fixtures. When changing the archive format or handling, check that a valid backup restores into an empty database. Test an incorrect hash and an incompatible version. Verify that a failed restore leaves the library unchanged. Exclude keys and active session settings from the archive.

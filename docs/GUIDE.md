@@ -1,140 +1,165 @@
-# Руководство Polka
+# Polka user guide
 
-**Polka 1.3** · [Первые шаги и язык](#первые-пять-минут) · [Клавиши](#клавиши) · [Быстрый сбор](#временный-сбор) · [Видео](#расширение-chrome-и-edge) · [Связи и Markdown](#где-используется-карточка-и-как-скопировать-список) · [Подключить агента](#настройки-и-агенты)
+**Polka 1.3** · [Get started and choose a language](#first-five-minutes) · [Keyboard shortcuts](#keyboard-shortcuts) · [Clipboard capture](#clipboard-capture) · [Chrome, Edge and video timestamps](#chrome-and-edge-extension) · [Card references and Markdown](#card-references-and-markdown) · [Connect an agent](#settings-and-agents)
 
-[О проекте](../README.md) · [Агенты](MCP.md) · [Сервер](SERVER.md) · [Проверки](STATUS.md) · [Выпуск](PUBLISHING.md)
+[Project overview](../README.md) · [MCP guide](MCP.md) · [Folder sync](FOLDERS.md) · [Server](SERVER.md) · [Test results](STATUS.md) · [Releases](PUBLISHING.md)
 
-## Запуск готового приложения
+## Install and open Polka
 
-| Платформа | Как открыть |
+Get the [latest release](https://github.com/kuderr/polka/releases/latest) or follow the [installation walkthrough](https://kuderr.github.io/polka/en.html#install).
+
+| Platform | How to start |
 | --- | --- |
-| Windows x64 | Запусти `Polka.exe`. Вариант `Polka-Setup.exe` устанавливается в профиль пользователя. Оба используют одну библиотеку. Нужен WebView2. |
-| macOS, Intel и Apple Silicon | Открой `Polka-macOS-universal.dmg`, перенеси Polka.app в «Программы». Используй актуальную macOS с обновлённым WebKit. |
-| Debian 12 x86_64 | В каталоге пакета выполни `sudo apt install ./Polka-linux-amd64.deb`, затем открой Polka из меню приложений или командой `polka`. |
-| Веб | Открой «…» → «Настройки» → «Библиотека» → «Открыть сайт». Для самостоятельного запуска распакуй `Polka-Server.zip`. |
+| Windows x64 | Run `Polka.exe`, or use `Polka-Setup.exe` to install Polka in your user profile. Both use the same library and require WebView2. |
+| macOS, Intel and Apple Silicon | Open `Polka-macOS-universal.dmg` and drag `Polka.app` to Applications. Use a current version of macOS with an up-to-date WebKit. |
+| Debian 12 x86_64 | In the download directory, run `sudo apt install ./Polka-linux-amd64.deb`. Open Polka from the applications menu or run `polka`. |
+| Web | In the desktop app, choose **… → Settings → Library → Open in browser**. To run the web app independently, extract `Polka-Server.zip` and [start the server](SERVER.md#run-the-standalone-server). |
 
-Файлы Polka для Windows без подписи издателя. Сборка macOS подписана локально ad hoc и не проходила нотариальное заверение Apple. Система может заблокировать запуск.
+Windows builds have no publisher signature. The macOS build has an ad hoc signature and has not been notarized by Apple. Your system may block the launch.
 
-## Первые пять минут
+## First five minutes
 
-1. **Выбери язык** в «…» → «Настройки» → «Основные» → «Язык». Доступны восемь языков и вариант «Как в системе». На экране входа ищи значок глобуса. Названия и заметки не переводятся.
-2. **Создай проект.** Нажми «…» → «Создать проект». Для подпроекта создай вложенную папку. Кнопка слева от Polka открывает дерево проектов, входящие, списки и корзину. Потяни за край панели, чтобы изменить ширину.
-3. **Сохрани материал.** В проекте вставь ссылку, заметку или снимок через `Ctrl+V` (`⌘+V` на Mac). Несколько ссылок раздели пробелами или переносами строк. Файлы можно перетащить в окно или на папку. В пустой библиотеке можно попробовать готовый пример Unreal Engine.
-4. **Собери план.** В меню карточки нажми «На сегодня». Для отдельной темы выбери «…» → «Новый список». В списке нажми «Выбрать с полки» и отметь материалы в нужном порядке. Меняй порядок мышью или через меню шага. Кнопка «Изучено» переводит к следующему шагу.
-5. **Сделай копию** через «…» → «Настройки» → «Резервная копия» → «Сохранить ZIP». Храни архив отдельно от программы и кода. Для переноса на другое устройство восстанови его в пустую библиотеку.
+1. **Choose a language** under **… → Settings → General → Language**. Pick one of eight languages or choose **System default**. On the sign-in screen, look for the globe icon. Your titles and notes stay in their original language.
+2. **Create a project** from **… → Create project**. Use **Create subfolder** for a subproject. The button to the left of Polka opens the sidebar with your projects, Inbox, study lists and Trash. Drag its edge to resize it.
+3. **Save your first item.** Open a project and paste a link, note or screenshot with `Ctrl+V` (`⌘+V` on Mac). Separate URLs with spaces or line breaks to create one card per link. A paragraph containing a URL stays together as a note. You can also drop files onto the window or a folder. In an empty library, choose **Try the Unreal Engine example** for a ready-made collection.
+4. **Build a study plan.** Choose **Today** from a card’s menu. For a separate topic, choose **… → New study list**. Open the list, click **Choose from shelf** and select cards in the order you want to study them. Drag steps or use a step’s menu to reorder them. Click **Completed** to move to the next step.
+5. **Make a backup** with **… → Settings → Backup → Save ZIP**. Keep the archive separate from the app and its source code. To move to another device, restore it into an empty library.
 
-### Полка, список и доска
+## Shelf, list and board
 
-Открой карточку, чтобы добавить заметку или обложку, перейти к источнику или посмотреть изображение в оригинальном размере. PDF открывается постранично, текстовые документы читаются в окне. Аудио и видео воспроизводятся, если система поддерживает кодек.
+Open a card to add a note or cover, visit its source or view an image at full size. Read PDFs one page at a time and open text documents in the same window. Audio and video playback depends on the codecs available on your device.
 
-Вид, сортировка, размер карточек и фильтр типа находятся справа от названия проекта. В списке можно сортировать по заголовкам столбцов. Перетащи одну карточку или группу на папку слева для переноса или на список, чтобы добавить шаги. Для ручной расстановки очисти поиск и фильтр типа. Первая перестановка включит режим «Вручную».
+Use the controls to the right of the project name to switch views, sort items, resize cards or filter by type. In List view, click a column heading to sort. Drag one or more cards onto a folder in the sidebar to move them, or onto a study list to add steps. To arrange cards by hand, clear the search and type filter. Your first move switches the sort order to **Custom order**.
 
-Для свободной раскладки выдели карточки и нажми «На доску» или открой «Доска» и начни с пустого поля. У проекта может быть несколько досок. Их имена появятся под папкой в левой панели. Нажми на папку, чтобы вернуться к материалам.
+For a free-form layout, select cards and click **Add to board**, or open **Board** and start with a blank canvas. A project can have several boards. Their names appear under the folder in the sidebar. Click the folder to return to its items.
 
-- Нажми `A` и выбери карточки. Двойной щелчок открывает материал или включает редактирование стикера. Правки на полке видны и на доске.
-- Выбери инструмент и укажи место на доске. `N` добавляет стикер, `T` — текст, `P` включает карандаш, `E` — ластик. `R`, `O` и `D` рисуют прямоугольник, эллипс и ромб. `V` возвращает указатель.
-- Нажми `C` и выбери два блока. У связи можно изменить линию, цвет и подпись. Для перемещения полотна выбери руку (`H`) или зажми пробел и двигай мышь. `Shift+1` вмещает доску целиком, `=` и `−` меняют масштаб, `0` возвращает 100 %.
-- Для выделения рамкой зажми `Shift` и протяни мышью по пустому полю. `Ctrl+D` дублирует блоки, `Delete` убирает их с доски. Карточки остаются в библиотеке. `Ctrl+Z` отменяет действие, `Ctrl+Shift+Z` повторяет. По умолчанию на доске работают и `Backspace` для удаления, `Ctrl+Y` для повтора, `Ctrl+S` для сохранения.
-- Доска сохраняется автоматически. При конфликте между окнами можно сохранить вторую версию отдельной доской. Для просмотра подойдёт PNG, для восстановления редактируемой версии — ZIP библиотеки.
+- Press `A` to choose cards from your shelf. Double-click a card to open it or a sticky note to edit it. Changes to cards on the shelf also appear on the board.
+- Choose a tool and click where you want to place an element. Press `N` for a sticky note, `T` for text, `P` for the pencil and `E` for the eraser. Use `R` for a rectangle, `O` for an ellipse and `D` for a diamond. Press `V` to return to the selection tool.
+- Press `C` and select two blocks in order to connect them. Change the line style, color or label as needed. To pan, select the hand tool (`H`) or hold Space and drag. Press `Shift+1` to fit the entire board, `=` or `−` to zoom and `0` to return to 100%.
+- Hold `Shift` and drag across an empty area to select a group. `Ctrl+D` duplicates selected notes, shapes, text and drawings. Each card can appear only once on a board, so duplication is unavailable if the selection includes a card.
+- Press `Delete` or `Backspace` to remove selected blocks from the board. The cards stay in your library. Use `Ctrl+Z` to undo and `Ctrl+Shift+Z` or `Ctrl+Y` to redo.
+- Boards save automatically. You can also press `Ctrl+S` with the default shortcuts. If two windows save conflicting changes, choose **Save a copy** to keep your version on a separate board. Use **Save as PNG** for a picture of the board. To restore an editable board, use a library ZIP backup.
 
-### Где используется карточка и как скопировать список
+## Context menus
 
-В меню «…» одной карточки выбери **«Где используется»**. Нажми на папку, список или доску, чтобы перейти к материалам, нужному шагу или блоку на доске.
+Right-click a card, folder, study step or board element. When you right-click a selected group, the menu applies to the whole selection. From the keyboard, focus an item with `Tab` and press `Shift+F10` or the Menu key. Press `Esc` to close the menu. Text fields keep their usual editing commands.
 
-**«Скопировать как Markdown»** есть в меню карточки и под стрелкой рядом с названием папки или списка изучения. Для нескольких карточек выдели их на полке или в табличном виде и нажми `Shift+M`. Вставь результат в редактор. С полки скопируются названия и ссылки в текущем порядке, из плана — шаги с отметками `[x]` и `[ ]`. Вложения и текст заметок отдельно не добавляются. Без собственного заголовка первая строка заметки может стать её названием. Ссылки с распознанными ключами или подписями пропускаются, вместо чувствительного заголовка появляется многоточие. Перед отправкой просмотри результат.
+- **Shelf** — Right-click empty space to add an item, paste from the clipboard or select all cards. **Paste** reads the clipboard only when you choose it. If the browser blocks it, use `Ctrl+V` or `⌘+V`.
+- **Sidebar** — Open a folder, create a subfolder, rename it or copy its contents as Markdown. You can copy a folder without leaving the current view.
+- **Study list** — Mark a step complete, move it or remove it from the plan. The card stays in the library.
+- **Board** — Right-click to place a sticky note or an item at that spot. Removing a block from the board preserves the original card.
 
-### Клавиши
+## Card references and Markdown
 
-На Mac используй `⌘` вместо `Ctrl` и `Option` вместо `Alt`. Менять раскладку не нужно. Например, `Shift+M` работает и на клавише «Ь» русской раскладки.
+Open a card’s **…** menu and choose **Where it’s used**. Click a folder, study list or board to jump to the card in that folder, its step in the list or its position on the board.
 
-| Действие | В приложении | На сайте |
+Choose **Copy as Markdown** from a card’s menu or from the arrow beside a folder or study list name. To copy several cards, select them in Shelf or List view and press `Shift+M`. Paste the result into your editor.
+
+- The shelf copies titles and links in the current order. A study list also includes progress boxes, `[x]` and `[ ]`.
+- The output omits attachments and note bodies. If a note has no custom title, its first line may appear as the title.
+- Polka omits URLs that appear to contain keys or signatures and replaces potentially sensitive titles with an ellipsis. Review the result before sharing it.
+
+## Keyboard shortcuts
+
+On a Mac, use `⌘` in place of `Ctrl` and `Option` in place of `Alt`. Polka uses physical key positions across layouts. For example, `Shift+M` still works in the same position when you switch to a Russian keyboard layout.
+
+| Action | Desktop app | Web app |
 | --- | --- | --- |
-| Открыть «Добавить» | `Ctrl+N` | `Shift+N` |
-| Полка, список, доска | `Ctrl+1`, `Ctrl+2`, `Ctrl+3` | `Shift+G`, `Shift+L`, `Shift+B` |
-| Вызвать быстрый ввод из другой программы | `Ctrl+Shift+Space`, пока Polka работает | Только в приложении |
+| Open **Add** | `Ctrl+N` | `Shift+N` |
+| Switch to Shelf, List or Board | `Ctrl+1`, `Ctrl+2`, `Ctrl+3` | `Shift+G`, `Shift+L`, `Shift+B` |
+| Open **Quick capture** from another app | `Ctrl+Shift+Space` while Polka is running | Desktop only |
 
-На сайте `Ctrl+N` и `Ctrl+цифра` обычно перехватывает браузер. Остальные основные клавиши по умолчанию одинаковы.
+Browsers usually reserve `Ctrl+N` and `Ctrl+number`. The following defaults work in both versions.
 
-| Действие | Сочетание |
+| Action | Shortcut |
 | --- | --- |
-| Открыть настройки | `Ctrl+,` |
-| Скрыть или вернуть панель проектов | `Ctrl+B` |
-| Поиск по библиотеке | `Ctrl+K` |
-| Открыть первый результат или его источник | `Enter` или `Ctrl+Enter` в поиске |
-| Вставить прямо на полку | `Ctrl+V` вне поля ввода |
-| Сохранить форму, правки или отмеченную пачку | `Ctrl+Enter` |
-| Выбрать несколько материалов или диапазон | `Ctrl+клик` или `Shift+клик`. Можно нажать «Выбрать» в меню |
-| Выбрать все материалы в текущей выборке | `Ctrl+A` вне поля ввода |
-| Скопировать выделенные карточки как Markdown | `Shift+M` |
-| Переставить карточку с клавиатуры | `Alt+стрелки` |
-| Отправить выделенное в корзину | `Delete` |
-| Закрыть панель или отменить выделение | `Esc` |
+| Open Settings | `Ctrl+,` |
+| Show or hide the project sidebar | `Ctrl+B` |
+| Search the library | `Ctrl+K` |
+| Open the first search result or its source | `Enter` for the card or `Ctrl+Enter` for its URL while searching |
+| Paste directly onto the shelf | `Ctrl+V` outside a text field |
+| Save a form, edits or the checked items in a batch | `Ctrl+Enter` |
+| Select multiple items or a range | `Ctrl+click` or `Shift+click`. You can also choose **Select** from a card’s menu. |
+| Select all items in the current results | `Ctrl+A` outside a text field |
+| Copy selected cards as Markdown | `Shift+M` |
+| Move a card with the keyboard | `Alt+arrow keys` |
+| Move selected items to Trash | `Delete` |
+| Close a panel or clear the selection | `Esc` |
 
-**Назначить.** Открой «…» → «Настройки» → «Горячие клавиши». Нажми строку команды и введи новое сочетание. На сенсорном экране выбери клавиши из списка. `Esc` отменяет запись, `Backspace` отключает команду. Если сочетание занято, прежнее останется в силе. Приложение и браузер запоминают сочетания отдельно.
+**Change a shortcut.** Open **… → Settings → Shortcuts**. Click an action and press the new keys. On a touchscreen, choose the keys from the list. `Esc` cancels recording and `Backspace` clears the shortcut. If the combination is taken, the previous shortcut stays active. The desktop app and browser remember their shortcuts separately.
 
-**Вернуть.** Нажми круговую стрелку рядом с изменённой командой. У быстрого ввода выбери «По умолчанию» или «Выключен». Чтобы вернуть все исходные сочетания, нажми «Сбросить все» → «Сбросить». [Команды расширения](#расширение-chrome-и-edge) меняются в браузере.
+**Restore a shortcut.** Click the circular arrow next to a changed action. For **Quick capture**, choose **Default** or **Off**. To restore every default, choose **Reset all → Reset**. Change [extension shortcuts](#chrome-and-edge-extension) in your browser.
 
-Для системного вызова нужны два модификатора, например `Ctrl` и `Shift`, и основная клавиша. Подойдут и отдельные `F13`–`F24`. Если сочетание перехватывает браузер, Wayland или оконный менеджер, используй кнопку «Добавить». При работающем трее Polka остаётся в фоне после закрытия окна. Полностью выйти можно через трей или настройки.
+A system-wide shortcut needs two modifiers, such as `Ctrl` and `Shift`, plus a main key. You can also use a single function key from `F13` through `F24`. If a browser, Wayland or your window manager intercepts a shortcut, use **Add**. When the system tray is available, closing the window leaves Polka running in the background. Use the tray or **Settings → Quit Polka** to exit completely.
 
-### Временный сбор
+## Clipboard capture
 
-**Один материал.** В любой программе нажми `Ctrl+Shift+Space`, пока настольная Polka работает. Вставь ссылку или снимок, выбери папку и нажми `Ctrl+Enter`. Если хочешь сохранить подборку ссылок как заметку, отметь «Сохранить одним текстом».
+**Save one item.** While the desktop app is running, press `Ctrl+Shift+Space` from any app. Paste a link or screenshot, choose a folder and press `Ctrl+Enter`. To keep several URLs together in one note, check **Save as a single note**.
 
-**Серия копирований.** В настольной Polka открой «…» → «Сбор из буфера». По умолчанию собираются только ссылки. При необходимости включи «Также текст и скриншоты». Нажми «Начать сбор», сверни окно и копируй материалы в других программах. Вернись в Polka и останови сбор. Проверь черновики, сними лишние отметки, выбери папку и нажми «Сохранить». «Сбросить» очищает черновики.
+**Collect several items.** In the desktop app, open **… → Clipboard capture**. Polka collects only links by default. Turn on **Include text and screenshots** if needed. Click **Start capture**, minimize the window and copy items in other apps. Return to Polka and click **Stop**. Review the drafts, uncheck anything you want to skip, choose a folder and click **Save**. **Reset** clears all drafts.
 
-- Сеанс длится до пяти минут и собирает до 100 черновиков. Старое содержимое буфера пропускается. Черновики хранятся в памяти до сохранения.
-- Буфер проверяется периодически. При быстром копировании можно пропустить промежуточные значения. Готовую пачку надёжнее вставить за один раз.
-- Перед копированием паролей и личных данных останови сбор. Фильтр может пропустить секреты.
+- A session lasts up to five minutes and holds up to 100 drafts. Polka skips the previous clipboard contents and exact duplicates. Drafts stay in memory until you save or discard them. Quitting Polka clears unsaved drafts.
+- Clipboard capture skips images over 12 MiB each and stops if the next image would bring the total above 48 MiB.
+- Polka checks the clipboard periodically. If you copy items in quick succession, it may miss some. When you already have a batch of links, paste them all at once.
+- Stop capture before copying passwords or personal information. The filter can miss sensitive data.
 
-**На сайте** открой «…» → «Пакетный ввод». Вставь ссылки через пробел или с новой строки и отметь нужные. Браузер принимает только явную вставку.
+**In the web app**, open **… → Batch capture**. Paste links separated by spaces or line breaks and select the ones to save. The web app only collects items you paste into the form.
 
-### Расширение Chrome и Edge
+## Chrome and Edge extension
 
-1. В настольной Polka открой «…» → «Настройки» → «Расширение» → «Папка расширения». Если работаешь на сайте, нажми «Скачать ZIP» и распакуй `Polka-Extension.zip` в постоянную папку. Подойдёт и каталог `extension` из проекта.
-2. Открой `chrome://extensions` или `edge://extensions`, включи режим разработчика и нажми «Загрузить распакованное расширение». Выбери папку с `manifest.json`. Оставь её на месте после подключения.
-3. В разделе «Расширение» в Polka нажми «Скопировать подключение». Вставь значение в параметры расширения и нажми «Подключить». Ключ расширения позволяет только сохранять. При смене библиотеки подключи расширение к ней отдельно.
+1. In the desktop app, open **… → Settings → Extension → Extension folder**. In the web app, choose **Download ZIP** and extract `Polka-Extension.zip` into a permanent folder. You can also use the project’s `extension` directory.
+2. Open `chrome://extensions` or `edge://extensions`, enable **Developer mode** and click **Load unpacked**. Select the folder containing `manifest.json`. Leave the folder in place.
+3. In Polka, open **Settings → Extension → Copy connection**. Paste the result into the extension settings and click **Connect**. The extension’s key allows it to save items and add quotes or screenshots to existing cards. It cannot read your library.
 
-| Что сохранить во «Входящие» | Как это сделать |
+| Save to Inbox | Action |
 | --- | --- |
-| Страницу | Нажми значок Polka или `Alt+Shift+L` |
-| Страницу со снимком видимой части | `Alt+Shift+U` |
-| Момент видео | `Alt+Shift+V` на нужной секунде |
-| Цитату с адресом | Выдели текст и выбери «Сохранить выделение со ссылкой» в контекстном меню |
+| Current page | Click the Polka icon or press `Alt+Shift+L`. |
+| Page with a screenshot of the visible area | Press `Alt+Shift+U`. |
+| Current moment in a video | Press `Alt+Shift+V` at the desired time. |
+| Quote with its source URL | Select text, right-click and choose **Save selection with source link**. |
 
-**Метки времени** работают на YouTube, в поддерживаемых плеерах Vimeo и в видеофайлах, открытых напрямую по HTTP или HTTPS. В карточку попадёт ссылка на нужную секунду. Сам ролик остаётся на сайте. Встроенное видео открой в отдельной вкладке. Если идёт реклама, дождись её окончания. Расширение отклонит сохранение момента, если обнаружит ключ или временную подпись в адресе или названии вкладки. Открывай публичную страницу ролика. Для YouTube записи `94s`, `1m34s` и `94` в параметре времени указывают на одну секунду.
+**Video timestamps** work on YouTube, supported Vimeo players and video files opened directly over HTTP or HTTPS. Polka saves a link to the current second. The video stays on its original site. Open embedded videos in their own tabs and wait for ads to finish. Live streams are unsupported. If the extension detects a key or temporary signature in the URL or tab title, it skips the timestamp. Try the video’s public page.
 
-**Для пачки** открой «Выбрать вкладки» в параметрах расширения. Подтверди временный доступ к вкладкам. Можно отфильтровать страницы текущего окна по заголовку или адресу и нажать «Выбрать все». Нажми «Добавить выбранные».
+For the same YouTube video, `t=94s`, `t=1m34s` and `t=94` all identify the same second. Polka also recognizes timestamps in fragments such as `#t=23s`.
 
-Расширение работает с обычными HTTP(S)-страницами и использует язык браузера. Для снимков требуется доступ к активной вкладке. На служебных страницах браузера он может быть недоступен. Зелёная галочка означает успешную запись, знак равенства — повтор, красный восклицательный знак — ошибку. Чтобы изменить команды расширения, открой `chrome://extensions/shortcuts` или `edge://extensions/shortcuts`.
+**Save several tabs.** In the extension settings, click **Choose tabs** and grant temporary tab access. Filter the current window’s pages by title or URL. **Select all** selects the visible results. Review the total selection, including any previously checked tabs hidden by the filter, and click **Add selected**. The extension skips tabs whose URLs or titles appear to contain credentials.
 
-### Настройки и агенты
+**Switch libraries.** Connect the extension separately when you change libraries in Polka. In the extension settings, click **Disconnect** and use the new library’s **Copy connection** details. A connection change clears the pending tab selection, so choose the tabs again after connecting.
 
-Настройки открываются через «…», значок внизу панели проектов или `Ctrl+,`. В «Основных» меняются язык, тема, загрузка превью и движение.
+The extension uses your browser’s language and works on regular HTTP and HTTPS pages. Screenshots require access to the active tab, which may be unavailable on internal browser pages. A green check mark confirms a save, an equals sign indicates a duplicate and a red exclamation mark signals an error. To change shortcuts, open `chrome://extensions/shortcuts` or `edge://extensions/shortcuts`.
 
-1. Открой **Агенты · MCP** и выбери клиента из списка с иконками.
-2. Скопируй первый блок и выполни команду в терминале. Для клиента с JSON добавь запись `polka` к существующим настройкам. Можно поручить установку агенту, отправив ему готовый промпт из второго блока.
-3. Открой новый чат и попроси агента вызвать `library_overview`. Новые подключения читают и добавляют материалы. Если прежде ты ограничил доступ, в настройках Polka появится кнопка «Разрешить чтение и добавление».
-4. Попробуй запрос «Найди в Polka три источника про Lumen. Предложи план на вечер с одним упражнением». В Claude Code можно выбрать `/polka:today`, `/polka:sources Lumen`, `/polka:study Blueprints` или `/polka:board Освещение`. Для записи готового плана отдельно попроси сохранить его.
+## Settings and agents
 
-MCP встроен в приложение и сервер на Rust. Подключай агента на компьютере с библиотекой. В команде с сайта замени `polka-server` на путь к программе на этом компьютере. Агент может передать прочитанный текст своей модели. Ключи библиотеки ему не нужны. Подробности и примеры есть в [руководстве MCP](MCP.md).
+Open **Settings** from the **…** menu, the icon at the bottom of the project sidebar or `Ctrl+,`. Under **General**, you can change the language, theme, link previews and motion preferences.
 
-## Данные и конфиденциальность
+1. Open **Agents · MCP** and choose your client from the list of icons.
+2. Copy the first block and run the command in a terminal. If you see JSON or TOML, merge the `polka` entry into your existing settings. To have a trusted agent set up the connection, send it the **Agent prompt** from the second block instead.
+3. Start a new chat and ask the agent to call `library_overview`. New libraries allow agents to read and add items. If access was restricted previously, Polka shows **Allow reading and adding**. This changes access for the entire library.
+4. Try asking “Find three sources about Lumen in Polka. Suggest a plan for this evening with one exercise.” In Claude Code, you can also use `/polka:today`, `/polka:sources Lumen`, `/polka:study Blueprints` or `/polka:board Lighting`. Ask separately to save the plan when you’re ready.
 
-Изменения из другого окна, расширения и MCP появляются на полке автоматически. Вкладки одного браузера делят одно соединение для уведомлений. По нему приходят только номера изменений и идентификатор запущенного сервера. За самими карточками каждое окно обращается со своим ключом. Со старыми версиями сервера и без поддержки уведомлений обновление может занимать несколько секунд.
+MCP is built into both the desktop app and the standalone Rust server. Connect the agent on the computer that stores the library. If you copy a command from the web app, replace `polka-server` with the executable path on that computer. The agent may send retrieved text to its model provider. It does not need your library keys. See the [connection walkthrough](https://kuderr.github.io/polka/en.html#connect) and [MCP guide](MCP.md) for examples and access limits.
 
-Папка по умолчанию в Windows — `%LOCALAPPDATA%\Polka\Library`. При включённых превью Polka в фоне обращается к публичному сайту сохранённой ссылки, указанной им картинке или YouTube для роликов. Можно отключить «Загружать превью ссылок». Ручная команда обновления отдельно запрашивает данные. При закрытом доступе остаётся адрес с подписью. Полный снимок экрана автоматически не создаётся.
+## Data and privacy
 
-### Windows, Mac и Linux
+Changes from another window, the extension or MCP appear on the shelf automatically. Tabs in the same browser can share a single notification connection. It carries only revision numbers and the running server’s instance ID. Each window uses its own key to fetch the cards. With older servers or when notifications are unavailable, updates can take a few seconds.
 
-- **Синхронизация через папку**. В настольной Polka открой **Настройки → Библиотека → Выбрать папку**. Укажи каталог в локальном облачном диске и дождись, пока клиент передаст все файлы. Затем выбери ту же папку на втором компьютере. Подробности и выбор при конфликте описаны в [инструкции](FOLDERS.md).
-- **Разовый перенос**. Открой **Настройки → Резервная копия → Сохранить ZIP**. На втором компьютере выбери **Восстановить** в пустой библиотеке. Обложки и файлы входят в архив. Восстановление не открывает сайты из него. Для поиска недостающих обложек нажми «Найти обложки» в уведомлении или открой **Настройки → Основные**. Для этого включи загрузку превью. У ссылок с закрытым доступом или без подходящей картинки обложку можно выбрать вручную.
-- **Одна общая база**. Если нужна одновременная работа с одним экземпляром данных, укажи адрес и ключ доверенного сервера в **Настройки → Библиотека → Подключиться к другой библиотеке**. Ключ хранится на выбранном устройстве. Подробности есть в [инструкции](SERVER.md).
+On Windows, the default data directory is `%LOCALAPPDATA%\Polka\Library`. See the [storage overview](https://kuderr.github.io/polka/en.html#storage) and [data directories for each platform](SERVER.md#data-directories-and-keys).
 
-## Разработка
+When link previews are enabled, Polka can request the public page behind a saved link, the image specified by that page or a video preview from YouTube. Turn off **Load link previews** under **Settings → General** to stop automatic requests. Choosing **Refresh preview** requests the data separately. If a site restricts access, the card keeps its URL and title. Polka never takes a full-screen screenshot automatically.
 
-Нужны Node.js 24.13+ с npm, актуальный Rust stable, системные зависимости [Tauri 2](https://v2.tauri.app/start/prerequisites/). Для Windows это среда C++ MSVC, Windows SDK и WebView2. Под macOS используй Xcode с инструментами сборки. В Linux нужны заголовки WebKitGTK 4.1, GTK 3 и библиотек для значка в трее. Для сервера без функции desktop графические библиотеки не нужны.
+### Move or share your library
 
-Из корня проекта в PowerShell с установленным Rust выполни команды ниже.
+- **Switch between computers using a folder.** In the desktop app, go to **Settings → Library → Choose folder**. Select a local folder on your cloud drive. Wait for your sync app to transfer every file, then choose the same folder on the second computer. See the [sync walkthrough](https://kuderr.github.io/polka/en.html#sync) and [folder setup and conflict recovery](FOLDERS.md).
+- **Move once with a ZIP.** Choose **Settings → Backup → Save ZIP**. On the other computer, choose **Restore** in an empty library. The archive includes covers and files. Restoring it does not visit the saved websites. To look up missing covers, enable **Load link previews** and click **Find covers** in the restore notification or **Find missing covers** under **Settings → General**. If a site requires a login or has no suitable image, use **Upload cover** on the card.
+- **Work on several devices at once.** Open **Settings → Library → Connect to another library** and enter the address and sign-in key of a trusted server. Polka stores the key on that device. See the [server guide](SERVER.md#share-one-library-across-devices).
+
+Keep the sync folder and your ZIP backups private. Both carry unencrypted library data and allow up to 16 GiB of unique attachments per snapshot. A single attachment can be up to 128 MiB. The entire ZIP can be up to 17 GiB.
+
+## Development
+
+Install Node.js 24.13 or later with npm, the current stable Rust toolchain and the [Tauri 2 prerequisites](https://v2.tauri.app/start/prerequisites/). Windows needs the MSVC C++ build tools, Windows SDK and WebView2. On macOS, use Xcode with its command-line tools. On Linux, install the development packages for WebKitGTK 4.1, GTK 3 and the system tray libraries. A server build without the `desktop` feature needs no graphical libraries.
+
+From the project root on Windows with Rust already installed, run the following in PowerShell.
 
 ```powershell
 . ./scripts/env.ps1
@@ -142,12 +167,14 @@ npm.cmd ci
 npm.cmd start
 ```
 
-Для новой копии без Rust в Windows используй `./scripts/bootstrap.ps1`. Скрипт проверяет контрольную сумму установщика rustup, готовит локальный инструментарий в `.tools` и устанавливает зависимости npm. В новой сессии подключи `. ./scripts/env.ps1`. В macOS и Linux используй `npm ci` и команды без суффикса `.cmd`.
+For a fresh checkout on Windows without Rust, run `./scripts/bootstrap.ps1`. It verifies the rustup installer checksum, prepares a project-local toolchain under `.tools` and installs npm dependencies. In each new PowerShell session, run `. ./scripts/env.ps1`. Use `npm.cmd` for the npm commands below in PowerShell. On macOS and Linux, run `npm ci` and use `npm` without the `.cmd` suffix.
 
-Сборки запускаются из корня. Перед запуском второго экземпляра полностью выйди из настольной версии. Для проверки с отдельными данными задай `POLKA_DATA` в текущем терминале.
+### Build the app or server
+
+Run builds from the project root. Quit the desktop app completely before starting another instance against the same library. For isolated tests, set `POLKA_DATA` to a fresh directory in your terminal.
 
 ```sh
-# Только сайт и сервер для текущей системы
+# Build the web app and standalone server for the current platform
 npm run server
 
 # Windows x64
@@ -156,14 +183,18 @@ npm run desktop -- --bundles nsis
 # Linux x86_64
 npm run desktop -- --bundles deb
 
-# На Mac с Xcode
+# macOS with Xcode
 rustup target add aarch64-apple-darwin x86_64-apple-darwin
 npm run desktop -- --target universal-apple-darwin --bundles dmg
 ```
 
-Фронтенд встраивается при компиляции Rust. После изменения UI запускай `npm run build` до прямого вызова Cargo. В режиме разработки интерфейс Tauri получает обновления через Vite. Для проверки обновлённого сайта в обычном браузере пересобери сервер. Выходной каталог по умолчанию `src-tauri/target/release`, пакеты в подпапке `bundle`. Для явного target между `target` и `release` добавляется имя платформы. Внешняя переменная `CARGO_TARGET_DIR` меняет базовый путь.
+Rust embeds the built frontend at compile time. After changing the UI, run `npm run build` before invoking Cargo directly. During development, Vite updates the Tauri interface. Rebuild the server to check the updated web app in a regular browser.
 
-### Проверки
+The default output directory is `src-tauri/target/release`. Packages go in the `bundle` subdirectory. With an explicit compilation target, the target name appears between `target` and `release`. Setting `CARGO_TARGET_DIR` changes the base directory.
+
+### Tests
+
+Run the following checks from the project root. Browser tests use an installed Chrome by default. To use Playwright’s Chromium instead, run `npm exec -- playwright-core install chromium --no-shell` and set `CHROME_CHANNEL=chromium` before running them.
 
 ```sh
 npm test
@@ -174,19 +205,23 @@ npm run test:benchmark
 npm run test:load
 npm exec -- playwright-core install chromium --no-shell
 npm run test:extension
-# Аргументы команд в Windows PowerShell и PowerShell 7
+
+# Check command arguments in Windows PowerShell and PowerShell 7
 node tests/commands-windows.mjs
 
-# После сборки Windows, при закрытой Polka, в обычном терминале без повышения прав
+# After building for Windows, quit Polka and use a non-elevated terminal
 npm run test:desktop
 ```
 
-Для проверки переводов и переходов запусти `npm run test:live`, `npm run test:languages`, `npm run test:shortcuts`, `npm run test:sharing` и `npm run test:scroll`. Они входят в `test:client`. Проверка нагрузки `npm run test:load` строит библиотеку из 10 000 записей, измеряет поиск и вставку, затем одновременно пишет из восьми клиентов и проверяет, как быстро на экране появляются карточки из расширения. Для более крупной проверки можно указать `POLKA_BENCH_ITEMS=50000`. Отчёт сохраняется в `tests/results/benchmark-load.md`.
+- **Core and browser tests.** `npm test` builds the web app and runs the JavaScript and Rust tests. `npm run test:browser` checks the standalone server and web client, including document viewing, study lists, the shelf, boards in two windows and MCP. To run individual suites, use `npm run test:shelf`, `npm run test:boards` or `npm run test:mcp`. Set `POLKA_MCP_EXE` to the built desktop executable to test its MCP mode.
+- **Client behavior.** `npm run test:client` includes `npm run test:live`, `npm run test:languages`, `npm run test:shortcuts`, `npm run test:context`, `npm run test:sharing` and `npm run test:scroll`. These cover live updates, language switching, shortcuts, context menus, Markdown, navigation and scrolling.
+- **Other browsers.** Install additional engines with `npm exec -- playwright-core install firefox webkit`. Set `POLKA_TEST_BROWSER=firefox` or `POLKA_TEST_BROWSER=webkit` before `npm run test:client`. In PowerShell, use `$env:POLKA_TEST_BROWSER="webkit"` for WebKit. The extension tests use Chromium.
+- **Load.** `npm run test:load` creates a 10,000-item library, measures search and insertion, writes concurrently from eight clients and checks how quickly extension captures appear on screen. For a larger test, set `POLKA_BENCH_ITEMS=50000`. The report goes to `tests/results/benchmark-load.md`.
+- **Covers and imports.** `node tests/cover-import.mjs` checks archive restoration and identifies links with missing covers without downloading images. `npm run test:preview` also contacts public websites. `npm run test:collection -- path/to/backup.zip` expects a populated test library with projects, steps in the default study list and cards about Blueprints. Its screenshots may contain private data.
+- **Windows dialogs.** Quit Polka before these checks. Set `$env:POLKA_TEST_WINDOWS_SAVE = '1'` before `npm run test:desktop` to test the system save dialog. Run `npm run test:desktop -- --folder-picker` to test folder selection. These tests open a visible window and fill in native dialogs only for the test process and its temporary directory. To test importing a separate archive, set `POLKA_TEST_LIBRARY` to its ZIP path. Polka restores it into a new test directory.
 
-`npm test` собирает веб-интерфейс и проверяет модели и Rust. В `test:browser` входят проверки документов, списка и сервера, интерфейса полки, доски в двух окнах и MCP. Их можно запустить отдельно через `npm run test:shelf`, `npm run test:boards` и `npm run test:mcp`. В `POLKA_MCP_EXE` можно передать путь к собранной настольной Polka. Браузерные тесты по умолчанию используют установленный Chrome или канал `CHROME_CHANNEL`. Для проверки интерфейса в других движках установи `npm exec -- playwright-core install firefox webkit` и задай `POLKA_TEST_BROWSER=firefox` или `POLKA_TEST_BROWSER=webkit` перед `npm run test:client`. В PowerShell для WebKit выполни `$env:POLKA_TEST_BROWSER="webkit"`. Расширение проверяется в Chromium. Тест `node tests/cover-import.mjs` проверяет восстановление архива и отбор ссылок без загрузки иллюстраций. Для проверки с обращением к публичным страницам запусти `npm run test:preview`. `npm run test:collection -- путь-к-копии.zip` проверяет примеры непустой библиотеки с проектами, заполненным первым планом и карточками по Blueprints. Его снимки могут содержать личные данные.
+Tests create temporary profiles in `tests/results/run-*` and remove them on exit when possible. Set `POLKA_KEEP_TESTS=1` to keep them for debugging. Keep `tests/results` private.
 
-Для проверки системного диалога сохранения в Windows перед `npm run test:desktop` задай `$env:POLKA_TEST_WINDOWS_SAVE = '1'`. Для проверки выбора папки запусти `npm run test:desktop -- --folder-picker`. Тесты открывают видимое окно и заполняют поля системных диалогов только для своего процесса и временного каталога. Для отдельной проверки импорта укажи `POLKA_TEST_LIBRARY` с путём к ZIP. Приложение восстановит его в новый тестовый каталог. Закрой запущенную Polka перед такими проверками.
+Run `npm run format` to format the code. To refresh the [third-party notices](THIRD_PARTY.txt), run `cargo fetch --manifest-path src-tauri/Cargo.toml --locked` followed by `python scripts/notices.py` with Python 3.11 or later.
 
-Профили тестов создаются в `tests/results/run-*`, при выходе удаляются по возможности. Режим `POLKA_KEEP_TESTS=1` оставляет их для отладки. Не публикуй `tests/results`. Форматирование — `npm run format`. Уведомления о зависимостях — [THIRD_PARTY.txt](THIRD_PARTY.txt). Их можно обновить после `cargo fetch --manifest-path src-tauri/Cargo.toml --locked` командой `python scripts/notices.py` с Python 3.11+.
-
-В [AGENTS.md](../AGENTS.md) и `.agents/skills/polka-*` есть инструкции для агента. Четыре навыка посвящены разработке и выпуску, а `polka-research` — подбору материалов и работе с библиотекой через MCP.
+See [AGENTS.md](../AGENTS.md) and `.agents/skills/polka-*` for agent instructions. Four skills cover development and releases. `polka-research` covers finding materials and working with the library over MCP.

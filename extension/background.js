@@ -1,4 +1,4 @@
-import { message, send, summary, usable } from './bridge.js'
+import { message, pageEntry, sendCurrent, summary } from './bridge.js'
 import { videoEntry } from './video.js'
 const options = () => chrome.runtime.openOptionsPage()
 
@@ -54,14 +54,12 @@ async function badge(tabId, ok, label, title) {
 async function clip(tab, kind = 'save', info = {}) {
   if (!tab) return
   if (kind === 'settings' || kind === 'batch') return options()
-  if (!(await chrome.storage.local.get('cfg')).cfg) return options()
+  const { cfg } = await chrome.storage.local.get('cfg')
+  if (!cfg) return options()
   try {
-    const url = kind === 'link' ? info.linkUrl : kind === 'image' ? info.srcUrl : tab.url
-    if (!usable(url)) throw Error(message('needPage'))
-    const entry = kind === 'moment' ? await videoEntry(tab) : { url }
-    if (kind !== 'moment' && url === tab.url && tab.title) entry.title = tab.title
-    if (info.selectionText) entry.body = info.selectionText.slice(0, 200000)
+    const entry = kind === 'moment' ? await videoEntry(tab) : pageEntry(tab, kind, info)
     if (kind === 'shot') {
+      const { url } = entry
       const active = async () => (await chrome.tabs.query({ active: true, windowId: tab.windowId }))[0]
       const before = await active()
       if (before?.id !== tab.id || before.url !== url) throw Error(message('openTab'))
@@ -70,7 +68,7 @@ async function clip(tab, kind = 'save', info = {}) {
       if (after?.id !== tab.id || after.url !== url) throw Error(message('changedPage'))
       entry.screenshot = image
     }
-    const r = await send([entry])
+    const r = await sendCurrent([entry], cfg)
     await chrome.storage.local.remove('lastError')
     const updated = kind === 'shot' || entry.body
     await badge(

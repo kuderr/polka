@@ -2,96 +2,106 @@
   <img src="assets/polka.png" width="82" height="82" alt="Polka">
 </p>
 <h1 align="center">Polka</h1>
-<p align="center"><b>Личная библиотека ссылок, заметок и файлов.</b><br>Сохраняй находки с клавиатуры, связывай на доске и собирай планы занятий.</p>
+<p align="center"><b>A free, local library for links, notes and files.</b><br>Collect references, link them on a board and build a study plan. No account required.</p>
 <p align="center">
-  <a href="https://kuderr.github.io/polka/">Сайт</a> ·
-  <a href="https://github.com/kuderr/polka/releases/latest">Скачать</a> ·
-  <a href="docs/GUIDE.md">Руководство</a> ·
-  <a href="docs/MCP.md">Подключить агента</a> ·
-  <a href="README.en.md">English</a>
+  <a href="https://kuderr.github.io/polka/">Website</a> ·
+  <a href="https://github.com/kuderr/polka/releases/latest">Download</a> ·
+  <a href="docs/GUIDE.md">User guide</a> ·
+  <a href="docs/MCP.md">Connect an agent</a> ·
+  <a href="https://github.com/kuderr/polka/releases/latest/download/Polka-Source.zip">Source ZIP</a>
+</p>
+<p align="center">
+  <b>English</b> ·
+  <a href="README.ru.md">Русский</a> ·
+  <a href="README.es.md">Español</a> ·
+  <a href="README.pt-BR.md">Português (Brasil)</a> ·
+  <a href="README.de.md">Deutsch</a> ·
+  <a href="README.fr.md">Français</a> ·
+  <a href="README.ja.md">日本語</a> ·
+  <a href="README.zh-CN.md">简体中文</a>
 </p>
 <p align="center">
   <a href="https://github.com/kuderr/polka/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/kuderr/polka/actions/workflows/ci.yml/badge.svg"></a>
-  <a href="https://github.com/kuderr/polka/releases"><img alt="Последний релиз" src="https://img.shields.io/github/v/release/kuderr/polka?label=Polka&color=36735c"></a>
+  <a href="https://github.com/kuderr/polka/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/kuderr/polka?label=Polka&color=36735c"></a>
 </p>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="site/media/board.png">
-  <img src="site/media/board-light.png" alt="Доска проекта о свете в Unreal Engine. Карточки из библиотеки связаны с заметками и заданиями.">
+  <source media="(prefers-color-scheme: dark)" srcset="site/media/en/board.png">
+  <img src="site/media/en/board-light.png" alt="An Unreal Engine lighting board with the original references, notes and exercises.">
 </picture>
 
-Приложение и сайт Polka доступны на восьми языках. Язык приложения можно выбрать в разделе **Настройки → Основные → Язык**.
+The app, browser extension and [website](https://kuderr.github.io/polka/) support eight languages. Choose the app language in **Settings → General → Language**. The website follows your browser until you pick a language. Choose **System default** to reset it.
 
-[Русский](https://kuderr.github.io/polka/) · [English](https://kuderr.github.io/polka/en.html) · [Español](https://kuderr.github.io/polka/es.html) · [Português (Brasil)](https://kuderr.github.io/polka/pt-br.html) · [Deutsch](https://kuderr.github.io/polka/de.html) · [Français](https://kuderr.github.io/polka/fr.html) · [日本語](https://kuderr.github.io/polka/ja.html) · [简体中文](https://kuderr.github.io/polka/zh-cn.html)
+## Start with the sample
 
-## Попробовать за минуту
+1. In an empty library, choose **Try the Unreal Engine example**. You’ll get six cards and a three-step plan for **Today**.
+2. Paste a batch of links. Polka detects duplicates and fetches available titles and previews in the background.
+3. Select cards and click **Add to board**. Press `N` for a sticky note, `C` to connect two blocks and `Shift+1` to fit the board.
+4. Drag a card onto **Today**. The next time you open the list, you’ll pick up at the first unfinished step.
 
-1. В пустой библиотеке нажми **Попробовать на примере Unreal Engine**. Появятся шесть карточек проекта «Свет и атмосфера» и три шага в списке **На сегодня**.
-2. Вставь несколько ссылок через `Ctrl+V`. Polka найдёт повторы и загрузит доступные заголовки и обложки в фоне.
-3. Выдели карточки и нажми **На доску**. Добавь стикер клавишей `N` и соедини два блока через `C`.
-4. Перетащи карточку в **На сегодня**. Когда вернёшься к занятиям, откроется первый незавершённый шаг.
+Right-click a folder, a card selection, a study step or a board item to see its actions. You can also focus an item and press `Shift+F10`. Right-click a blank area to paste a link on the shelf or place a sticky note on the board.
 
-## Скачать
+[Set up folder sync](https://kuderr.github.io/polka/en.html#sync) · [Connect an agent](https://kuderr.github.io/polka/en.html#connect) · [Compare response times with 10,000–100,000 cards](https://kuderr.github.io/polka/en.html#speed)
 
-Для одного компьютера достаточно приложения. Оно уже включает библиотеку, веб-интерфейс и MCP.
+## Install
 
-| Платформа | Файлы |
+On one computer, the desktop app is all you need. It includes the library, web interface and MCP server.
+
+| Platform | Download |
 | --- | --- |
-| Windows x64 · WebView2 | [Переносная версия](https://github.com/kuderr/polka/releases/latest/download/Polka.exe) · [Установщик](https://github.com/kuderr/polka/releases/latest/download/Polka-Setup.exe) |
-| macOS · Apple Silicon и Intel | [Универсальный DMG](https://github.com/kuderr/polka/releases/latest/download/Polka-macOS-universal.dmg) |
-| Linux · Debian 12 x64 | [Пакет DEB](https://github.com/kuderr/polka/releases/latest/download/Polka-linux-amd64.deb) |
-| Chrome и Edge | [Расширение](https://github.com/kuderr/polka/releases/latest/download/Polka-Extension.zip) · [Как подключить](docs/GUIDE.md#расширение-chrome-и-edge) |
-| Свой сервер | [Сборки для трёх платформ](https://github.com/kuderr/polka/releases/latest/download/Polka-Server.zip) · [Настройка](docs/SERVER.md) |
-| Код | [Исходники релиза](https://github.com/kuderr/polka/releases/latest/download/Polka-Source.zip) · [Ветка main](https://github.com/kuderr/polka/archive/refs/heads/main.zip) · [Контрольные суммы релиза](https://github.com/kuderr/polka/releases/latest/download/SHA256SUMS.txt) |
+| Windows x64 · WebView2 | [Portable EXE](https://github.com/kuderr/polka/releases/latest/download/Polka.exe) · [Installer](https://github.com/kuderr/polka/releases/latest/download/Polka-Setup.exe) |
+| macOS · Apple Silicon and Intel | [Universal DMG](https://github.com/kuderr/polka/releases/latest/download/Polka-macOS-universal.dmg) |
+| Linux · Debian 12 x64 | [DEB package](https://github.com/kuderr/polka/releases/latest/download/Polka-linux-amd64.deb) |
+| Chrome and Edge | [Extension ZIP](https://github.com/kuderr/polka/releases/latest/download/Polka-Extension.zip) |
+| Self-hosting | [Optional server for all three platforms](https://github.com/kuderr/polka/releases/latest/download/Polka-Server.zip) |
+| Source code | [Release ZIP](https://github.com/kuderr/polka/releases/latest/download/Polka-Source.zip) · [Current main branch](https://github.com/kuderr/polka/archive/refs/heads/main.zip) |
 
-Сборки Windows без сертификата издателя. Для macOS нет нотариального заверения Apple. Система может запросить подтверждение или заблокировать запуск. Подробности и зависимости есть в [руководстве](docs/GUIDE.md).
+Windows binaries are unsigned and the macOS app is not notarized. Your OS may block the launch. Verify your download against the [SHA-256 checksums](https://github.com/kuderr/polka/releases/latest/download/SHA256SUMS.txt). On Debian, run `sudo apt install ./Polka-linux-amd64.deb` from the download directory.
 
-## Один проект, разные способы работы
+Open your desktop library in a browser via **Settings → Library → Open in browser**. New items from the extension or MCP appear in the open window automatically. GitHub Pages only hosts the public product website.
 
-| Полка | Список изучения |
+## Working with sources
+
+| Shelf | Study list |
 | --- | --- |
-| ![Папки и сетка материалов](site/media/cards.png) | ![План на сегодня с открытым уроком](site/media/study.png) |
-| Перетаскивай карточки между папками или сортируй по дате. | Меняй порядок шагов и отмечай пройденное. |
+| ![A project with folders and six reference cards](site/media/en/cards.png) | ![A lighting lesson and three steps for today](site/media/en/study.png) |
+| Drag cards into folders, rearrange them or sort by date. | Reorder steps and check them off as you go. |
 
-- В меню карточки нажми **Где используется**. Отсюда можно перейти в папку, к шагу в списке или к карточке на доске.
-- Выбери **Скопировать как Markdown** в меню папки или списка. В буфер попадут названия, ссылки и отметки о выполнении шагов. Для заметок и файлов копируются только названия. Чтобы скопировать часть подборки, выдели карточки и нажми `Shift+M`.
-- **Быстрый ввод** открывается из любой программы по `Ctrl+Shift+Space`, пока Polka работает. Для серии ссылок включи сбор из буфера на пять минут и проверь черновики перед сохранением.
-- **Поиск** открывается по `Ctrl+K`. `Ctrl+B` переключает дерево, `Ctrl+1/2/3` — полку, список и доску в приложении. На Mac используй `⌘` вместо `Ctrl`. Для переназначения открой **Настройки → Горячие клавиши**.
+- Open **Where it’s used** in a card’s menu to jump to its folder, a study step or its position on a board.
+- **Copy as Markdown** in the folder or list menu copies titles and links. Study lists include progress checkboxes. Notes and files contribute only their titles. Press `Shift+M` to copy selected cards.
+- **Quick capture** opens from any app with `Ctrl+Shift+Space` while Polka is running. Start a five-minute clipboard session to collect several links, then review them before saving.
+- **Search** with `Ctrl+K`. Use `Ctrl+B` for the project tree and `Ctrl+1/2/3` for the desktop shelf, list and board. Use `⌘` instead of `Ctrl` on macOS. Reassign keys in **Settings → Shortcuts**.
 
-### Расширение Chrome и Edge
+### Chrome and Edge
 
-После [подключения](docs/GUIDE.md#расширение-chrome-и-edge) нажми `Alt+Shift+L`, чтобы сохранить вкладку, или `Alt+Shift+U`, чтобы добавить снимок. Можно сохранить цитату или выбрать несколько вкладок.
+[Connect the unpacked extension](https://kuderr.github.io/polka/en.html#clipper) using **Settings → Extension**. Press `Alt+Shift+L` to save a page or `Alt+Shift+U` to include a screenshot. You can also save a quote or pick several tabs. The tab picker skips recognized credentials. Review your selection before sending it.
 
-**`Alt+Shift+V`** сохраняет ссылку на текущую секунду видео. Работает на YouTube, в совместимых плеерах Vimeo и для видеофайлов, открытых прямо в браузере. На Mac замени `Alt` на `Option`. Клавиши расширения меняются в браузере.
+**`Alt+Shift+V`** saves a link to the current playback time on YouTube, supported Vimeo players and video files opened directly in the browser. On macOS, use `Option` instead of `Alt`. Change extension shortcuts in the browser.
 
-## Polka и агенты
+## Connect an agent
 
-Открой **Настройки → Агенты · MCP** и выбери агента из списка. Появятся два блока со значками копирования.
+Open **Settings → Agents · MCP** and choose your agent from the list. You’ll see two blocks, each with a copy icon.
 
-- Для ручного подключения скопируй **команду** и выполни её в терминале. Если в блоке показана конфигурация, добавь запись в настройки клиента.
-- Чтобы агент сам настроил подключение, скопируй текст из блока **Промпт для агента** и отправь его в чат.
+- For manual setup, copy the **command** and run it in a terminal. If the block shows a configuration, add it to your client’s settings.
+- To let your agent set up the connection, copy the **Agent prompt** and send it in chat.
 
-После подключения можно попросить агента собрать подборку.
+Once connected, try asking for a study plan.
 
-> Найди в Polka три материала о свете в Unreal Engine. Предложи порядок изучения. Для каждого дай одну задачу и ссылку на источник.
+> Find three saved references on lighting in Unreal Engine. Suggest one practical exercise per source. Show me the plan before saving it.
 
-По умолчанию агент может читать и добавлять материалы. Удалять их через MCP нельзя. В совместимых клиентах доступны подсказки `today`, `sources`, `study` и `board`.
+By default, agents can read and add items. MCP cannot delete them. Compatible clients offer `today`, `sources`, `study` and `board` prompts. See the [connection screen](site/media/en/preferences.png) or [examples for Codex, Claude Code, Cursor and other clients](docs/MCP.md).
 
-[Команды для Codex, Claude Code, Cursor и других клиентов](docs/MCP.md) · [Снимок панели](site/media/preferences.png)
+## Your data
 
-## Где хранятся данные
+Polka stores your library locally. Link previews make optional requests to public sites. An agent may send retrieved text to its model provider.
 
-Polka работает локально без аккаунта. Чтобы открыть ту же библиотеку в браузере, выбери **Настройки → Библиотека → Открыть сайт**. Материалы из расширения и MCP появляются в открытом окне автоматически. Сайт на GitHub Pages не получает материалы библиотеки.
+- **To sync without a server**, open **Settings → Library → Choose folder** on both computers. Choose a local folder in iCloud Drive, OneDrive, Dropbox or a similar service. Let it finish uploading from the first computer before selecting that same folder on the second one. Polka saves your files and library catalog there. Your cloud app transfers the files. Each computer keeps its own local SQLite database. Work on one computer at a time. If changes conflict, Polka saves both versions and asks you to choose one. The folder is unencrypted. [Folder setup and recovery](docs/FOLDERS.md).
+- **For a one-time transfer**, use **Settings → Backup → Save ZIP**. Import the archive into an empty library, for example on a new Mac. Keep the ZIP safe because it includes your materials without encryption.
+- **To share a single database across devices**, you can [run your own server](docs/SERVER.md) behind trusted HTTPS. In the desktop app, open **Settings → Library → Connect to another library**.
 
-- **Для синхронизации без сервера** открой **Настройки → Библиотека → Выбрать папку** на обоих компьютерах. Выбери папку в iCloud Drive, OneDrive, Dropbox или другом облаке. Дождись полной загрузки с первого устройства и [подключи эту же папку](docs/FOLDERS.md) на втором. Polka хранит в ней каталог и вложения. Файлы переносит клиент облака. У каждого компьютера своя локальная база SQLite. При конфликте Polka сохранит обе версии и предложит выбрать основную.
-- **Для разового переноса** выбери **Настройки → Резервная копия → Сохранить ZIP**. Импортируй архив в пустую библиотеку, например на новом Mac. Храни ZIP в защищённом месте. Внутри лежат все материалы без шифрования.
-- **Для общей базы на нескольких устройствах** можно [настроить свой сервер](docs/SERVER.md). Подключи его через **Настройки → Библиотека → Подключиться к другой библиотеке**.
+## Development
 
-При включённых превью Polka запрашивает публичные страницы и изображения. После восстановления ZIP можно отдельно найти недостающие обложки в **Настройки → Основные**. Загрузку превью можно отключить. Временный сбор буфера запускается вручную. Текст, запрошенный агентом через MCP, может попасть в контекст модели.
-
-## Собрать из исходников
-
-Понадобятся Node.js 24.13+, npm, Rust и [зависимости Tauri 2](https://v2.tauri.app/start/prerequisites/). Для отдельного веб-сервера графические библиотеки не нужны.
+Install Node.js 24.13+, Rust and the [Tauri 2 prerequisites](https://v2.tauri.app/start/prerequisites/). A server-only build does not require desktop libraries.
 
 ```sh
 git clone https://github.com/kuderr/polka.git
@@ -100,21 +110,19 @@ npm ci
 npm start
 ```
 
-Для сборки сервера и проверок из корня проекта пригодятся команды ниже.
+Build the standalone server and run the tests from the project directory.
 
 ```sh
-npm run server     # сайт и сервер в src-tauri/target/release
-npm test           # TypeScript, сборка, Node и Rust
+npm run server
+npm test
 npm run test:browser
 npm run test:load
 ```
 
-Для браузерных тестов установи Chrome или загрузи Chromium через `npm exec -- playwright-core install chromium --no-shell` и задай `CHROME_CHANNEL=chromium`.
+For the browser suite, install Chrome or run `npm exec -- playwright-core install chromium --no-shell` and set `CHROME_CHANNEL=chromium`. The desktop app runs on Tauri 2. React and shadcn/ui render the interface. Rust handles SQLite, the local HTTP server and MCP.
 
-В приложении и браузере используется один интерфейс на React, TypeScript и shadcn/ui. Tauri запускает настольные окна. Rust отвечает за библиотеку, Axum, SQLite и MCP.
+[Build guide](docs/GUIDE.md#development) · [Verification and performance](docs/STATUS.md) · [Site and releases](docs/PUBLISHING.md) · [Changelog](CHANGELOG.md) · [Third-party notices](docs/THIRD_PARTY.txt)
 
-[Разработка](docs/GUIDE.md#разработка) · [Сайт, CI и выпуск](docs/PUBLISHING.md) · [Проверки](docs/STATUS.md) · [История версий](CHANGELOG.md) · [Зависимости и лицензии](docs/THIRD_PARTY.txt)
+## License
 
-## Лицензия
-
-Код Polka доступен по [лицензии MIT](LICENSE). Можно использовать и изменять его, сохраняя текст лицензии и уведомление об авторстве. У сторонних компонентов [свои условия](docs/THIRD_PARTY.txt).
+Polka is available under the [MIT license](LICENSE). Retain the copyright and permission notices when distributing copies or substantial portions of the software. Third-party components retain their own licenses.

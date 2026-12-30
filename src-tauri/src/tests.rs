@@ -245,6 +245,70 @@ fn youtube_seconds_share_one_card_but_old_annotations_survive_restore() -> Resul
 }
 
 #[test]
+fn youtube_fragments_keep_distinct_seconds_and_legacy_notes() -> Result<()> {
+    let (dir, db) = open();
+    let base = "https://youtu.be/AbCde123_45";
+    let at = |part: &str| format!("{base}{part}");
+    let first = add(&db, json!([{"url":at("#t=23s"),"body":"fragment note"}]))?["ids"][0].clone();
+    assert_eq!(
+        add(&db, json!([{"url":at("?t=23")},{"url":at("#start=23")}]))?["count"],
+        0
+    );
+    assert_eq!(
+        add(&db, json!([{"url":at("#t=35s")},{"url":at("#t=1m4s")}]))?["count"],
+        2
+    );
+    assert_eq!(
+        add(
+            &db,
+            json!([{"url":at("?start=64")},{"url":at("?t=35#t=119s")}])
+        )?["count"],
+        0
+    );
+    assert!(call(
+        &db,
+        json!({"op":"edit","id":first,"title":"Overlap","url":at("?t=35")})
+    )
+    .is_err());
+
+    // Simulate 1.2, where the base URL and a fragment shared a key, while a
+    // query for the same playhead could have its own, separately annotated row.
+    {
+        let conn = db.conn()?;
+        conn.execute("DELETE FROM prefs WHERE name='fragment_times'", [])?;
+        conn.execute(
+            "UPDATE items SET canonical='youtube:AbCde123_45:' WHERE id=?",
+            [first.as_i64().unwrap()],
+        )?;
+        conn.execute("INSERT INTO items (kind,title,url,canonical,body,created,updated) VALUES('link','Second',?,'youtube:AbCde123_45:23s','query note',1,1)",[at("?t=23s")])?;
+    }
+    drop(db);
+    let reopened = Library::open(dir.path().into())?;
+    assert_eq!(add(&reopened, json!([{"url":base}]))?["count"], 1);
+    assert_eq!(
+        add(&reopened, json!([{"url":at("#t=23s")}]))?["duplicates"],
+        json!([first])
+    );
+    let old = snapshot(&reopened);
+    let (_dir2, restored) = open();
+    backup::restore(restored.clone(), archive(&old, &[]))?;
+    assert_eq!(
+        add(
+            &restored,
+            json!([{"url":at("#t=0m23s")},{"url":at("?t=35")}])
+        )?["count"],
+        0
+    );
+    let state = snapshot(&restored);
+    let items = state["items"].as_array().unwrap();
+    assert_eq!(items.len(), 5);
+    for text in ["fragment note", "query note"] {
+        assert_eq!(items.iter().filter(|item| item["body"] == text).count(), 1);
+    }
+    Ok(())
+}
+
+#[test]
 fn storage_is_exclusive_and_keys_survive_restart() -> Result<()> {
     let (dir, db) = open();
     assert!(Library::open(dir.path().into()).is_err());

@@ -1,7 +1,9 @@
 // On a new version, keep the previous Pages deployment until the tag is public.
 import { readFile, appendFile } from 'node:fs/promises'
 import { strict as assert } from 'node:assert'
-import { locales, pagePath } from './site-languages.mjs'
+import { assets, checkDownloads } from './check-docs.mjs'
+
+await checkDownloads()
 const repo = 'kuderr/polka'
 const { version } = JSON.parse(await readFile('package.json', 'utf8'))
 const { GH_TOKEN, GITHUB_OUTPUT } = process.env
@@ -18,13 +20,9 @@ if (!latest || latest.tag_name !== 'v' + version) {
 } else {
   assert(!latest.draft && !latest.prerelease)
   const files = new Set(latest.assets.filter((f) => f.state === 'uploaded' && f.size > 0).map((f) => f.name))
-  for (const page of [...locales.map((lang) => 'site/' + pagePath(lang)), 'README.md', 'README.en.md']) {
-    const source = await readFile(page, 'utf8')
-    const links = [...source.matchAll(/\/releases\/latest\/download\/([\w.-]+)/g)]
-    if (page.startsWith('site/')) assert.equal(new Set(links.map(([, name]) => name)).size, 8, page)
-    for (const [, name] of links) assert(files.has(name), page + ' points to a missing asset · ' + name)
+  for (const asset of [...assets, 'THIRD_PARTY.txt']) {
+    assert(files.has(asset), 'Missing public release asset · ' + asset)
   }
-  assert(files.has('Polka-Source.zip'))
   console.log('Release assets checked for', version)
   if (GITHUB_OUTPUT) await appendFile(GITHUB_OUTPUT, 'publish=true\n')
 }

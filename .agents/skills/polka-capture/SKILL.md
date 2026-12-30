@@ -1,12 +1,12 @@
 ---
 name: polka-capture
-description: Разработка быстрой вставки, парсинга ссылок, горячих клавиш, временного буфера и Chromium-расширения Polka.
+description: Work on quick paste, URL parsing, shortcuts, temporary clipboard capture and the Chromium extension in Polka.
 ---
 
-# Сбор в Polka
+# Capture in Polka
 
-Разделяй явную вставку, временный сбор и отправку вкладки из расширения. Текст с URL сохраняй как заметку. Чистый набор URL добавляй пачкой, очищай tracking-параметры только для сравнения. Проверяй тождество на сервере, чтобы два клиента не создали дубль.
+Keep explicit pastes, temporary clipboard capture and tabs sent by the extension separate. Save prose that includes a URL as a note. Add a list consisting entirely of URLs as a batch. Strip tracking parameters only when comparing URLs. Check for duplicates on the server so that simultaneous saves from two clients cannot create duplicate cards.
 
-Черновики буфера существуют только в памяти до подтверждения. Не запрашивай для них сетевые превью. До старта и после остановки чтения быть не должно. Проверь захват старого содержимого, повторный запуск, пределы времени и количества, быстрый отказ и ошибку сети. Тестируй на искусственном источнике данных, системный буфер не перезаписывай.
+Keep clipboard drafts in memory only until the user confirms them. Do not fetch network previews for drafts. Read the clipboard only while capture is active. Check that starting a session skips existing clipboard content. Test restarting capture, time and item limits, immediate cancellation and network failure. Use a synthetic input source and leave the system clipboard untouched.
 
-Расширение имеет отдельный ключ добавления. Снимки делаются только по явной команде. Выбор нескольких вкладок запрашивает доступ лишь когда он нужен. Успех подтверждай ответом сервера. При отказе не теряй текст ошибки и не показывай ложную галочку.
+Give the extension a separate add-only key. Take screenshots only on explicit request. Ask for permission to select multiple tabs only when needed. Wait for the server to confirm a save before showing success. If the request fails, preserve the error message and keep the success checkmark hidden.

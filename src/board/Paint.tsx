@@ -20,12 +20,14 @@ export function Paint({
   weight,
   add,
   snap,
+  onContextMenu,
 }: {
   tool: PaintTool
   tone: Tone
   weight: number
   add: (b: Block) => void
   snap: boolean
+  onContextMenu: React.MouseEventHandler<SVGSVGElement>
 }) {
   const flow = useReactFlow()
   const draft = useRef<{ pointer: number; points: Pair[]; first: Point } | null>(null)
@@ -90,6 +92,7 @@ export function Paint({
       className={'paint-layer ' + (tool === 'text' ? 'text-layer' : '')}
       width="100%"
       height="100%"
+      onContextMenu={onContextMenu}
       onPointerDown={down}
       onPointerMove={move}
       onPointerUp={up}
