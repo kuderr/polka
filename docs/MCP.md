@@ -15,16 +15,18 @@ Polka работает как локальный MCP-сервер через с�
 
 Общий режим меняется для всей библиотеки. В режиме «Выключено» действующий клиент потеряет доступ к операциям и запросам шаблонов. «Только чтение» доступно для всех одновременно или отдельно через аргумент `--read-only`. Для нового подключения включи переключатель «Подключить только для чтения» **перед копированием**. Для уже работающего клиента обнови его конфигурацию и перезапусти MCP. Переключатель сам по себе не меняет чужие конфигурации.
 
+Если Claude Code или Gemini CLI видит запись, но пропускает проверку в недоверенной папке, открой свой проект в доверенной папке и повтори проверку. Сохраняй ограничения для незнакомых проектов.
+
 ## Команды подключения
 
-Ниже примеры для PowerShell, если приложение лежит в `C:\Apps\Polka`. Встроенный генератор использует фактический путь программы и учитывает `POLKA_DATA` при запуске с отдельным профилем. В терминале выполни только подходящую строку.
+Ниже примеры для PowerShell, если приложение лежит в `C:\Apps\Polka`. Встроенный генератор использует фактический путь программы и учитывает `POLKA_DATA` при запуске с отдельным профилем. В терминале выполни только подходящую строку. Сохрани кавычки вокруг `'--'`, чтобы PowerShell передал разделитель аргументов даже при установке клиента через npm.
 
 ```powershell
-codex mcp add polka -- "C:\Apps\Polka\Polka.exe" --mcp
-claude mcp add --scope user --transport stdio polka -- "C:\Apps\Polka\Polka.exe" --mcp
-gemini mcp add --scope user polka "C:\Apps\Polka\Polka.exe" -- --mcp
-copilot mcp add polka -- "C:\Apps\Polka\Polka.exe" --mcp
-opencode mcp add polka -- "C:\Apps\Polka\Polka.exe" --mcp
+codex mcp add polka '--' "C:\Apps\Polka\Polka.exe" --mcp
+claude mcp add --scope user --transport stdio polka '--' "C:\Apps\Polka\Polka.exe" --mcp
+gemini mcp add --scope user polka "C:\Apps\Polka\Polka.exe" '--' --mcp
+copilot mcp add polka '--' "C:\Apps\Polka\Polka.exe" --mcp
+opencode mcp add polka '--' "C:\Apps\Polka\Polka.exe" --mcp
 ```
 
 Для отдельного клиента с доступом на чтение добавь `--read-only` после `--mcp`. В VS Code проще всего скопировать строку `code --add-mcp` прямо из Polka. В редакторе открой `MCP: List Servers` и выбери `polka`. В формате VS Code для `MCP: Open User Configuration` используется корневой раздел `servers` и поле `"type": "stdio"`.

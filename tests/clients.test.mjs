@@ -6,11 +6,11 @@ const command = 'E:\\Полка на диске\\Polka.exe'
 const opts = { command, windows: true, readOnly: false }
 test('Installed-client argument separators, transport and scope', () => {
   for (const [client, expected] of [
-    ['codex', 'codex mcp add polka -- "' + command + '" --mcp'],
-    ['claude', 'claude mcp add --scope user --transport stdio polka -- "' + command + '" --mcp'],
-    ['gemini', 'gemini mcp add --scope user polka "' + command + '" -- --mcp'],
-    ['copilot', 'copilot mcp add polka -- "' + command + '" --mcp'],
-    ['opencode', 'opencode mcp add polka -- "' + command + '" --mcp'],
+    ['codex', "codex mcp add polka '--' \"" + command + '" --mcp'],
+    ['claude', "claude mcp add --scope user --transport stdio polka '--' \"" + command + '" --mcp'],
+    ['gemini', 'gemini mcp add --scope user polka "' + command + "\" '--' --mcp"],
+    ['copilot', "copilot mcp add polka '--' \"" + command + '" --mcp'],
+    ['opencode', "opencode mcp add polka '--' \"" + command + '" --mcp'],
   ])
     assert.equal(connectionFor(client, opts).text, expected)
   const code = connectionFor('vscode', opts).text

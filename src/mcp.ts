@@ -49,6 +49,9 @@ export function connectionFor(client: McpClient, { command, windows, readOnly, p
     return "'" + s.replaceAll("'", windows ? "''" : "'\\''") + "'"
   }
   const envFlag = profile ? ' --env ' + quote('POLKA_DATA=' + profile) : ''
+  // PowerShell consumes a bare -- when an npm client resolves to a .ps1
+  // wrapper. Quoting it passes the separator to both scripts and native tools.
+  const separator = windows ? " '--' " : ' -- '
   const flags = args.join(' ')
   const run = quote(command) + ' ' + flags
 
@@ -108,28 +111,28 @@ export function connectionFor(client: McpClient, { command, windows, readOnly, p
   switch (client) {
     case 'codex':
       return terminal(
-        'codex mcp add polka' + envFlag + ' -- ' + run,
+        'codex mcp add polka' + envFlag + separator + run,
         tr('Выполни команду один раз и открой новый чат Codex.')
       )
     case 'claude':
       return terminal(
-        'claude mcp add --scope user --transport stdio polka' + envFlag + ' -- ' + run,
+        'claude mcp add --scope user --transport stdio polka' + envFlag + separator + run,
         tr('В новом сеансе Claude Code проверь /mcp. Попробуй /polka:today.')
       )
     case 'gemini':
       // Gemini consumes the executable before its "--" argument separator.
       return terminal(
-        'gemini mcp add --scope user' + envFlag + ' polka ' + quote(command) + ' -- ' + flags,
+        'gemini mcp add --scope user' + envFlag + ' polka ' + quote(command) + separator + flags,
         tr('В доверенной папке проверь подключение через gemini mcp list.')
       )
     case 'copilot':
       return terminal(
-        'copilot mcp add' + envFlag + ' polka -- ' + run,
+        'copilot mcp add' + envFlag + ' polka' + separator + run,
         tr('Проверь подключение через copilot mcp get polka.')
       )
     case 'opencode':
       return terminal(
-        'opencode mcp add polka' + envFlag + ' -- ' + run,
+        'opencode mcp add polka' + envFlag + separator + run,
         tr('Выполни в нужном проекте. Проверь через opencode mcp list.')
       )
   }

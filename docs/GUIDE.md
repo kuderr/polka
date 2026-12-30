@@ -168,6 +168,9 @@ npm run test:benchmark
 npm run test:load
 npm exec -- playwright-core install chromium --no-shell
 npm run test:extension
+# Аргументы команд в Windows PowerShell и PowerShell 7
+node tests/commands-windows.mjs
+
 # После сборки Windows, при закрытой Polka
 npm run test:desktop
 ```
