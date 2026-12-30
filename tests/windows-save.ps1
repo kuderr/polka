@@ -64,10 +64,13 @@ public class PolkaSaveDialog {
       EnumChildWindows(dialog,delegate(IntPtr box,IntPtr arg){
         if(!Target(box,process)||Kind(box)!="Edit")return true;
         if(folder) {
-          // A common dialog's folder name field lives inside a ComboBox.
+          // Windows also exposes edt1 (0x480) as a direct child in folder mode.
+          // Accept that exact field or the usual nested filename control.
           // Never type into the address bar or use system-wide input.
-          status+=" [Edit "+GetDlgCtrlID(box)+" in "+Kind(GetParent(box))+"]";
-          if(Kind(GetParent(box))!="ComboBox")return true;
+          var parent=GetParent(box);
+          status+=" [Edit "+GetDlgCtrlID(box)+" in "+Kind(parent)+"]";
+          var direct=parent==dialog && GetDlgItem(dialog,0x480)==box;
+          if(!direct && Kind(parent)!="ComboBox")return true;
         } else if(!Regex.IsMatch(Value(box),@"^Polka-\d{4}-\d\d-\d\d(\.zip)?$"))return true;
         if(folder && field!=IntPtr.Zero){
           status="ambiguous folder field";
