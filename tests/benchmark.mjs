@@ -159,7 +159,9 @@ try {
     bench.clipToScreenMs = median(remote)
   }
   const expected = total + 5 + (bench.concurrentAdds || 0) + (bench.clipAdds || 0)
-  assert.equal((await server.rpc('state')).items.length, expected)
+  const before = await server.rpc('state')
+  assert.equal(before.items.length, expected)
+  if (stressed) await checkArchive(before)
   const filename = large ? 'benchmark-large' : stressed ? 'benchmark-load' : 'benchmark'
   await fs.writeFile(path.join(result, filename + '.json'), JSON.stringify(bench, null, 2) + '\n')
   console.log(JSON.stringify(bench))
@@ -167,6 +169,39 @@ try {
 } finally {
   await browser.close()
   await server.stop()
+}
+
+// Import the app's own ZIP. Its catalog is newest-first, so this also
+// covers the cost of rebuilding the SQLite tables in a fresh profile.
+async function checkArchive(before) {
+  let archive
+  bench.backupMs = await measure(async () => {
+    const response = await fetch(server.base + '/api/backup', {
+      headers: { Authorization: 'Bearer ' + server.key },
+    })
+    assert.equal(response.status, 200)
+    archive = await response.arrayBuffer()
+  })
+  const copy = await start(await fresh())
+  try {
+    bench.restoreMs = await measure(async () => {
+      const response = await fetch(copy.base + '/api/restore', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + copy.key },
+        body: archive,
+      })
+      assert.equal(response.status, 200)
+      assert.equal((await response.json()).count, before.items.length)
+    })
+    const after = await copy.rpc('state')
+    assert.deepEqual(after.folders, before.folders)
+    assert.equal(after.items.length, before.items.length)
+    for (const [index, item] of before.items.entries()) {
+      assert.deepEqual(after.items[index], item, 'Restored card at index ' + index)
+    }
+  } finally {
+    await copy.stop()
+  }
 }
 
 async function contention(server, folder, delta, rev, bench) {
@@ -255,6 +290,8 @@ async function report(bench, filename) {
     ['clipToScreenMs', '40 extension cards to screen · median', 2000 * scale],
     ['writeP95Ms', 'Eight simultaneous writers · p95 per batch', 1500],
     ['concurrentMs', 'All concurrent writes and delta checks', 20000],
+    ['backupMs', 'Download a ZIP after all writes', 5000 * scale],
+    ['restoreMs', 'Restore the ZIP into an empty profile', Math.min(20000, 5000 * scale)],
   ]
   const rows = metrics.map(([key, label, limit]) => '| ' + label + ' | ' + bench[key] + ' | ' + limit + ' |')
   const md = [

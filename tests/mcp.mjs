@@ -208,7 +208,16 @@ try {
   assert.equal((await call('search_materials', { query: 'ТЕПЛЫЙ', folder: project })).items[0].id, ids[1])
   assert.equal((await call('search_materials', { query: 'Lumen мягкий' })).items.length, 1)
   assert.equal((await call('search_materials', { folder: 0 })).items.length, 0)
-  assert.equal((await call('search_materials', { limit: 1 })).next_offset, 1)
+  // A batch can share one timestamp. Paging backwards through the creation
+  // index must keep the ID tie-breaker and stop at the last matching item.
+  const first = await call('search_materials', { limit: 1 })
+  assert.equal(first.next_offset, 1)
+  const rest = await call('search_materials', { offset: first.next_offset, limit: 2 })
+  assert.equal(rest.next_offset, null)
+  assert.deepEqual(
+    [...first.items, ...rest.items].map((item) => item.id),
+    [...ids].reverse()
+  )
   const list = await call('create_study_list', { name: 'На вечер', items: ids.slice(0, 2) })
   assert.equal(list.count, 2)
   assert.equal((await call('append_to_list', { plan: list.id, items: [ids[0], ids[2]] })).count, 1)

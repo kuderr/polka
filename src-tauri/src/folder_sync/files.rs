@@ -10,7 +10,7 @@ use anyhow::{ensure, Context, Result};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::fs::{self, File, Metadata};
-use std::io::{BufRead, BufReader, Read, Write};
+use std::io::{BufRead, BufReader, BufWriter, Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use tempfile::NamedTempFile;
@@ -312,9 +312,15 @@ impl Folder {
             head: head.clone(),
             checksum: hash(&serde_json::to_vec(head)?),
         };
-        serde_json::to_writer(f.as_file_mut(), &header)?;
-        f.write_all(b"\n")?;
-        serde_json::to_writer(f.as_file_mut(), &catalog.state)?;
+        // Batch JSON tokens into disk writes. Flush errors must abort before
+        // syncing the staging file and checking whether it can be published.
+        {
+            let mut out = BufWriter::with_capacity(64 * 1024, f.as_file_mut());
+            serde_json::to_writer(&mut out, &header)?;
+            out.write_all(b"\n")?;
+            serde_json::to_writer(&mut out, &catalog.state)?;
+            out.flush()?;
+        }
         f.as_file().sync_all()?;
         ensure!(self.heads()? == *expected, "conflict_changed");
         let path = self.head_path(&head.writer);

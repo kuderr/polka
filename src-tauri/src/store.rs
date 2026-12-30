@@ -406,9 +406,12 @@ impl Library {
             trashed INTEGER NOT NULL DEFAULT 0,manual INTEGER NOT NULL DEFAULT 0);
         CREATE UNIQUE INDEX IF NOT EXISTS distinct_url ON items(canonical) WHERE canonical<>'' AND trashed=0;
         CREATE INDEX IF NOT EXISTS by_folder ON items(folder,trashed);
+        -- A reverse scan includes the rowid tie-breaker in MCP search.
+        CREATE INDEX IF NOT EXISTS by_created ON items(created) WHERE trashed=0;
         CREATE TABLE IF NOT EXISTS plans(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL UNIQUE);
         CREATE TABLE IF NOT EXISTS steps(plan INTEGER NOT NULL REFERENCES plans(id) ON DELETE CASCADE,item INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE,position INTEGER NOT NULL,done INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(plan,item));
         CREATE INDEX IF NOT EXISTS by_plan_position ON steps(plan, position);
+        CREATE INDEX IF NOT EXISTS steps_by_item ON steps(item);
         CREATE INDEX IF NOT EXISTS by_state ON items(state,trashed);
         CREATE INDEX IF NOT EXISTS by_attachment ON items(attachment) WHERE trashed=0;
         CREATE TABLE IF NOT EXISTS prefs(name TEXT PRIMARY KEY,value INTEGER NOT NULL);
@@ -424,6 +427,11 @@ impl Library {
         }
         crate::board::migrate(&mut db)?;
         migrate_fragment_times(&mut db)?;
+        // Keep the per-session change tracker and SQLite's temporary work in
+        // memory. Large imports otherwise spill small writes for every card.
+        // Set this before creating any TEMP objects. The library stays on disk
+        // with WAL and synchronous=FULL.
+        db.execute_batch("PRAGMA temp_store=MEMORY;")?;
         // Temporary triggers participate in the same transaction, including rollbacks
         // and implicit updates by foreign keys. New IDs are stamped after commit.
         db.execute_batch(

@@ -6,7 +6,7 @@ use sha2::{Digest, Sha256};
 use std::{
     collections::{BTreeSet, HashMap, HashSet},
     fs::File,
-    io::{self, BufWriter, Read, Seek, SeekFrom, Write},
+    io::{self, BufReader, BufWriter, Read, Seek, SeekFrom, Write},
 };
 use tempfile::NamedTempFile;
 use zip::{write::SimpleFileOptions, CompressionMethod, ZipArchive, ZipWriter};
@@ -237,7 +237,17 @@ pub(crate) fn insert_catalog(
             n = *parents.get(&n).context("Нет родителя")?
         }
     }
-    for v in rows(state, "items")? {
+    // Backups list the newest cards first. Inserting in reverse rowid order
+    // repeatedly rewrites SQLite pages. Sorting references keeps the original
+    // snapshot intact for validation and shelf order.
+    let mut items: Vec<_> = rows(state, "items")?.iter().collect();
+    items.sort_unstable_by_key(|item| item["id"].as_i64());
+    let mut insert_item = tx.prepare(
+        "INSERT INTO items(id,folder,kind,title,url,canonical,body,description,filename,
+                           attachment,cover,size,state,created,updated,trashed,manual,original_cover)
+         VALUES(?1,nullif(?2,0),?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,'ready',?13,?14,?15,?16,?17)",
+    )?;
+    for v in items {
         let url = s(v, "url")?;
         let kind = s(v, "kind")?;
         ensure!(
@@ -277,8 +287,25 @@ pub(crate) fn insert_catalog(
         } else {
             stored_url(url)?.1
         };
-        tx.execute("INSERT INTO items(id,folder,kind,title,url,canonical,body,description,filename,attachment,cover,size,state,created,updated,trashed,manual,original_cover)
-        VALUES(?1,nullif(?2,0),?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,'ready',?13,?14,?15,?16,?17)",params![i(v,"id")?,i(v,"folder")?,kind,s(v,"title")?,url,canon,s(v,"body")?,s(v,"description")?,s(v,"filename")?,s(v,"attachment")?,s(v,"cover")?,i(v,"size")?,i(v,"created")?,i(v,"updated")?,i(v,"trashed")?,i(v,"manual")?,original])?;
+        insert_item.execute(params![
+            i(v, "id")?,
+            i(v, "folder")?,
+            kind,
+            s(v, "title")?,
+            url,
+            canon,
+            s(v, "body")?,
+            s(v, "description")?,
+            s(v, "filename")?,
+            s(v, "attachment")?,
+            s(v, "cover")?,
+            i(v, "size")?,
+            i(v, "created")?,
+            i(v, "updated")?,
+            i(v, "trashed")?,
+            i(v, "manual")?,
+            original,
+        ])?;
     }
     let mut system_plan = false;
     for v in rows(state, "plans")? {
@@ -330,7 +357,9 @@ fn restore_with_limits<R: Read + Seek>(
             .by_name("library.json")
             .context("В архиве отсутствует library.json")?;
         ensure!(f.size() < MAX_CATALOG, "Слишком большой каталог");
-        serde_json::from_reader(f.take(MAX_CATALOG))?
+        // serde_json reads individual bytes. Stored ZIP entries expose the
+        // underlying file directly, so buffer *after* applying the size cap.
+        serde_json::from_reader(BufReader::with_capacity(64 * 1024, f.take(MAX_CATALOG)))?
     };
     ensure!(
         state["format"] == 1 || state["format"] == 2 || state["format"] == 3,
@@ -563,6 +592,40 @@ mod tests {
         for data in [b"first".as_slice(), b"second".as_slice()] {
             assert_eq!(std::fs::read(target.file(&hash(data))?)?, data);
         }
+        Ok(())
+    }
+
+    #[test]
+    fn stored_catalog_restores_in_blocks() -> Result<()> {
+        struct CountReads(File, usize);
+        impl Read for CountReads {
+            fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+                self.1 += 1;
+                self.0.read(buf)
+            }
+        }
+        impl Seek for CountReads {
+            fn seek(&mut self, pos: SeekFrom) -> io::Result<u64> {
+                self.0.seek(pos)
+            }
+        }
+
+        let dir = tempfile::tempdir()?;
+        let source = Library::open(dir.path().join("source"))?;
+        let target = Library::open(dir.path().join("target"))?;
+        let body = "見出し · Ссылка\n".repeat(8192);
+        source.execute(serde_json::from_value(json!({
+            "op":"add","items":[{"body":body},{"body":"Second note"}]
+        }))?)?;
+        let zip = backup(source.clone())?;
+        let mut reader = CountReads(zip.reopen()?, 0);
+        assert_eq!(restore(target.clone(), &mut reader)?, 2);
+        // Includes ZIP metadata and seeks. Leave room for different ZIP readers.
+        assert!(reader.1 < 512, "{} file reads for two notes", reader.1);
+        assert_eq!(
+            target.archive_snapshot()?["items"],
+            source.archive_snapshot()?["items"]
+        );
         Ok(())
     }
 
