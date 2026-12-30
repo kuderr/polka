@@ -69,8 +69,11 @@ jobs:
           node -e "require('node:assert/strict').equal(require('playwright-core/package.json').version, '1.66.1', 'Update the Playwright image in pages.yml')"
           node scripts/site.mjs --check
           npm run test:docs
+          # Firefox requires the browser process to own its home directory.
+          # The host-mounted /github/home belongs to the runner instead.
+          browser_home="$(mktemp -d)"
           for engine in chromium firefox webkit; do
-            POLKA_SITE_BROWSER="$engine" node tests/site.mjs
+            HOME="$browser_home" POLKA_SITE_BROWSER="$engine" node tests/site.mjs
           done
       - name: Match the download links to a published release
         id: links
