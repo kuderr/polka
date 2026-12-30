@@ -96,7 +96,8 @@ def make_dmg(desktop: Path) -> None:
         'icon_size': 128,
         'text_size': 13,
         'default_view': 'icon-view',
-        'hide_extensions': ['Polka.app'],
+        # Leave extension display to Finder. SetFile -a E would attach a
+        # FinderInfo attribute to the signed bundle and fail strict verification.
     })
     run('hdiutil', 'verify', image)
 
