@@ -161,6 +161,10 @@ try {
         await page.keyboard.press(key)
         const active = page.locator('#view-' + slug)
         await active.waitFor({ state: 'visible' })
+        await page.waitForFunction((id) => {
+          const image = document.querySelector('#view-' + id + ' img')
+          return image.complete && image.naturalWidth === 1440 && image.naturalHeight === 900
+        }, slug)
         await active.locator('img').evaluate((img) => img.decode())
         await active.locator('button').click()
         await page.locator('dialog[open] img').waitFor()

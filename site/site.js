@@ -73,7 +73,16 @@ function show(tabs, target, type) {
 }
 const tabs = all('[role=tab]')
 for (const [i, tab] of tabs.entries()) {
-  tab.addEventListener('click', () => show(tabs, tab, 'aria-selected'))
+  const image = document.getElementById(tab.getAttribute('aria-controls')).querySelector('img')
+  function warmImage() {
+    image.loading = 'eager'
+  }
+  tab.addEventListener('focus', warmImage, { once: true })
+  tab.addEventListener('pointerenter', warmImage, { once: true })
+  tab.addEventListener('click', () => {
+    warmImage()
+    show(tabs, tab, 'aria-selected')
+  })
   tab.addEventListener('keydown', (e) => {
     const next = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key]
     if (next === undefined) return
