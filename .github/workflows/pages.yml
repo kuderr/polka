@@ -83,3 +83,45 @@ jobs:
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
         id: pages
+
+  live:
+    name: Check the published site in Chromium
+    needs: publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install Chromium
+        run: |
+          npm ci --no-fund --no-audit --ignore-scripts
+          npm exec -- playwright-core install --with-deps chromium --no-shell
+      - name: Wait for the deployed pages, styles and script to match this commit
+        run: |
+          check_file() {
+            local file="$1"
+            for attempt in {1..6}; do
+              if curl -fsS --max-time 12 "https://kuderr.github.io/polka/$file" -o "$RUNNER_TEMP/$file" &&
+                cmp -s "site/$file" "$RUNNER_TEMP/$file"; then
+                echo "Verified $file"
+                return 0
+              fi
+              echo "Waiting for $file on GitHub Pages ($attempt/6)"
+              sleep 5
+            done
+            echo "::error::GitHub Pages did not serve the expected $file"
+            return 1
+          }
+          for file in index.html en.html style.css site.js; do
+            check_file "$file"
+          done
+      - name: Test live navigation, downloads and animation in both languages
+        env:
+          CHROME_CHANNEL: chromium
+          POLKA_SITE_BROWSER: chromium
+        run: node tests/site.mjs --deployed
