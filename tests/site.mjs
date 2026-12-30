@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict'
 import { chromium, firefox, webkit } from 'playwright-core'
 import fs from 'node:fs/promises'
+import { createReadStream } from 'node:fs'
+import { createServer } from 'node:http'
 import path from 'node:path'
 import { dir, freePort, result } from './fixture.mjs'
 
@@ -16,7 +18,8 @@ const types = {
   '.html': 'text/html; charset=utf-8',
   '.png': 'image/png',
   '.webp': 'image/webp',
-  '.gif': 'image/gif',
+  '.mp4': 'video/mp4',
+  '.webm': 'video/webm',
   '.svg': 'image/svg+xml',
   '.js': 'text/javascript',
   '.json': 'application/json',
@@ -32,7 +35,39 @@ const browser = await engine.launch({
 })
 console.log(engineName, browser.version())
 const publicBase = 'https://kuderr.github.io/polka/'
-const url = live ? publicBase : 'http://127.0.0.1:' + (await freePort()) + prefix
+// WebKit can request video ranges outside Playwright's routing. Keep this server
+// restricted to the media directory. Other local files come from the route below.
+const mediaPath = /^tours\/[a-z-]+\.(?:mp4|webm)$/
+const media = live
+  ? null
+  : createServer(async (req, res) => {
+      const pathname = req.url?.split('?')[0] || ''
+      const name = pathname.slice(prefix.length)
+      if (!pathname.startsWith(prefix) || !mediaPath.test(name)) return res.writeHead(404).end()
+      const file = path.join(root, name)
+      const info = await fs.stat(file).catch(() => null)
+      if (!info?.isFile()) return res.writeHead(404).end()
+      const range = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range || '')
+      const start = range ? Number(range[1]) : 0
+      const end = range?.[2] ? Math.min(Number(range[2]), info.size - 1) : info.size - 1
+      if (start > end) return res.writeHead(416, { 'content-range': 'bytes */' + info.size }).end()
+      res.setHeader('content-type', types[path.extname(name)])
+      res.setHeader('accept-ranges', 'bytes')
+      res.setHeader('content-length', end - start + 1)
+      if (range) {
+        res.statusCode = 206
+        res.setHeader('content-range', 'bytes ' + start + '-' + end + '/' + info.size)
+      }
+      if (req.method === 'HEAD') return res.end()
+      const stream = createReadStream(file, { start, end })
+      res.once('close', () => stream.destroy())
+      stream.once('error', () => res.destroy()).pipe(res)
+    })
+if (media) {
+  const port = await freePort()
+  await new Promise((resolve, reject) => media.once('error', reject).listen(port, '127.0.0.1', resolve))
+}
+const url = live ? publicBase : 'http://127.0.0.1:' + media.address().port + prefix
 const route = (lang) => (lang ? pagePath(lang) : '')
 await fs.mkdir(result, { recursive: true })
 const failures = []
@@ -44,12 +79,13 @@ async function tab(width, height, lang = 'ru', options = {}) {
       Object.defineProperty(navigator, 'platform', { value: platform })
       Object.defineProperty(navigator, 'userAgentData', { value: { platform } })
     }, platform)
-  // Fulfill the local run entirely from disk. No HTTP request may leave the test origin.
+  // Only media requests reach the loopback server. Static routes stay inside this checkout.
   if (!live) {
     await page.route('**/*', async (route) => {
       if (!route.request().url().startsWith(url)) return route.abort('blockedbyclient')
       const pathname = new URL(route.request().url()).pathname
       const name = pathname.slice(prefix.length) || 'index.html'
+      if (mediaPath.test(name)) return route.continue()
       const type = types[path.extname(name)]
       if (!type || !pathname.startsWith(prefix) || !/^[a-z0-9._/-]+$/i.test(name) || name.includes('..')) {
         await route.fulfill({ status: 404 })
@@ -119,22 +155,77 @@ function checkLinks() {
   }
 }
 
+async function checkHeader(page, lang, kind = '') {
+  const home = kind ? pagePath(lang) : ''
+  const hrefs = (selector) =>
+    page.locator(selector).evaluateAll((links) => links.map((a) => a.getAttribute('href')))
+  assert.deepEqual(
+    await hrefs('#nav > a'),
+    ['demo', 'storage', 'agents', 'downloads'].map((id) => home + '#' + id)
+  )
+  const entries = ['features', 'server'].map((name) => name + '-' + pagePath(lang))
+  assert.deepEqual(await hrefs('.resources .resource-links a'), entries)
+  assert.deepEqual(
+    await hrefs('.resource-links [aria-current="page"]'),
+    kind ? [kind + '-' + pagePath(lang)] : []
+  )
+  const trigger = page.locator('summary.resources-toggle')
+  const active = page.locator('.resource-links a:focus')
+  await trigger.press('ArrowDown')
+  assert.equal(await active.getAttribute('href'), entries[0])
+  const menu = await page.locator('.resource-links').boundingBox()
+  assert.ok(menu && menu.x >= -1 && menu.x + menu.width <= page.viewportSize().width + 1)
+  await page.keyboard.press('End')
+  assert.equal(await active.getAttribute('href'), entries[1])
+  await page.keyboard.press('Home')
+  assert.equal(await active.getAttribute('href'), entries[0])
+  await page.keyboard.press('Escape')
+  await page.locator('.resources-toggle:focus').waitFor()
+  assert.equal(await page.locator('.resources[open]').count(), 0)
+  await trigger.press('ArrowUp')
+  assert.equal(await active.getAttribute('href'), entries[1])
+  await page.keyboard.press('Escape')
+  await page.locator('.resources-toggle:focus').waitFor()
+}
+
+async function checkZoomFocus(page, zoom) {
+  await zoom.click()
+  await page.locator('dialog[open] img').waitFor()
+  await page.locator('dialog .close').click()
+  await page.locator('dialog').waitFor({ state: 'hidden' })
+  // The dialog's async close handler puts the controls back in the tab order.
+  await page.locator('dialog img').waitFor({ state: 'detached' })
+  await zoom.evaluate((el) => {
+    if (el !== document.activeElement) throw Error('Zoom link lost focus')
+    if (getComputedStyle(el).outlineStyle !== 'none') throw Error('Pointer left a keyboard ring')
+  })
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('Shift+Tab')
+  assert.deepEqual(
+    await zoom.evaluate((el) => [el === document.activeElement, getComputedStyle(el).outlineStyle]),
+    [true, 'solid'],
+    page.url()
+  )
+}
+
 const galleryTours = ['shelf', 'board', 'study']
 const featureTours = ['capture', 'shelf', 'gallery', 'detail', 'board', 'focus', 'study', 'storage', 'agents']
-const gifPath = (lang, id) => 'tours/' + id + '-' + lang.toLowerCase() + '.gif'
+const videoPath = (lang, id) => 'tours/' + id + '-' + lang.toLowerCase()
 const poster = (lang, id) =>
   picturePath(lang, { capture: 'cards', shelf: 'cards', storage: 'library', agents: 'preferences' }[id] || id)
 
 async function checkPosters(page, lang, parent, ids, scripted = true) {
   const tours = page.locator(parent + ' .tour')
-  assert.equal(await tours.locator('canvas,.native-gif').count(), 0)
+  assert.equal(await tours.locator('video').count(), 0)
   assert.equal(
-    await page.evaluate(() => performance.getEntriesByType('resource').some((r) => r.name.endsWith('.gif'))),
+    await page.evaluate(() =>
+      performance.getEntriesByType('resource').some((r) => /\.(mp4|webm)$/.test(r.name))
+    ),
     false
   )
   const actual = await tours.evaluateAll((elements) =>
     elements.map((tour) => ({
-      gif: tour.dataset.gif,
+      video: tour.dataset.video,
       image: tour.querySelector('.zoom img')?.getAttribute('src'),
       href: tour.querySelector('.zoom')?.getAttribute('href'),
       paused: tour.querySelector('.tour-toggle')?.getAttribute('aria-pressed') === 'false',
@@ -146,7 +237,7 @@ async function checkPosters(page, lang, parent, ids, scripted = true) {
   assert.deepEqual(
     actual,
     ids.map((id) => ({
-      gif: gifPath(lang, id),
+      video: videoPath(lang, id),
       image: poster(lang, id),
       href: poster(lang, id),
       paused: true,
@@ -159,76 +250,219 @@ async function checkPosters(page, lang, parent, ids, scripted = true) {
     assert.equal(await tours.locator('.tour-toggle:visible').count(), 0)
     assert.deepEqual(
       await tours.locator('noscript a').evaluateAll((as) => as.map((a) => a.getAttribute('href'))),
-      ids.map((id) => gifPath(lang, id))
+      ids.map((id) => videoPath(lang, id) + '.mp4')
     )
   }
 }
 
-async function checkSurface(container, file) {
-  const surface = container.locator('canvas, img.native-gif')
-  await surface.waitFor()
-  const size = await surface.evaluate(async (element) => {
-    if (element instanceof HTMLImageElement) {
-      await element.decode()
-      return [element.naturalWidth, element.naturalHeight, element.getAttribute('src')]
-    }
-    return [element.width, element.height]
+const played = new Set()
+const checkedHeaders = new Set()
+const windowsWebKit = engine === webkit && process.platform === 'win32'
+
+// Windows WebKit exposes the rendered box as videoWidth/videoHeight. Check the
+// encoded dimensions in the actual file's first range, once per source.
+async function checkEncodedSize(src) {
+  if (checkedHeaders.has(src)) return
+  const response = await fetch(src, { headers: { Range: 'bytes=0-4095' } })
+  assert.ok(response.ok, src)
+  const bytes = Buffer.from(await response.arrayBuffer())
+  let dimensions
+  if (src.endsWith('.mp4')) {
+    // The encoder puts the AVC visual sample entry in the fast-start header.
+    const table = bytes.indexOf('stsd')
+    assert.ok(table > 0 && bytes.toString('ascii', table + 16, table + 20) === 'avc1', src)
+    dimensions = [bytes.readUInt16BE(table + 44), bytes.readUInt16BE(table + 46)]
+  } else {
+    // VP9 track, with two-byte PixelWidth and PixelHeight elements.
+    const track = bytes.indexOf('V_VP9')
+    const width = bytes.indexOf(Buffer.from([0xb0, 0x82]), track)
+    const height = bytes.indexOf(Buffer.from([0xba, 0x82]), track)
+    assert.ok(track > 0 && width > track && height > track, src)
+    dimensions = [bytes.readUInt16BE(width + 2), bytes.readUInt16BE(height + 2)]
+  }
+  assert.deepEqual(dimensions, [1280, 800], src)
+  checkedHeaders.add(src)
+}
+
+async function checkVideo(page, container, file) {
+  const video = container.locator('video')
+  await video.waitFor()
+  const handle = await video.elementHandle()
+  await page.waitForFunction(
+    (v) => v.error || (v.readyState >= 2 && !v.paused && v.currentTime > 0.1),
+    handle
+  )
+  const { src, width, height, muted, inline, error } = await video.evaluate((v) => ({
+    src: v.currentSrc,
+    width: v.videoWidth,
+    height: v.videoHeight,
+    muted: v.muted,
+    inline: v.playsInline,
+    error: v.error?.message,
+  }))
+  assert.ok(!error, file + ' · ' + error)
+  assert.ok([url + file + '.mp4', url + file + '.webm'].includes(src), src)
+  if (windowsWebKit) {
+    await checkEncodedSize(src)
+    // The reported size can stay at the original preview size even in the dialog.
+    // Its aspect ratio should hold to within rounding of the two CSS dimensions.
+    assert.ok(width > 0 && height > 0 && Math.abs(width - height * 1.6) < 2, src)
+  } else assert.deepEqual([width, height], [1280, 800], src)
+  assert.ok(muted && inline, 'Silent inline playback · ' + src)
+  played.add(file)
+  return video
+}
+
+// Sample the decoded image as well as currentTime. A running clock alone can hide a frozen frame.
+async function frame(video) {
+  return video.evaluate((v) => {
+    const canvas = document.createElement('canvas')
+    canvas.width = 640
+    canvas.height = 400
+    canvas.getContext('2d').drawImage(v, 0, 0, 640, 400)
+    return canvas.toDataURL('image/jpeg', 0.6)
   })
-  assert.deepEqual(size, size.length === 2 ? [960, 600] : [960, 600, file])
 }
 
 async function checkPlayback(page, lang, id) {
-  const file = gifPath(lang, id)
-  const tour = page.locator('.tour[data-gif="' + file + '"]')
+  const file = videoPath(lang, id)
+  const tour = page.locator('.tour[data-video="' + file + '"]')
   const toggle = tour.locator('.tour-toggle')
   const playing = tour.locator('.tour-toggle[aria-pressed="true"]')
   const paused = tour.locator('.tour-toggle[aria-pressed="false"]')
+  const zoom = tour.locator('.zoom')
   await tour.scrollIntoViewIfNeeded()
   await paused.waitFor()
   await toggle.press('Enter')
   await playing.waitFor()
-  const zoom = tour.locator('.zoom')
-  await checkSurface(zoom, file)
+  const video = await checkVideo(page, zoom, file)
   assert.equal(await toggle.getAttribute('title'), copy[lang].tour.pause)
   assert.equal(await toggle.getAttribute('aria-label'), copy[lang].tour.pause)
-  // Verify a real frame change on the first shelf tour and a stable frame on pause.
-  const canvas = zoom.locator('canvas')
-  const sampleFrames = id === 'shelf' && lang === 'ru' && (await canvas.isVisible())
-  if (sampleFrames) {
-    const first = await canvas.evaluate((el) => el.toDataURL('image/jpeg', 0.3))
-    await page.waitForFunction(
-      ({ file, first }) =>
-        document.querySelector('.tour[data-gif="' + file + '"] canvas')?.toDataURL('image/jpeg', 0.3) !==
-        first,
-      { file, first },
-      { polling: 120 }
-    )
+  const inspect = id === 'shelf' && lang === 'ru'
+  if (inspect) {
+    const first = await frame(video)
+    const limit = Date.now() + 7000
+    while ((await frame(video)) === first) {
+      assert.ok(Date.now() < limit, 'No change in decoded pixels for ' + file)
+      await page.waitForTimeout(100)
+    }
   }
   await toggle.press('Space')
   await paused.waitFor()
-  assert.equal(await zoom.locator('.native-gif').count(), 0)
   assert.equal(await toggle.getAttribute('aria-label'), copy[lang].tour.play)
-  if (sampleFrames) {
-    assert.ok(
-      await canvas.evaluate(async (el) => {
-        const stopped = el.toDataURL('image/jpeg', 0.3)
-        await new Promise((resolve) => setTimeout(resolve, 250))
-        return el.toDataURL('image/jpeg', 0.3) === stopped
-      })
-    )
+  const stopped = await video.evaluate((v) => v.paused && v.currentTime)
+  assert.ok(stopped > 0, 'Pause must preserve the frame · ' + file)
+  if (inspect) {
+    const still = await frame(video)
+    await page.waitForTimeout(250)
+    assert.equal(await video.evaluate((v) => v.currentTime), stopped)
+    assert.ok((await frame(video)) === still, 'Paused preview changed')
   }
   if (id === 'shelf' && lang === 'en') {
     await tour.locator('.tour-replay').click()
     await playing.waitFor()
-    await checkSurface(zoom, file)
+    await checkVideo(page, zoom, file)
+    const before = await video.elementHandle()
     await zoom.click()
     const dialog = page.locator('dialog[open]')
-    await checkSurface(dialog.locator('.tour-view'), file)
+    const expanded = await checkVideo(page, dialog.locator('.tour-view'), file)
+    assert.ok(
+      await expanded.evaluate((v, original) => v === original, before),
+      'Zoom must preserve the video'
+    )
     await dialog.locator(':scope > .tour-buttons .tour-toggle[aria-pressed="true"]').click()
     await dialog.locator('.tour-toggle[aria-pressed="false"]').waitFor()
+    assert.ok(await expanded.evaluate((v) => v.paused && v.currentTime > 0))
     await page.keyboard.press('Escape')
     await paused.waitFor()
+    assert.ok(await video.evaluate((v, original) => v === original && v.paused, before))
   }
+}
+
+async function checkFallback() {
+  const page = await tab(1080, 713, 'en')
+  const box = page.locator('#view-cards .tour')
+  const file = videoPath('en', 'shelf')
+  await box.scrollIntoViewIfNeeded()
+  await box.locator('.tour-toggle[aria-pressed="false"]').waitFor()
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  const video = await checkVideo(page, box.locator('.zoom'), file)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await box.locator('.tour-toggle[aria-pressed="false"]').waitFor()
+  assert.ok(await video.evaluate((v) => v.paused))
+
+  // Make the first codec claim support but fail to decode. The fallback uses real bytes.
+  await page.addInitScript(() => {
+    const media = HTMLMediaElement.prototype
+    const original = Object.getOwnPropertyDescriptor(media, 'src')
+    media.canPlayType = () => 'probably'
+    window.videoSources = []
+    Object.defineProperty(media, 'src', {
+      ...original,
+      set(source) {
+        original.set.call(this, source)
+        if (this instanceof HTMLVideoElement && source) {
+          window.videoSources.push(this.src)
+          if (window.videoSources.length === 1) queueMicrotask(() => this.dispatchEvent(new Event('error')))
+        }
+      },
+    })
+  })
+  await page.reload()
+  await box.locator('.tour-toggle').click()
+  await page.waitForFunction(() => window.videoSources.length >= 2)
+  const sources = await page.evaluate(() => window.videoSources)
+  assert.deepEqual(sources, [url + file + '.mp4', url + file + '.webm'])
+  const fallback = box.locator('.zoom video')
+  let canDecode = true
+  if (windowsWebKit) {
+    // On Windows, WebKit can report "probably" for VP9 but never deliver metadata.
+    // Distinguish an engine limitation from a player bug with an independent video.
+    await checkEncodedSize(sources[1])
+    canDecode = await page.evaluate(
+      async ({ src, timeout }) => {
+        const probe = document.createElement('video')
+        probe.muted = probe.playsInline = true
+        document.body.append(probe)
+        probe.src = src
+        try {
+          return await Promise.race([
+            probe.play().then(
+              () => true,
+              () => false
+            ),
+            new Promise((resolve) => setTimeout(() => resolve(false), timeout)),
+          ])
+        } finally {
+          probe.pause()
+          probe.remove()
+        }
+      },
+      { src: sources[1], timeout: live ? 15000 : 4000 }
+    )
+  }
+  if (canDecode) await checkVideo(page, box.locator('.zoom'), file)
+  else {
+    await page.waitForFunction(
+      (v) => v.networkState === v.NETWORK_LOADING && v.readyState === v.HAVE_NOTHING,
+      await fallback.elementHandle()
+    )
+    console.warn(
+      'Windows WebKit cannot decode standalone VP9 · verifying source selection and error recovery'
+    )
+  }
+  assert.equal(await fallback.evaluate((v) => v.currentSrc), sources[1])
+  await fallback.dispatchEvent('error')
+  await fallback.waitFor({ state: 'detached' })
+  await box.locator('.tour-buttons').waitFor({ state: 'hidden' })
+  await box.locator('.zoom img').waitFor()
+  await checkZoomFocus(page, box.locator('.zoom'))
+  await page.keyboard.press('Enter')
+  await page.locator('dialog[open] .tour-view img').waitFor()
+  assert.equal(await page.locator('dialog .tour-buttons:visible, dialog video:visible').count(), 0)
+  await page.keyboard.press('Escape')
+  await page.locator('dialog img').waitFor({ state: 'detached' })
+  await page.close()
 }
 
 async function checkServer(page, lang) {
@@ -287,15 +521,19 @@ async function checkArticles(page, lang, widths) {
   await page.locator('.features-link').click()
   for (const kind of ['features', 'server']) {
     const file = kind + '-' + name + '.html'
-    if (kind === 'server') await page.locator('#nav a[href="' + file + '"]').click()
+    if (kind === 'server') {
+      await page.locator('.resources-toggle').click()
+      await page.locator('.resource-links a[href="' + file + '"]').click()
+    }
     await page.waitForURL(url + file)
     await page.evaluate(() => document.fonts.ready)
     await rememberLinks(page)
+    await checkHeader(page, lang, kind)
     assert.equal(await page.locator('html').getAttribute('lang'), lang)
     assert.equal(await page.locator('.contents a').count(), kind === 'features' ? 9 : 6)
     assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'), publicBase + file)
     assert.equal(await page.locator('.languages a[aria-current]').getAttribute('lang'), lang)
-    assert.equal(await page.locator('main :is(form,input:not([type=checkbox]))').count(), 0)
+    assert.equal(await page.locator('main :is(form,input)').count(), 0)
     assert.doesNotMatch(await page.locator('main').textContent(), /undefined|[a-f0-9]{64}/)
     const errors = await page.evaluate(async () => {
       const broken = []
@@ -316,7 +554,7 @@ async function checkArticles(page, lang, widths) {
           document.documentElement.scrollWidth <= innerWidth &&
           ![
             ...document.querySelectorAll(
-              '.topic,.contents,.article-intro,.server-commands,.server-command code,.task-demo,.tour,.tour-buttons'
+              '.topic,.contents,.article-intro,.server-commands,.server-command code,.tour,.tour-buttons'
             ),
           ].some((el) => el.scrollWidth > el.clientWidth + 1)
       )
@@ -325,21 +563,14 @@ async function checkArticles(page, lang, widths) {
     await page.setViewportSize({ width: 1280, height: 840 })
     if (kind === 'features') {
       await checkPosters(page, lang, '.features-article', featureTours)
-      for (const id of featureTours) await checkPlayback(page, lang, id)
-      const demo = page.locator('.task-demo')
-      await demo.locator('input').nth(1).check()
-      assert.equal(await demo.locator('output').textContent(), '2 / 3')
-      assert.equal((await demo.locator('pre').textContent()).split('[x]').length - 1, 2)
-      await demo.locator('input').first().uncheck()
-      assert.equal(await demo.locator('progress').getAttribute('value'), '1')
+      // The three home page clips already played. Don't download them a second time on Pages.
+      for (const id of featureTours)
+        if (!live || !galleryTours.includes(id)) await checkPlayback(page, lang, id)
     } else {
       await checkServer(page, lang)
     }
     const link = page.locator(kind === 'features' ? '#detail .zoom' : '#login .shot-login')
-    await link.click()
-    await page.locator('dialog[open] img:not(.native-gif)').waitFor()
-    await page.keyboard.press('Escape')
-    await page.locator('dialog').waitFor({ state: 'hidden' })
+    await checkZoomFocus(page, link)
     if (kind === 'server' && lang === 'ru') {
       await page.goto(url + 'server.html?lang=fr#login')
       await page.waitForURL(url + 'server-fr.html#login')
@@ -463,6 +694,7 @@ try {
         await page.locator('#shortcuts dt').allTextContents(),
         copy[lang].shortcuts.commands.map((text, i) => text + (i >= 5 && i <= 7 ? '*' : ''))
       )
+      await checkHeader(page, lang)
       await checkPosters(page, lang, '.stage', galleryTours)
       for (const id of ['sync', 'move', 'connect', 'method', 'install', 'begin', 'clipper', 'web']) {
         await page.locator('#' + id + ' summary').click()
@@ -519,9 +751,11 @@ try {
           if (headline.clientHeight / parseFloat(getComputedStyle(headline).lineHeight) > 2.15)
             problems.push('headline wraps')
           for (const el of document.querySelectorAll(
-            'h1,h2,.primary,.platforms,.files a,.platform,.prompts button,.chooser button,.demo-toolbar,.tour,.tour-buttons,.sample,.keys kbd,.key-guide dd,.agents,.agent-text,.header a,.hero p,.language summary,.meta,.prompt-text code,.copy,.explain,.explain summary,.highlights,.key-guide dt,.features-link,.switcher,.switcher label span,.storage-demo,.reading,.timing h3,.bars,.bars span,.route-description p,.sync-point span'
+            'h1,h2,.primary,.platforms,.files a,.platform,.prompts button,.chooser button,.demo-toolbar,.tour,.tour-buttons,.sample,.keys kbd,.key-guide dd,.agents,.agent-text,.header a,.resources-toggle,.hero p,.language summary,.meta,.prompt-text code,.copy,.explain,.explain summary,.highlights,.key-guide dt,.features-link,.switcher,.switcher label span,.storage-demo,.reading,.timing h3,.bars,.bars span,.route-description p,.sync-point span'
           )) {
-            if (!el.offsetWidth) continue
+            // Closed details can retain stale link geometry from a prior viewport.
+            // checkHeader measures the resource picker while it is open.
+            if (!el.offsetWidth || el.matches('details:not([open]) a')) continue
             const r = el.getBoundingClientRect()
             if (
               r.left < -1 ||
@@ -593,6 +827,7 @@ try {
       await page.keyboard.press('Escape')
       assert(await page.locator('.lang').evaluate((button) => button === document.activeElement))
       assert(!(await page.locator('.language').evaluate((menu) => menu.open)))
+      await checkHeader(page, lang)
       await page.setViewportSize({ width: 390, height: 844 })
       await page.locator('.menu').click()
       await page.locator('#nav a').first().waitFor({ state: 'visible' })
@@ -621,6 +856,7 @@ try {
         await zoom.click()
         await page.locator('dialog[open] img').waitFor()
         await page.keyboard.press('Escape')
+        await page.locator('dialog img').waitFor({ state: 'detached' })
         assert.equal(await page.locator('dialog').isVisible(), false)
         assert(await zoom.evaluate((link) => document.activeElement === link))
         await checkPlayback(page, lang, slug === 'cards' ? 'shelf' : slug)
@@ -674,11 +910,12 @@ try {
       console.log(
         lang,
         widths.length,
-        'widths · GIF tours, server commands, menu, keyboard, clipboard, links'
+        'widths · video tours, server commands, menu, keyboard, clipboard, links'
       )
       await page.close()
     }
     checkLinks()
+    assert.equal(played.size, featureTours.length * locales.length)
     const preference = await tab(1280, 800, 'ru', { locale: 'ru-RU' })
     await preference.locator('.lang').click()
     await preference.locator('.languages a[lang="es"]').click()
@@ -755,21 +992,7 @@ try {
     await mac.emulateMedia({ reducedMotion: 'reduce' })
     await mac.locator('button.folder:disabled').waitFor()
     await mac.close()
-    // Exercise native playback even on browsers that provide ImageDecoder.
-    const tour = await tab(1080, 713, 'en')
-    await tour.addInitScript(() => Object.defineProperty(window, 'ImageDecoder', { value: undefined }))
-    await tour.reload()
-    const sample = tour.locator('#view-cards .tour')
-    await sample.scrollIntoViewIfNeeded()
-    await sample.locator('.tour-toggle[aria-pressed="false"]').waitFor()
-    await tour.emulateMedia({ reducedMotion: 'no-preference' })
-    await sample.locator('.zoom img.native-gif').waitFor()
-    await checkSurface(sample.locator('.zoom'), gifPath('en', 'shelf'))
-    await tour.emulateMedia({ reducedMotion: 'reduce' })
-    await sample.locator('.tour-toggle[aria-pressed="false"]').waitFor()
-    await sample.locator('.native-gif').waitFor({ state: 'detached' })
-    await sample.locator('.zoom img').waitFor()
-    await tour.close()
+    await checkFallback()
     const linux = await tab(1100, 800, 'ru', { platform: 'Linux x86_64' })
     assert((await linux.locator('#get').getAttribute('href')).endsWith('.deb'))
     await linux.close()
@@ -822,7 +1045,10 @@ try {
     await noJS.locator('.languages a[lang="zh-CN"]').click()
     await noJS.waitForURL(url + 'zh-cn.html')
     assert.equal(await noJS.locator('html').getAttribute('lang'), 'zh-CN')
-    await noJS.goto(url + 'features-ru.html')
+    await noJS.goto(url + 'ru.html')
+    await noJS.locator('.resources-toggle').click()
+    await noJS.locator('.resource-links a[href="features-ru.html"]').click()
+    await noJS.waitForURL(url + 'features-ru.html')
     await checkPosters(noJS, 'ru', '.features-article', featureTours, false)
     await noJS.goto(url + 'server-ru.html')
     assert.equal(await noJS.locator('.server-command .copy:visible').count(), 0)
@@ -837,4 +1063,5 @@ try {
   console.log('Polka site passed', live ? 'GitHub Pages' : 'local')
 } finally {
   await browser.close()
+  media?.close()
 }

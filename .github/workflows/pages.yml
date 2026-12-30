@@ -114,26 +114,53 @@ jobs:
           cache: npm
       - name: Install the test client
         run: npm ci --no-fund --no-audit --ignore-scripts
-      - name: Compare published HTML, CSS, JavaScript, GIF tours and installers with this commit
+      - name: Compare published HTML, CSS, JavaScript, videos and installers with this commit
         shell: bash
         run: |
+          set -euo pipefail
           shopt -s globstar
           check_file() {
-            local file="$1"
+            local file="$1" attempt
+            local -a result
             for attempt in {1..6}; do
               if curl -fsS --max-time 12 "https://kuderr.github.io/polka/$file" | cmp -s "site/$file" -; then
                 echo "Verified $file"
                 return 0
+              else
+                result=("${PIPESTATUS[@]}")
               fi
-              echo "Waiting for $file on GitHub Pages ($attempt/6)"
-              sleep 5
+              echo "Waiting for $file on GitHub Pages ($attempt/6, curl=${result[0]}, cmp=${result[1]})"
+              if (( attempt < 6 )); then sleep 5; fi
             done
-            echo "::error::GitHub Pages did not serve the expected $file"
+            echo "::error file=site/$file::GitHub Pages did not serve the expected $file"
             return 1
           }
-          for path in site/**/*.html site/**/*.css site/**/*.js site/**/*.gif site/install.sh site/install.ps1; do
+          for path in site/**/*.html site/**/*.css site/**/*.js site/install.sh site/install.ps1; do
             check_file "${path#site/}"
           done
+
+          # Verify both encodings of all nine demos in each of the eight languages.
+          mp4=(site/tours/*.mp4)
+          webm=(site/tours/*.webm)
+          if (( ${#mp4[@]} != 72 || ${#webm[@]} != 72 )); then
+            echo "::error::Expected 72 MP4 and 72 WebM tours, found ${#mp4[@]} and ${#webm[@]}"
+            exit 1
+          fi
+          videos=("${mp4[@]}" "${webm[@]}")
+          workers=()
+          for worker in {0..3}; do
+            (
+              for ((i=worker; i<${#videos[@]}; i+=4)); do
+                check_file "${videos[i]#site/}" || exit 1
+              done
+            ) &
+            workers+=("$!")
+          done
+          status=0
+          for pid in "${workers[@]}"; do
+            wait "$pid" || status=1
+          done
+          exit "$status"
       - name: Test live navigation, downloads and animation in all eight languages
         env:
           CHROME_CHANNEL: chromium

@@ -4,7 +4,7 @@ export default {
   subjects: {
     capture: [
       'Skip duplicate links',
-      'One of the four links appears twice, so three new cards land on the shelf.',
+      'One of the four links is a duplicate. The three new cards use covers from Polka’s sample project.',
       [
         'Click Add and paste the links on separate lines or with spaces between them.',
         'While Polka is running, press Ctrl+Shift+Space in any app to open Quick capture.',
@@ -12,12 +12,12 @@ export default {
       ],
     ],
     shelf: [
-      'Move cards together',
-      'A single drag moves three cards from the shelf into the References folder.',
+      'Cards and notes on the shelf',
+      'Move three cards to References and add a note comparing two lighting setups.',
       [
         'Hold Ctrl, select the cards and drag them onto a folder in the sidebar.',
-        'Press Ctrl+K to search titles, notes and links across the whole library.',
-        'Open Shortcuts in Settings to assign your own keys.',
+        'In the folder, click Add, write down your tasks and open the saved card on the shelf.',
+        'Ctrl+K searches the whole library, and you can change the shortcut in Settings.',
       ],
     ],
     gallery: [
@@ -76,11 +76,11 @@ export default {
     ],
     agents: [
       'Connect an agent',
-      'Switch from Codex to Claude Code and copy the setup prompt Polka prepares for you.',
+      'In Settings, open Agents · MCP, select Claude Code and copy the setup prompt.',
       [
-        'Open Agents · MCP in the desktop app’s settings and select an agent you already have installed.',
-        'Paste the prompt into the chat, then ask your connected agent to find three lessons on lighting.',
-        'Choose an agent you trust because it may send text from your library to its model provider.',
+        'The client starts Polka locally with --mcp and communicates with it over stdio.',
+        'Polka fills in the path to the app, so you don’t need an HTTP URL or a database path.',
+        'Send the prompt to an agent you trust, as it may share text from your library with its model provider.',
       ],
     ],
   },

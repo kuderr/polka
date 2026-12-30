@@ -68,6 +68,24 @@ async function checkLink(from, link) {
   assert(target.includes('id="' + id + '"') || headings.includes(id), from + ' · missing anchor · ' + link)
 }
 
+// Check the container and codec markers without adding an FFmpeg dependency to the docs job.
+// Decoding and playback are covered by the browser tests.
+async function checkTour(file) {
+  await exists(file)
+  const data = await readFile(file)
+  if (file.endsWith('.mp4')) {
+    assert(
+      data.toString('latin1', 4, 8) === 'ftyp' && data.includes('avcC'),
+      file + ' · expected MP4 with H.264'
+    )
+  } else {
+    assert(
+      data.subarray(0, 4).toString('hex') === '1a45dfa3' && data.includes('webm') && data.includes('V_VP9'),
+      file + ' · expected WebM with VP9'
+    )
+  }
+}
+
 async function checkDocs() {
   const files = (await readdir('.')).filter((file) => file.endsWith('.md'))
   for (const dir of ['docs', '.agents/skills', '.github/ISSUE_TEMPLATE']) {
@@ -75,6 +93,7 @@ async function checkDocs() {
     for (const entry of entries)
       if (entry.endsWith('.md')) files.push(dir + '/' + entry.replaceAll('\\', '/'))
   }
+  const tours = new Set()
   let count = 0
   for (const file of files) {
     const markdown = await text(file)
@@ -111,7 +130,11 @@ async function checkDocs() {
     const { subjects } = (await import('./features/' + locale + '.mjs')).default
     assert.equal(Object.keys(subjects).length, 9, file + ' · feature demos')
     for (const id of Object.keys(subjects)) {
-      await exists('site/tours/' + id + '-' + locale + '.gif')
+      for (const format of ['mp4', 'webm']) {
+        const name = id + '-' + locale + '.' + format
+        await checkTour('site/tours/' + name)
+        tours.add(name)
+      }
     }
     assert(!source.includes('board-light.png'), file + ' · obsolete board image')
     for (const image of ['board', 'cards', 'study', 'preferences']) {
@@ -121,7 +144,20 @@ async function checkDocs() {
       assert(links.includes(website + pagePath(lang) + '#' + id), file + ' · ' + id)
     }
   }
-  console.log('Docs passed ·', files.length, 'files ·', count, 'references ·', locales.length, 'languages')
+  for (const name of await readdir('site/tours')) {
+    assert(tours.has(name), 'Unexpected demo file · site/tours/' + name)
+  }
+  console.log(
+    'Docs passed ·',
+    files.length,
+    'files ·',
+    count,
+    'references ·',
+    locales.length,
+    'languages ·',
+    tours.size,
+    'videos'
+  )
 }
 
 if (import.meta.main) {

@@ -7,7 +7,7 @@ import { strict as assert } from 'node:assert'
 import { article, teaser, articlePath, tour, tourCaption } from './site-articles.mjs'
 import { guide } from './site-guide.mjs'
 import { copyButton, panels } from './site-panels.mjs'
-import { copy, locales, pagePath, picturePath } from './site-languages.mjs'
+import { copy, header, locales, pagePath, picturePath } from './site-languages.mjs'
 
 const site = fileURLToPath(new URL('../site/', import.meta.url))
 const { version } = JSON.parse(await readFile(join(site, '../package.json'), 'utf8'))
@@ -20,6 +20,7 @@ const shapes = {
   globe:
     'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM2 12h20M12 2c5.4 5.7 5.4 14.3 0 20M12 2c-5.4 5.7-5.4 14.3 0 20',
   chevron: 'm6 9 6 6 6-6',
+  book: 'M12 6C9 4 6 4 2.5 4.5v14C6 18 9 18 12 20c3-2 6-2 9.5-1.5v-14C18 4 15 4 12 6Zm0 0v14',
   arrow: 'M6 18 18 6M6 6h12v12',
   down: 'M12 3.5v16M5 13l7 7 7-7',
   download: 'M12 3v12m-5-5 5 5 5-5M4 15v4a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-4',
@@ -196,11 +197,18 @@ function page(lang, entry = false, kind = '', content = null) {
     ${kind ? brand(nav.top).replace('href="#top"', `href="${home}"`) : brand(nav.top)}
     <nav id="nav" aria-label="${nav.label}">
       <a href="${home}#demo">${nav.demo}</a>
-      <a href="${articlePath('features', lang)}"${kind === 'features' ? ' aria-current="page"' : ''}>${pages.features}</a>
-      <a href="${articlePath('server', lang)}"${kind === 'server' ? ' aria-current="page"' : ''}>${pages.server}</a>
+      <a href="${home}#storage">${guide[lang].storage.nav}</a>
+      <a href="${home}#agents">${nav.agents}</a>
       <a href="${home}#downloads">${nav.download}</a>
     </nav>
     <div class="top-tools">
+      <details class="resources">
+        <summary class="resources-toggle">${icon('book', 17)}<span>${header[lang]}</span>${icon('chevron', 14)}</summary>
+        <div class="resource-links" role="group" aria-label="${header[lang]}">
+          <a href="${articlePath('features', lang)}"${kind === 'features' ? ' aria-current="page"' : ''}>${icon('board', 18)}${pages.features}</a>
+          <a href="${articlePath('server', lang)}"${kind === 'server' ? ' aria-current="page"' : ''}>${icon('server', 18)}${pages.server}</a>
+        </div>
+      </details>
       <details class="language">
         <summary class="lang" aria-label="${language.short} · ${nav.language} · ${language.name}" title="${nav.language}">${icon('globe', 17)}${language.short}${icon('chevron', 14)}</summary>
         <div class="languages" role="group" aria-label="${nav.language}">

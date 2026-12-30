@@ -28,7 +28,7 @@
 <img src="site/media/ja/board.png" alt="Unreal Engine のライティングを学ぶボード。参考資料とメモ、練習課題を線でつないだ例です。">
 
 <p align="center">
-  <a href="https://kuderr.github.io/polka/features-ja.html"><b>機能</b></a> · 日本語の画面で見る 9 本の GIF アニメーション<br>
+  <a href="https://kuderr.github.io/polka/features-ja.html"><b>機能</b></a> · 日本語の画面で見る 9 本の動画（60 fps）<br>
   <a href="https://kuderr.github.io/polka/server-ja.html"><b>サーバーで起動</b></a> · Linux、systemd、SSH トンネル
 </p>
 

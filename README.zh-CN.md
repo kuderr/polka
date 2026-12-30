@@ -28,7 +28,7 @@
 <img src="site/media/zh-cn/board.png" alt="Unreal Engine 光照学习白板，展示了参考资料、笔记和练习之间的联系。">
 
 <p align="center">
-  <a href="https://kuderr.github.io/polka/features-zh-cn.html"><b>功能</b></a> · 9 张 GIF 动图，展示简体中文界面<br>
+  <a href="https://kuderr.github.io/polka/features-zh-cn.html"><b>功能</b></a> · 9 段简体中文界面演示视频，每秒 60 帧<br>
   <a href="https://kuderr.github.io/polka/server-zh-cn.html"><b>在服务器上运行</b></a> · Linux、systemd 和 SSH 隧道
 </p>
 

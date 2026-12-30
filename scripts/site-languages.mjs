@@ -988,6 +988,16 @@ export const copy = {
     },
   },
 }
+export const header = {
+  ru: 'Подробнее',
+  en: 'Explore',
+  es: 'Explorar',
+  'pt-BR': 'Explorar',
+  de: 'Entdecken',
+  fr: 'Explorer',
+  ja: '詳しく見る',
+  'zh-CN': '深入了解',
+}
 export const locales = Object.keys(copy)
 export const pagePath = (lang) => lang.toLowerCase() + '.html'
 export const picturePath = (lang, name) =>

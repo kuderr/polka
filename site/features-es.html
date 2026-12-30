@@ -50,11 +50,18 @@
     <a class="brand" href="es.html" aria-label="Polka · Volver arriba"><img src="mark.svg" width="37" height="37" alt="">Polka</a>
     <nav id="nav" aria-label="Navegación">
       <a href="es.html#demo">Cómo funciona</a>
-      <a href="features-es.html" aria-current="page">Funciones</a>
-      <a href="server-es.html">Ejecutar en un servidor</a>
+      <a href="es.html#storage">Datos</a>
+      <a href="es.html#agents">Agentes</a>
       <a href="es.html#downloads">Descargar</a>
     </nav>
     <div class="top-tools">
+      <details class="resources">
+        <summary class="resources-toggle"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6C9 4 6 4 2.5 4.5v14C6 18 9 18 12 20c3-2 6-2 9.5-1.5v-14C18 4 15 4 12 6Zm0 0v14"/></svg><span>Explorar</span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <div class="resource-links" role="group" aria-label="Explorar">
+          <a href="features-es.html" aria-current="page"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3.5h6v6H4zM14 14h6v6h-6zM13 6.5h2a2 2 0 0 1 2 2v2.5M7 12.5V15a2 2 0 0 0 2 2h2"/></svg>Funciones</a>
+          <a href="server-es.html"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18v6H3zM3 14h18v6H3zM6 7h1M6 17h1"/></svg>Ejecutar en un servidor</a>
+        </div>
+      </details>
       <details class="language">
         <summary class="lang" aria-label="ES · Idioma · Español" title="Idioma"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM2 12h20M12 2c5.4 5.7 5.4 14.3 0 20M12 2c-5.4 5.7-5.4 14.3 0 20"/></svg>ES<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
         <div class="languages" role="group" aria-label="Idioma">
@@ -84,7 +91,7 @@
    </div>
    <div class="reader">
     <nav class="contents" aria-label="Qué puedes hacer con Polka"><a href="#capture"><span>01</span>Enlaces sin duplicados</a>
-<a href="#shelf"><span>02</span>Tarjetas por carpetas</a>
+<a href="#shelf"><span>02</span>Tarjetas y notas en el estante</a>
 <a href="#gallery"><span>03</span>Galería sin recortes</a>
 <a href="#detail"><span>04</span>Tareas y enlaces en una tarjeta</a>
 <a href="#board"><span>05</span>Conexiones en el tablero</a>
@@ -95,7 +102,7 @@
     <div class="topics">
     <section id="capture" class="topic" aria-labelledby="heading-capture">
        <div class="topic-head"><span>01</span><h2 id="heading-capture">Enlaces sin duplicados</h2></div>
-       <p>Uno de los cuatro enlaces está repetido, así que en el estante aparecen tres tarjetas.</p>
+       <p>Uno de los cuatro enlaces está repetido. Las tres tarjetas nuevas usan portadas del proyecto de ejemplo de Polka.</p>
        <div class="topic-content">
         <div>
          <ul><li>Pulsa «Añadir» y pega los enlaces en líneas separadas o con un espacio entre ellos.</li>
@@ -103,7 +110,7 @@
 <li>Con la extensión de Chrome o Edge, pulsa <code>Alt+Shift+V</code> en YouTube para guardar un enlace al segundo actual del vídeo.</li></ul>
          <a class="article-link" href="es.html#shortcuts">Acciones rápidas <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
         </div>
-        <div class="topic-media"><div class="tour" data-gif="tours/capture-es.gif">
+        <div class="topic-media"><div class="tour" data-video="tours/capture-es">
     <a class="zoom shot-cards" href="media/es/cards.png" aria-label="Ampliar · Enlaces sin duplicados">
    <img width="1440" height="900" src="media/es/cards.png" alt="Enlaces sin duplicados" loading="lazy">
    <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
@@ -112,30 +119,30 @@
       <button type="button" class="tour-toggle" aria-pressed="false" aria-label="Reproducir" data-play="Reproducir" data-pause="Pausar"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
       <button type="button" class="tour-replay" aria-label="Repetir"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
     </div>
-    <noscript><a href="tours/capture-es.gif">Reproducir · GIF</a></noscript>
+    <noscript><a href="tours/capture-es.mp4">Reproducir · MP4</a></noscript>
  </div></div>
        </div>
      </section>
 <section id="shelf" class="topic" aria-labelledby="heading-shelf">
-       <div class="topic-head"><span>02</span><h2 id="heading-shelf">Tarjetas por carpetas</h2></div>
-       <p>Con un solo gesto, tres tarjetas pasan del estante a la carpeta «Referencias».</p>
+       <div class="topic-head"><span>02</span><h2 id="heading-shelf">Tarjetas y notas en el estante</h2></div>
+       <p>Mueve tres tarjetas a «Referencias» y añade una nota para comparar dos tipos de iluminación.</p>
        <div class="topic-content">
         <div>
          <ul><li>Mantén pulsada la tecla Ctrl, selecciona las tarjetas y arrástralas a una carpeta de la barra lateral.</li>
-<li>Pulsa <code>Ctrl+K</code> para buscar en los títulos, notas y enlaces de toda la biblioteca.</li>
-<li>En «Ajustes», abre «Atajos de teclado» para asignar tus propias combinaciones de teclas.</li></ul>
+<li>En la carpeta, pulsa «Añadir», anota las tareas y abre la tarjeta guardada en el estante.</li>
+<li><code>Ctrl+K</code> busca en toda la biblioteca y puedes cambiar el atajo en «Ajustes».</li></ul>
 
         </div>
-        <div class="topic-media"><div class="tour" data-gif="tours/shelf-es.gif">
-    <a class="zoom shot-cards" href="media/es/cards.png" aria-label="Ampliar · Tarjetas por carpetas">
-   <img width="1440" height="900" src="media/es/cards.png" alt="Tarjetas por carpetas" loading="lazy">
+        <div class="topic-media"><div class="tour" data-video="tours/shelf-es">
+    <a class="zoom shot-cards" href="media/es/cards.png" aria-label="Ampliar · Tarjetas y notas en el estante">
+   <img width="1440" height="900" src="media/es/cards.png" alt="Tarjetas y notas en el estante" loading="lazy">
    <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
  </a>
     <div class="tour-buttons" hidden>
       <button type="button" class="tour-toggle" aria-pressed="false" aria-label="Reproducir" data-play="Reproducir" data-pause="Pausar"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
       <button type="button" class="tour-replay" aria-label="Repetir"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
     </div>
-    <noscript><a href="tours/shelf-es.gif">Reproducir · GIF</a></noscript>
+    <noscript><a href="tours/shelf-es.mp4">Reproducir · MP4</a></noscript>
  </div></div>
        </div>
      </section>
@@ -149,7 +156,7 @@
 <li>En «Vista de carpeta», elige «Incluir material de subcarpetas» para comparar imágenes de distintas subcarpetas.</li></ul>
 
         </div>
-        <div class="topic-media"><div class="tour" data-gif="tours/gallery-es.gif">
+        <div class="topic-media"><div class="tour" data-video="tours/gallery-es">
     <a class="zoom shot-gallery" href="media/es/gallery.png" aria-label="Ampliar · Galería sin recortes">
    <img width="1440" height="900" src="media/es/gallery.png" alt="Galería sin recortes" loading="lazy">
    <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
@@ -158,7 +165,7 @@
       <button type="button" class="tour-toggle" aria-pressed="false" aria-label="Reproducir" data-play="Reproducir" data-pause="Pausar"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
       <button type="button" class="tour-replay" aria-label="Repetir"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
     </div>
-    <noscript><a href="tours/gallery-es.gif">Reproducir · GIF</a></noscript>
+    <noscript><a href="tours/gallery-es.mp4">Reproducir · MP4</a></noscript>
  </div></div>
        </div>
      </section>
@@ -172,7 +179,7 @@
 <li>En el editor, pulsa «Organizar» y elige qué líneas convertir en tareas y qué enlaces mostrar por separado.</li></ul>
 
         </div>
-        <div class="topic-media"><div class="tour" data-gif="tours/detail-es.gif">
+        <div class="topic-media"><div class="tour" data-video="tours/detail-es">
     <a class="zoom shot-detail" href="media/es/detail.png" aria-label="Ampliar · Tareas y enlaces en una tarjeta">
    <img width="1440" height="900" src="media/es/detail.png" alt="Tareas y enlaces en una tarjeta" loading="lazy">
    <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
@@ -181,7 +188,7 @@
       <button type="button" class="tour-toggle" aria-pressed="false" aria-label="Reproducir" data-play="Reproducir" data-pause="Pausar"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
       <button type="button" class="tour-replay" aria-label="Repetir"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
     </div>
-    <noscript><a href="tours/detail-es.gif">Reproducir · GIF</a></noscript>
+    <noscript><a href="tours/detail-es.mp4">Reproducir · MP4</a></noscript>
  </div></div>
        </div>
      </section>
@@ -195,7 +202,7 @@
 <li>Polka guarda el tablero automáticamente. Elige «Guardar como PNG» para compartir una imagen del tablero.</li></ul>
 
         </div>
-        <div class="topic-media"><div class="tour" data-gif="tours/board-es.gif">
+        <div class="topic-media"><div class="tour" data-video="tours/board-es">
     <a class="zoom shot-board" href="media/es/board.png" aria-label="Ampliar · Conexiones en el tablero">
    <img width="1440" height="900" src="media/es/board.png" alt="Conexiones en el tablero" loading="lazy">
    <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
@@ -204,7 +211,7 @@
       <button type="button" class="tour-toggle" aria-pressed="false" aria-label="Reproducir" data-play="Reproducir" data-pause="Pausar"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
       <button type="button" class="tour-replay" aria-label="Repetir"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
     </div>
-    <noscript><a href="tours/board-es.gif">Reproducir · GIF</a></noscript>
+    <noscript><a href="tours/board-es.mp4">Reproducir · MP4</a></noscript>
  </div></div>
        </div>
      </section>
@@ -218,7 +225,7 @@
 <li>Pulsa Esc para volver a la vista anterior. Los bloques siguen en su sitio.</li></ul>
 
         </div>
-        <div class="topic-media"><div class="tour" data-gif="tours/focus-es.gif">
+        <div class="topic-media"><div class="tour" data-video="tours/focus-es">
     <a class="zoom shot-focus" href="media/es/focus.png" aria-label="Ampliar · Céntrate en una idea">
    <img width="1440" height="900" src="media/es/focus.png" alt="Céntrate en una idea" loading="lazy">
    <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
@@ -227,7 +234,7 @@
       <button type="button" class="tour-toggle" aria-pressed="false" aria-label="Reproducir" data-play="Reproducir" data-pause="Pausar"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
       <button type="button" class="tour-replay" aria-label="Repetir"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
     </div>
-    <noscript><a href="tours/focus-es.gif">Reproducir · GIF</a></noscript>
+    <noscript><a href="tours/focus-es.mp4">Reproducir · MP4</a></noscript>
  </div></div>
        </div>
      </section>
@@ -241,7 +248,7 @@
 <li>En el tablero, activa «Mostrar progreso» y elige una lista de estudio para marcar sus pasos en las propias tarjetas.</li></ul>
 
         </div>
-        <div class="topic-media"><div class="tour" data-gif="tours/study-es.gif">
+        <div class="topic-media"><div class="tour" data-video="tours/study-es">
     <a class="zoom shot-study" href="media/es/study.png" aria-label="Ampliar · Plan de estudio para hoy">
    <img width="1440" height="900" src="media/es/study.png" alt="Plan de estudio para hoy" loading="lazy">
    <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
@@ -250,14 +257,8 @@
       <button type="button" class="tour-toggle" aria-pressed="false" aria-label="Reproducir" data-play="Reproducir" data-pause="Pausar"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
       <button type="button" class="tour-replay" aria-label="Repetir"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
     </div>
-    <noscript><a href="tours/study-es.gif">Reproducir · GIF</a></noscript>
- </div><fieldset class="task-demo" hidden>
- <legend>Ejemplo · Marca los pasos completados</legend>
- <div><progress max="3" value="1" aria-label="Marca los pasos completados"></progress><output aria-live="polite">1 / 3</output></div>
- <label><input type="checkbox" checked><span>Comparar la iluminación</span></label>
-<label><input type="checkbox"><span>Anotar observaciones</span></label>
-<label><input type="checkbox"><span>Probar en tu escena</span></label>
- <pre aria-hidden="true"></pre></fieldset></div>
+    <noscript><a href="tours/study-es.mp4">Reproducir · MP4</a></noscript>
+ </div></div>
        </div>
      </section>
 <section id="storage" class="topic" aria-labelledby="heading-storage">
@@ -270,7 +271,7 @@
 <li>Para sincronizar, elige una carpeta en la nube y espera a que se transfieran los archivos antes de conectar el segundo equipo.</li></ul>
          <a class="article-link" href="server-es.html">Ejecutar en un servidor <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
         </div>
-        <div class="topic-media"><div class="tour" data-gif="tours/storage-es.gif">
+        <div class="topic-media"><div class="tour" data-video="tours/storage-es">
     <a class="zoom shot-library" href="media/es/library.png" aria-label="Ampliar · Archivos y copias de seguridad">
    <img width="1440" height="900" src="media/es/library.png" alt="Archivos y copias de seguridad" loading="lazy">
    <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
@@ -279,21 +280,21 @@
       <button type="button" class="tour-toggle" aria-pressed="false" aria-label="Reproducir" data-play="Reproducir" data-pause="Pausar"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
       <button type="button" class="tour-replay" aria-label="Repetir"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
     </div>
-    <noscript><a href="tours/storage-es.gif">Reproducir · GIF</a></noscript>
+    <noscript><a href="tours/storage-es.mp4">Reproducir · MP4</a></noscript>
  </div></div>
        </div>
      </section>
 <section id="agents" class="topic" aria-labelledby="heading-agents">
        <div class="topic-head"><span>09</span><h2 id="heading-agents">Conecta un agente</h2></div>
-       <p>Cambia de Codex a Claude Code y copia las instrucciones que prepara Polka para conectarlo.</p>
+       <p>En «Ajustes», abre «Agentes · MCP», elige Claude Code y copia las instrucciones de conexión.</p>
        <div class="topic-content">
         <div>
-         <ul><li>En los ajustes de la aplicación, abre «Agentes · MCP» y elige un agente que ya tengas instalado.</li>
-<li>Pega las instrucciones en el chat con el agente. Cuando se conecte, pídele que busque tres lecciones sobre iluminación.</li>
-<li>Conecta solo agentes de confianza. Pueden enviar texto de tu biblioteca al proveedor de su modelo.</li></ul>
+         <ul><li>El cliente inicia Polka en tu equipo con --mcp y se comunica con la aplicación por stdio.</li>
+<li>Polka incluye la ruta del programa, así que no necesitas una URL HTTP ni la ruta de la base de datos.</li>
+<li>Envía las instrucciones a un agente de confianza, ya que puede compartir texto de tu biblioteca con el proveedor de su modelo.</li></ul>
          <a class="article-link" href="es.html#agents">Pídeselo a tu agente <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
         </div>
-        <div class="topic-media"><div class="tour" data-gif="tours/agents-es.gif">
+        <div class="topic-media"><div class="tour" data-video="tours/agents-es">
     <a class="zoom shot-preferences" href="media/es/preferences.png" aria-label="Ampliar · Conecta un agente">
    <img width="1440" height="900" src="media/es/preferences.png" alt="Conecta un agente" loading="lazy">
    <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
@@ -302,7 +303,7 @@
       <button type="button" class="tour-toggle" aria-pressed="false" aria-label="Reproducir" data-play="Reproducir" data-pause="Pausar"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
       <button type="button" class="tour-replay" aria-label="Repetir"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
     </div>
-    <noscript><a href="tours/agents-es.gif">Reproducir · GIF</a></noscript>
+    <noscript><a href="tours/agents-es.mp4">Reproducir · MP4</a></noscript>
  </div></div>
        </div>
      </section>

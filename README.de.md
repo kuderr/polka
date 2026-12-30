@@ -28,7 +28,7 @@
 <img src="site/media/de/board.png" alt="Board zur Beleuchtung in Unreal Engine mit den ursprünglichen Quellen, Notizen und Übungen.">
 
 <p align="center">
-  <a href="https://kuderr.github.io/polka/features-de.html"><b>Funktionen</b></a> · 9 GIFs mit deutscher Benutzeroberfläche<br>
+  <a href="https://kuderr.github.io/polka/features-de.html"><b>Funktionen</b></a> · 9 Videos mit deutscher Benutzeroberfläche und 60 Bildern pro Sekunde<br>
   <a href="https://kuderr.github.io/polka/server-de.html"><b>Auf einem Server starten</b></a> · Linux, systemd und ein SSH-Tunnel
 </p>
 

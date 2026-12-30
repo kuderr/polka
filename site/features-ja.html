@@ -50,11 +50,18 @@
     <a class="brand" href="ja.html" aria-label="Polka · ページの先頭へ"><img src="mark.svg" width="37" height="37" alt="">Polka</a>
     <nav id="nav" aria-label="サイト内の移動">
       <a href="ja.html#demo">使い方</a>
-      <a href="features-ja.html" aria-current="page">機能</a>
-      <a href="server-ja.html">サーバーで起動</a>
+      <a href="ja.html#storage">データ</a>
+      <a href="ja.html#agents">エージェント</a>
       <a href="ja.html#downloads">ダウンロード</a>
     </nav>
     <div class="top-tools">
+      <details class="resources">
+        <summary class="resources-toggle"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6C9 4 6 4 2.5 4.5v14C6 18 9 18 12 20c3-2 6-2 9.5-1.5v-14C18 4 15 4 12 6Zm0 0v14"/></svg><span>詳しく見る</span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <div class="resource-links" role="group" aria-label="詳しく見る">
+          <a href="features-ja.html" aria-current="page"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3.5h6v6H4zM14 14h6v6h-6zM13 6.5h2a2 2 0 0 1 2 2v2.5M7 12.5V15a2 2 0 0 0 2 2h2"/></svg>機能</a>
+          <a href="server-ja.html"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18v6H3zM3 14h18v6H3zM6 7h1M6 17h1"/></svg>サーバーで起動</a>
+        </div>
+      </details>
       <details class="language">
         <summary class="lang" aria-label="JA · 言語 · 日本語" title="言語"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM2 12h20M12 2c5.4 5.7 5.4 14.3 0 20M12 2c-5.4 5.7-5.4 14.3 0 20"/></svg>JA<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
         <div class="languages" role="group" aria-label="言語">
@@ -84,7 +91,7 @@
    </div>
    <div class="reader">
     <nav class="contents" aria-label="Polka でできること"><a href="#capture"><span>01</span>リンクの重複を防ぐ</a>
-<a href="#shelf"><span>02</span>カードをまとめて移動</a>
+<a href="#shelf"><span>02</span>本棚のカードとメモ</a>
 <a href="#gallery"><span>03</span>ギャラリーで画像全体を表示</a>
 <a href="#detail"><span>04</span>カードのタスクとリンク</a>
 <a href="#board"><span>05</span>ボードでつなげる</a>
@@ -95,7 +102,7 @@
     <div class="topics">
     <section id="capture" class="topic" aria-labelledby="heading-capture">
        <div class="topic-head"><span>01</span><h2 id="heading-capture">リンクの重複を防ぐ</h2></div>
-       <p>貼り付けた 4 件のリンクのうち 1 件は重複しているので、本棚には 3 枚のカードが追加されます。</p>
+       <p>4 件のリンクのうち 1 件は重複しています。新しいカード 3 枚のカバーは Polka のサンプルプロジェクトのものです。</p>
        <div class="topic-content">
         <div>
          <ul><li>「追加」を押して、リンクを改行かスペースで区切って貼り付けます。</li>
@@ -103,7 +110,7 @@
 <li>Chrome や Edge の拡張機能を使うと、YouTube で <code>Alt+Shift+V</code> を押して、現在の再生位置へのリンクを保存できます。</li></ul>
          <a class="article-link" href="ja.html#shortcuts">ショートカット <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
         </div>
-        <div class="topic-media"><div class="tour" data-gif="tours/capture-ja.gif">
+        <div class="topic-media"><div class="tour" data-video="tours/capture-ja">
     <a class="zoom shot-cards" href="media/ja/cards.png" aria-label="拡大 · リンクの重複を防ぐ">
    <img width="1440" height="900" src="media/ja/cards.png" alt="リンクの重複を防ぐ" loading="lazy">
    <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
@@ -112,30 +119,30 @@
       <button type="button" class="tour-toggle" aria-pressed="false" aria-label="再生" data-play="再生" data-pause="一時停止"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
       <button type="button" class="tour-replay" aria-label="もう一度見る"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
     </div>
-    <noscript><a href="tours/capture-ja.gif">再生 · GIF</a></noscript>
+    <noscript><a href="tours/capture-ja.mp4">再生 · MP4</a></noscript>
  </div></div>
        </div>
      </section>
 <section id="shelf" class="topic" aria-labelledby="heading-shelf">
-       <div class="topic-head"><span>02</span><h2 id="heading-shelf">カードをまとめて移動</h2></div>
-       <p>本棚のカード 3 枚が、1 回のドラッグで「参考資料」フォルダに移動します。</p>
+       <div class="topic-head"><span>02</span><h2 id="heading-shelf">本棚のカードとメモ</h2></div>
+       <p>カード 3 枚を「参考資料」に移し、2 種類の照明を比較するメモを追加します。</p>
        <div class="topic-content">
         <div>
          <ul><li>Ctrl キーを押しながらカードを選択し、サイドバーのフォルダにドラッグします。</li>
-<li><code>Ctrl+K</code> でライブラリ全体のタイトル、メモ、リンクを検索できます。</li>
-<li>「設定」の「ショートカット」で、好きなキーの組み合わせを割り当てられます。</li></ul>
+<li>フォルダ内で「追加」を押してタスクを書き込み、保存したカードを本棚から開きます。</li>
+<li><code>Ctrl+K</code> でライブラリ全体を検索でき、キーの組み合わせは「設定」で変更できます。</li></ul>
 
         </div>
-        <div class="topic-media"><div class="tour" data-gif="tours/shelf-ja.gif">
-    <a class="zoom shot-cards" href="media/ja/cards.png" aria-label="拡大 · カードをまとめて移動">
-   <img width="1440" height="900" src="media/ja/cards.png" alt="カードをまとめて移動" loading="lazy">
+        <div class="topic-media"><div class="tour" data-video="tours/shelf-ja">
+    <a class="zoom shot-cards" href="media/ja/cards.png" aria-label="拡大 · 本棚のカードとメモ">
+   <img width="1440" height="900" src="media/ja/cards.png" alt="本棚のカードとメモ" loading="lazy">
    <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
  </a>
     <div class="tour-buttons" hidden>
       <button type="button" class="tour-toggle" aria-pressed="false" aria-label="再生" data-play="再生" data-pause="一時停止"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
       <button type="button" class="tour-replay" aria-label="もう一度見る"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
     </div>
-    <noscript><a href="tours/shelf-ja.gif">再生 · GIF</a></noscript>
+    <noscript><a href="tours/shelf-ja.mp4">再生 · MP4</a></noscript>
  </div></div>
        </div>
      </section>
@@ -149,7 +156,7 @@
 <li>「フォルダの表示」で「サブフォルダ内の資料も表示」を選ぶと、別々のフォルダにある画像を見比べられます。</li></ul>
 
         </div>
-        <div class="topic-media"><div class="tour" data-gif="tours/gallery-ja.gif">
+        <div class="topic-media"><div class="tour" data-video="tours/gallery-ja">
     <a class="zoom shot-gallery" href="media/ja/gallery.png" aria-label="拡大 · ギャラリーで画像全体を表示">
    <img width="1440" height="900" src="media/ja/gallery.png" alt="ギャラリーで画像全体を表示" loading="lazy">
    <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
@@ -158,7 +165,7 @@
       <button type="button" class="tour-toggle" aria-pressed="false" aria-label="再生" data-play="再生" data-pause="一時停止"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
       <button type="button" class="tour-replay" aria-label="もう一度見る"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
     </div>
-    <noscript><a href="tours/gallery-ja.gif">再生 · GIF</a></noscript>
+    <noscript><a href="tours/gallery-ja.mp4">再生 · MP4</a></noscript>
  </div></div>
        </div>
      </section>
@@ -172,7 +179,7 @@
 <li>エディタで「整理する」を押し、タスクに変える行と、別にまとめるリンクを選びます。</li></ul>
 
         </div>
-        <div class="topic-media"><div class="tour" data-gif="tours/detail-ja.gif">
+        <div class="topic-media"><div class="tour" data-video="tours/detail-ja">
     <a class="zoom shot-detail" href="media/ja/detail.png" aria-label="拡大 · カードのタスクとリンク">
    <img width="1440" height="900" src="media/ja/detail.png" alt="カードのタスクとリンク" loading="lazy">
    <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
@@ -181,7 +188,7 @@
       <button type="button" class="tour-toggle" aria-pressed="false" aria-label="再生" data-play="再生" data-pause="一時停止"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
       <button type="button" class="tour-replay" aria-label="もう一度見る"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
     </div>
-    <noscript><a href="tours/detail-ja.gif">再生 · GIF</a></noscript>
+    <noscript><a href="tours/detail-ja.mp4">再生 · MP4</a></noscript>
  </div></div>
        </div>
      </section>
@@ -195,7 +202,7 @@
 <li>Polka はボードを自動保存します。画像として保存するには「PNG で保存」を選びます。</li></ul>
 
         </div>
-        <div class="topic-media"><div class="tour" data-gif="tours/board-ja.gif">
+        <div class="topic-media"><div class="tour" data-video="tours/board-ja">
     <a class="zoom shot-board" href="media/ja/board.png" aria-label="拡大 · ボードでつなげる">
    <img width="1440" height="900" src="media/ja/board.png" alt="ボードでつなげる" loading="lazy">
    <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
@@ -204,7 +211,7 @@
       <button type="button" class="tour-toggle" aria-pressed="false" aria-label="再生" data-play="再生" data-pause="一時停止"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
       <button type="button" class="tour-replay" aria-label="もう一度見る"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
     </div>
-    <noscript><a href="tours/board-ja.gif">再生 · GIF</a></noscript>
+    <noscript><a href="tours/board-ja.mp4">再生 · MP4</a></noscript>
  </div></div>
        </div>
      </section>
@@ -218,7 +225,7 @@
 <li>Esc キーで、ブロックの配置を保ったまま元の表示に戻れます。</li></ul>
 
         </div>
-        <div class="topic-media"><div class="tour" data-gif="tours/focus-ja.gif">
+        <div class="topic-media"><div class="tour" data-video="tours/focus-ja">
     <a class="zoom shot-focus" href="media/ja/focus.png" aria-label="拡大 · 1 つのアイデアに集中">
    <img width="1440" height="900" src="media/ja/focus.png" alt="1 つのアイデアに集中" loading="lazy">
    <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
@@ -227,7 +234,7 @@
       <button type="button" class="tour-toggle" aria-pressed="false" aria-label="再生" data-play="再生" data-pause="一時停止"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
       <button type="button" class="tour-replay" aria-label="もう一度見る"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
     </div>
-    <noscript><a href="tours/focus-ja.gif">再生 · GIF</a></noscript>
+    <noscript><a href="tours/focus-ja.mp4">再生 · MP4</a></noscript>
  </div></div>
        </div>
      </section>
@@ -241,7 +248,7 @@
 <li>ボードで「進捗を表示」をオンにして学習リストを選ぶと、カード上でそのリストのステップにチェックを入れられます。</li></ul>
 
         </div>
-        <div class="topic-media"><div class="tour" data-gif="tours/study-ja.gif">
+        <div class="topic-media"><div class="tour" data-video="tours/study-ja">
     <a class="zoom shot-study" href="media/ja/study.png" aria-label="拡大 · 今日の学習プラン">
    <img width="1440" height="900" src="media/ja/study.png" alt="今日の学習プラン" loading="lazy">
    <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
@@ -250,14 +257,8 @@
       <button type="button" class="tour-toggle" aria-pressed="false" aria-label="再生" data-play="再生" data-pause="一時停止"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
       <button type="button" class="tour-replay" aria-label="もう一度見る"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
     </div>
-    <noscript><a href="tours/study-ja.gif">再生 · GIF</a></noscript>
- </div><fieldset class="task-demo" hidden>
- <legend>デモ · 完了した手順をチェック</legend>
- <div><progress max="3" value="1" aria-label="完了した手順をチェック"></progress><output aria-live="polite">1 / 3</output></div>
- <label><input type="checkbox" checked><span>照明を比較する</span></label>
-<label><input type="checkbox"><span>気づいた点をメモする</span></label>
-<label><input type="checkbox"><span>自分のシーンで試す</span></label>
- <pre aria-hidden="true"></pre></fieldset></div>
+    <noscript><a href="tours/study-ja.mp4">再生 · MP4</a></noscript>
+ </div></div>
        </div>
      </section>
 <section id="storage" class="topic" aria-labelledby="heading-storage">
@@ -270,7 +271,7 @@
 <li>同期するには、クラウドドライブ上のフォルダを選びます。ファイルの転送が終わったら、もう 1 台のパソコンで同じフォルダを接続します。</li></ul>
          <a class="article-link" href="server-ja.html">サーバーで起動 <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
         </div>
-        <div class="topic-media"><div class="tour" data-gif="tours/storage-ja.gif">
+        <div class="topic-media"><div class="tour" data-video="tours/storage-ja">
     <a class="zoom shot-library" href="media/ja/library.png" aria-label="拡大 · ファイルとバックアップ">
    <img width="1440" height="900" src="media/ja/library.png" alt="ファイルとバックアップ" loading="lazy">
    <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
@@ -279,21 +280,21 @@
       <button type="button" class="tour-toggle" aria-pressed="false" aria-label="再生" data-play="再生" data-pause="一時停止"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
       <button type="button" class="tour-replay" aria-label="もう一度見る"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
     </div>
-    <noscript><a href="tours/storage-ja.gif">再生 · GIF</a></noscript>
+    <noscript><a href="tours/storage-ja.mp4">再生 · MP4</a></noscript>
  </div></div>
        </div>
      </section>
 <section id="agents" class="topic" aria-labelledby="heading-agents">
        <div class="topic-head"><span>09</span><h2 id="heading-agents">エージェントを接続</h2></div>
-       <p>Codex から Claude Code に切り替え、Polka が用意した接続用プロンプトをコピーします。</p>
+       <p>「設定」で「エージェント · MCP」を開き、Claude Code を選んで接続用プロンプトをコピーします。</p>
        <div class="topic-content">
         <div>
-         <ul><li>デスクトップアプリの「設定」で「エージェント · MCP」を開き、インストール済みのエージェントを選びます。</li>
-<li>エージェントとのチャットにプロンプトを貼り付けます。接続できたら、ライティングのレッスンを 3 件探してもらいましょう。</li>
-<li>エージェントはライブラリのテキストを利用中のモデルに送信する場合があります。信頼できるエージェントだけを接続してください。</li></ul>
+         <ul><li>クライアントはこのパソコンで Polka を --mcp 付きで起動し、stdio で通信します。</li>
+<li>Polka がアプリのパスを自動入力するので、HTTP の URL やデータベースのパスは不要です。</li>
+<li>ライブラリの文章がモデルに送られることがあるため、信頼できるエージェントにだけプロンプトを渡してください。</li></ul>
          <a class="article-link" href="ja.html#agents">エージェントに相談 <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
         </div>
-        <div class="topic-media"><div class="tour" data-gif="tours/agents-ja.gif">
+        <div class="topic-media"><div class="tour" data-video="tours/agents-ja">
     <a class="zoom shot-preferences" href="media/ja/preferences.png" aria-label="拡大 · エージェントを接続">
    <img width="1440" height="900" src="media/ja/preferences.png" alt="エージェントを接続" loading="lazy">
    <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
@@ -302,7 +303,7 @@
       <button type="button" class="tour-toggle" aria-pressed="false" aria-label="再生" data-play="再生" data-pause="一時停止"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
       <button type="button" class="tour-replay" aria-label="もう一度見る"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
     </div>
-    <noscript><a href="tours/agents-ja.gif">再生 · GIF</a></noscript>
+    <noscript><a href="tours/agents-ja.mp4">再生 · MP4</a></noscript>
  </div></div>
        </div>
      </section>

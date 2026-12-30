@@ -50,11 +50,18 @@
     <a class="brand" href="#top" aria-label="Polka · Наверх"><img src="mark.svg" width="37" height="37" alt="">Polka</a>
     <nav id="nav" aria-label="Навигация">
       <a href="#demo">Как работает</a>
-      <a href="features-ru.html">Возможности</a>
-      <a href="server-ru.html">Запуск на сервере</a>
+      <a href="#storage">Данные</a>
+      <a href="#agents">Агенты</a>
       <a href="#downloads">Скачать</a>
     </nav>
     <div class="top-tools">
+      <details class="resources">
+        <summary class="resources-toggle"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6C9 4 6 4 2.5 4.5v14C6 18 9 18 12 20c3-2 6-2 9.5-1.5v-14C18 4 15 4 12 6Zm0 0v14"/></svg><span>Подробнее</span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <div class="resource-links" role="group" aria-label="Подробнее">
+          <a href="features-ru.html"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3.5h6v6H4zM14 14h6v6h-6zM13 6.5h2a2 2 0 0 1 2 2v2.5M7 12.5V15a2 2 0 0 0 2 2h2"/></svg>Возможности</a>
+          <a href="server-ru.html"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18v6H3zM3 14h18v6H3zM6 7h1M6 17h1"/></svg>Запуск на сервере</a>
+        </div>
+      </details>
       <details class="language">
         <summary class="lang" aria-label="RU · Язык · Русский" title="Язык"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM2 12h20M12 2c5.4 5.7 5.4 14.3 0 20M12 2c-5.4 5.7-5.4 14.3 0 20"/></svg>RU<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
         <div class="languages" role="group" aria-label="Язык">
@@ -105,23 +112,23 @@
       <div class="stage">
         <div id="view-cards" role="tabpanel" aria-labelledby="tab-cards">
           <figure>
-            <div class="tour" data-gif="tours/shelf-ru.gif">
-    <a class="zoom shot-cards" href="media/cards.png" aria-label="Увеличить · Карточки по папкам">
-   <img width="1440" height="900" src="media/cards.png" alt="Карточки по папкам" loading="lazy">
+            <div class="tour" data-video="tours/shelf-ru">
+    <a class="zoom shot-cards" href="media/cards.png" aria-label="Увеличить · Карточки и заметки на полке">
+   <img width="1440" height="900" src="media/cards.png" alt="Карточки и заметки на полке" loading="lazy">
    <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
  </a>
     <div class="tour-buttons" hidden>
       <button type="button" class="tour-toggle" aria-pressed="false" aria-label="Воспроизвести" data-play="Воспроизвести" data-pause="Пауза"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
       <button type="button" class="tour-replay" aria-label="Повторить"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
     </div>
-    <noscript><a href="tours/shelf-ru.gif">Воспроизвести · GIF</a></noscript>
+    <noscript><a href="tours/shelf-ru.mp4">Воспроизвести · MP4</a></noscript>
  </div>
-            <figcaption>Три карточки с полки одним движением попадают в папку «Референсы».</figcaption>
+            <figcaption>Перенеси три карточки в «Референсы» и добавь туда заметку о двух вариантах света.</figcaption>
           </figure>
         </div>
         <div id="view-board" role="tabpanel" aria-labelledby="tab-board" hidden>
           <figure>
-            <div class="tour" data-gif="tours/board-ru.gif">
+            <div class="tour" data-video="tours/board-ru">
     <a class="zoom shot-board" href="media/board.png" aria-label="Увеличить · Связи на доске">
    <img width="1440" height="900" src="media/board.png" alt="Связи на доске" loading="lazy">
    <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
@@ -130,14 +137,14 @@
       <button type="button" class="tour-toggle" aria-pressed="false" aria-label="Воспроизвести" data-play="Воспроизвести" data-pause="Пауза"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
       <button type="button" class="tour-replay" aria-label="Повторить"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
     </div>
-    <noscript><a href="tours/board-ru.gif">Воспроизвести · GIF</a></noscript>
+    <noscript><a href="tours/board-ru.mp4">Воспроизвести · MP4</a></noscript>
  </div>
             <figcaption>Перемести стикер и соедини его с соседним — обе прежние связи сохранятся.</figcaption>
           </figure>
         </div>
         <div id="view-study" role="tabpanel" aria-labelledby="tab-study" hidden>
           <figure>
-            <div class="tour" data-gif="tours/study-ru.gif">
+            <div class="tour" data-video="tours/study-ru">
     <a class="zoom shot-study" href="media/study.png" aria-label="Увеличить · План на сегодня">
    <img width="1440" height="900" src="media/study.png" alt="План на сегодня" loading="lazy">
    <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
@@ -146,7 +153,7 @@
       <button type="button" class="tour-toggle" aria-pressed="false" aria-label="Воспроизвести" data-play="Воспроизвести" data-pause="Пауза"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
       <button type="button" class="tour-replay" aria-label="Повторить"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
     </div>
-    <noscript><a href="tours/study-ru.gif">Воспроизвести · GIF</a></noscript>
+    <noscript><a href="tours/study-ru.mp4">Воспроизвести · MP4</a></noscript>
  </div>
             <figcaption>Нажми «Изучено» в уроке по Lumen — откроется урок о тумане, а в плане останется два шага.</figcaption>
           </figure>
@@ -231,7 +238,7 @@
         <p>Агент может передать запрошенные материалы своей модели.</p>
         <details class="explain" id="connect">
     <summary>Как подключить<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
-    <div><ol><li>Отправь промпт из Polka агенту на этом компьютере. Приложение уже подставило путь и настройки библиотеки.</li><li>Открой новый чат и спроси «Сколько у меня материалов в Polka?». Агент может читать и добавлять материалы.</li></ol><a class="text-link" data-screen href="media/preferences.png"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg> Посмотреть настройки MCP</a></div>
+    <div><ol><li>Клиент запускает Polka с флагом --mcp на этом компьютере и общается с ней через stdio. Polka подставляет путь к программе, поэтому HTTP-адрес и путь к базе данных не нужны.</li><li>Отправь промпт агенту на этом компьютере. В новом чате спроси «Сколько у меня материалов в Polka?»</li></ol><a class="text-link" data-screen href="media/preferences.png"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg> Посмотреть настройки MCP</a></div>
   </details>
       </div>
       <div class="prompt-area">

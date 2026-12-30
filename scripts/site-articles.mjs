@@ -38,23 +38,15 @@ export function tour(lang, id, icon) {
   const poster = { capture: 'cards', shelf: 'cards', storage: 'library', agents: 'preferences' }[id] || id
   const [title] = features[lang].subjects[id],
     { play, pause, replay } = copy[lang].tour
-  const file = `tours/${id}-${lang.toLowerCase()}.gif`
-  return `<div class="tour" data-gif="${file}">
+  const file = `tours/${id}-${lang.toLowerCase()}`
+  return `<div class="tour" data-video="${file}">
     ${shot(lang, poster, title, icon)}
     <div class="tour-buttons" hidden>
       <button type="button" class="tour-toggle" aria-pressed="false" aria-label="${play}" data-play="${play}" data-pause="${pause}">${icon('play', 17)}${icon('pause', 17)}</button>
       <button type="button" class="tour-replay" aria-label="${replay}">${icon('replay', 17)}</button>
     </div>
-    <noscript><a href="${file}">${play} · GIF</a></noscript>
+    <noscript><a href="${file}.mp4">${play} · MP4</a></noscript>
  </div>`
-}
-function checklist(lang) {
-  const p = copy[lang].pages
-  return `<fieldset class="task-demo" hidden>
- <legend>${p.demo} · ${p.check}</legend>
- <div><progress max="3" value="1" aria-label="${p.check}"></progress><output aria-live="polite">1 / 3</output></div>
- ${p.tasks.map((label, i) => `<label><input type="checkbox"${i === 0 ? ' checked' : ''}><span>${label}</span></label>`).join('\n')}
- <pre aria-hidden="true"></pre></fieldset>`
 }
 export function article(kind, lang, data, icon) {
   const { nav, pages, downloads } = copy[lang],
@@ -90,7 +82,7 @@ export function article(kind, lang, data, icon) {
          <${tag}>${list.map((item) => `<li>${mark(item)}</li>`).join('\n')}</${tag}>
          ${link ? `<a class="article-link" href="${link[0]}">${link[1]} ${icon('arrow', 16)}</a>` : ''}
         </div>
-        ${image ? `<div class="topic-media">${image}${id === 'study' ? checklist(lang) : ''}</div>` : ''}
+        ${image ? `<div class="topic-media">${image}</div>` : ''}
        </div>
      </section>`
       })

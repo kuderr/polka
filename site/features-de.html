@@ -50,11 +50,18 @@
     <a class="brand" href="de.html" aria-label="Polka · Nach oben"><img src="mark.svg" width="37" height="37" alt="">Polka</a>
     <nav id="nav" aria-label="Navigation">
       <a href="de.html#demo">So geht’s</a>
-      <a href="features-de.html" aria-current="page">Funktionen</a>
-      <a href="server-de.html">Auf einem Server starten</a>
+      <a href="de.html#storage">Daten</a>
+      <a href="de.html#agents">Agenten</a>
       <a href="de.html#downloads">Download</a>
     </nav>
     <div class="top-tools">
+      <details class="resources">
+        <summary class="resources-toggle"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6C9 4 6 4 2.5 4.5v14C6 18 9 18 12 20c3-2 6-2 9.5-1.5v-14C18 4 15 4 12 6Zm0 0v14"/></svg><span>Entdecken</span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <div class="resource-links" role="group" aria-label="Entdecken">
+          <a href="features-de.html" aria-current="page"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3.5h6v6H4zM14 14h6v6h-6zM13 6.5h2a2 2 0 0 1 2 2v2.5M7 12.5V15a2 2 0 0 0 2 2h2"/></svg>Funktionen</a>
+          <a href="server-de.html"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18v6H3zM3 14h18v6H3zM6 7h1M6 17h1"/></svg>Auf einem Server starten</a>
+        </div>
+      </details>
       <details class="language">
         <summary class="lang" aria-label="DE · Sprache · Deutsch" title="Sprache"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM2 12h20M12 2c5.4 5.7 5.4 14.3 0 20M12 2c-5.4 5.7-5.4 14.3 0 20"/></svg>DE<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
         <div class="languages" role="group" aria-label="Sprache">
@@ -84,7 +91,7 @@
    </div>
    <div class="reader">
     <nav class="contents" aria-label="Was du mit Polka machen kannst"><a href="#capture"><span>01</span>Links ohne Duplikate</a>
-<a href="#shelf"><span>02</span>Mehrere Karten auf einmal verschieben</a>
+<a href="#shelf"><span>02</span>Karten und Notizen im Regal</a>
 <a href="#gallery"><span>03</span>Galerie ohne Zuschnitt</a>
 <a href="#detail"><span>04</span>Aufgaben und Links auf einer Karte</a>
 <a href="#board"><span>05</span>Verbindungen auf dem Board</a>
@@ -95,7 +102,7 @@
     <div class="topics">
     <section id="capture" class="topic" aria-labelledby="heading-capture">
        <div class="topic-head"><span>01</span><h2 id="heading-capture">Links ohne Duplikate</h2></div>
-       <p>Einer der vier Links kommt zweimal vor. Deshalb erscheinen drei neue Karten im Regal.</p>
+       <p>Einer der vier Links ist doppelt. Die drei neuen Karten zeigen Titelbilder aus dem Polka-Beispielprojekt.</p>
        <div class="topic-content">
         <div>
          <ul><li>Klicke auf „Hinzufügen“ und füge die Links ein. Trenne sie durch Zeilenumbrüche oder Leerzeichen.</li>
@@ -103,7 +110,7 @@
 <li>Mit der Erweiterung für Chrome oder Edge speicherst du auf YouTube mit <code>Alt+Shift+V</code> einen Link zur aktuellen Stelle im Video.</li></ul>
          <a class="article-link" href="de.html#shortcuts">Schnellzugriff <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
         </div>
-        <div class="topic-media"><div class="tour" data-gif="tours/capture-de.gif">
+        <div class="topic-media"><div class="tour" data-video="tours/capture-de">
     <a class="zoom shot-cards" href="media/de/cards.png" aria-label="Vergrößern · Links ohne Duplikate">
    <img width="1440" height="900" src="media/de/cards.png" alt="Links ohne Duplikate" loading="lazy">
    <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
@@ -112,30 +119,30 @@
       <button type="button" class="tour-toggle" aria-pressed="false" aria-label="Abspielen" data-play="Abspielen" data-pause="Pausieren"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
       <button type="button" class="tour-replay" aria-label="Wiederholen"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
     </div>
-    <noscript><a href="tours/capture-de.gif">Abspielen · GIF</a></noscript>
+    <noscript><a href="tours/capture-de.mp4">Abspielen · MP4</a></noscript>
  </div></div>
        </div>
      </section>
 <section id="shelf" class="topic" aria-labelledby="heading-shelf">
-       <div class="topic-head"><span>02</span><h2 id="heading-shelf">Mehrere Karten auf einmal verschieben</h2></div>
-       <p>Mit einer einzigen Mausbewegung wandern drei Karten aus dem Regal in den Ordner „Referenzen“.</p>
+       <div class="topic-head"><span>02</span><h2 id="heading-shelf">Karten und Notizen im Regal</h2></div>
+       <p>Verschiebe drei Karten in „Referenzen“ und füge eine Notiz zu zwei Lichtvarianten hinzu.</p>
        <div class="topic-content">
         <div>
          <ul><li>Halte Ctrl gedrückt, wähle die Karten aus und ziehe sie auf einen Ordner in der Seitenleiste.</li>
-<li>Durchsuche mit <code>Ctrl+K</code> die Titel, Notizen und Links deiner gesamten Bibliothek.</li>
-<li>Unter „Tastenkürzel“ in den Einstellungen kannst du eigene Tastenkombinationen festlegen.</li></ul>
+<li>Klicke im Ordner auf „Hinzufügen“, notiere deine Aufgaben und öffne die gespeicherte Karte im Regal.</li>
+<li>Das Kürzel <code>Ctrl+K</code> für die Suche in der Bibliothek kannst du in den Einstellungen ändern.</li></ul>
 
         </div>
-        <div class="topic-media"><div class="tour" data-gif="tours/shelf-de.gif">
-    <a class="zoom shot-cards" href="media/de/cards.png" aria-label="Vergrößern · Mehrere Karten auf einmal verschieben">
-   <img width="1440" height="900" src="media/de/cards.png" alt="Mehrere Karten auf einmal verschieben" loading="lazy">
+        <div class="topic-media"><div class="tour" data-video="tours/shelf-de">
+    <a class="zoom shot-cards" href="media/de/cards.png" aria-label="Vergrößern · Karten und Notizen im Regal">
+   <img width="1440" height="900" src="media/de/cards.png" alt="Karten und Notizen im Regal" loading="lazy">
    <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
  </a>
     <div class="tour-buttons" hidden>
       <button type="button" class="tour-toggle" aria-pressed="false" aria-label="Abspielen" data-play="Abspielen" data-pause="Pausieren"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
       <button type="button" class="tour-replay" aria-label="Wiederholen"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
     </div>
-    <noscript><a href="tours/shelf-de.gif">Abspielen · GIF</a></noscript>
+    <noscript><a href="tours/shelf-de.mp4">Abspielen · MP4</a></noscript>
  </div></div>
        </div>
      </section>
@@ -149,7 +156,7 @@
 <li>Wähle unter „Ordneransicht“ die Option „Auch Inhalte aus Unterordnern“, um Aufnahmen aus verschiedenen Unterordnern zu vergleichen.</li></ul>
 
         </div>
-        <div class="topic-media"><div class="tour" data-gif="tours/gallery-de.gif">
+        <div class="topic-media"><div class="tour" data-video="tours/gallery-de">
     <a class="zoom shot-gallery" href="media/de/gallery.png" aria-label="Vergrößern · Galerie ohne Zuschnitt">
    <img width="1440" height="900" src="media/de/gallery.png" alt="Galerie ohne Zuschnitt" loading="lazy">
    <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
@@ -158,7 +165,7 @@
       <button type="button" class="tour-toggle" aria-pressed="false" aria-label="Abspielen" data-play="Abspielen" data-pause="Pausieren"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
       <button type="button" class="tour-replay" aria-label="Wiederholen"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
     </div>
-    <noscript><a href="tours/gallery-de.gif">Abspielen · GIF</a></noscript>
+    <noscript><a href="tours/gallery-de.mp4">Abspielen · MP4</a></noscript>
  </div></div>
        </div>
      </section>
@@ -172,7 +179,7 @@
 <li>Klicke im Editor auf „Aufräumen“. Wähle aus, welche Zeilen du in Aufgaben umwandeln und welche Links du separat auflisten möchtest.</li></ul>
 
         </div>
-        <div class="topic-media"><div class="tour" data-gif="tours/detail-de.gif">
+        <div class="topic-media"><div class="tour" data-video="tours/detail-de">
     <a class="zoom shot-detail" href="media/de/detail.png" aria-label="Vergrößern · Aufgaben und Links auf einer Karte">
    <img width="1440" height="900" src="media/de/detail.png" alt="Aufgaben und Links auf einer Karte" loading="lazy">
    <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
@@ -181,7 +188,7 @@
       <button type="button" class="tour-toggle" aria-pressed="false" aria-label="Abspielen" data-play="Abspielen" data-pause="Pausieren"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
       <button type="button" class="tour-replay" aria-label="Wiederholen"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
     </div>
-    <noscript><a href="tours/detail-de.gif">Abspielen · GIF</a></noscript>
+    <noscript><a href="tours/detail-de.mp4">Abspielen · MP4</a></noscript>
  </div></div>
        </div>
      </section>
@@ -195,7 +202,7 @@
 <li>Polka speichert das Board automatisch. Über „Als PNG speichern“ kannst du ein Bild davon teilen.</li></ul>
 
         </div>
-        <div class="topic-media"><div class="tour" data-gif="tours/board-de.gif">
+        <div class="topic-media"><div class="tour" data-video="tours/board-de">
     <a class="zoom shot-board" href="media/de/board.png" aria-label="Vergrößern · Verbindungen auf dem Board">
    <img width="1440" height="900" src="media/de/board.png" alt="Verbindungen auf dem Board" loading="lazy">
    <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
@@ -204,7 +211,7 @@
       <button type="button" class="tour-toggle" aria-pressed="false" aria-label="Abspielen" data-play="Abspielen" data-pause="Pausieren"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
       <button type="button" class="tour-replay" aria-label="Wiederholen"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
     </div>
-    <noscript><a href="tours/board-de.gif">Abspielen · GIF</a></noscript>
+    <noscript><a href="tours/board-de.mp4">Abspielen · MP4</a></noscript>
  </div></div>
        </div>
      </section>
@@ -218,7 +225,7 @@
 <li>Mit Esc kehrst du zur vorherigen Ansicht zurück. Alle Blöcke bleiben an ihrem Platz.</li></ul>
 
         </div>
-        <div class="topic-media"><div class="tour" data-gif="tours/focus-de.gif">
+        <div class="topic-media"><div class="tour" data-video="tours/focus-de">
     <a class="zoom shot-focus" href="media/de/focus.png" aria-label="Vergrößern · Eine Idee im Fokus">
    <img width="1440" height="900" src="media/de/focus.png" alt="Eine Idee im Fokus" loading="lazy">
    <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
@@ -227,7 +234,7 @@
       <button type="button" class="tour-toggle" aria-pressed="false" aria-label="Abspielen" data-play="Abspielen" data-pause="Pausieren"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
       <button type="button" class="tour-replay" aria-label="Wiederholen"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
     </div>
-    <noscript><a href="tours/focus-de.gif">Abspielen · GIF</a></noscript>
+    <noscript><a href="tours/focus-de.mp4">Abspielen · MP4</a></noscript>
  </div></div>
        </div>
      </section>
@@ -241,7 +248,7 @@
 <li>Aktiviere auf dem Board „Fortschritt anzeigen“ und wähle eine Lernliste aus. So kannst du deren Schritte direkt auf den Karten abhaken.</li></ul>
 
         </div>
-        <div class="topic-media"><div class="tour" data-gif="tours/study-de.gif">
+        <div class="topic-media"><div class="tour" data-video="tours/study-de">
     <a class="zoom shot-study" href="media/de/study.png" aria-label="Vergrößern · Dein Lernplan für heute">
    <img width="1440" height="900" src="media/de/study.png" alt="Dein Lernplan für heute" loading="lazy">
    <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
@@ -250,14 +257,8 @@
       <button type="button" class="tour-toggle" aria-pressed="false" aria-label="Abspielen" data-play="Abspielen" data-pause="Pausieren"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
       <button type="button" class="tour-replay" aria-label="Wiederholen"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
     </div>
-    <noscript><a href="tours/study-de.gif">Abspielen · GIF</a></noscript>
- </div><fieldset class="task-demo" hidden>
- <legend>Beispiel · Hake fertige Schritte ab</legend>
- <div><progress max="3" value="1" aria-label="Hake fertige Schritte ab"></progress><output aria-live="polite">1 / 3</output></div>
- <label><input type="checkbox" checked><span>Beleuchtung vergleichen</span></label>
-<label><input type="checkbox"><span>Beobachtungen notieren</span></label>
-<label><input type="checkbox"><span>In deiner Szene ausprobieren</span></label>
- <pre aria-hidden="true"></pre></fieldset></div>
+    <noscript><a href="tours/study-de.mp4">Abspielen · MP4</a></noscript>
+ </div></div>
        </div>
      </section>
 <section id="storage" class="topic" aria-labelledby="heading-storage">
@@ -270,7 +271,7 @@
 <li>Wähle zum Synchronisieren einen Ordner in deinem Cloud-Speicher. Warte, bis alle Dateien übertragen sind, bevor du den zweiten Computer verbindest.</li></ul>
          <a class="article-link" href="server-de.html">Auf einem Server starten <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
         </div>
-        <div class="topic-media"><div class="tour" data-gif="tours/storage-de.gif">
+        <div class="topic-media"><div class="tour" data-video="tours/storage-de">
     <a class="zoom shot-library" href="media/de/library.png" aria-label="Vergrößern · Dateien und Sicherungen">
    <img width="1440" height="900" src="media/de/library.png" alt="Dateien und Sicherungen" loading="lazy">
    <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
@@ -279,21 +280,21 @@
       <button type="button" class="tour-toggle" aria-pressed="false" aria-label="Abspielen" data-play="Abspielen" data-pause="Pausieren"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
       <button type="button" class="tour-replay" aria-label="Wiederholen"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
     </div>
-    <noscript><a href="tours/storage-de.gif">Abspielen · GIF</a></noscript>
+    <noscript><a href="tours/storage-de.mp4">Abspielen · MP4</a></noscript>
  </div></div>
        </div>
      </section>
 <section id="agents" class="topic" aria-labelledby="heading-agents">
        <div class="topic-head"><span>09</span><h2 id="heading-agents">Einen Agenten verbinden</h2></div>
-       <p>Wechsle von Codex zu Claude Code und kopiere den Prompt, den Polka für die Einrichtung vorbereitet hat.</p>
+       <p>Öffne in den Einstellungen „Agenten · MCP“, wähle Claude Code und kopiere den Prompt.</p>
        <div class="topic-content">
         <div>
-         <ul><li>Öffne in den Einstellungen der App „Agenten · MCP“ und wähle einen bereits installierten Agenten.</li>
-<li>Füge den Prompt in den Chat ein. Sobald die Verbindung steht, bitte den Agenten, drei Lektionen zur Beleuchtung zu finden.</li>
-<li>Verbinde nur Agenten, denen du vertraust. Sie können Texte aus deiner Bibliothek an den Anbieter ihres Modells weitergeben.</li></ul>
+         <ul><li>Der Client startet Polka lokal mit --mcp und kommuniziert über stdio mit der App.</li>
+<li>Polka trägt den Programmpfad ein, daher brauchst du weder eine HTTP-URL noch den Pfad zur Datenbank.</li>
+<li>Sende den Prompt nur an einen vertrauenswürdigen Agenten, da er Texte aus der Bibliothek an den Modellanbieter senden kann.</li></ul>
          <a class="article-link" href="de.html#agents">Frag deinen Agenten <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
         </div>
-        <div class="topic-media"><div class="tour" data-gif="tours/agents-de.gif">
+        <div class="topic-media"><div class="tour" data-video="tours/agents-de">
     <a class="zoom shot-preferences" href="media/de/preferences.png" aria-label="Vergrößern · Einen Agenten verbinden">
    <img width="1440" height="900" src="media/de/preferences.png" alt="Einen Agenten verbinden" loading="lazy">
    <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
@@ -302,7 +303,7 @@
       <button type="button" class="tour-toggle" aria-pressed="false" aria-label="Abspielen" data-play="Abspielen" data-pause="Pausieren"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
       <button type="button" class="tour-replay" aria-label="Wiederholen"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
     </div>
-    <noscript><a href="tours/agents-de.gif">Abspielen · GIF</a></noscript>
+    <noscript><a href="tours/agents-de.mp4">Abspielen · MP4</a></noscript>
  </div></div>
        </div>
      </section>

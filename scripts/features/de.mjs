@@ -4,7 +4,7 @@ export default {
   subjects: {
     capture: [
       'Links ohne Duplikate',
-      'Einer der vier Links kommt zweimal vor. Deshalb erscheinen drei neue Karten im Regal.',
+      'Einer der vier Links ist doppelt. Die drei neuen Karten zeigen Titelbilder aus dem Polka-Beispielprojekt.',
       [
         'Klicke auf „Hinzufügen“ und füge die Links ein. Trenne sie durch Zeilenumbrüche oder Leerzeichen.',
         'Solange Polka läuft, öffnest du die Schnelleingabe mit Ctrl+Shift+Space aus jeder App.',
@@ -12,12 +12,12 @@ export default {
       ],
     ],
     shelf: [
-      'Mehrere Karten auf einmal verschieben',
-      'Mit einer einzigen Mausbewegung wandern drei Karten aus dem Regal in den Ordner „Referenzen“.',
+      'Karten und Notizen im Regal',
+      'Verschiebe drei Karten in „Referenzen“ und füge eine Notiz zu zwei Lichtvarianten hinzu.',
       [
         'Halte Ctrl gedrückt, wähle die Karten aus und ziehe sie auf einen Ordner in der Seitenleiste.',
-        'Durchsuche mit Ctrl+K die Titel, Notizen und Links deiner gesamten Bibliothek.',
-        'Unter „Tastenkürzel“ in den Einstellungen kannst du eigene Tastenkombinationen festlegen.',
+        'Klicke im Ordner auf „Hinzufügen“, notiere deine Aufgaben und öffne die gespeicherte Karte im Regal.',
+        'Das Kürzel Ctrl+K für die Suche in der Bibliothek kannst du in den Einstellungen ändern.',
       ],
     ],
     gallery: [
@@ -76,11 +76,11 @@ export default {
     ],
     agents: [
       'Einen Agenten verbinden',
-      'Wechsle von Codex zu Claude Code und kopiere den Prompt, den Polka für die Einrichtung vorbereitet hat.',
+      'Öffne in den Einstellungen „Agenten · MCP“, wähle Claude Code und kopiere den Prompt.',
       [
-        'Öffne in den Einstellungen der App „Agenten · MCP“ und wähle einen bereits installierten Agenten.',
-        'Füge den Prompt in den Chat ein. Sobald die Verbindung steht, bitte den Agenten, drei Lektionen zur Beleuchtung zu finden.',
-        'Verbinde nur Agenten, denen du vertraust. Sie können Texte aus deiner Bibliothek an den Anbieter ihres Modells weitergeben.',
+        'Der Client startet Polka lokal mit --mcp und kommuniziert über stdio mit der App.',
+        'Polka trägt den Programmpfad ein, daher brauchst du weder eine HTTP-URL noch den Pfad zur Datenbank.',
+        'Sende den Prompt nur an einen vertrauenswürdigen Agenten, da er Texte aus der Bibliothek an den Modellanbieter senden kann.',
       ],
     ],
   },

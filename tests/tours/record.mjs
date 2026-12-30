@@ -7,10 +7,9 @@ import { pointer } from './pointer.mjs'
 import { dir, result, wait } from '../fixture.mjs'
 
 const subjects = ['shelf', 'study', 'board', 'capture', 'gallery', 'focus', 'detail', 'storage', 'agents']
-const fps = 10
+const fps = 60
 async function encode(frames, file) {
-  const filter =
-    'scale=960:600:flags=lanczos,split[a][b];[a]palettegen=stats_mode=diff:max_colors=224[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle'
+  const format = ['-an', '-pix_fmt', 'yuv420p', '-threads', '2', '-g', '120']
   const tool = spawn(
     process.env.FFMPEG || 'ffmpeg',
     [
@@ -28,13 +27,32 @@ async function encode(frames, file) {
       String(fps),
       '-i',
       'pipe:0',
-      '-filter_complex_threads',
-      '2',
-      '-filter_complex',
-      filter,
-      '-loop',
+      '-filter_threads',
+      '1',
+      ...format,
+      '-c:v',
+      'libx264',
+      '-preset',
+      'veryfast',
+      '-crf',
+      '16',
+      '-movflags',
+      '+faststart',
+      file + '.mp4',
+      ...format,
+      '-c:v',
+      'libvpx-vp9',
+      '-crf',
+      '23',
+      '-b:v',
       '0',
-      file,
+      '-deadline',
+      'realtime',
+      '-cpu-used',
+      '5',
+      '-row-mt',
+      '1',
+      file + '.webm',
     ],
     { windowsHide: true, stdio: ['pipe', 'ignore', 'inherit'] }
   )
@@ -73,12 +91,14 @@ export async function recordTour(slug, context) {
     assert(!leak, 'Credentials in frame')
     const { data } = await session.send('Page.captureScreenshot', {
       format: 'png',
-      clip: { x: 0, y: 0, width: 1440, height: 900, scale: 2 / 3 },
+      optimizeForSpeed: true,
+      clip: { x: 0, y: 0, width: 1440, height: 900, scale: 8 / 9 },
     })
     const bytes = Buffer.from(data, 'base64')
-    assert.equal(bytes.readUInt32BE(16), 960)
-    assert.equal(bytes.readUInt32BE(20), 600)
-    for (let i = 0; i < Math.max(1, Math.round(seconds * fps)); i++) frames.push(bytes)
+    assert.equal(bytes.readUInt32BE(16), 1280)
+    assert.equal(bytes.readUInt32BE(20), 800)
+    for (let i = 0; i < Math.max(1, Math.round(seconds * fps * (seconds >= 0.5 ? 0.87 : 1))); i++)
+      frames.push(bytes)
   }
   async function point(target, x = 0.5, y = 0.5) {
     if (Number.isFinite(target.x) && Number.isFinite(target.y)) return target
@@ -89,12 +109,12 @@ export async function recordTour(slug, context) {
   }
   async function move(target, seconds = 0.45) {
     const to = await point(target)
-    const n = Math.max(1, Math.round(seconds * fps))
+    const n = Math.max(1, Math.round(seconds * fps * 0.82))
     for (let i = 1; i <= n; i++) {
       const k = i / n,
         t = k * k * (3 - 2 * k)
       await page.mouse.move(cursor.x + (to.x - cursor.x) * t, cursor.y + (to.y - cursor.y) * t)
-      await hold()
+      await hold(1 / fps)
     }
     cursor = to
   }
@@ -122,10 +142,17 @@ export async function recordTour(slug, context) {
   }
   const view = (key) => B(key, page.locator('.view-toggle')).click()
   await run({ ...context, wait, hold, point, click, press, drag, move, view })
-  assert(frames.length > 15 && frames.length <= 180, 'Unexpected duration')
+  assert(frames.length > 2 * fps && frames.length <= 20 * fps, 'Unexpected duration')
   const out = process.argv.includes('--site') ? path.join(dir, 'site', 'tours') : path.join(result, 'tours')
   await mkdir(out, { recursive: true })
-  const file = path.join(out, slug + '-' + code.toLowerCase() + '.gif')
+  const file = path.join(out, slug + '-' + code.toLowerCase())
   await encode(frames, file)
-  console.log(code, slug, frames.length / fps + 's', (await stat(file)).size, 'bytes')
+  console.log(
+    code,
+    slug,
+    frames.length / fps + 's',
+    (await stat(file + '.mp4')).size,
+    (await stat(file + '.webm')).size,
+    'bytes'
+  )
 }

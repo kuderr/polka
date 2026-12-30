@@ -50,11 +50,18 @@
     <a class="brand" href="#top" aria-label="Polka · Back to top"><img src="mark.svg" width="37" height="37" alt="">Polka</a>
     <nav id="nav" aria-label="Site navigation">
       <a href="#demo">How it works</a>
-      <a href="features-en.html">Features</a>
-      <a href="server-en.html">Run on a server</a>
+      <a href="#storage">Storage</a>
+      <a href="#agents">Agents</a>
       <a href="#downloads">Download</a>
     </nav>
     <div class="top-tools">
+      <details class="resources">
+        <summary class="resources-toggle"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6C9 4 6 4 2.5 4.5v14C6 18 9 18 12 20c3-2 6-2 9.5-1.5v-14C18 4 15 4 12 6Zm0 0v14"/></svg><span>Explore</span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <div class="resource-links" role="group" aria-label="Explore">
+          <a href="features-en.html"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3.5h6v6H4zM14 14h6v6h-6zM13 6.5h2a2 2 0 0 1 2 2v2.5M7 12.5V15a2 2 0 0 0 2 2h2"/></svg>Features</a>
+          <a href="server-en.html"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18v6H3zM3 14h18v6H3zM6 7h1M6 17h1"/></svg>Run on a server</a>
+        </div>
+      </details>
       <details class="language">
         <summary class="lang" aria-label="EN · Language · English" title="Language"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM2 12h20M12 2c5.4 5.7 5.4 14.3 0 20M12 2c-5.4 5.7-5.4 14.3 0 20"/></svg>EN<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
         <div class="languages" role="group" aria-label="Language">
@@ -105,23 +112,23 @@
       <div class="stage">
         <div id="view-cards" role="tabpanel" aria-labelledby="tab-cards">
           <figure>
-            <div class="tour" data-gif="tours/shelf-en.gif">
-    <a class="zoom shot-cards" href="media/en/cards.png" aria-label="Enlarge · Move cards together">
-   <img width="1440" height="900" src="media/en/cards.png" alt="Move cards together" loading="lazy">
+            <div class="tour" data-video="tours/shelf-en">
+    <a class="zoom shot-cards" href="media/en/cards.png" aria-label="Enlarge · Cards and notes on the shelf">
+   <img width="1440" height="900" src="media/en/cards.png" alt="Cards and notes on the shelf" loading="lazy">
    <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
  </a>
     <div class="tour-buttons" hidden>
       <button type="button" class="tour-toggle" aria-pressed="false" aria-label="Play" data-play="Play" data-pause="Pause"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
       <button type="button" class="tour-replay" aria-label="Replay"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
     </div>
-    <noscript><a href="tours/shelf-en.gif">Play · GIF</a></noscript>
+    <noscript><a href="tours/shelf-en.mp4">Play · MP4</a></noscript>
  </div>
-            <figcaption>A single drag moves three cards from the shelf into the References folder.</figcaption>
+            <figcaption>Move three cards to References and add a note comparing two lighting setups.</figcaption>
           </figure>
         </div>
         <div id="view-board" role="tabpanel" aria-labelledby="tab-board" hidden>
           <figure>
-            <div class="tour" data-gif="tours/board-en.gif">
+            <div class="tour" data-video="tours/board-en">
     <a class="zoom shot-board" href="media/en/board.png" aria-label="Enlarge · Connect ideas on a board">
    <img width="1440" height="900" src="media/en/board.png" alt="Connect ideas on a board" loading="lazy">
    <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
@@ -130,14 +137,14 @@
       <button type="button" class="tour-toggle" aria-pressed="false" aria-label="Play" data-play="Play" data-pause="Pause"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
       <button type="button" class="tour-replay" aria-label="Replay"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
     </div>
-    <noscript><a href="tours/board-en.gif">Play · GIF</a></noscript>
+    <noscript><a href="tours/board-en.mp4">Play · MP4</a></noscript>
  </div>
             <figcaption>Move a sticky note and connect it to another one while keeping both original connections.</figcaption>
           </figure>
         </div>
         <div id="view-study" role="tabpanel" aria-labelledby="tab-study" hidden>
           <figure>
-            <div class="tour" data-gif="tours/study-en.gif">
+            <div class="tour" data-video="tours/study-en">
     <a class="zoom shot-study" href="media/en/study.png" aria-label="Enlarge · Today’s study plan">
    <img width="1440" height="900" src="media/en/study.png" alt="Today’s study plan" loading="lazy">
    <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
@@ -146,7 +153,7 @@
       <button type="button" class="tour-toggle" aria-pressed="false" aria-label="Play" data-play="Play" data-pause="Pause"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
       <button type="button" class="tour-replay" aria-label="Replay"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
     </div>
-    <noscript><a href="tours/study-en.gif">Play · GIF</a></noscript>
+    <noscript><a href="tours/study-en.mp4">Play · MP4</a></noscript>
  </div>
             <figcaption>Click Completed on the Lumen lesson and the fog lesson opens with two steps left in the plan.</figcaption>
           </figure>
@@ -231,7 +238,7 @@
         <p>Your agent may share the materials it retrieves with its model.</p>
         <details class="explain" id="connect">
     <summary>How to connect<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
-    <div><ol><li>Send the prompt from Polka to an agent on this computer. The app fills in its path and library settings.</li><li>Open a new chat and ask “How many items are in my Polka library?” The agent can read and add items.</li></ol><a class="text-link" data-screen href="media/en/preferences.png"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg> View MCP settings</a></div>
+    <div><ol><li>The client starts Polka locally with --mcp and communicates with it over stdio. Polka fills in the path to the app, so you don’t need an HTTP URL or a database path.</li><li>Send the prompt to an agent on this computer. In a new chat, ask “How many items are in my Polka library?”</li></ol><a class="text-link" data-screen href="media/en/preferences.png"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg> View MCP settings</a></div>
   </details>
       </div>
       <div class="prompt-area">

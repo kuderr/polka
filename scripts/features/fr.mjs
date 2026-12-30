@@ -4,7 +4,7 @@ export default {
   subjects: {
     capture: [
       'Des liens sans doublons',
-      'Parmi les quatre liens, l’un apparaît deux fois. Trois nouvelles fiches arrivent donc sur l’étagère.',
+      'Un des quatre liens est en double. Les trois nouvelles fiches reprennent les couvertures du projet d’exemple de Polka.',
       [
         'Cliquez sur « Ajouter » et collez les liens sur des lignes distinctes ou séparez-les par des espaces.',
         'Quand Polka est en cours d’exécution, appuyez sur Ctrl+Shift+Space dans n’importe quelle application pour ouvrir la saisie rapide.',
@@ -12,12 +12,12 @@ export default {
       ],
     ],
     shelf: [
-      'Plusieurs fiches dans un dossier',
-      'Un seul glisser-déposer déplace trois fiches de l’étagère vers le dossier « Références ».',
+      'Fiches et notes sur l’étagère',
+      'Déplacez trois fiches dans « Références » et ajoutez une note pour comparer deux éclairages.',
       [
         'Maintenez Ctrl enfoncé, sélectionnez les fiches et faites-les glisser sur un dossier de la barre latérale.',
-        'Avec Ctrl+K, recherchez des mots dans les titres, les notes et les liens de toute la bibliothèque.',
-        'Dans les réglages, ouvrez « Raccourcis clavier » pour définir vos propres combinaisons de touches.',
+        'Dans le dossier, cliquez sur « Ajouter », notez vos tâches et ouvrez la fiche enregistrée sur l’étagère.',
+        'Ctrl+K lance une recherche dans toute la bibliothèque et vous pouvez modifier ce raccourci dans les réglages.',
       ],
     ],
     gallery: [
@@ -76,11 +76,11 @@ export default {
     ],
     agents: [
       'Connexion à un agent',
-      'Passez de Codex à Claude Code et copiez le prompt de connexion préparé par Polka.',
+      'Dans les réglages, ouvrez « Agents · MCP », choisissez Claude Code et copiez le prompt de connexion.',
       [
-        'Dans les réglages de l’application, ouvrez « Agents · MCP » et choisissez un agent déjà installé.',
-        'Collez le prompt dans la conversation. Une fois la connexion établie, demandez à l’agent de trouver trois leçons sur l’éclairage.',
-        'Ne connectez que des agents de confiance. Ils peuvent transmettre le texte de votre bibliothèque au fournisseur de leur modèle.',
+        'Le client lance Polka sur cet ordinateur avec --mcp et communique avec l’application via stdio.',
+        'Polka renseigne le chemin du programme, sans avoir besoin de l’URL HTTP ni du chemin de la base de données.',
+        'Confiez ce prompt à un agent de confiance, car il peut transmettre vos textes au fournisseur de son modèle.',
       ],
     ],
   },

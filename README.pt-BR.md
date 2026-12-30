@@ -28,7 +28,7 @@
 <img src="site/media/pt-br/board.png" alt="Quadro sobre iluminação no Unreal Engine com as referências originais, notas e exercícios.">
 
 <p align="center">
-  <a href="https://kuderr.github.io/polka/features-pt-br.html"><b>Recursos</b></a> · 9 GIFs com a interface em português do Brasil<br>
+  <a href="https://kuderr.github.io/polka/features-pt-br.html"><b>Recursos</b></a> · 9 vídeos a 60 fps com a interface em português do Brasil<br>
   <a href="https://kuderr.github.io/polka/server-pt-br.html"><b>Executar em um servidor</b></a> · Linux, systemd e um túnel SSH
 </p>
 

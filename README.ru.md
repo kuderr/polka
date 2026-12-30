@@ -28,7 +28,7 @@
 <img src="site/media/board.png" alt="Доска проекта о свете в Unreal Engine. Карточки из библиотеки связаны с заметками и заданиями.">
 
 <p align="center">
-  <a href="https://kuderr.github.io/polka/features-ru.html"><b>Возможности</b></a> · 9 GIF-анимаций с русским интерфейсом<br>
+  <a href="https://kuderr.github.io/polka/features-ru.html"><b>Возможности</b></a> · 9 видео с русским интерфейсом, 60 кадров/с<br>
   <a href="https://kuderr.github.io/polka/server-ru.html"><b>Запуск на сервере</b></a> · Linux, systemd и SSH-туннель
 </p>
 

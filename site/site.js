@@ -1,15 +1,15 @@
 'use strict'
 const $ = (selector) => document.querySelector(selector)
 const all = (selector) => [...document.querySelectorAll(selector)]
+// Keep menu links and preview triggers in WebKit's keyboard tab order.
+for (const link of all('.header a, .zoom')) link.tabIndex = 0
+
 function languageMenu() {
-  const panel = $('.language')
-  const toggle = $('.lang')
-  const list = $('.languages')
+  const close = headerPicker($('.language'))
   const choices = all('.languages a')
   const key = 'polka.site.language'
   const system = $('.system-lang')
   system.hidden = false
-  const options = [system, ...choices]
   system.addEventListener('click', () => {
     try {
       localStorage.removeItem(key)
@@ -22,10 +22,6 @@ function languageMenu() {
     else location.assign(root.href)
   })
 
-  function close(restore = false) {
-    panel.open = false
-    if (restore) toggle.focus({ preventScroll: true })
-  }
   for (const choice of choices) {
     choice.addEventListener('click', (event) => {
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return
@@ -41,6 +37,15 @@ function languageMenu() {
         choice.hash = location.hash
       }
     })
+  }
+}
+function headerPicker(panel) {
+  const toggle = panel.querySelector('summary')
+  const list = panel.querySelector('[role=group]')
+  const options = [...list.querySelectorAll('button,a')]
+  function close(restore = false) {
+    panel.open = false
+    if (restore) toggle.focus({ preventScroll: true })
   }
   for (const type of ['focusin', 'click'])
     document.addEventListener(type, (event) => {
@@ -66,7 +71,9 @@ function languageMenu() {
       document.activeElement.scrollIntoView({ block: 'nearest', behavior: 'instant' })
     }
   })
+  return close
 }
+headerPicker($('.resources'))
 languageMenu()
 
 // A shared link to a guide step should reveal the answer, including on reload.
@@ -113,7 +120,7 @@ suggestBuild()
 const menu = $('.menu')
 const nav = $('#nav')
 function openMenu(open) {
-  if (open) $('.language').open = false
+  if (open) for (const picker of all('.top-tools details')) picker.open = false
   nav.classList.toggle('open', open)
   menu.setAttribute('aria-expanded', String(open))
 }
@@ -167,6 +174,12 @@ for (const [i, tab] of tabs.entries()) {
 const modal = $('dialog')
 const viewer = $('.viewer')
 const viewerLabel = modal.getAttribute('aria-label')
+// Closing a modal returns focus to its preview. Restore the normal focus
+// indicator as soon as the visitor resumes keyboard navigation.
+document.addEventListener('keydown', (event) => {
+  if (!modal.open && event.key === 'Tab')
+    for (const preview of all('.zoom[data-pointer-focus]')) delete preview.dataset.pointerFocus
+})
 for (const link of all('.zoom, [data-screen]')) {
   if (!modal.showModal) continue
   link.setAttribute('aria-haspopup', 'dialog')
@@ -188,6 +201,11 @@ for (const link of all('.zoom, [data-screen]')) {
     const tour = link.closest('.tour')
     if (tour) tour.dispatchEvent(new CustomEvent('expand-tour', { detail: viewer }))
     // Set the return point explicitly for taps in WebKit.
+    if (link.matches('.zoom')) {
+      // Firefox also reports a nonzero click count for Enter on links.
+      const pointer = event.pointerType === undefined ? event.detail > 0 : !!event.pointerType
+      link.toggleAttribute('data-pointer-focus', pointer)
+    }
     link.focus({ preventScroll: true })
     modal.showModal()
     viewer.scrollTo(0, 0)

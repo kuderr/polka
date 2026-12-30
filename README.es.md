@@ -28,7 +28,7 @@
 <img src="site/media/es/board.png" alt="Tablero de iluminación en Unreal Engine con las referencias originales, notas y ejercicios.">
 
 <p align="center">
-  <a href="https://kuderr.github.io/polka/features-es.html"><b>Funciones</b></a> · 9 GIF con la interfaz en español<br>
+  <a href="https://kuderr.github.io/polka/features-es.html"><b>Funciones</b></a> · 9 vídeos a 60 fps con la interfaz en español<br>
   <a href="https://kuderr.github.io/polka/server-es.html"><b>Ejecutar en un servidor</b></a> · Linux, systemd y un túnel SSH
 </p>
 

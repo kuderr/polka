@@ -39,8 +39,8 @@ export const guide = {
       test: 'Код теста',
     },
     connect: [
-      'Отправь промпт из Polka агенту на этом компьютере. Приложение уже подставило путь и настройки библиотеки.',
-      'Открой новый чат и спроси «Сколько у меня материалов в Polka?». Агент может читать и добавлять материалы.',
+      'Клиент запускает Polka с флагом --mcp на этом компьютере и общается с ней через stdio. Polka подставляет путь к программе, поэтому HTTP-адрес и путь к базе данных не нужны.',
+      'Отправь промпт агенту на этом компьютере. В новом чате спроси «Сколько у меня материалов в Polka?»',
     ],
     guide: {
       title: 'Первые шаги',
@@ -100,8 +100,8 @@ export const guide = {
       test: 'Test code',
     },
     connect: [
-      'Send the prompt from Polka to an agent on this computer. The app fills in its path and library settings.',
-      'Open a new chat and ask “How many items are in my Polka library?” The agent can read and add items.',
+      'The client starts Polka locally with --mcp and communicates with it over stdio. Polka fills in the path to the app, so you don’t need an HTTP URL or a database path.',
+      'Send the prompt to an agent on this computer. In a new chat, ask “How many items are in my Polka library?”',
     ],
     guide: {
       title: 'Getting started',
@@ -161,8 +161,8 @@ export const guide = {
       test: 'Código de la prueba',
     },
     connect: [
-      'Envía el mensaje de Polka a un agente en este equipo. La aplicación ya incluye la ruta y los ajustes de la biblioteca.',
-      'Abre un chat nuevo y pregunta «¿Cuántos materiales tengo en Polka?». El agente puede leer y añadir materiales.',
+      'El cliente inicia Polka en tu equipo con --mcp y se comunica con la aplicación por stdio. Polka incluye la ruta del programa, así que no necesitas una URL HTTP ni la ruta de la base de datos.',
+      'Envía las instrucciones al agente de este equipo. En un chat nuevo, pregunta «¿Cuántos materiales tengo en Polka?».',
     ],
     guide: {
       title: 'Primeros pasos',
@@ -222,8 +222,8 @@ export const guide = {
       test: 'Código do teste',
     },
     connect: [
-      'Envie o prompt do Polka a um agente neste computador. O aplicativo já inclui o caminho e os ajustes da biblioteca.',
-      'Abra uma nova conversa e pergunte “Quantos materiais tenho no Polka?”. O agente pode ler e adicionar materiais.',
+      'O cliente inicia o Polka no seu computador com --mcp e se comunica com ele via stdio. O Polka preenche o caminho do aplicativo, então você não precisa de uma URL HTTP nem do caminho do banco de dados.',
+      'Envie as instruções ao agente neste computador. Em uma nova conversa, pergunte “Quantos materiais tenho no Polka?”',
     ],
     guide: {
       title: 'Primeiros passos',
@@ -283,8 +283,8 @@ export const guide = {
       test: 'Testcode',
     },
     connect: [
-      'Sende den Prompt aus Polka an einen Agenten auf diesem Computer. Die App fügt den Pfad und die Bibliothekseinstellungen ein.',
-      'Öffne einen neuen Chat und frage „Wie viele Einträge habe ich in Polka?“. Der Agent kann Einträge lesen und hinzufügen.',
+      'Der Client startet Polka lokal mit --mcp und kommuniziert über stdio mit der App. Polka trägt den Programmpfad ein, daher brauchst du weder eine HTTP-URL noch den Pfad zur Datenbank.',
+      'Sende den Prompt an den Agenten auf diesem Computer. Frage in einem neuen Chat „Wie viele Einträge habe ich in Polka?“',
     ],
     guide: {
       title: 'Erste Schritte',
@@ -348,8 +348,8 @@ export const guide = {
       test: 'Code du test',
     },
     connect: [
-      'Envoyez le prompt de Polka à un agent sur cet ordinateur. L’application renseigne le chemin et les réglages de la bibliothèque.',
-      'Ouvrez une nouvelle conversation et demandez « Combien d’éléments ai-je dans Polka ? ». L’agent peut lire et ajouter des éléments.',
+      'Le client lance Polka sur cet ordinateur avec --mcp et communique avec l’application via stdio. Polka renseigne le chemin du programme, sans avoir besoin de l’URL HTTP ni du chemin de la base de données.',
+      'Envoyez le prompt à l’agent sur cet ordinateur. Dans une nouvelle conversation, demandez « Combien d’éléments ai-je dans Polka ? »',
     ],
     guide: {
       title: 'Premiers pas',
@@ -409,8 +409,8 @@ export const guide = {
       test: 'テストコード',
     },
     connect: [
-      'Polka でコピーしたプロンプトをこのパソコンのエージェントに送ります。アプリのパスとライブラリの設定は自動で入力されます。',
-      '新しいチャットで「Polka の資料は何件ありますか？」と質問してください。エージェントは資料の閲覧と追加ができます。',
+      'クライアントはこのパソコンで Polka を --mcp 付きで起動し、stdio で通信します。Polka がアプリのパスを自動入力するので、HTTP の URL やデータベースのパスは不要です。',
+      'このパソコンのエージェントにプロンプトを送り、新しいチャットで「Polka の資料は何件ありますか？」と質問します。',
     ],
     guide: {
       title: 'はじめに',
@@ -470,8 +470,8 @@ export const guide = {
       test: '测试代码',
     },
     connect: [
-      '将 Polka 中的提示词发给这台电脑上的智能体。应用已自动填入路径和资料库设置。',
-      '新建对话并询问“我的 Polka 里有多少条资料？”。智能体可以读取和添加资料。',
+      '客户端在本机用 --mcp 参数启动 Polka，通过 stdio 与其通信。Polka 会自动填入程序路径，无需提供 HTTP URL 或数据库路径。',
+      '把提示词发给这台电脑上的智能体，再开一个新对话，问“我的 Polka 里有多少条资料？”',
     ],
     guide: {
       title: '快速入门',

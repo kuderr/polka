@@ -28,7 +28,7 @@
 <img src="site/media/en/board.png" alt="An Unreal Engine lighting board with the original references, notes and exercises.">
 
 <p align="center">
-  <a href="https://kuderr.github.io/polka/features-en.html"><b>Features</b></a> · 9 GIFs showing Polka in English<br>
+  <a href="https://kuderr.github.io/polka/features-en.html"><b>Features</b></a> · 9 videos showing Polka in English at 60 fps<br>
   <a href="https://kuderr.github.io/polka/server-en.html"><b>Run on a server</b></a> · Linux, systemd and an SSH tunnel
 </p>
 

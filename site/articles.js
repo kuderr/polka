@@ -25,18 +25,3 @@ function scrollTopic() {
 addEventListener('scroll', scrollTopic, { passive: true })
 addEventListener('resize', scrollTopic)
 showTopic()
-const demo = document.querySelector('.task-demo')
-if (demo) {
-  const boxes = [...demo.querySelectorAll('input')]
-  function renderTasks() {
-    const done = boxes.filter((box) => box.checked).length
-    demo.querySelector('output').value = done + ' / ' + boxes.length
-    demo.querySelector('progress').value = done
-    demo.querySelector('pre').textContent = boxes
-      .map((box) => '- [' + (box.checked ? 'x' : ' ') + '] ' + box.nextElementSibling.textContent)
-      .join('\n')
-  }
-  demo.hidden = false
-  demo.addEventListener('change', renderTasks)
-  renderTasks()
-}

@@ -4,7 +4,7 @@ export default {
   subjects: {
     capture: [
       'Links sem repetição',
-      'Um dos quatro links aparece duas vezes. Por isso, a estante recebe três cartões.',
+      'Um dos quatro links se repete. Os três cartões novos usam capas do projeto de exemplo do Polka.',
       [
         'Clique em “Adicionar” e cole os links, um por linha ou separados por espaços.',
         'Com o Polka em execução, pressione Ctrl+Shift+Space em qualquer aplicativo para abrir a “Captura rápida”.',
@@ -12,12 +12,12 @@ export default {
       ],
     ],
     shelf: [
-      'Cartões por pasta',
-      'Com um único movimento, três cartões saem da estante e vão para a pasta “Referências”.',
+      'Cartões e notas na estante',
+      'Mova três cartões para “Referências” e adicione uma nota para comparar duas opções de iluminação.',
       [
         'Segure Ctrl, selecione os cartões e arraste-os para uma pasta na barra lateral.',
-        'Pressione Ctrl+K para buscar nos títulos, nas notas e nos links de toda a biblioteca.',
-        'Em “Configurações”, abra “Atalhos de teclado” para definir suas próprias combinações de teclas.',
+        'Na pasta, clique em “Adicionar”, anote as tarefas e abra o cartão salvo na estante.',
+        'Ctrl+K pesquisa em toda a biblioteca e você pode mudar o atalho em “Configurações”.',
       ],
     ],
     gallery: [
@@ -76,11 +76,11 @@ export default {
     ],
     agents: [
       'Conecte um agente',
-      'Troque o Codex pelo Claude Code e copie as instruções de conexão que o Polka preparou.',
+      'Em “Configurações”, abra “Agentes · MCP”, escolha o Claude Code e copie as instruções de conexão.',
       [
-        'Nas configurações do aplicativo, abra “Agentes · MCP” e escolha um agente que já esteja instalado.',
-        'Cole as instruções no chat com o agente. Depois que ele se conectar, peça que encontre três aulas sobre iluminação.',
-        'Conecte apenas agentes em que você confia. Eles podem enviar textos da sua biblioteca ao provedor do modelo que usam.',
+        'O cliente inicia o Polka no seu computador com --mcp e se comunica com ele via stdio.',
+        'O Polka preenche o caminho do aplicativo, então você não precisa de uma URL HTTP nem do caminho do banco de dados.',
+        'Envie as instruções a um agente de confiança, pois ele pode enviar textos da biblioteca ao provedor do modelo.',
       ],
     ],
   },
