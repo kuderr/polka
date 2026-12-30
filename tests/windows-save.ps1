@@ -66,10 +66,16 @@ public class PolkaSaveDialog {
         if(folder) {
           // A common dialog's folder name field lives inside a ComboBox.
           // Never type into the address bar or use system-wide input.
-          if(GetDlgCtrlID(box)!=1001 || Kind(GetParent(box))!="ComboBox")return true;
+          status+=" [Edit "+GetDlgCtrlID(box)+" in "+Kind(GetParent(box))+"]";
+          if(Kind(GetParent(box))!="ComboBox")return true;
         } else if(!Regex.IsMatch(Value(box),@"^Polka-\d{4}-\d\d-\d\d(\.zip)?$"))return true;
+        if(folder && field!=IntPtr.Zero){
+          status="ambiguous folder field";
+          field=IntPtr.Zero;
+          return false;
+        }
         field=box;
-        return false;
+        return folder;
       },IntPtr.Zero);
       if(field==IntPtr.Zero)return true;
       confirm=GetDlgItem(dialog,1);

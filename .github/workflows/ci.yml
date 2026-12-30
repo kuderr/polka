@@ -48,6 +48,7 @@ jobs:
             ~/.cargo/git
             src-tauri/target
           key: polka-ci-${{ runner.os }}-1.101.0-${{ hashFiles('src-tauri/Cargo.lock') }}
+          restore-keys: polka-ci-${{ runner.os }}-1.101.0-
       - name: Build the shared client
         run: |
           npm ci --no-fund --no-audit

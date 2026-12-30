@@ -680,3 +680,179 @@ fn expanded_unicode_url_round_trips_through_the_folder_and_a_conflict_zip() -> R
     assert_eq!(content(&c)?, before);
     Ok(())
 }
+
+fn clear_bytes() {
+    files::HASHED_BYTES.with(|n| n.set(0));
+}
+fn hashed_bytes() -> u64 {
+    files::HASHED_BYTES.with(std::cell::Cell::get)
+}
+
+fn rewrite_same_stamp(path: &Path, data: &[u8]) -> Result<()> {
+    use std::io::Write;
+    let original = fs::metadata(path)?;
+    assert_eq!(original.len(), data.len() as u64);
+    let mut file = fs::OpenOptions::new().write(true).open(path)?;
+    file.write_all(data)?;
+    file.sync_all()?;
+    file.set_modified(original.modified()?)?;
+    drop(file);
+    assert_eq!(fs::metadata(path)?.modified()?, original.modified()?);
+    Ok(())
+}
+
+#[test]
+fn rapid_note_edits_do_not_reread_previously_sent_media() -> Result<()> {
+    let dir = tempdir()?;
+    let cloud = tempdir()?;
+    let a = Library::open(dir.path().join("a"))?;
+    const COUNT: usize = 12;
+    const SIZE: usize = 128 * 1024;
+    for n in 0..COUNT {
+        a.upload(0, "bin.dat", 0, &vec![n as u8; SIZE], 0)?;
+    }
+    clear_bytes();
+    connect(&a, cloud.path())?;
+    assert_eq!(hashed_bytes(), (COUNT * SIZE) as u64);
+    let cached = verified::count(&a.sync_token().0);
+    let first = hash(&vec![0; SIZE]);
+    let paths = [
+        a.file(&first)?,
+        cloud.path().join("Polka/objects").join(&first),
+    ];
+    let supported = paths.iter().all(|p| {
+        fs::File::open(p)
+            .ok()
+            .and_then(|f| verified::Stamp::current(&f))
+            .is_some()
+    });
+    if supported && !cfg!(target_os = "linux") {
+        assert!(cached > 0);
+    }
+    // Unsupported metadata is allowed to fall back to hashing both files.
+    // Count actual reads instead of using a flaky CI wall-time threshold.
+    for index in 0..3 {
+        add(&a, &format!("Note {index}"))?;
+        let cached = verified::count(&a.sync_token().0);
+        clear_bytes();
+        assert_eq!(tick(&a)?["state"], "ready");
+        assert!(hashed_bytes() <= ((COUNT - cached) * SIZE * 2) as u64);
+        if supported {
+            assert!(verified::count(&a.sync_token().0) > 0);
+        }
+    }
+    assert_eq!(
+        fs::read_dir(cloud.path().join("Polka/objects"))?.count(),
+        COUNT
+    );
+    run(&a, Action::Disconnect, false)?;
+    assert_eq!(verified::count(&a.sync_token().0), 0);
+    connect(&a, cloud.path())?;
+    add(&a, "Fresh connection")?;
+    clear_bytes();
+    tick(&a)?;
+    assert_eq!(hashed_bytes(), (COUNT * SIZE * 2) as u64);
+    drop(a);
+    let a = Library::open(dir.path().join("a"))?;
+    add(&a, "Fresh process")?;
+    clear_bytes();
+    tick(&a)?;
+    assert_eq!(hashed_bytes(), (COUNT * SIZE * 2) as u64);
+    Ok(())
+}
+
+#[test]
+fn sender_detects_in_place_corruption_despite_same_length_and_mtime() -> Result<()> {
+    let dir = tempdir()?;
+    let cloud = tempdir()?;
+    let a = Library::open(dir.path().join("a"))?;
+    let data = b"normal";
+    a.upload(0, "a.bin", 0, data, 0)?;
+    connect(&a, cloud.path())?;
+    let external = cloud.path().join("Polka/objects").join(hash(data));
+    let local = a.file(&hash(data))?;
+    for path in [&external, &local] {
+        let before = inspect(&a, cloud.path())?;
+        rewrite_same_stamp(path, b"broken")?;
+        add(&a, "Do not publish while corrupt")?;
+        assert_eq!(tick(&a).unwrap_err().to_string(), "damaged");
+        assert!(before == inspect(&a, cloud.path())?);
+        rewrite_same_stamp(path, data)?;
+        assert_eq!(tick(&a)?["state"], "ready");
+    }
+    // An atomic replacement can preserve size and mtime, but not file ID.
+    let replacement = dir.path().join("replacement");
+    fs::write(&replacement, b"broken")?;
+    fs::OpenOptions::new()
+        .write(true)
+        .open(&replacement)?
+        .set_modified(fs::metadata(&external)?.modified()?)?;
+    fs::rename(replacement, &external)?;
+    add(&a, "Later")?;
+    assert_eq!(tick(&a).unwrap_err().to_string(), "damaged");
+    Ok(())
+}
+
+#[test]
+fn a_download_never_uses_an_uploads_proof_even_for_existing_files() -> Result<()> {
+    let dir = tempdir()?;
+    let cloud = tempdir()?;
+    let a = Library::open(dir.path().join("a"))?;
+    let b = Library::open(dir.path().join("b"))?;
+    let data = b"normal";
+    a.upload(0, "a.bin", 0, data, 0)?;
+    connect(&a, cloud.path())?;
+    let id = b.store(data)?;
+    clear_bytes();
+    assert_eq!(connect(&b, cloud.path())?["state"], "changed");
+    assert_eq!(hashed_bytes(), 2 * data.len() as u64);
+    add(&b, "On B")?;
+    tick(&b)?;
+    let old = content(&a)?;
+    let external = cloud.path().join("Polka/objects").join(&id);
+    let local = a.file(&id)?;
+    for path in [&external, &local] {
+        rewrite_same_stamp(path, b"broken")?;
+        clear_bytes();
+        assert_eq!(tick(&a).unwrap_err().to_string(), "damaged");
+        assert!(hashed_bytes() >= data.len() as u64);
+        assert_eq!(content(&a)?, old);
+        rewrite_same_stamp(path, data)?;
+    }
+    clear_bytes();
+    assert_eq!(tick(&a)?["state"], "changed");
+    assert_eq!(hashed_bytes(), 2 * data.len() as u64);
+    assert_eq!(content(&a)?, content(&b)?);
+    Ok(())
+}
+
+#[test]
+fn an_interrupted_transfer_reuses_only_completed_objects() -> Result<()> {
+    let dir = tempdir()?;
+    let cloud = tempdir()?;
+    let a = Library::open(dir.path().join("a"))?;
+    a.upload(0, "a.bin", 0, b"first", 0)?;
+    a.upload(0, "b.bin", 0, b"other", 0)?;
+    let mut ids = [hash(b"first"), hash(b"other")];
+    ids.sort();
+    let local = a.file(&ids[1])?;
+    let parked = dir.path().join("parked");
+    fs::rename(&local, &parked)?;
+    assert_eq!(
+        connect(&a, cloud.path()).unwrap_err().to_string(),
+        "damaged"
+    );
+    assert!(inspect(&a, cloud.path())?.is_empty());
+    let objects = cloud.path().join("Polka/objects");
+    let first = objects.join(&ids[0]);
+    let modified = fs::metadata(&first)?.modified()?;
+    assert!(!objects.join(&ids[1]).exists());
+    let cached = verified::count(&a.sync_token().0);
+    fs::rename(parked, local)?;
+    clear_bytes();
+    assert_eq!(tick(&a)?["state"], "ready");
+    assert_eq!(hashed_bytes(), if cached == 1 { 5 } else { 15 });
+    assert_eq!(fs::metadata(&first)?.modified()?, modified);
+    assert_eq!(fs::read_dir(objects)?.count(), 2);
+    Ok(())
+}

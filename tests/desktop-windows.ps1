@@ -37,14 +37,13 @@ try {
     Copy-Item -LiteralPath 'build/packages/server-windows.exe' -Destination "$workspace/src-tauri/target/release/polka-server.exe"
     $options = @{
         FilePath = $node
-        ArgumentList = 'tests/desktop.mjs'
+        ArgumentList = 'tests/desktop.mjs --folder-picker'
         WorkingDirectory = $workspace
         Credential = [PSCredential]::new("$env:COMPUTERNAME\$name", $secret)
         LoadUserProfile = $true
         UseNewEnvironment = $true
         Environment = @{
             GITHUB_ACTIONS = 'true'
-            POLKA_TEST_FOLDER_PICKER = '1'
             CARGO_TARGET_DIR = "$workspace\src-tauri\target"
             USERPROFILE = "$workspace\profile"
             LOCALAPPDATA = "$workspace\profile\AppData\Local"
@@ -62,6 +61,9 @@ try {
     $process.WaitForExit()
     Get-Content -LiteralPath "$workspace\out.log", "$workspace\err.log" -Encoding utf8
     if ($process.ExitCode -ne 0) { throw "Windows UI check exited with $($process.ExitCode)." }
+    if (!(Select-String -LiteralPath "$workspace\out.log" -SimpleMatch 'FOLDER PASS' -Quiet)) {
+        throw 'The native folder picker test did not run.'
+    }
 }
 finally {
     Remove-LocalUser -SID $account.SID

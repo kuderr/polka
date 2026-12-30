@@ -4,6 +4,7 @@
 mod files;
 #[cfg(test)]
 mod tests;
+mod verified;
 
 use crate::{
     backup::{self, MAX_CATALOG},
@@ -467,6 +468,7 @@ impl Pass<'_> {
             .accept(self.heads.clone(), remote, self.token.clone(), pending);
         self.p.save(&tx)?;
         tx.commit()?;
+        verified::forget(&self.token.0);
         self.lib.replaced(&db);
         self.token = self.lib.sync_token();
         let mut status = self.p.status();
@@ -603,6 +605,7 @@ fn perform(lib: &Shared, action: Action, allow_pull: bool) -> Result<Value> {
     let resolve = match action {
         Action::Status => return Ok(profile.as_ref().map(Profile::status).unwrap_or(off)),
         Action::Disconnect => {
+            verified::forget(&lib.sync_token().0);
             if let Some(p) = profile {
                 p.disconnect(lib)?;
             }

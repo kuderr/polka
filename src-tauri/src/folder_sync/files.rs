@@ -1,6 +1,9 @@
 //! Files in the shared folder are untrusted. Only read fixed, single-component
 //! names. The database, credentials and conflict archives always stay local.
-use super::{Catalog, Head, Heads, MAX_CATALOG};
+use super::{
+    verified::{self, Scope, Stamp},
+    Catalog, Head, Heads, MAX_CATALOG,
+};
 use crate::store::{hash, valid_hash, Shared, MB};
 use anyhow::{ensure, Context, Result};
 use serde::{Deserialize, Serialize};
@@ -9,6 +12,7 @@ use std::collections::BTreeMap;
 use std::fs::{self, File, Metadata};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use tempfile::NamedTempFile;
 
 const MAX_HEADER: u64 = 64 * 1024;
@@ -32,6 +36,11 @@ fn metadata(path: &Path) -> Result<Option<Metadata>> {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(e) => return Err(e.into()),
     };
+    check_metadata(path, &m)?;
+    Ok(Some(m))
+}
+
+fn check_metadata(_path: &Path, m: &Metadata) -> Result<()> {
     ensure!(!m.is_symlink(), "invalid_folder");
     #[cfg(windows)]
     {
@@ -39,14 +48,14 @@ fn metadata(path: &Path) -> Result<Option<Metadata>> {
         // A cloud placeholder can also be a reparse point. Junctions redirect
         // paths and are never accepted, even when their target is a directory.
         let flags = m.file_attributes();
-        if flags & 0x400 != 0 && fs::read_link(path).is_ok() {
+        if flags & 0x400 != 0 && fs::read_link(_path).is_ok() {
             anyhow::bail!("invalid_folder")
         }
         if flags & (0x1000 | 0x40000 | 0x400000) != 0 {
             anyhow::bail!("waiting")
         }
     }
-    Ok(Some(m))
+    Ok(())
 }
 
 fn directory(path: &Path) -> Result<()> {
@@ -83,6 +92,29 @@ fn temp(dir: &Path) -> Result<NamedTempFile> {
         .suffix(".tmp")
         .tempfile_in(dir)?)
 }
+
+// Do not permit another process to write the staged object while we
+// install it. Sharing deletes allows the atomic rename on Windows.
+#[cfg(windows)]
+fn stage_object(dir: &Path) -> Result<NamedTempFile> {
+    use std::os::windows::fs::OpenOptionsExt;
+    use windows_sys::Win32::Storage::FileSystem::{FILE_SHARE_DELETE, FILE_SHARE_READ};
+    directory(dir)?;
+    Ok(tempfile::Builder::new()
+        .prefix(".polka-")
+        .suffix(".tmp")
+        .make_in(dir, |path| {
+            fs::OpenOptions::new()
+                .read(true)
+                .write(true)
+                .create_new(true)
+                .share_mode(FILE_SHARE_READ | FILE_SHARE_DELETE)
+                .open(path)
+        })?)
+}
+
+#[cfg(not(windows))]
+use self::temp as stage_object;
 
 fn marker(id: &str) -> String {
     format!("Polka folder 1\n{id}\n")
@@ -300,35 +332,146 @@ impl Folder {
         } else {
             (&remote, &local)
         };
+        let scope = push.then(|| {
+            Arc::new(Scope {
+                session: lib.sync_token().0,
+                collection: self.collection.clone(),
+                local: local.clone(),
+                external: remote.clone(),
+            })
+        });
         let mut sizes = BTreeMap::new();
         let mut total = 0;
         for id in crate::backup::media(&catalog.state).context("damaged")? {
             ensure!(!id.bytes().any(|b| b.is_ascii_uppercase()), "damaged");
-            let source = from.join(&id);
-            let dest = to.join(&id);
-            let length = metadata(&source)?
-                .context(if push { "damaged" } else { "waiting" })?
-                .len();
+            let source =
+                Object::open(&from.join(&id))?.context(if push { "damaged" } else { "waiting" })?;
+            let length = source.meta.len();
             total += length.min(MAX_BLOB + 1);
             ensure!(length <= MAX_BLOB && total <= MAX_TOTAL, "damaged");
-            if metadata(&dest)?.is_none() {
-                let mut staged = temp(to)?;
-                copy_verified(&source, &id, length, staged.as_file_mut())?;
-                staged.as_file().sync_all()?;
-                if let Err(e) = staged.persist_noclobber(&dest) {
-                    if e.error.kind() != std::io::ErrorKind::AlreadyExists {
-                        return Err(e.into());
-                    }
-                    verify(&dest, &id, length)?;
-                }
-            } else {
-                verify(&source, &id, length)?;
-                verify(&dest, &id, length)?;
-            }
+            source.transfer(&id, to, scope.as_ref())?;
             sizes.insert(id, length);
         }
         Ok(sizes)
     }
+}
+
+struct Object {
+    file: File,
+    meta: Metadata,
+}
+
+impl Object {
+    fn open(path: &Path) -> Result<Option<Self>> {
+        let mut options = fs::OpenOptions::new();
+        options.read(true);
+        #[cfg(windows)]
+        {
+            use std::os::windows::fs::OpenOptionsExt;
+            use windows_sys::Win32::Storage::FileSystem::{
+                FILE_FLAG_OPEN_REPARSE_POINT, FILE_SHARE_READ,
+            };
+            // Inspect the link itself. Reject writers while reading an object.
+            options
+                .custom_flags(FILE_FLAG_OPEN_REPARSE_POINT)
+                .share_mode(FILE_SHARE_READ);
+        }
+        #[cfg(not(windows))]
+        let prior = match metadata(path)? {
+            Some(m) => {
+                ensure!(m.is_file(), "invalid_folder");
+                m
+            }
+            None => return Ok(None),
+        };
+        let file = match options.open(path) {
+            Ok(f) => f,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+            Err(e) => return Err(e).context("waiting"),
+        };
+        let meta = file.metadata()?;
+        check_metadata(path, &meta)?;
+        ensure!(meta.is_file(), "invalid_folder");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::MetadataExt;
+            ensure!(
+                meta.dev() == prior.dev() && meta.ino() == prior.ino(),
+                "waiting"
+            );
+        }
+        Ok(Some(Self { file, meta }))
+    }
+
+    fn transfer(&self, id: &str, to: &Path, scope: Option<&Arc<Scope>>) -> Result<()> {
+        let path = to.join(id);
+        let source = scope.and_then(|_| Stamp::from(&self.file, &self.meta));
+        let other = if let Some(dest) = Self::open(&path)? {
+            ensure!(dest.meta.len() == self.meta.len(), "damaged");
+            let before = scope.and_then(|_| Stamp::from(&dest.file, &dest.meta));
+            if scope.is_some_and(|s| verified::matches(s, id, source, before)) {
+                return Ok(());
+            }
+            self.copy_verified(id, std::io::sink())?;
+            dest.copy_verified(id, std::io::sink())?;
+            if before.is_some() {
+                ensure!(Stamp::current(&dest.file) == before, "busy");
+            }
+            before
+        } else {
+            let mut staged = stage_object(to)?;
+            self.copy_verified(id, staged.as_file_mut())?;
+            staged.as_file().sync_all()?;
+            match staged.persist_noclobber(&path) {
+                // Capture identity from the handle that received the verified
+                // bytes. A substituted path cannot inherit its cache entry.
+                Ok(installed) => scope.and_then(|_| Stamp::current(&installed)),
+                Err(e) if e.error.kind() == std::io::ErrorKind::AlreadyExists => {
+                    let dest = Self::open(&path)?.context("waiting")?;
+                    ensure!(dest.meta.len() == self.meta.len(), "damaged");
+                    dest.copy_verified(id, std::io::sink())?;
+                    None
+                }
+                Err(e) => return Err(e.into()),
+            }
+        };
+        if let Some(scope) = scope {
+            if source.is_some() {
+                ensure!(Stamp::current(&self.file) == source, "busy");
+            }
+            verified::remember(scope, id, source, other);
+        }
+        Ok(())
+    }
+
+    fn copy_verified(&self, id: &str, mut to: impl Write) -> Result<()> {
+        let length = self.meta.len();
+        let mut input = (&self.file).take(length + 1);
+        let mut digest = Sha256::new();
+        let mut buffer = vec![0; 64 * 1024];
+        let mut count = 0;
+        loop {
+            let n = input.read(&mut buffer)?;
+            if n == 0 {
+                break;
+            }
+            digest.update(&buffer[..n]);
+            to.write_all(&buffer[..n])?;
+            count += n as u64;
+        }
+        #[cfg(test)]
+        HASHED_BYTES.with(|counter| counter.set(counter.get() + count));
+        ensure!(
+            length == count && format!("{:x}", digest.finalize()) == id,
+            "damaged"
+        );
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+thread_local! {
+    pub(super) static HASHED_BYTES:std::cell::Cell<u64>=const {std::cell::Cell::new(0)};
 }
 
 #[derive(Serialize, Deserialize)]
@@ -336,52 +479,6 @@ impl Folder {
 struct Header {
     head: Head,
     checksum: String,
-}
-
-fn copy_verified(source: &Path, id: &str, length: u64, mut to: impl Write) -> Result<()> {
-    let mut input = file(source)?.take(length + 1);
-    let mut digest = Sha256::new();
-    let mut buffer = vec![0; 64 * 1024];
-    let mut count = 0;
-    loop {
-        let n = input.read(&mut buffer)?;
-        if n == 0 {
-            break;
-        }
-        digest.update(&buffer[..n]);
-        to.write_all(&buffer[..n])?;
-        count += n as u64;
-    }
-    ensure!(
-        length == count && format!("{:x}", digest.finalize()) == id,
-        "damaged"
-    );
-    Ok(())
-}
-
-// Re-check every changed blob. Re-hashing multiple gigabytes of unchanged
-// media on every text edit would otherwise keep the disk permanently busy.
-// This bounded, process-local cache is never consulted for new copies.
-fn verify(path: &Path, id: &str, length: u64) -> Result<()> {
-    use std::sync::{Mutex, OnceLock};
-    use std::time::SystemTime;
-    type Stamps = BTreeMap<PathBuf, (SystemTime, Option<SystemTime>, u64)>;
-    static VERIFIED: OnceLock<Mutex<Stamps>> = OnceLock::new();
-    let cache = VERIFIED.get_or_init(Mutex::default);
-    let m = metadata(path)?.context("waiting")?;
-    ensure!(m.is_file() && m.len() == length, "damaged");
-    let stamp = m.modified().ok().map(|t| (t, m.created().ok(), length));
-    if stamp.is_some() && cache.lock().ok().and_then(|c| c.get(path).copied()) == stamp {
-        return Ok(());
-    }
-    copy_verified(path, id, length, std::io::sink())?;
-    if let (Ok(mut map), Some(stamp)) = (cache.lock(), stamp) {
-        if map.len() >= 32_768 {
-            map.clear();
-        }
-        map.insert(path.to_owned(), stamp);
-    }
-    Ok(())
 }
 
 pub(super) fn save_conflict(
@@ -396,11 +493,11 @@ pub(super) fn save_conflict(
         directory(&lib.root.join("files"))?;
         let mut total = 0;
         for id in crate::backup::media(&catalog.state).context("damaged")? {
-            let path = lib.file(&id)?;
-            let length = metadata(&path)?.context("damaged")?.len();
+            let object = Object::open(&lib.file(&id)?)?.context("damaged")?;
+            let length = object.meta.len();
             total += length.min(MAX_BLOB + 1);
             ensure!(length <= MAX_BLOB && total <= MAX_TOTAL, "damaged");
-            verify(&path, &id, length)?;
+            object.copy_verified(&id, std::io::sink())?;
         }
     }
     let dir = std::path::absolute(lib.root.join("sync-conflicts"))?;

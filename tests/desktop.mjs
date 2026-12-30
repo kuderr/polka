@@ -212,7 +212,7 @@ try {
       )
     assert.equal((await nativeStatus()).state, 'off')
     await b('Выбрать папку').waitFor()
-    if (process.env.POLKA_TEST_FOLDER_PICKER === '1') {
+    if (process.argv.includes('--folder-picker')) {
       const drive = path.join(root, 'sync-drive')
       await fs.mkdir(drive)
       await b('Выбрать папку').click()
@@ -234,7 +234,10 @@ try {
       await b('Отключить папку').waitFor({ timeout: 18000 })
       const status = await nativeStatus()
       assert.equal(status.state, 'ready')
-      assert.equal(path.resolve(status.path), drive)
+      assert.equal(
+        path.toNamespacedPath(status.path).toLowerCase(),
+        path.toNamespacedPath(drive).toLowerCase()
+      )
       const data = path.join(drive, 'Polka')
       const names = await fs.readdir(data)
       assert.ok(names.includes('heads') && names.includes('objects'))
