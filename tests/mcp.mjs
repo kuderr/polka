@@ -33,7 +33,7 @@ async function watchUI() {
   return {
     close: () => browser.close(),
     async check(call) {
-      // Start on an empty library and wait for the real poll. No forced reload.
+      // Start on an empty library and wait for the actual update. No forced reload.
       await B('Свет', drawer).click()
       await B('Атмосфера', drawer).click()
       await B('План света', drawer).click()

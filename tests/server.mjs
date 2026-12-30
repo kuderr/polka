@@ -44,6 +44,7 @@ try {
   for (const name of ['bad', 'clip']) {
     for (const [path, data] of [
       ['rpc', { op: 'state' }],
+      ['rpc', { op: 'watch' }],
       ['backup'],
       ['connection'],
       ['file', { x: 1 }],
@@ -55,6 +56,8 @@ try {
   assert.equal((await send('key', 'capture', { op: 'verify' })).status, 401)
   assert.equal((await send('clip', 'capture', { op: 'verify' })).status, 200)
   assert.equal((await send('clip', 'capture', { op: 'state' })).status, 400)
+  const beforeCapture = await app.rpc('state', { incremental: true })
+  const notice = app.rpc('watch', { since: beforeCapture.rev, instance: beforeCapture.instance })
   const combined = await Promise.all(
     Array.from({ length: 20 }, (_, i) =>
       send('clip', 'capture', {
@@ -74,6 +77,10 @@ try {
     19
   )
   const latest = await app.rpc('state')
+  const changed = await notice
+  assert.deepEqual(Object.keys(changed).sort(), ['instance', 'rev'])
+  assert.equal(changed.instance, beforeCapture.instance)
+  assert.ok(changed.rev > beforeCapture.rev && changed.rev <= latest.rev)
   assert.equal(latest.items.length, 1)
   assert.equal(latest.items[0].folder, 0)
   assert.equal(new Set(latest.items[0].body.split('\n\n')).size, 20)

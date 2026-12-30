@@ -29,7 +29,7 @@ Polka 1.3.0 and its website are available in eight languages. Choose yours under
 
 Windows binaries are unsigned and the macOS app is not notarized. Your OS may block the launch. Verify your download against the [SHA-256 checksums](https://github.com/kuderr/polka/releases/latest/download/SHA256SUMS.txt). On Debian, run `sudo apt install ./Polka-linux-amd64.deb` from the download directory.
 
-Open your desktop library in a browser via **Settings → Library → Open in browser**. To share one library across devices, run the standalone [server](docs/SERVER.md) behind trusted HTTPS. GitHub Pages only hosts the public product website.
+Open your desktop library in a browser via **Settings → Library → Open in browser**. New items from the extension or MCP appear in the open window automatically. To share one library across devices, run the standalone [server](docs/SERVER.md) behind trusted HTTPS. GitHub Pages only hosts the public product website.
 
 ## Working with sources
 

@@ -94,11 +94,16 @@ export function client(conn: Connection) {
       options.signal?.removeEventListener('abort', cancel)
     }
   }
-  const rpc = async <T = Outcome>(op: string, args: Record<string, unknown> = {}): Promise<T> => {
+  const rpc = async <T = Outcome>(
+    op: string,
+    args: Record<string, unknown> = {},
+    signal?: AbortSignal
+  ): Promise<T> => {
     const body = JSON.stringify({ op, ...args })
     return (
       await request('/api/rpc', {
         method: 'POST',
+        signal,
         headers: { 'Content-Type': 'application/json' },
         // Let small order writes finish when closing a tab. Order payloads
         // contain numbers only, so their JSON length is the byte count.
@@ -110,6 +115,8 @@ export function client(conn: Connection) {
   return {
     conn,
     rpc,
+    watch: (since: number, instance: string, signal: AbortSignal) =>
+      rpc<{ rev: number; instance: string }>('watch', { since, instance }, signal),
     state: (since = 0, instance = '') =>
       rpc<Library>(quickMode ? 'navigation' : 'state', { since, instance, incremental: true }),
     info: async (): Promise<{ clip: string; app: string; v: number }> =>

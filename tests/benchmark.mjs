@@ -3,6 +3,7 @@
 import { launchBrowser, pasteText } from './browser.mjs'
 import { start, fresh, wait, result } from './fixture.mjs'
 import { filterItems } from '../src/model.ts'
+import { send as clip } from '../extension/bridge.js'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import assert from 'node:assert/strict'
@@ -112,8 +113,32 @@ try {
   bench.fiveNoteBytes = Buffer.byteLength(JSON.stringify(notes))
   assert.ok(bench.fiveNoteBytes < 32768)
   assert.deepEqual(await delta(notes.rev), { rev: notes.rev })
-  if (stressed) await contention(server, folder, delta, notes.rev, bench)
-  const expected = total + 5 + (bench.concurrentAdds || 0)
+  if (stressed) {
+    await contention(server, folder, delta, notes.rev, bench)
+    // The extension writes through its own scoped connection. Measure the
+    // foreground window receiving the new cards without reloading or refocusing.
+    const remote = []
+    const batch = 40
+    for (let i = 0; i < 5; i++) {
+      const items = Array.from({ length: batch }, (_, j) => ({
+        title: 'Clip ' + i + '-' + j,
+        url: 'https://example.test/clip/' + i + '/' + j,
+      }))
+      remote.push(
+        await measure(async () => {
+          assert.equal((await clip(items, server)).count, batch)
+          await page.waitForFunction(
+            (title) => Array.from(document.querySelectorAll('.material-body')).some((b) => b.title === title),
+            items[batch - 1].title
+          )
+          await paint()
+        })
+      )
+    }
+    bench.clipAdds = batch * remote.length
+    bench.clipToScreenMs = median(remote)
+  }
+  const expected = total + 5 + (bench.concurrentAdds || 0) + (bench.clipAdds || 0)
   assert.equal((await server.rpc('state')).items.length, expected)
   const filename = stressed ? 'benchmark-load' : 'benchmark'
   await fs.writeFile(path.join(result, filename + '.json'), JSON.stringify(bench, null, 2) + '\n')
@@ -207,6 +232,7 @@ async function report(bench) {
     ['searchMatchingMs', 'Repeated in-memory search · median', 125 * scale],
     ['searchEndToEndMs', 'Search through two animation frames · median', 500 * scale],
     ['newNoteEndToEndMs', 'Paste to painted note · median', 750 * scale],
+    ['clipToScreenMs', '40 extension cards to screen · median', 2000 * scale],
     ['writeP95Ms', 'Eight simultaneous writers · p95 per batch', 1500],
     ['concurrentMs', 'All concurrent writes and delta checks', 20000],
   ]
@@ -221,7 +247,9 @@ async function report(bench) {
       bench.concurrentAdds +
       ' new cards from ' +
       bench.writers +
-      ' writers and one reader.',
+      ' writers and one reader · ' +
+      bench.clipAdds +
+      ' extension cards.',
     '',
     '| Scenario | ms | CI limit (ms) |',
     '| --- | ---: | ---: |',

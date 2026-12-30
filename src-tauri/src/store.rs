@@ -25,6 +25,7 @@ pub struct Library {
     pub clip: String,
     pub(crate) agent_key: String,
     rev: AtomicU64,
+    notices: tokio::sync::Notify,
     // Changes are local to the current connection. A new process forces a full refresh.
     instance: String,
     changes_valid: std::sync::atomic::AtomicBool,
@@ -396,6 +397,7 @@ impl Library {
             clip,
             agent_key: format!("{}{}", Uuid::new_v4().simple(), Uuid::new_v4().simple()),
             rev: AtomicU64::new(now() as u64),
+            notices: tokio::sync::Notify::new(),
             instance: Uuid::new_v4().simple().to_string(),
             changes_valid: std::sync::atomic::AtomicBool::new(true),
             passes: Mutex::new(std::collections::VecDeque::new()),
@@ -418,6 +420,16 @@ impl Library {
         {
             self.changes_valid.store(false, Ordering::SeqCst);
         }
+        self.notices.notify_waiters();
+    }
+    // Register before checking the revision so a concurrent commit cannot slip
+    // between the check and the wait. No SQLite lock is held while a tab idles.
+    pub async fn watch(&self, since: u64, instance: &str) -> Value {
+        let changed = self.notices.notified();
+        if instance == self.instance && since == self.rev.load(Ordering::SeqCst) {
+            let _ = tokio::time::timeout(std::time::Duration::from_secs(15), changed).await;
+        }
+        json!({"instance":self.instance, "rev":self.rev.load(Ordering::SeqCst)})
     }
     pub fn redeem(&self, pass: &str) -> bool {
         use subtle::ConstantTimeEq;

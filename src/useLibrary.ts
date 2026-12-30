@@ -15,6 +15,7 @@ import {
 } from './model'
 import { Collector, initialSession, type Draft, isFile } from './collect'
 import { resumeOrder } from './shelfOrder'
+import { watchLibrary } from './watchLibrary'
 
 export const HOTKEY = 'CommandOrControl+Shift+Space'
 export const savedKey = () => localStorage.getItem('polka.shortcut') ?? HOTKEY
@@ -114,28 +115,19 @@ export function useLibrary(
       active = false
     }
   }, [])
-  const queued = lib.items.some((i) => i.state === 'pending' || i.state === 'fetching')
+  const queued = useMemo(
+    () => lib.items.some((i) => i.state === 'pending' || i.state === 'fetching'),
+    [lib.items]
+  )
   useEffect(() => {
     if (!api || !lib.rev) return
-    let busy = false
-    const check = async () => {
-      if (busy) return
-      busy = true
-      await refresh(api)
-      busy = false
-    }
-    const timer = setInterval(
-      () => {
-        if (!document.hidden) void check()
-      },
+    return watchLibrary(
+      api,
+      () => current.current,
+      () => refresh(api),
       queued ? 1200 : 3800
     )
-    window.addEventListener('focus', check)
-    return () => {
-      clearInterval(timer)
-      window.removeEventListener('focus', check)
-    }
-  }, [api, queued, !!lib.rev, refresh])
+  }, [api, queued, !!lib.rev, lib.instance, refresh])
   useEffect(() => {
     if (!native || quickMode) return
     void registerKey(savedKey()).catch(() => setHotkeyError('Сочетание занято. Выбери другое в настройках.'))

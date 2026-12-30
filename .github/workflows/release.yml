@@ -38,8 +38,9 @@ jobs:
           - platform: windows
             os: windows-2025
           - platform: macos
-            os: macos-26
-            cache: macos-26
+            # The resulting DMG and server still include both CPU architectures.
+            os: macos-26-intel
+            cache: macos-26-intel
           - platform: linux
             os: ubuntu-24.04
             container: debian:bookworm

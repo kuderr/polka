@@ -55,6 +55,35 @@ fn open() -> (TempDir, Shared) {
 fn call(db: &Shared, v: Value) -> Result<Value> {
     db.execute(serde_json::from_value::<Request>(v)?)
 }
+#[tokio::test]
+async fn revision_watch_wakes_every_reader_and_handles_restarts() -> Result<()> {
+    use std::time::Duration;
+    let (_dir, db) = open();
+    let first = call(&db, json!({"op":"state","incremental":true}))?;
+    let instance = first["instance"].as_str().unwrap();
+    let rev = first["rev"].as_u64().unwrap();
+    let readers = async { tokio::join!(db.watch(rev, instance), db.watch(rev, instance)) };
+    tokio::pin!(readers);
+    tokio::select! {
+        biased;
+        _ = &mut readers => panic!("a quiet library should keep waiting"),
+        _ = tokio::task::yield_now() => {}
+    }
+    assert!(db.db.try_lock().is_ok());
+    add(&db, json!([{"body":"a new note"}]))?;
+    let expected = json!({"instance":instance, "rev":rev + 1});
+    let (a, b) = tokio::time::timeout(Duration::from_secs(2), readers).await?;
+    assert_eq!(a, expected);
+    assert_eq!(b, expected);
+    for args in [(rev, instance), (rev + 1, "other-instance")] {
+        assert_eq!(
+            tokio::time::timeout(Duration::from_secs(2), db.watch(args.0, args.1)).await?,
+            expected
+        );
+    }
+    Ok(())
+}
+
 fn snapshot(db: &Shared) -> Value {
     call(db, json!({"op":"state"})).unwrap()
 }

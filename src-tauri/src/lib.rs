@@ -216,6 +216,9 @@ async fn agent(State(lib): State<Shared>, Json(data): Json<agents::Action>) -> R
     run(move || agents::execute(&lib, data)).await
 }
 async fn rpc(State(lib): State<Shared>, Json(data): Json<Request>) -> Response {
+    if data.op == "watch" {
+        return Json(lib.watch(data.since, &data.instance).await).into_response();
+    }
     run(move || lib.execute(data)).await
 }
 async fn connection(State(lib): State<Shared>) -> Json<Value> {
