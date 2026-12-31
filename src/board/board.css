@@ -187,7 +187,6 @@
   font-weight: 510;
   color: var(--board-label);
   letter-spacing: -0.02em;
-  animation: mark-in 0.15s ease;
 }
 .board-block:is([data-block='rect'], [data-block='ellipse'], [data-block='note']) {
   background: var(--paint);
@@ -809,6 +808,7 @@
   padding-left: 3px;
 }
 .board-query {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -939,7 +939,7 @@
     margin: 0 1px;
   }
   .board-toolbar .board-action {
-    width: min(37px, 9.5cqw);
+    width: min(37px, 8.5cqw);
     height: 34px;
   }
   .board-toolbar .board-action svg {

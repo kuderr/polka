@@ -998,6 +998,137 @@ export const header = {
   ja: '詳しく見る',
   'zh-CN': '深入了解',
 }
+// Public downloads and recordings stay tied to the release. Development copy
+// is deliberately separate so it cannot silently become a shipping promise.
+export const development = {
+  ru: {
+    release: 'Для скачивания · Polka {version}',
+    title: 'В разработке',
+    status: 'Нет в опубликованной версии {version}',
+    lead: 'Сборки из исходников проверяются отдельно. Демонстрации выше показывают выпущенную версию.',
+    items: [
+      'Поиск по открытой доске и переходы по входящим и исходящим связям.',
+      'Необязательные теги, направления на доске и ссылки между досками.',
+      'Сохранение всей заметки в Markdown и копирование ID карточки для агента.',
+      'Предпросмотр правок через MCP с проверкой версий и отдельными правами на чтение, редактирование и восстановление.',
+    ],
+    warning:
+      'Используй отдельную тестовую библиотеку. Polka 1.4.0 не откроет базу разработки или резервную копию формата 4.',
+    demos: 'Демонстрации Polka {version}',
+    explore: 'Что в разработке',
+  },
+  en: {
+    release: 'Available to download · Polka {version}',
+    title: 'In development',
+    status: 'Not in the {version} downloads',
+    lead: 'Source builds are tested separately. The demos above show the released app.',
+    items: [
+      'Search the open board and follow incoming or outgoing connections.',
+      'Use optional tags, board directions and links between boards.',
+      'Save a complete note as Markdown or copy a card ID for an agent.',
+      'Preview version-checked MCP edits with separate limits for reading, editing and recovery.',
+    ],
+    warning:
+      'Use a separate test library. Polka 1.4.0 cannot open a development database or a format 4 backup.',
+    demos: 'Polka {version} demos',
+    explore: 'See development work',
+  },
+  es: {
+    release: 'Disponible para descargar · Polka {version}',
+    title: 'En desarrollo',
+    status: 'No incluido en las descargas {version}',
+    lead: 'Las compilaciones desde el código fuente se prueban por separado. Las demos anteriores muestran la versión publicada.',
+    items: [
+      'Buscar en el tablero abierto y seguir las conexiones entrantes o salientes.',
+      'Usar etiquetas opcionales, direcciones del tablero y enlaces entre tableros.',
+      'Guardar una nota completa en Markdown o copiar el ID de una tarjeta para un agente.',
+      'Previsualizar cambios MCP con comprobación de versiones y permisos separados de lectura, edición y recuperación.',
+    ],
+    warning:
+      'Usa una biblioteca de prueba independiente. Polka 1.4.0 no puede abrir una base de datos de desarrollo ni una copia de seguridad de formato 4.',
+    demos: 'Demos de Polka {version}',
+    explore: 'Ver el trabajo en desarrollo',
+  },
+  'pt-BR': {
+    release: 'Disponível para download · Polka {version}',
+    title: 'Em desenvolvimento',
+    status: 'Não incluído nos downloads {version}',
+    lead: 'As compilações a partir do código-fonte são testadas separadamente. As demonstrações acima mostram a versão publicada.',
+    items: [
+      'Pesquisar no quadro aberto e seguir as conexões de entrada ou saída.',
+      'Usar tags opcionais, direções no quadro e links entre quadros.',
+      'Salvar uma nota completa em Markdown ou copiar o ID de um cartão para um agente.',
+      'Pré-visualizar edições MCP com verificação de versões e permissões separadas para leitura, edição e recuperação.',
+    ],
+    warning:
+      'Use uma biblioteca de teste separada. O Polka 1.4.0 não abre um banco de dados de desenvolvimento nem um backup no formato 4.',
+    demos: 'Demonstrações do Polka {version}',
+    explore: 'Ver o que está em desenvolvimento',
+  },
+  de: {
+    release: 'Zum Download verfügbar · Polka {version}',
+    title: 'In Entwicklung',
+    status: 'Nicht in den Downloads von {version}',
+    lead: 'Builds aus dem Quellcode werden separat getestet. Die Demos oben zeigen die veröffentlichte App.',
+    items: [
+      'Das offene Board durchsuchen und eingehenden oder ausgehenden Verbindungen folgen.',
+      'Optionale Tags, Board-Richtungen und Links zwischen Boards verwenden.',
+      'Eine vollständige Notiz als Markdown speichern oder eine Karten-ID für einen Agenten kopieren.',
+      'MCP-Änderungen mit Versionsprüfung und getrennten Rechten für Lesen, Bearbeiten und Wiederherstellen vorab ansehen.',
+    ],
+    warning:
+      'Verwende eine separate Testbibliothek. Polka 1.4.0 kann weder eine Entwicklungsdatenbank noch ein Backup im Format 4 öffnen.',
+    demos: 'Demos von Polka {version}',
+    explore: 'Entwicklungsstand ansehen',
+  },
+  fr: {
+    release: 'Disponible au téléchargement · Polka {version}',
+    title: 'En développement',
+    status: 'Absent des téléchargements {version}',
+    lead: 'Les versions compilées depuis les sources sont testées séparément. Les démos ci-dessus montrent la version publiée.',
+    items: [
+      'Rechercher dans le tableau ouvert et suivre les connexions entrantes ou sortantes.',
+      'Utiliser des étiquettes facultatives, des directions sur les tableaux et des liens entre tableaux.',
+      'Enregistrer une note complète en Markdown ou copier l’ID d’une fiche pour un agent.',
+      'Prévisualiser les modifications MCP avec contrôle des versions et des droits distincts pour la lecture, la modification et la restauration.',
+    ],
+    warning:
+      'Utilisez une bibliothèque de test distincte. Polka 1.4.0 ne peut ouvrir ni une base de développement ni une sauvegarde au format 4.',
+    demos: 'Démos de Polka {version}',
+    explore: 'Voir le travail en développement',
+  },
+  ja: {
+    release: 'ダウンロード可能なバージョン · Polka {version}',
+    title: '開発中',
+    status: '{version} の配布版には含まれません',
+    lead: 'ソースからのビルドは別途テストしています。上のデモは公開済みのアプリを紹介しています。',
+    items: [
+      '開いているボードを検索し、入ってくる接続や出ていく接続をたどる。',
+      '任意のタグ、ボードのルート、ボード間のリンクを使う。',
+      'ノート全文を Markdown として保存し、エージェント用にカード ID をコピーする。',
+      '読み取り・編集・復元の権限を分け、バージョンを確認して MCP の変更をプレビューする。',
+    ],
+    warning:
+      'テスト専用のライブラリを使用してください。Polka 1.4.0 では開発版のデータベースや形式 4 のバックアップを開けません。',
+    demos: 'Polka {version} のデモ',
+    explore: '開発中の機能を見る',
+  },
+  'zh-CN': {
+    release: '可下载版本 · Polka {version}',
+    title: '开发中',
+    status: '不包含在 {version} 下载版本中',
+    lead: '从源码构建的版本单独测试。上方演示展示的是已发布的应用。',
+    items: [
+      '搜索当前白板，并沿传入或传出的连接浏览。',
+      '使用可选标签、白板方向和白板之间的链接。',
+      '将完整笔记保存为 Markdown，或复制卡片 ID 供智能体使用。',
+      '预览经过版本检查的 MCP 修改，并分别设置读取、编辑和恢复权限。',
+    ],
+    warning: '请使用独立的测试资料库。Polka 1.4.0 无法打开开发版数据库或格式 4 的备份。',
+    demos: 'Polka {version} 演示',
+    explore: '查看开发中的功能',
+  },
+}
 export const locales = Object.keys(copy)
 export const pagePath = (lang) => lang.toLowerCase() + '.html'
 export const picturePath = (lang, name) =>

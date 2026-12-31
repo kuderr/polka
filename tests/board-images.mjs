@@ -181,9 +181,9 @@ try {
         const style = document.querySelector('.node-card[data-id="' + id + '"]')?.style
         return Math.abs(parseFloat(style?.width) - w) < 0.2 && Math.abs(parseFloat(style?.height) - h) < 0.2
       }, frame)
-    await page.keyboard.press('Control+z')
+    await page.keyboard.press('ControlOrMeta+z')
     await restored(n)
-    await page.keyboard.press('Control+Shift+z')
+    await page.keyboard.press('ControlOrMeta+Shift+z')
     await restored(changed)
   }
   await resize(first, 9 / 16, 0)
@@ -192,9 +192,9 @@ try {
     await page.locator('.board-match').filter({ hasText: title }).click()
   await button('Разместить · 3').click()
   await ready(5)
-  await page.keyboard.press('Control+z')
+  await page.keyboard.press('ControlOrMeta+z')
   await ready(2)
-  await page.keyboard.press('Control+Shift+z')
+  await page.keyboard.press('ControlOrMeta+Shift+z')
   await ready(5)
   let placed = await saved((nodes) => nodes.length === 5)
   const captioned = placed.find((n) => n.item === titled)

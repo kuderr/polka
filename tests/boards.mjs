@@ -112,7 +112,7 @@ try {
   await page.mouse.click(last.x + 155, first.y + 64)
   const field = page.getByLabel('Текст на доске')
   await field.fill('Проверить свет на закате')
-  await field.press('Control+Enter')
+  await field.press('ControlOrMeta+Enter')
   await B('Мята').click()
   await inspect((scene) =>
     scene.nodes.some((b) => b.kind === 'note' && b.tone === 'mint' && b.text === 'Проверить свет на закате')
@@ -136,9 +136,9 @@ try {
   await B('Указатель').click()
   await B('Вместить доску').click()
   await shot('sketch')
-  await page.keyboard.press('Control+z')
+  await page.keyboard.press('ControlOrMeta+z')
   await count('.node-ink', 0)
-  await page.keyboard.press('Control+Shift+z')
+  await page.keyboard.press('ControlOrMeta+Shift+z')
   await count('.node-ink', 1)
   await inspect((scene) => scene.nodes.length === 9 && scene.edges.length === 1)
   await B('Действия с доской').click()
@@ -183,7 +183,7 @@ try {
   await B('Разложить 6 карточек').waitFor()
   await B('Добавить').click()
   await dialog.getByLabel('Ссылки или заметка').fill('Проверить туман вечером')
-  await page.keyboard.press('Control+Enter')
+  await page.keyboard.press('ControlOrMeta+Enter')
   await count('.node-card', 1)
   await query(
     async (s) =>

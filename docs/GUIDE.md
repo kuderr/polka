@@ -205,14 +205,18 @@ Keep the sync folder and your ZIP backups private. Both carry unencrypted librar
 
 ## Development preview
 
-These changes are in development after 1.4.0. [Check which tests have run](STATUS.md#development-after-140) before trying a new build.
+These changes are available only in source builds after 1.4.0. The public downloads and website tours still describe the released app. Read the [development preview guide](PREVIEW.md) for instructions and [verification results](STATUS.md#development-after-140) for completed checks.
 
-- **Follow a branch.** Select a block, press `F` and choose **Directly connected items**. Click or tap a visible neighbor to see its connections. With the keyboard, Tab to the block and press Space. The camera stays in place. Press `Shift+1` to fit the visible branch, `Shift+F` to hide or dim other blocks and `Esc` to go back to the original view.
-- **Remove a board.** Open **… → Delete board** in the project tree or on the board and confirm. Use **Trash → Boards → Restore** to bring it back. If a board already has that name, Polka picks a free name. Permanent deletion needs another confirmation. The command is hidden on servers that lack Board Trash. [Check compatibility before transferring your library](FOLDERS.md#before-you-transfer-a-library).
-- **Set an image background.** Select the image on the board and choose **White**, **Black** or **Transparent**. PNG export uses the same background. The original file stays unchanged.
-- **Keep your place.** Switching between Shelf, Gallery and List keeps the current selection. Entering or leaving Board clears it. Use `J` and `K` to move forward or back, `I` to open a card and `Shift+E` to edit it. Check your assignments in **Settings → Shortcuts**.
-- **Check the running app.** In **Settings → General**, check the full version and executable path. On Windows an app can stay in the tray when you close its window. Save your changes and choose **Quit Polka** before opening a different build.
-- **Update on your terms.** Check manually or enable **Check daily**. Downloading leaves the installer unopened. On Windows, choose **Install and quit** and confirm to start the verified installer. Cancel to keep working. On macOS and Linux, install the downloaded package manually.
+| Task | Development guide |
+| --- | --- |
+| Add optional tags, filter cards or merge tag names | [Tags](PREVIEW.md#organize-with-optional-tags) |
+| Search the open board or follow its connections | [Find and navigation](PREVIEW.md#find-and-follow-a-block-on-a-board) |
+| Use tags as directions on a board | [Directions](PREVIEW.md#show-a-direction-without-copying-cards) |
+| Link boards or inspect a combined overview | [Board links](PREVIEW.md#link-boards-and-return-to-your-place) |
+| Export a full note or copy an exact card reference | [Markdown and agent IDs](PREVIEW.md#save-a-complete-note-or-pass-its-identity-to-an-agent) |
+| Restore removed boards, folders or study lists | [Recovery and keyboard controls](PREVIEW.md#recover-removed-objects-and-keep-keyboard-control) |
+
+Before opening an existing library in a source build, save a ZIP with the released app and check [transfer compatibility](FOLDERS.md#before-you-transfer-a-library). An upgraded database cannot be reopened by Polka 1.4.0. The [MCP reference](MCP.md) covers development tools and their separate access limits.
 
 ## Development
 
@@ -272,8 +276,8 @@ node tests/commands-windows.mjs
 npm run test:desktop
 ```
 
-- **Core and browser tests.** `npm test` builds the web app and runs the JavaScript and Rust tests. `npm run test:browser` checks the standalone server and web client, including document viewing, study lists, the shelf, boards in two windows and MCP. To run individual suites, use `npm run test:shelf`, `npm run test:boards` or `npm run test:mcp`. Set `POLKA_MCP_EXE` to the built desktop executable to test its MCP mode.
-- **Client behavior.** `npm run test:client` includes sidebar layout and selectors (`test:ui`), note editing and card layout (`test:cards`), folder views and gallery (`test:shelf`), board navigation, images, focus and progress (`test:boards`). It also covers live updates, languages, shortcuts, context menus, Markdown export and scrolling. The scroll checks use 2,003 varied titles, then 100,000 cards.
+- **Core and browser tests.** `npm test` builds the web app and runs the JavaScript and Rust tests. `npm run test:browser` checks the standalone server and web client. `npm run test:mcp` covers access levels, versioned reads, board rendering and edits, tags, recovery and both transports. Set `POLKA_MCP_EXE` to the built desktop executable to test its MCP mode.
+- **Client behavior.** `npm run test:client` includes sidebar layout and selectors (`test:ui`), note editing and card layout (`test:cards`), tags, group recovery and gallery (`test:shelf`), and board search, directions, links, images, focus and progress (`test:boards`). `test:flows` covers optional capture tags and `test:sharing` checks complete Markdown downloads and compact references. The wider suite also covers live updates, languages, shortcuts, context menus and scrolling with up to 100,000 cards.
 - **MCP installers.** Run `npm run test:install:unix` with `sh`, Python 3 and `unzip` on macOS or Linux. On Windows, `npm.cmd run test:install:windows` uses both Windows PowerShell 5.1 and PowerShell 7.
 - **Other browsers.** Install additional engines with `npm exec -- playwright-core install firefox webkit`. Set `POLKA_TEST_BROWSER=firefox` or `POLKA_TEST_BROWSER=webkit` before `npm run test:client`. In PowerShell, use `$env:POLKA_TEST_BROWSER="webkit"` for WebKit. The extension tests use Chromium.
 - **Load.** `npm run test:load` creates a 10,000-item library, measures search and insertion, writes concurrently from eight clients and checks how quickly extension captures appear on screen. The report goes to `tests/results/benchmark-load.md`. Run `npm run test:large` to repeat the same workload with 100,000 cards and save a separate `benchmark-large.md` report.

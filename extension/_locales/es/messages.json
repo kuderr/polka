@@ -11,6 +11,12 @@
   "save": {
     "message": "Guardar página"
   },
+  "saveTagged": {
+    "message": "Guardar página con etiquetas…"
+  },
+  "close": {
+    "message": "Cerrar"
+  },
   "screenshot": {
     "message": "Guardar página con captura"
   },
@@ -93,6 +99,21 @@
   },
   "send": {
     "message": "Añadir selección"
+  },
+  "tags": {
+    "message": "Etiquetas (opcional)"
+  },
+  "tagHelp": {
+    "message": "Separa las etiquetas con comas. Solo se aplicarán a las tarjetas nuevas."
+  },
+  "invalidTags": {
+    "message": "Revisa los nombres. Puedes usar hasta 128 etiquetas de hasta 100 caracteres cada una."
+  },
+  "tagsUnsupported": {
+    "message": "Esta versión de Polka no admite etiquetas. Actualiza Polka o quita las etiquetas e inténtalo de nuevo."
+  },
+  "pageUnavailable": {
+    "message": "La página no está disponible o puede contener credenciales de acceso."
   },
   "checking": {
     "message": "Comprobando la conexión…"

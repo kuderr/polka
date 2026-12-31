@@ -397,7 +397,7 @@ function SidebarBody({
           {
             name: tr('Переименовать или перенести'),
             icon: <PenLine />,
-            on: () => panel({ type: 'folder', parent: folder.parent, folder }),
+            on: (focusOrigin) => panel({ type: 'folder', parent: folder.parent, folder, focusOrigin }),
           },
           copy,
           'line',

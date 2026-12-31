@@ -51,7 +51,7 @@ export function FolderShelf({ s, show, shelf, addDrafts, stopDrag }: Props) {
                 {
                   name: tr('Переименовать или перенести'),
                   icon: <PenLine />,
-                  on: () => show({ type: 'folder', parent: folder.parent, folder }),
+                  on: (focusOrigin) => show({ type: 'folder', parent: folder.parent, folder, focusOrigin }),
                 },
                 {
                   name: tr('Скопировать как Markdown'),

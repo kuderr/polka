@@ -11,6 +11,12 @@
   "save": {
     "message": "保存网页"
   },
+  "saveTagged": {
+    "message": "为网页添加标签并保存…"
+  },
+  "close": {
+    "message": "关闭"
+  },
   "screenshot": {
     "message": "保存网页并截图"
   },
@@ -93,6 +99,21 @@
   },
   "send": {
     "message": "添加所选标签页"
+  },
+  "tags": {
+    "message": "标签（可选）"
+  },
+  "tagHelp": {
+    "message": "用逗号分隔标签。只有新卡片会添加这些标签。"
+  },
+  "invalidTags": {
+    "message": "请检查名称。最多可添加 128 个标签，每个标签最多 100 个字符。"
+  },
+  "tagsUnsupported": {
+    "message": "此版本的 Polka 不支持标签。请更新 Polka 或清空标签后重试。"
+  },
+  "pageUnavailable": {
+    "message": "此网页不可用或可能含有登录信息。"
   },
   "checking": {
     "message": "正在检查连接…"

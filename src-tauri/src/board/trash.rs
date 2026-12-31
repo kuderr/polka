@@ -64,6 +64,9 @@ pub(super) fn change(db: &Transaction<'_>, r: &Request, next: i64) -> Result<Val
         )? == 1,
         CONFLICT
     );
+    if r.op == "purgeBoard" {
+        super::purge::board(db, r.id)?;
+    }
     Ok(result)
 }
 

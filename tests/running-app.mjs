@@ -61,7 +61,7 @@ try {
     await page.setViewportSize({ width: mode === 'remote' ? 320 : 1280, height: 900 })
     await page.goto(mode === 'web' ? db.url : db.base + '/?mode=' + mode)
     await page.getByRole('button', { name: 'Попробовать на примере Unreal Engine' }).waitFor()
-    await page.keyboard.press('Control+,')
+    await page.keyboard.press('ControlOrMeta+,')
     await dialog.waitFor()
     if (launcher) await dialog.getByText(launcher, { exact: true }).waitFor()
     assert.equal(await dialog.getByText('Polka ' + pkg.version, { exact: true }).count(), 1, mode)

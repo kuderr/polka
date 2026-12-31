@@ -10,6 +10,13 @@ export function launchBrowser() {
   })
 }
 
+// macOS WebKit reserves plain Tab for text controls. Option+Tab traverses
+// the full tab order, including buttons, without changing system preferences.
+export function pressTab(page, backward = false) {
+  const full = process.platform === 'darwin' && page.context().browser()?.browserType().name() === 'webkit'
+  return page.keyboard.press((backward ? 'Shift+' : '') + (full ? 'Alt+Tab' : 'Tab'))
+}
+
 export async function dragTo(source, target, options) {
   await source.dragTo(target, options)
   const page = source.page()

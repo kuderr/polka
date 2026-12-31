@@ -1,7 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod folder_commands;
 mod updates;
-#[cfg(windows)]
+#[cfg(any(windows, test))]
 mod windows_instance;
 use polka_core::{
     listener, serve,

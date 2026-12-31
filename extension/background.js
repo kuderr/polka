@@ -14,6 +14,7 @@ async function menus() {
   await chrome.contextMenus.removeAll()
   for (const [id, key, contexts, documentUrlPatterns] of [
     ['save', 'save', ['page']],
+    ['tagged', 'saveTagged', ['page']],
     ['moment', 'moment', ['page', 'video'], videos],
     ['quote', 'quote', ['selection']],
     ['link', 'link', ['link']],
@@ -57,6 +58,13 @@ async function clip(tab, kind = 'save', info = {}) {
   const { cfg } = await chrome.storage.local.get('cfg')
   if (!cfg) return options()
   try {
+    // The context click grants activeTab. Pass only the tab ID, never a URL,
+    // title or connection key in the extension page's address.
+    if (kind === 'tagged') {
+      if (!Number.isInteger(tab.id) || tab.id < 0) throw Error(message('openTab'))
+      await chrome.tabs.create({ url: chrome.runtime.getURL('options.html?save=' + tab.id) })
+      return
+    }
     const entry = kind === 'moment' ? await videoEntry(tab) : pageEntry(tab, kind, info)
     if (kind === 'shot') {
       const { url } = entry

@@ -52,7 +52,9 @@ async function dismiss() {
 }
 async function closeDialog() {
   await page.keyboard.press('Escape')
-  await dialog.waitFor({ state: 'hidden' })
+  // The mobile drawer and editor can both be exiting. Wait for every dialog
+  // to stop painting without requiring the transient set to have one member.
+  await page.locator('[role=dialog]:visible').first().waitFor({ state: 'hidden' })
 }
 async function checkPinnedBoardMenus(childItem) {
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'no-preference' })
@@ -113,11 +115,11 @@ async function checkPinnedBoardMenus(childItem) {
   await item('Открыть').waitFor()
   await dismiss()
   await button('Кадры').waitFor()
-  await page.keyboard.press('Control+b')
+  await page.keyboard.press('ControlOrMeta+b')
   await side.waitFor({ state: 'hidden' })
   assert.ok(await side.evaluate((el) => el.inert))
   assert.equal(await side.getAttribute('aria-hidden'), 'true')
-  await page.keyboard.press('Control+b')
+  await page.keyboard.press('ControlOrMeta+b')
   await side.waitFor()
   await pinned()
 
@@ -218,7 +220,7 @@ try {
   await page.goto(db.url)
   await button('Источник').click()
   const card = page.locator('[data-itemid="' + other + '"] .material-body')
-  await card.click({ modifiers: ['Control'] })
+  await card.click({ modifiers: ['ControlOrMeta'] })
   await page.locator('.selected.material').waitFor()
 
   // Right-clicking an inactive project preserves the current page and selection.

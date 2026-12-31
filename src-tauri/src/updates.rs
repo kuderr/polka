@@ -9,10 +9,14 @@ use std::{
     path::{Path, PathBuf},
     time::Duration,
 };
+#[cfg(windows)]
+use tauri::Manager;
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 use tokio::io::{AsyncWrite, AsyncWriteExt};
 
+#[cfg(any(windows, test))]
+mod install;
 #[cfg(windows)]
 pub mod windows;
 
@@ -292,6 +296,10 @@ pub async fn check_update(window: tauri::WebviewWindow) -> Result<Option<String>
     if window.label() != "main" {
         return Err("unavailable".into());
     }
+    #[cfg(windows)]
+    let session = window.state::<windows::Session>();
+    #[cfg(windows)]
+    let _ready = session.begin_update()?;
     let check = async {
         let release = latest(&client()?).await?;
         let current = env!("CARGO_PKG_VERSION");
@@ -314,6 +322,10 @@ pub async fn download_update(
     if window.label() != "main" || version_numbers(&version).is_err() {
         return Err("unavailable".into());
     }
+    #[cfg(windows)]
+    let session = window.state::<windows::Session>();
+    #[cfg(windows)]
+    let mut ready = session.begin_update()?;
     let handle = app.clone();
     let Some(folder) =
         tauri::async_runtime::spawn_blocking(move || handle.dialog().file().blocking_pick_folder())
@@ -337,9 +349,8 @@ pub async fn download_update(
         .await?;
         #[cfg(windows)]
         {
-            use tauri::Manager;
             let (asset, _) = release.selection(env!("CARGO_PKG_VERSION"), &version)?;
-            app.state::<windows::Session>().remember(windows::Download {
+            *ready = Some(windows::Download {
                 path: path.clone(),
                 version,
                 asset: asset.clone(),

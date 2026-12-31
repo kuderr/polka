@@ -1,7 +1,7 @@
 //! One SQLite projection for full snapshots, deltas and quick capture.
-//! The HTTP path serializes rows directly into the response buffer. Only callers
+//! The HTTP path serializes rows directly into the response writer. Only callers
 //! that edit a snapshot (e.g. ZIP export) need the whole object tree in memory.
-use super::{list, previews, Library, Request};
+use super::{list, long_notes::PREVIEW, previews, Library, Request};
 use anyhow::{Context, Result};
 use rusqlite::{types::ValueRef, Connection, OpenFlags, OptionalExtension, Row};
 use serde::{
@@ -20,12 +20,46 @@ struct Catalog<'db> {
     fields: Value,
     #[serde(skip_serializing_if = "Option::is_none")]
     items: Option<Cards<'db>>,
+    #[serde(rename = "itemTags", skip_serializing_if = "Option::is_none")]
+    item_tags: Option<ItemTags<'db>>,
 }
 
 struct Cards<'db> {
     db: &'db Connection,
     since: Option<u64>,
     positional: bool,
+    preview: bool,
+}
+
+// Serialize sparse memberships directly alongside the cards under the same
+// read lock. A large shelf can have many more pairs than cards. Only archive
+// writers need an editable Value for these pairs.
+struct ItemTags<'db> {
+    db: &'db Connection,
+    since: Option<u64>,
+}
+
+impl Serialize for ItemTags<'_> {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let sql = if self.since.is_some() {
+            "SELECT item,tag FROM item_tags WHERE item IN
+             (SELECT id FROM card_changes WHERE rev>?) ORDER BY item,tag"
+        } else {
+            "SELECT item,tag FROM item_tags ORDER BY item,tag"
+        };
+        let mut stmt = self.db.prepare_cached(sql).map_err(S::Error::custom)?;
+        let mut rows = stmt
+            .query(rusqlite::params_from_iter(self.since.map(|s| s as i64)))
+            .map_err(S::Error::custom)?;
+        let mut out = serializer.serialize_seq(None)?;
+        while let Some(row) = rows.next().map_err(S::Error::custom)? {
+            out.serialize_element(&[
+                row.get::<_, i64>(0).map_err(S::Error::custom)?,
+                row.get::<_, i64>(1).map_err(S::Error::custom)?,
+            ])?;
+        }
+        out.end()
+    }
 }
 
 const COLUMNS: [&str; 17] = [
@@ -51,14 +85,26 @@ const COLUMNS: [&str; 17] = [
 struct Card<'a> {
     row: &'a Row<'a>,
     positional: bool,
+    preview: bool,
 }
 
-struct Cell<'a>(ValueRef<'a>);
+struct Cell<'a>(ValueRef<'a>, bool);
 
 impl Serialize for Cell<'_> {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         match self.0 {
             ValueRef::Integer(n) => serializer.serialize_i64(n),
+            // Inspect only the beginning of a large note. The marked object
+            // cannot be mistaken for an editable, complete string.
+            ValueRef::Text(t) if self.1 && t.len() > PREVIEW => {
+                let body = std::str::from_utf8(t).map_err(S::Error::custom)?;
+                if let Some((at, _)) = body.char_indices().nth(PREVIEW) {
+                    let mut map = serializer.serialize_map(Some(1))?;
+                    map.serialize_entry("preview", &body[..at])?;
+                    return map.end();
+                }
+                serializer.serialize_str(body)
+            }
             ValueRef::Text(t) => serializer.serialize_str(&String::from_utf8_lossy(t)),
             _ => serializer.serialize_unit(),
         }
@@ -67,7 +113,12 @@ impl Serialize for Cell<'_> {
 
 impl Serialize for Card<'_> {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        let cell = |i: usize| self.row.get_ref(i).map(Cell).map_err(S::Error::custom);
+        let cell = |i: usize| {
+            self.row
+                .get_ref(i)
+                .map(|value| Cell(value, self.preview && i == 5))
+                .map_err(S::Error::custom)
+        };
         if self.positional {
             let mut cells = serializer.serialize_seq(Some(COLUMNS.len()))?;
             for i in 0..COLUMNS.len() {
@@ -102,6 +153,7 @@ impl Serialize for Cards<'_> {
             out.serialize_element(&Card {
                 row,
                 positional: self.positional,
+                preview: self.preview,
             })?;
         }
         out.end()
@@ -132,11 +184,23 @@ fn read_state(db: &Connection, rev: u64, since: Option<u64>, view: View) -> Resu
         "previews":previews(db)?});
     if view != View::Archive {
         result["agentMode"] = json!(crate::agents::mode(db)?);
+        result["agentModeMax"] = json!(4);
     }
     if view == View::Navigation {
         result["items"] = json!([]);
     } else {
         crate::board::append(db, &mut result, view == View::Archive)?;
+    }
+    crate::tags::append(db, &mut result, view == View::Archive)?;
+    if view == View::Archive {
+        crate::agents::entities::append_archive(db, &mut result)?;
+        result["format"] = json!(crate::backup::archive_format(&result));
+    } else if view == View::Shelf {
+        let has_trash = crate::agents::entities::has_trash(db)?;
+        result["hasEntityTrash"] = json!(has_trash);
+        if has_trash {
+            result["entityTrash"] = crate::agents::entities::trash_index(db)?;
+        }
     }
     if let Some(s) = since {
         let mut query=db.prepare("SELECT id FROM card_changes WHERE rev>? AND NOT EXISTS (SELECT 1 FROM items WHERE items.id=card_changes.id)")?;
@@ -148,10 +212,12 @@ fn read_state(db: &Connection, rev: u64, since: Option<u64>, view: View) -> Resu
     }
     Ok(Catalog {
         fields: result,
+        item_tags: (view == View::Shelf).then_some(ItemTags { db, since }),
         items: (view != View::Navigation).then_some(Cards {
             db,
             since,
             positional: false,
+            preview: false,
         }),
     })
 }
@@ -172,6 +238,13 @@ pub(super) fn archive_reader(database: &Path) -> Option<Mutex<Connection>> {
         .pragma_query_value(None, "journal_mode", |r| r.get(0))
         .ok()?;
     mode.eq_ignore_ascii_case("wal").then(|| Mutex::new(reader))
+}
+
+impl Request {
+    // Deltas, archive writers and older clients keep named fields.
+    pub(crate) fn compact_catalog(&self) -> bool {
+        self.item_rows == 1 && self.op == "state" && self.incremental && self.since == 0
+    }
 }
 
 impl Library {
@@ -209,6 +282,7 @@ impl Library {
             return Ok(Catalog {
                 fields: json!({"rev":rev}),
                 items: None,
+                item_tags: None,
             });
         }
         if !req.incremental && !navigation {
@@ -227,6 +301,12 @@ impl Library {
         };
         let mut view = read_state(db, rev, partial.then_some(req.since), projection)?;
         view.fields["instance"] = json!(instance);
+        if req.body_preview == 1 {
+            if let Some(cards) = &mut view.items {
+                cards.preview = true;
+                view.fields["bodyPreview"] = json!(1);
+            }
+        }
         // Older profiles only have the stable UI identity (id 1). The
         // optional second row rotates when a folder snapshot is applied.
         let generation: Option<String> = db
@@ -251,32 +331,82 @@ impl Library {
         Ok(serde_json::to_value(self.catalog(db, req)?)?)
     }
 
-    pub(crate) fn catalog_bytes(&self, req: &Request) -> Result<Vec<u8>> {
-        let db = self.conn()?;
-        let mut catalog = self.catalog(&db, req)?;
-        // Only a new client requesting its initial shelf accepts positional
-        // rows. Deltas, archive writers and other consumers keep named fields.
-        if req.item_rows == 1 && req.op == "state" && req.incremental && req.since == 0 {
+    fn wire_catalog<'db>(&self, db: &'db Connection, req: &Request) -> Result<Catalog<'db>> {
+        let mut catalog = self.catalog(db, req)?;
+        if req.compact_catalog() {
             if let Some(cards) = &mut catalog.items {
                 cards.positional = true;
                 catalog.fields["itemRows"] = json!(1);
                 catalog.fields["itemColumns"] = json!(COLUMNS);
-                // Reserve about one short row per card. Cap the initial buffer
-                // independently of the actual response size.
-                let count: i64 = db.query_row("SELECT count(*) FROM items", [], |r| r.get(0))?;
-                let mut bytes =
-                    Vec::with_capacity((count as usize).saturating_mul(100).min(16 * super::MB));
-                serde_json::to_writer(&mut bytes, &catalog)?;
-                return Ok(bytes);
             }
         }
-        Ok(serde_json::to_vec(&catalog)?)
+        Ok(catalog)
+    }
+
+    pub(crate) fn write_catalog(&self, req: &Request, sink: impl std::io::Write) -> Result<()> {
+        let db = self.conn()?;
+        serde_json::to_writer(sink, &self.wire_catalog(&db, req)?)?;
+        Ok(())
+    }
+
+    pub(crate) fn catalog_bytes(&self, req: &Request) -> Result<Vec<u8>> {
+        let db = self.conn()?;
+        let catalog = self.wire_catalog(&db, req)?;
+        let mut bytes = Vec::new();
+        // Keep the bounded initial reservation for buffered device responses.
+        if req.compact_catalog() && catalog.items.is_some() {
+            let count: i64 = db.query_row("SELECT count(*) FROM items", [], |r| r.get(0))?;
+            bytes.reserve_exact((count as usize).saturating_mul(100).min(16 * super::MB));
+        }
+        serde_json::to_writer(&mut bytes, &catalog)?;
+        Ok(bytes)
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn streamed_tags_match_archive_and_follow_only_changed_cards() -> Result<()> {
+        let root = tempfile::tempdir()?;
+        let lib = Library::open(root.path().to_owned())?;
+        let read = |params: Value| -> Result<Value> {
+            let req = serde_json::from_value(params)?;
+            Ok(serde_json::from_slice(&lib.catalog_bytes(&req)?)?)
+        };
+        let generation = {
+            let db = lib.conn()?;
+            crate::store::generation(&db)?
+        };
+        lib.execute(serde_json::from_value(json!({
+            "op":"add","generation":generation,"items":[
+                {"body":"A","tag_names":["Red","Blue"]},
+                {"body":"B"},
+                {"body":"C","tag_names":["Red"]}
+            ]
+        }))?)?;
+        let full = read(json!({"op":"state","incremental":true,"itemRows":1}))?;
+        assert_eq!(full["itemTags"], json!([[1, 1], [1, 2], [3, 1]]));
+        assert_eq!(lib.archive_snapshot()?["itemTags"], full["itemTags"]);
+        let navigation = read(json!({"op":"navigation","incremental":true}))?;
+        assert!(navigation.get("itemTags").is_none());
+        assert_eq!(navigation["tags"], full["tags"]);
+
+        lib.execute(serde_json::from_value(json!({
+            "op":"setMaterialTags","ids":[1],"tag_ids":[1],
+            "mode":"remove","generation":generation
+        }))?)?;
+        let delta = read(json!({"op":"state","incremental":true,
+            "since":full["rev"],"instance":full["instance"]}))?;
+        assert_eq!(delta["itemTags"], json!([[1, 2]]));
+        assert_eq!(delta["items"].as_array().unwrap().len(), 1);
+        assert_eq!(delta["items"][0]["id"], 1);
+        let unchanged = read(json!({"op":"state","incremental":true,
+            "since":delta["rev"],"instance":delta["instance"]}))?;
+        assert_eq!(unchanged, json!({"rev":delta["rev"]}));
+        Ok(())
+    }
 
     #[test]
     fn positional_rows_are_opt_in_and_match_the_initial_shelf() -> Result<()> {

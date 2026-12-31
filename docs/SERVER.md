@@ -143,11 +143,19 @@ Use a separate SSH tunnel with local port `37844` and server port `37843`. Sign 
 
 ## Boards and MCP
 
-Choose **Settings → Backup → Save ZIP** before updating the server and clients. The backup includes attachments and covers and excludes access keys. Keep the unencrypted archive private. Polka 1.4 uses version 3 of both the SQLite schema and the ZIP format. It can also restore archives in formats 1 and 2. Upgrade every receiving device before transferring a library. A 1.3 reader skips the optional board completion marks added in 1.4.
+Choose **Settings → Backup → Save ZIP** before updating the server and clients. The backup includes attachments and covers and excludes access keys. Keep the unencrypted archive private. Polka 1.4 uses SQLite schema 3 and writes ZIP format 3. It can also restore formats 1 and 2. A 1.3 reader skips the optional board completion marks added in 1.4.
+
+The development server migrates SQLite to schema 4 when you open the library normally. Upgrade every receiving device first. The development build reads ZIP formats 1–4 and keeps writing format 3 where possible. Tags, board directions and links, high-precision geometry or folders, study lists or boards in Trash require format 4. Older builds cannot open a migrated database or restore a format 4 archive. After a restore or library replacement, ask agents to read the new library ID and versions. MCP access, client settings, retry records and board history stay local.
 
 If another client saves a different version of a board, choose **Save a copy** to keep your edits or **Open from library** to load the server’s version. Keep the tab open until Polka confirms the save. If space is available, Polka keeps a local draft in your browser profile.
 
-For MCP, run `polka-server --mcp` on the host with the same data directory. The agent client starts a local process over standard input and output. No public MCP endpoint is required. The file `polka-mcp.session` contains a temporary key for sending additions to the running instance. Keep that file private. Check access under **Settings → Agents · MCP**. See the [MCP guide](MCP.md) for client setup and examples.
+### Connect an agent on the server
+
+Configure the agent client on the library host to start the matching `polka-server --mcp` executable as the library owner. Use the same `POLKA_DATA` as the service. Start the regular server once first to create or migrate the profile. The client communicates over standard input and output. A browser connection or SSH tunnel on another computer does not change which library a local MCP process opens.
+
+In the development build, the owner sets **Settings → Agents · MCP → Library access**. Existing restrictions survive migration. Plain `--mcp` allows at most reading and adding. Use `--mcp --read-only` for inspection, including with 1.4. Editing requires both owner approval and `--mcp --access read_write`. Trash, board version recovery and tag merging require **Full access** and `--mcp --access full`. Refresh the client’s tool list after a change. Check `library_overview.access` before writing.
+
+Keep the service reachable on loopback for writes while it owns the library. Polka checks the session and the required permission on its private local route. Keep `polka-mcp.session` and every key file private. No public MCP endpoint, sign-in key or device key is needed in the client configuration. When the service is stopped, MCP can still read the existing database and takes the instance lock for each write. To disable access, choose **Off** in the owner settings. See the [MCP guide](MCP.md) for the tool reference, previews and recovery.
 
 ## Limits
 

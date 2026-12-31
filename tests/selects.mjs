@@ -93,7 +93,7 @@ try {
   const batch = page.getByLabel('Подборка ссылок')
   await batch.fill('https://example.test/one')
   await folder.click()
-  await input.press('Control+Enter')
+  await input.press('ControlOrMeta+Enter')
   assert.ok(await input.isVisible())
   assert.equal(await batch.inputValue(), 'https://example.test/one')
   assert.equal((await db.rpc('state')).items.length, 0)
@@ -127,7 +127,7 @@ try {
     await fits(popup)
     assert.ok(await focused(input))
     if (width === 370) await folder.focus()
-    await press('Control+Enter')
+    await press('ControlOrMeta+Enter')
     assert.ok(await input.isVisible())
     await press('Escape')
     await popup.waitFor(hidden)
@@ -143,7 +143,7 @@ try {
   assert.equal(await folder.innerText(), name)
   await fits(folder)
   await fits(page.getByRole('button', { name: 'Добавить', exact: true }))
-  await folder.press('Control+Enter')
+  await folder.press('ControlOrMeta+Enter')
   await page.waitForFunction(() => window.closes === 1)
   assert.deepEqual(
     (await db.rpc('state')).items.map((item) => item.folder),

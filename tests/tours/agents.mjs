@@ -3,7 +3,7 @@ import { clients, connectionFor, setupPrompt } from '../../src/mcp.ts'
 
 export default async function agents({ page, B, hold, click, move, point, wait }) {
   const dialog = page.getByRole('dialog')
-  const picker = dialog.getByRole('combobox')
+  const picker = dialog.locator('.agent-picker')
   const command = dialog.locator('.connection-code')
   const prompt = dialog.locator('.prompt-code')
   const demo = { command: 'C:\\Apps\\Polka\\Polka.exe', windows: true, readOnly: false }

@@ -1,8 +1,92 @@
 //! The installed app and the standalone website can both provide a clean extension.
 //! Keep the payload explicit so local development artifacts can never get bundled.
-use anyhow::{ensure, Result};
+use crate::store::{Entry, Request, Shared};
+use anyhow::{ensure, Context, Result};
+use serde::{de::IgnoredAny, Deserialize};
+use serde_json::{json, Value};
 use std::io::{Cursor, Write};
 use std::path::{Path, PathBuf};
+
+// Do not deserialize extension input into a general RPC request. In particular,
+// a guessed tag ID must never become a way to inspect or edit the library.
+#[derive(Default, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+struct CaptureItem {
+    title: String,
+    url: String,
+    body: String,
+    screenshot: String,
+}
+
+#[derive(Default, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub(crate) struct Capture {
+    op: String,
+    items: Vec<CaptureItem>,
+    tagged_items: Vec<CaptureItem>,
+    tag_names: Vec<String>,
+    // Older untagged clients can include these. Always add to Inbox.
+    ids: Option<IgnoredAny>,
+    folder: Option<IgnoredAny>,
+}
+
+pub(crate) fn save(lib: &Shared, data: Capture) -> Result<Value> {
+    if data.op == "verify" {
+        ensure!(
+            data.items.is_empty()
+                && data.tagged_items.is_empty()
+                && data.tag_names.is_empty()
+                && data.folder.is_none()
+                && data.ids.is_none(),
+            "Неверная команда"
+        );
+        return Ok(json!({"ok":true}));
+    }
+    // 1.4 accepts any operation with `items` as a regular save and silently
+    // ignores extra fields. A separate envelope makes older servers fail closed.
+    let tagged = data.op == "addTagged";
+    let items = if tagged {
+        ensure!(
+            data.items.is_empty()
+                && data.folder.is_none()
+                && data.ids.is_none()
+                && !data.tag_names.is_empty(),
+            "Проверьте теги для сохранения"
+        );
+        crate::tags::validate_names(&data.tag_names).context("Проверьте теги для сохранения")?;
+        data.tagged_items
+    } else {
+        ensure!(
+            data.tag_names.is_empty() && data.tagged_items.is_empty(),
+            "Проверьте теги для сохранения"
+        );
+        data.items
+    };
+    ensure!(
+        (1..=250).contains(&items.len()),
+        "Нужно от 1 до 250 материалов"
+    );
+    let value = lib.execute(Request {
+        op: "add".into(),
+        items: items
+            .into_iter()
+            .map(|item| Entry {
+                title: item.title,
+                url: item.url,
+                body: item.body,
+                screenshot: item.screenshot,
+                ..Entry::default()
+            })
+            .collect(),
+        tag_names: data.tag_names,
+        ..Request::default()
+    })?;
+    // Never return matches, IDs, names or tag conflicts to an add-only token.
+    Ok(json!({
+        "count": value["count"],
+        "repeated": value["duplicates"].as_array().map_or(0, Vec::len)
+    }))
+}
 
 macro_rules! assets {
     ($($name:literal),+ $(,)?) => {
@@ -85,6 +169,69 @@ pub fn unpack(root: &Path) -> Result<PathBuf> {
 
 #[cfg(test)]
 mod tests {
+    use super::*;
+
+    #[test]
+    fn tagged_capture_is_append_only_and_returns_only_counts() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let lib = crate::store::Library::open(dir.path().into())?;
+        let capture = |v| save(&lib, serde_json::from_value(v)?);
+        let state = || {
+            lib.execute(Request {
+                op: "state".into(),
+                ..Request::default()
+            })
+        };
+        assert_eq!(capture(json!({"op":"verify"}))?, json!({"ok":true}));
+        let first = json!({"url":"https://lesson.invalid/first"});
+        // A legacy request cannot choose a folder or invoke a different RPC.
+        capture(json!({"op":"purge","ids":[1],"folder":99,"items":[first]}))?;
+        let second = json!({"url":"https://lesson.invalid/second"});
+        let tagged = |items: Value, names: Value| {
+            capture(json!({"op":"addTagged","tagged_items":items,"tag_names":names}))
+        };
+        assert_eq!(
+            tagged(json!([first, second]), json!(["#World", "WORLD", "夜 景"]))?,
+            json!({"count":1,"repeated":1})
+        );
+        let before = state()?;
+        assert_eq!(before["items"][1]["folder"], 0);
+        assert_eq!(before["tags"].as_array().unwrap().len(), 2);
+        assert_eq!(before["itemTags"], json!([[2, 1], [2, 2]]));
+        assert_eq!(
+            tagged(json!([second]), json!(["Not created"]))?,
+            json!({"count":0,"repeated":1})
+        );
+        let third = json!({"url":"https://lesson.invalid/third"});
+        for invalid in [
+            json!({"op":"state"}),
+            json!({"op":"verify","items":[third]}),
+            json!({"op":"addTagged","items":[third],"tag_names":["X"]}),
+            json!({"op":"addTagged","tagged_items":[third],"tag_names":["X"],"ids":[1]}),
+            json!({"op":"addTagged","tagged_items":[third],"tag_names":["X"],"folder":1}),
+            json!({"op":"addTagged","tagged_items":[third],"tag_names":["X"],"tag_ids":[1]}),
+            json!({"op":"addTagged","tagged_items":[{"body":"Text","tag_ids":[1]}],"tag_names":["X"]}),
+            json!({"items":[{"body":"Text","tag_names":["X"]}]}),
+            json!({"items":[{"body":"Text","tag_ids":[1]}]}),
+            json!({"items":[third],"tag_ids":[1]}),
+            json!({"items":[third],"tag_names":["X"]}),
+        ] {
+            assert!(capture(invalid).is_err());
+        }
+        for invalid in [
+            json!([]),
+            json!(["#"]),
+            json!(["valid", "x".repeat(101)]),
+            json!(vec!["X"; 129]),
+        ] {
+            assert!(tagged(json!([third]), invalid).is_err());
+        }
+        assert!(tagged(json!(vec![third.clone(); 251]), json!(["X"])).is_err());
+        assert!(tagged(json!([third,{"url":"file:///invalid"}]), json!(["X"])).is_err());
+        assert_eq!(state()?, before);
+        Ok(())
+    }
+
     #[test]
     fn install_matches_download_and_preserves_local_changes() {
         let root = tempfile::tempdir().unwrap();

@@ -38,9 +38,9 @@
   <link rel="icon" type="image/svg+xml" href="mark.svg">
   <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="media/folder.webp" as="image">
-  <link rel="stylesheet" href="style.css?v=4471164757ff">
+  <link rel="stylesheet" href="style.css?v=523e396e6dee">
   <noscript><style>.menu,.chooser,.prompts,.copy{display:none}.prompt-text p::before{display:none}.showcase noscript{display:block;text-align:center;padding:1em}.showcase noscript a{text-decoration:underline}</style></noscript>
-  <script src="site.js?v=481da2380962" defer></script>
+  <script src="site.js?v=73fd9ac2af90" defer></script>
   <script src="tours.js?v=b7c65815a6db" defer></script>
   <script src="disclosures.js?v=d49196553ca6" defer></script>
 </head>
@@ -307,9 +307,18 @@
   </section>
     <section id="downloads" class="downloads wrap" aria-labelledby="download-title">
       <div class="intro">
+        <p class="release-label">ダウンロード可能なバージョン · Polka 1.4.0</p>
         <h2 id="download-title">Polka をダウンロード</h2>
         <p>Polka は 8 言語に対応しています。1 台ならアプリだけで使えます。2 台で使うには、両方で同じクラウドフォルダを選ぶか、ご自身のサーバーに接続してください。</p>
         <div class="sub-links"><a class="text-link" href="https://github.com/kuderr/polka/releases/latest">最新リリース <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a> <a class="text-link" href="https://github.com/kuderr/polka/releases/latest/download/SHA256SUMS.txt">SHA-256 <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a></div>
+        <details id="development" class="development-preview">
+          <summary><span><span class="preview-title">開発中</span><span class="preview-status">1.4.0 の配布版には含まれません</span></span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
+          <div class="preview-content">
+            <p>ソースからのビルドは別途テストしています。上のデモは公開済みのアプリを紹介しています。</p>
+            <ul><li>開いているボードを検索し、入ってくる接続や出ていく接続をたどる。</li><li>任意のタグ、ボードのルート、ボード間のリンクを使う。</li><li>ノート全文を Markdown として保存し、エージェント用にカード ID をコピーする。</li><li>読み取り・編集・復元の権限を分け、バージョンを確認して MCP の変更をプレビューする。</li></ul>
+            <p class="preview-warning">テスト専用のライブラリを使用してください。Polka 1.4.0 では開発版のデータベースや形式 4 のバックアップを開けません。</p>
+          </div>
+        </details>
       </div>
       <div class="systems">
         <div class="platform" id="windows">

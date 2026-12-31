@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import path from 'node:path'
-import { launchBrowser } from './browser.mjs'
+import { launchBrowser, pressTab } from './browser.mjs'
 import { dir, fresh, start, wait } from './fixture.mjs'
 
 const db = await start(await fresh())
@@ -41,6 +41,12 @@ try {
     viewport: { width: 1280, height: 900 },
   })
   page.setDefaultTimeout(7500)
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { readText: async () => '', writeText: async () => {} },
+    })
+  })
   await page.route(/^https?:\/\/(?!127\.0\.0\.1:)/, (route) => route.abort('blockedbyclient'))
   const errors = []
   page.on('pageerror', (e) => errors.push(e.message))
@@ -127,6 +133,14 @@ try {
           if (hidden) return !inside && hide
           const dimmed = el.closest('.outside-focus') || el.querySelector('.outside-focus')
           if (inside) return !dimmed
+          if (!hide && el.matches('.node-card.focus-target'))
+            return (
+              dimmed &&
+              getComputedStyle(el).pointerEvents !== 'none' &&
+              el.tabIndex === 0 &&
+              !el.closest('[inert]') &&
+              el.querySelector('.board-node-content[inert][aria-hidden="true"]')
+            )
           return (
             !hide &&
             dimmed &&
@@ -162,12 +176,26 @@ try {
     )
   }
   async function tabPastOutside() {
-    // B is the last visible card. Neither direction should visit the controls on C–F.
+    // Dim mode exposes only outside wrappers, never their inert controls.
+    // Hide mode removes both wrappers and descendants from the keyboard order.
+    const targets = await page
+      .locator('.node-card.focus-target')
+      .evaluateAll((els) => els.map((el) => el.dataset.id))
+    const root = await page.locator('.focus-root').getAttribute('data-id')
     await mark('b').focus()
-    await page.keyboard.press('Tab')
+    for (const id of targets) {
+      await pressTab(page)
+      assert.ok(await card(id).evaluate((el) => el === document.activeElement))
+    }
+    await pressTab(page)
     assert.ok(await button('Указатель').evaluate((el) => el === document.activeElement))
-    await page.keyboard.press('Shift+Tab')
+    for (const id of [...targets].reverse()) {
+      await pressTab(page, true)
+      assert.ok(await card(id).evaluate((el) => el === document.activeElement))
+    }
+    await pressTab(page, true)
     assert.ok(await mark('b').evaluate((el) => el === document.activeElement))
+    assert.equal(await page.locator('.focus-root').getAttribute('data-id'), root)
   }
 
   await page.goto(db.url)
@@ -199,7 +227,7 @@ try {
   await card(freshNode.id).click()
   await button('Фокус', options).click()
   await button('Скрыть остальные', focus).click()
-  await page.keyboard.press('Control+d')
+  await page.keyboard.press('ControlOrMeta+d')
   await button('Приглушить остальные', focus).waitFor()
   await page.locator('.react-flow__pane').click({ button: 'right', position: { x: 235, y: 220 } })
   await page.getByRole('menuitem', { name: 'Новый стикер', exact: true }).click()
@@ -216,7 +244,7 @@ try {
       await selectedNote.click({ button: 'right' })
       await page.getByRole('menuitem', { name: 'Дублировать', exact: true }).click()
     },
-    () => page.keyboard.press('Control+d'),
+    () => page.keyboard.press('ControlOrMeta+d'),
   ]) {
     const previous = await selectedNote.getAttribute('data-id')
     await button('Фокус', options).click()
@@ -229,12 +257,12 @@ try {
   // Select all is limited to the focus area. Removing the last root exits focus.
   await button('Фокус', options).click()
   await card(freshNode.id).waitFor({ state: 'hidden' })
-  await page.keyboard.press('Control+a')
+  await page.keyboard.press('ControlOrMeta+a')
   await page.keyboard.press('Delete')
   await focus.waitFor({ state: 'hidden' })
   await checkMarks(freshNode.id, freshNode.id)
   await persisted(async () => (await read(freshBoard)).scene.nodes.length, 4)
-  await page.keyboard.press('Control+z')
+  await page.keyboard.press('ControlOrMeta+z')
   await persisted(async () => (await read(freshBoard)).scene.nodes.length, 5)
 
   const graph = await create('Цепочки', { nodes, edges })
@@ -281,17 +309,17 @@ try {
   await mark('a').click()
   await checkMarks('a')
   await persisted(() => marked(graph), 'a')
-  await page.keyboard.press('Control+z')
+  await page.keyboard.press('ControlOrMeta+z')
   await checkMarks('')
-  await page.keyboard.press('Control+Shift+z')
+  await page.keyboard.press('ControlOrMeta+Shift+z')
   await checkMarks('a')
   await page.keyboard.press('Escape')
   await card('b').click()
-  await card('c').click({ modifiers: ['Control'] })
+  await card('c').click({ modifiers: ['ControlOrMeta'] })
   await button('Готово', options).click()
   await checkMarks('abc')
   await persisted(() => marked(graph), 'abc')
-  await page.keyboard.press('Control+z')
+  await page.keyboard.press('ControlOrMeta+z')
   await checkMarks('a')
   await persisted(() => marked(graph), 'a')
   assert.equal(await steps(first), '')
@@ -360,6 +388,7 @@ try {
     await page.keyboard.press('f')
     await button(hide ? 'Скрыть остальные' : 'Приглушить остальные', focus).click()
     await area('ab', hide)
+    assert.equal(await page.locator('.focus-target').count(), hide ? 0 : 4)
     // Pan once to keep room for C on the right, independently of the initial fit.
     const box = await page.locator('.work-area').boundingBox()
     const x = box.x + box.width / 2
@@ -370,7 +399,7 @@ try {
     const panned = await transform()
     assert.notEqual(panned, initialCamera)
     for (const expected of ['ab', 'a']) {
-      await card('b').click({ modifiers: ['Control'] })
+      await card('b').click({ modifiers: ['ControlOrMeta'] })
       assert.equal(await selected(), expected)
       await area('ab', hide)
     }
@@ -403,6 +432,125 @@ try {
   }
   if (preview) await source(local)
 
+  // Outside dim wrappers are deliberate navigation targets at every depth.
+  // Root replacement never refits or overwrites the original exit snapshot.
+  for (const [mode, initialArea, joined] of [
+    ['Соседи', 'ab', 'de'],
+    ['Выбранное', 'a', 'd'],
+    ['Вся цепочка', 'abc', 'de'],
+  ]) {
+    await card('a').click()
+    await page.keyboard.press('f')
+    await button(mode, focus).click()
+    await area(initialArea)
+    // Keep all outside targets on screen without changing the Focus fit policy.
+    for (let i = 0; i < 3; i++) await button('Уменьшить').click()
+    if (mode === 'Соседи') {
+      for (const modifiers of [['ControlOrMeta'], ['Shift'], ['Alt']]) {
+        await card('d').click({ modifiers })
+        await area(initialArea)
+        assert.equal(await selected(), 'a')
+      }
+      await card('d').click({ button: 'right' })
+      assert.equal(await page.getByRole('menu').count(), 0)
+      await area(initialArea)
+      await card('d').dispatchEvent('click', { button: 0, detail: 2 })
+      await area(initialArea)
+      const progress = await mark('d').boundingBox()
+      await page.mouse.click(progress.x + progress.width / 2, progress.y + progress.height / 2)
+      await area(initialArea)
+      await card('d').focus()
+      await page.keyboard.press('Enter')
+      await page.keyboard.press('F2')
+      assert.equal(await page.getByRole('dialog').count(), 0)
+      assert.equal(await page.locator('.board-editor').count(), 0)
+      // The dim-wrapper editing guard must not swallow a configured command.
+      const shortcuts = await page.evaluate(() => localStorage.getItem('polka.shortcuts'))
+      await page.evaluate(() => {
+        const saved = JSON.parse(localStorage.getItem('polka.shortcuts') || '{}')
+        localStorage.setItem('polka.shortcuts', JSON.stringify({ ...saved, boardFind: 'Shift+F2' }))
+        window.dispatchEvent(new StorageEvent('storage', { key: 'polka.shortcuts' }))
+      })
+      await card('d').focus()
+      await page.keyboard.press('Shift+F2')
+      await page.locator('.board-find input:focus').waitFor()
+      await page.keyboard.press('Escape')
+      await page.locator('.board-find').waitFor({ state: 'hidden' })
+      await page.evaluate((previous) => {
+        if (previous === null) localStorage.removeItem('polka.shortcuts')
+        else localStorage.setItem('polka.shortcuts', previous)
+        window.dispatchEvent(new StorageEvent('storage', { key: 'polka.shortcuts' }))
+      }, shortcuts)
+      await area(initialArea)
+      await card('d').focus()
+      await page.keyboard.press('Shift+Space')
+      await area(initialArea)
+      // Space on a toolbar button must keep its native activation, but a
+      // pointer click elsewhere while it is held must not follow a branch.
+      const zoomButton = button('Увеличить')
+      const beforeHeldSpace = await transform()
+      await zoomButton.focus()
+      await page.keyboard.down('Space')
+      await card('d').click()
+      await page.keyboard.up('Space')
+      await area(initialArea)
+      assert.equal(await selected(), 'a')
+      assert.equal(await page.locator('.focus-root').getAttribute('data-id'), 'a')
+      assert.equal(await transform(), beforeHeldSpace)
+      // Releasing Space clears the guard and still activates a focused button.
+      await zoomButton.focus()
+      await page.keyboard.press('Space')
+      assert.notEqual(await transform(), beforeHeldSpace)
+      await button('Уменьшить').click()
+      await area(initialArea)
+      // No node drag callback exists on outside targets. Even a 5px pan
+      // inside the same snap cell must cancel navigation on pointer release.
+      const d = await card('d').boundingBox()
+      const x = d.x + d.width / 2,
+        y = d.y + d.height / 2
+      await page.mouse.move(x, y)
+      await page.mouse.down()
+      await page.mouse.move(x + 5, y, { steps: 3 })
+      await page.mouse.up()
+      await area(initialArea)
+      assert.equal(await selected(), 'a')
+      await card('d').focus()
+      await page.keyboard.down('Space')
+      await page.mouse.move(x + 5, y)
+      await page.mouse.down()
+      await page.mouse.move(x + 32, y, { steps: 4 })
+      await page.mouse.up()
+      await page.keyboard.up('Space')
+      await area(initialArea)
+    }
+    const stationary = await transform()
+    for (const [id, visible, input] of [
+      ['d', joined, 'click'],
+      ['a', initialArea, 'keyboard'],
+      ['e', mode === 'Выбранное' ? 'e' : 'de', 'keyboard'],
+      ['f', 'f', 'keyboard'],
+      ['a', initialArea, 'touch'],
+      ['f', 'f', 'touch'],
+      ['d', joined, 'keyboard'],
+    ]) {
+      if (input === 'keyboard') {
+        await card(id).focus()
+        await page.keyboard.press('Space')
+      } else if (input === 'touch') await card(id).tap()
+      else await card(id).click()
+      await area(visible)
+      assert.equal(await selected(), id)
+      assert.equal(await page.locator('.focus-root').getAttribute('data-id'), id)
+      assert.equal(await focus.locator('.focus-count').innerText(), visible.length + ' / 6')
+      assert.equal(await transform(), stationary)
+      assert.deepEqual(await read(graph), before)
+    }
+    await button('Соседи', focus).click()
+    await page.keyboard.press('Escape')
+    await restored()
+    assert.equal(await selected(), 'a')
+  }
+
   await card('a').click()
   await button('Снять отметку', options).waitFor()
   await button('Фокус', options).click()
@@ -410,7 +558,7 @@ try {
   await area('ab')
   await tabPastOutside()
   await mark('a').focus()
-  await page.keyboard.press('Tab')
+  await pressTab(page)
   assert.ok(await card('b').evaluate((el) => el === document.activeElement))
   await area('ab')
   await page.keyboard.press('Space')
@@ -462,7 +610,7 @@ try {
   await page.reload()
   await checkMarks('b', 'abd')
   // A bulk update skips unrelated cards. Undo must leave B as it was.
-  await page.keyboard.press('Control+a')
+  await page.keyboard.press('ControlOrMeta+a')
   await button('Готово', options).click()
   await checkMarks('abd', 'abd')
   await persisted(() => steps(first), 'abd')
@@ -495,6 +643,86 @@ try {
   assert.equal(await marked(copy), 'b')
   assert.deepEqual(await read(graph), before)
 
+  // A last-painted outside drawing must not turn its whole bounding box into
+  // a hit target. Real pointer hit testing, not just CSS contracts, decides it.
+  const inkBoard = await create('Рисунок над карточкой', {
+    nodes: [
+      { ...nodes[0], x: 0, y: 0 },
+      { ...nodes[3], x: 300, y: 0 },
+      {
+        id: 'ink',
+        kind: 'ink',
+        x: 300,
+        y: 0,
+        w: 230,
+        h: 180,
+        weight: 8,
+        points: [
+          [20, 40],
+          [65, 40],
+          [110, 40],
+          [160, 40],
+          [210, 40],
+        ],
+      },
+    ],
+    edges: [],
+  })
+  const inkBefore = await read(inkBoard)
+  await visit('Рисунок над карточкой')
+  await card('a').click()
+  await page.keyboard.press('f')
+  if (await button('Приглушить остальные', focus).isVisible())
+    await button('Приглушить остальные', focus).click()
+  for (let i = 0; i < 3; i++) await button('Уменьшить').click()
+  const drawing = page.locator('.node-ink[data-id="ink"]')
+  await drawing.locator('.board-node-content[inert][aria-hidden="true"]').waitFor({ state: 'attached' })
+  assert.equal(await drawing.getAttribute('tabindex'), '0')
+  const inkCamera = await transform()
+  async function inkRoot(id) {
+    await page.waitForFunction(
+      (id) => document.querySelector('.focus-root')?.getAttribute('data-id') === id,
+      id
+    )
+    assert.equal(await transform(), inkCamera)
+    assert.deepEqual(await read(inkBoard), inkBefore)
+  }
+  async function inkHit(x, y, expected) {
+    const point = await drawing.evaluate(
+      (el, { x, y }) => {
+        const r = el.getBoundingClientRect()
+        return { x: r.left + (r.width * x) / 230, y: r.top + (r.height * y) / 180 }
+      },
+      { x, y }
+    )
+    assert.equal(
+      await page.evaluate(
+        ({ x, y }) => document.elementFromPoint(x, y)?.closest('.react-flow__node')?.getAttribute('data-id'),
+        point
+      ),
+      expected
+    )
+    await page.mouse.click(point.x, point.y)
+    await inkRoot(expected)
+  }
+  await inkHit(115, 130, 'd')
+  await card('a').focus()
+  await page.keyboard.press('Space')
+  await inkRoot('a')
+  await inkHit(80, 40, 'ink')
+  await card('a').focus()
+  await page.keyboard.press('Space')
+  await inkRoot('a')
+  await card('d').focus()
+  await pressTab(page)
+  assert.ok(await drawing.evaluate((el) => el === document.activeElement))
+  await page.keyboard.press('Space')
+  await inkRoot('ink')
+  await page.keyboard.press('Escape')
+  await focus.waitFor({ state: 'hidden' })
+  assert.deepEqual(await read(inkBoard), inkBefore)
+  await visit('Цепочки')
+
   await page.emulateMedia({ colorScheme: 'dark' })
   await page.setViewportSize({ width: 360, height: 800 })
   await source(local, undefined, true)
@@ -514,7 +742,7 @@ try {
   assert.deepEqual(await read(graph), before)
   assert.deepEqual(errors, [])
   console.log(
-    'BOARD FOCUS PASS · first save, Tab, Space, neighbor navigation, camera, multi-select, chains, add, duplicate, delete, plan changes, undo, reload and touch'
+    'BOARD FOCUS PASS · first save, inert descendants, outside D/E/F at all depths, Tab, Space, pan cancellation, neighbor navigation, camera, multi-select, chains, add, duplicate, delete, plan changes, undo, reload and touch'
   )
 } finally {
   await browser?.close()

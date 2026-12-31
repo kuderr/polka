@@ -47,26 +47,31 @@ import { cn } from './lib/utils'
 import { MenuItems, keepActiveFocus } from './MenuItems'
 import type { Store } from './useLibrary'
 import type { TrashBoardTarget } from './TrashBoard'
+import type { CardAnchor } from './markdown'
 type Node = React.ReactNode
 export type Action = {
   name: string
+  hint?: string
   icon?: Node
-  on: () => void
+  on: (focusOrigin?: Element | null) => void
   warn?: boolean
   shortcut?: string
   checked?: boolean
   disabled?: boolean
 }
 export type Actions = (Action | false | null | 'line')[]
+export type CardTarget = { type: 'detail'; id: number; anchor?: CardAnchor }
 export type Panel =
-  | { type: 'add' | 'settings' | 'collect' | 'pickItems' }
-  | { type: 'folder'; folder?: FolderT; parent: number }
+  | { type: 'add' | 'settings' | 'pickItems' }
+  | { type: 'collect'; tags?: import('./model').TagAssignment }
+  | { type: 'folder'; folder?: FolderT; parent: number; focusOrigin?: Element | null }
   | { type: 'plan'; plan?: { name: string; id: number } }
   | { type: 'move' | 'pickPlan' | 'remove'; ids: number[] }
+  | { type: 'tags'; ids: number[] }
   | { type: 'deleteFolder' | 'deletePlan'; id: number }
   | TrashBoardTarget
-  | { type: 'detail'; id: number }
-  | { type: 'uses'; id: number; back?: boolean }
+  | CardTarget
+  | { type: 'uses'; id: number; back?: CardTarget }
   | null
 export type Show = (p: Panel) => void
 export function Hint({ label, children }: { label: string; children: Node }) {
@@ -146,7 +151,32 @@ export function Menu({
     </DropdownMenu>
   )
 }
+export function SearchStatus({ error, retry }: { error?: string; retry: () => void }) {
+  return (
+    <div
+      role="status"
+      className="text-muted-foreground flex flex-wrap items-center justify-center gap-2 p-2 text-center text-sm wrap-anywhere"
+    >
+      {error || tr('Ищем в заметках…')}
+      {error && (
+        <Button type="button" size="sm" variant="outline" onClick={retry}>
+          {tr('Повторить')}
+        </Button>
+      )}
+    </div>
+  )
+}
+
 export const ModalVisible = React.createContext(true)
+// Keep the last committed open branch/props until Radix finishes its exit.
+// Context still reaches the retained Dialog, so it can close naturally.
+export function useExitSnapshot<T>(value: T, exiting: boolean) {
+  const snapshot = React.useRef(value)
+  React.useLayoutEffect(() => {
+    if (!exiting) snapshot.current = value
+  })
+  return exiting ? snapshot.current : value
+}
 export function Modal({
   title,
   close,
@@ -155,8 +185,10 @@ export function Modal({
   description,
   hideTitle = false,
   showCloseButton = true,
+  onOpenAutoFocus,
   onCloseAutoFocus,
   onKeyDownCapture,
+  focusOrigin,
 }: {
   title: string
   close: () => void
@@ -165,11 +197,14 @@ export function Modal({
   description?: string
   hideTitle?: boolean
   showCloseButton?: boolean
+  onOpenAutoFocus?: (event: Event) => void
   onCloseAutoFocus?: (event: Event) => void
   onKeyDownCapture?: React.KeyboardEventHandler<HTMLDivElement>
+  focusOrigin?: Element | null
 }) {
   return (
     <Dialog
+      focusOrigin={focusOrigin}
       open={React.useContext(ModalVisible)}
       onOpenChange={(v) => {
         if (!v) close()
@@ -177,6 +212,7 @@ export function Modal({
     >
       <DialogContent
         showCloseButton={showCloseButton}
+        onOpenAutoFocus={onOpenAutoFocus}
         onCloseAutoFocus={onCloseAutoFocus}
         onKeyDownCapture={onKeyDownCapture}
         className={cn('rounded-2xl p-5 sm:p-6 max-h-[92dvh] overflow-y-auto gap-4', width)}
@@ -527,6 +563,13 @@ function TypeFile({ i }: { i: Item }) {
   if (['mp4', 'mkv', 'mov', 'webm'].includes(ext)) return <FileVideo />
   return i.kind === 'image' ? <FileImage /> : ext === 'pdf' || ext === 'txt' ? <FileText /> : <File />
 }
+// A line clamp still asks the browser to lay out the entire note. Keep the
+// short visual preview bounded without splitting a UTF-16 surrogate pair.
+function previewText(text: string) {
+  if (text.length <= 1024) return text
+  const end = text.charCodeAt(1023)
+  return text.slice(0, end >= 0xd800 && end <= 0xdbff ? 1023 : 1024)
+}
 export function Preview({
   it: i,
   api,
@@ -539,7 +582,7 @@ export function Preview({
   small?: boolean
 }) {
   const pending = i.state === 'fetching' || i.state === 'pending'
-  const summary = !i.cover && !small && i.kind === 'link' ? excerpt(i) : ''
+  const summary = !i.cover && !small && i.kind === 'link' ? previewText(excerpt(i)) : ''
   const variant = i.folder ? i.folder % 5 : domain(i.url).length % 5
   return (
     <div className={cn('preview', i.kind, !i.cover && 'fallback', large && 'large', small && 'small')}>
@@ -549,7 +592,7 @@ export function Preview({
         small ? (
           <FileText />
         ) : (
-          <span className="note-text">{i.body || i.title}</span>
+          <span className="note-text">{previewText(i.body || i.title)}</span>
         )
       ) : i.kind === 'link' ? (
         <div className={cn('link-art', summary && 'with-snippet')} data-variant={variant}>

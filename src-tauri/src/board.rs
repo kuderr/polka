@@ -1,8 +1,15 @@
 //! Boards store geometry, text and references. Titles, previews and originals stay on the shelf.
+mod backlinks;
+mod history;
+mod purge;
+mod references;
 mod trash;
 
 use crate::store::{folder_exists, now, Request, MB};
 use anyhow::{bail, ensure, Context, Result};
+pub(crate) use backlinks::backlinks;
+pub(crate) use history::{historical_scene, remember, trim_history, versions};
+pub(crate) use references::{Link, Pin};
 use rusqlite::{params, Connection, OptionalExtension, Transaction};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -10,14 +17,51 @@ use std::collections::HashSet;
 
 const CONFLICT: &str = "Доска изменилась в другом окне";
 
-#[derive(Default, Debug, Serialize, Deserialize)]
+#[derive(Default, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Scene {
     nodes: Vec<Block>,
     edges: Vec<Wire>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pins: Vec<Pin>,
 }
 
-#[derive(Default, Debug, Serialize, Deserialize)]
+impl Scene {
+    // Completion marks live in a separate table or column. Never silently
+    // discard inline marks when updating an existing stored graph.
+    pub(crate) fn from_storage(body: &str) -> Result<Self> {
+        let scene: Self = serde_json::from_str(body)?;
+        ensure!(
+            scene.nodes.iter().all(|node| node.done.is_none()),
+            "В архиве неверные отметки готовности на доске"
+        );
+        Ok(scene)
+    }
+
+    // All writers must produce the same bytes for the same graph. This also
+    // keeps no-op saves from advancing the version after a dictionary edit.
+    pub(crate) fn encode(&self) -> Result<String> {
+        let body = serde_json::to_string(self)?;
+        ensure!(
+            body.len() <= 8 * MB,
+            "Доска больше 8 МБ. Разделите её на несколько"
+        );
+        Ok(body)
+    }
+
+    fn matches_stored_graph(&self, body: &str) -> Result<bool> {
+        // A v3 writer may omit defaults or use a different key order. Preserve
+        // those original bytes if the materialized graph has not changed.
+        // Compare completion marks independently against board_done.
+        let mut previous = Self::from_storage(body)?;
+        for (old, next) in previous.nodes.iter_mut().zip(&self.nodes) {
+            old.done = next.done;
+        }
+        Ok(previous == *self)
+    }
+}
+
+#[derive(Default, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 struct Block {
     id: String,
@@ -35,6 +79,12 @@ struct Block {
     tone: String,
     weight: f64,
     points: Vec<[f64; 2]>,
+    #[serde(rename = "tagIds", skip_serializing_if = "Vec::is_empty")]
+    tag_ids: Vec<i64>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    common: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    link: Option<Link>,
 }
 
 // Omission is valid. An explicit value must be boolean, including on cards.
@@ -42,7 +92,7 @@ fn read_done<'de, D: serde::Deserializer<'de>>(input: D) -> Result<Option<bool>,
     bool::deserialize(input).map(Some)
 }
 
-#[derive(Default, Debug, Serialize, Deserialize)]
+#[derive(Default, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 struct Wire {
     id: String,
@@ -54,14 +104,29 @@ struct Wire {
     tone: String,
     dashed: bool,
     plain: bool,
+    #[serde(rename = "tagIds", skip_serializing_if = "Vec::is_empty")]
+    tag_ids: Vec<i64>,
 }
 
-fn valid_key(key: &str) -> bool {
+pub(crate) fn valid_key(key: &str) -> bool {
     !key.is_empty()
         && key.len() <= 72
         && key
             .bytes()
             .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_'))
+}
+
+/// Older scenes may omit defaults and spell whole coordinates as integers.
+/// Compare typed values only when the two JSON representations differ.
+pub(crate) fn same_element(collection: &str, old: &Value, next: &Value) -> Result<bool> {
+    if old == next {
+        return Ok(true);
+    }
+    Ok(match collection {
+        "nodes" => Block::deserialize(old)? == Block::deserialize(next)?,
+        "edges" => Wire::deserialize(old)? == Wire::deserialize(next)?,
+        _ => bail!("Unknown board element collection"),
+    })
 }
 fn tone(v: &str) -> bool {
     matches!(
@@ -108,6 +173,7 @@ fn pack(db: &Connection, scene: &Scene) -> Result<String> {
         scene.nodes.len() <= 3000 && scene.edges.len() <= 5000,
         "Для следующих материалов создайте ещё одну доску"
     );
+    references::validate(db, scene)?;
     let mut ids = HashSet::new();
     let mut ports = HashSet::new();
     let mut cards = HashSet::new();
@@ -174,12 +240,7 @@ fn pack(db: &Connection, scene: &Scene) -> Result<String> {
             "Неверная подпись или вид связи"
         );
     }
-    let body = serde_json::to_string(scene)?;
-    ensure!(
-        body.len() <= 8 * MB,
-        "Доска больше 8 МБ. Разделите её на несколько"
-    );
-    Ok(body)
+    scene.encode()
 }
 pub fn migrate(db: &mut Connection) -> Result<()> {
     let tx = db.transaction()?;
@@ -191,7 +252,8 @@ pub fn migrate(db: &mut Connection) -> Result<()> {
         scene TEXT NOT NULL, done TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS shelf_order(scope INTEGER PRIMARY KEY, version INTEGER NOT NULL, ids TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS library_info(id INTEGER PRIMARY KEY, identity TEXT NOT NULL);
-        PRAGMA user_version=3;")?;
+        PRAGMA user_version=4;")?;
+    history::migrate(&tx)?;
     // A derived reverse index. Keep it out of snapshots and rebuild it when opening
     // a pre-index v3 library. The triggers also cover restore and older clients.
     let indexed: bool = tx.query_row(
@@ -351,18 +413,49 @@ pub fn load(db: &Connection, id: i64) -> Result<Value> {
         .context("Доска не найдена")?;
     let mut scene = serde_json::from_str::<Value>(&body)?;
     let done = completed(db, id)?;
-    if !done.is_empty() {
-        for node in scene["nodes"].as_array_mut().context("Нет данных доски")? {
-            if node["kind"] == "card"
-                && node["item"]
-                    .as_i64()
-                    .is_some_and(|item| done.binary_search(&item).is_ok())
-            {
-                node["done"] = json!(true);
+    with_marks(&mut scene, &done)?;
+    Ok(json!({"id":id,"version":version,"scope":scope,"name":name,"scene":scene}))
+}
+
+fn with_marks(scene: &mut Value, done: &[i64]) -> Result<()> {
+    for node in scene["nodes"].as_array_mut().context("Нет данных доски")? {
+        // A compact v3 scene can omit an origin coordinate. A full board
+        // read must still provide both coordinates for an exact update.
+        let fields = node.as_object_mut().context("Некорректный элемент доски")?;
+        for axis in ["x", "y"] {
+            if !fields.contains_key(axis) {
+                fields.insert(axis.to_owned(), json!(0.0));
             }
         }
+        if node["kind"] == "card"
+            && node["item"]
+                .as_i64()
+                .is_some_and(|item| done.binary_search(&item).is_ok())
+        {
+            node["done"] = json!(true);
+        }
     }
-    Ok(json!({"id":id,"version":version,"scope":scope,"name":name,"scene":scene}))
+    Ok(())
+}
+
+/// Canonical representation used by the board API, including RPC-only card marks.
+pub(crate) fn scene_value(scene: &Scene) -> Result<Value> {
+    let mut value = serde_json::to_value(scene)?;
+    for (node, block) in value["nodes"]
+        .as_array_mut()
+        .context("Нет данных доски")?
+        .iter_mut()
+        .zip(&scene.nodes)
+    {
+        ensure!(
+            block.kind == "card" || block.done.is_none(),
+            "Готовность можно отметить только у карточки"
+        );
+        if block.done == Some(true) {
+            node["done"] = json!(true);
+        }
+    }
+    Ok(value)
 }
 fn title(name: &str) -> Result<&str> {
     let n = name.trim();
@@ -372,7 +465,7 @@ fn title(name: &str) -> Result<&str> {
     );
     Ok(n)
 }
-fn bump(v: i64) -> Result<i64> {
+pub(crate) fn bump(v: i64) -> Result<i64> {
     ensure!(
         (0..9_007_199_254_740_000).contains(&v),
         "Неверная версия доски"
@@ -408,7 +501,30 @@ pub fn change(db: &Transaction<'_>, r: &Request) -> Result<Value> {
     let id = match r.op.as_str() {
         "saveBoard" => {
             let scene = r.scene.as_ref().context("Нет данных доски")?;
+            if r.source_board != 0 {
+                ensure!(
+                    r.source_board > 0 && r.id == 0 && r.board_format == 4 && !r.agent,
+                    "Неверный номер доски"
+                );
+            }
+            if r.source_board != 0 || references::extended(scene) {
+                ensure!(
+                    !r.generation.is_empty(),
+                    "Библиотека изменилась. Скопируй ввод и открой окно заново."
+                );
+                crate::store::check_generation(db, &r.generation)?;
+            }
+            if r.id > 0 && (r.board_format < 4 || r.generation.is_empty()) {
+                references::check_legacy_write(db, r.id, scene)?;
+            }
             let body = pack(db, scene)?;
+            references::check_targets(db, r.id, r.source_board, scene)?;
+            let mut done: Vec<_> = scene
+                .nodes
+                .iter()
+                .filter(|node| node.done == Some(true))
+                .map(|node| node.item)
+                .collect();
             let board = if r.id == 0 {
                 check_scope(db, r.scope)?;
                 ensure!(r.version == 0, CONFLICT);
@@ -419,6 +535,29 @@ pub fn change(db: &Transaction<'_>, r: &Request) -> Result<Value> {
                 .context("Здесь уже есть доска с таким названием")?;
                 db.last_insert_rowid()
             } else {
+                // Older clients use a successful save as a version barrier.
+                // Current clients can skip an identical autosave, including
+                // the separate completion marks. A restore always makes a head.
+                if r.board_format == 4 && !r.agent {
+                    let different = db
+                        .query_row(
+                            "SELECT nullif(scene,?) FROM boards WHERE id=? AND version=? AND scope=?",
+                            params![body, r.id, r.version, r.scope],
+                            |r| r.get::<_, Option<String>>(0),
+                        )
+                        .context(CONFLICT)?;
+                    let same = match different {
+                        None => true,
+                        Some(raw) => scene.matches_stored_graph(&raw)?,
+                    };
+                    if same {
+                        done.sort_unstable();
+                        if completed(db, r.id)? == done {
+                            return Ok(json!({"id":r.id,"version":r.version,"changed":false}));
+                        }
+                    }
+                }
+                remember(db, r.id)?;
                 ensure!(
                     db.execute(
                         "UPDATE boards SET scene=?,version=? WHERE id=? AND version=? AND scope=?",
@@ -428,16 +567,20 @@ pub fn change(db: &Transaction<'_>, r: &Request) -> Result<Value> {
                 );
                 r.id
             };
-            let done: Vec<_> = scene
-                .nodes
-                .iter()
-                .filter(|node| node.done == Some(true))
-                .map(|node| node.item)
-                .collect();
             save_progress(db, board, &done)?;
             board
         }
         "renameBoard" => {
+            let same = db
+                .query_row(
+                    "SELECT name=? FROM boards WHERE id=? AND version=?",
+                    params![name, r.id, r.version],
+                    |r| r.get::<_, bool>(0),
+                )
+                .context(CONFLICT)?;
+            if same {
+                return Ok(json!({"id":r.id,"version":r.version,"changed":false}));
+            }
             ensure!(
                 db.execute(
                     "UPDATE boards SET name=?,version=? WHERE id=? AND version=?",
@@ -507,49 +650,7 @@ pub fn remove_items(db: &Connection, ids: &HashSet<i64>) -> Result<()> {
     if ids.is_empty() {
         return Ok(());
     }
-    // Keep at most one potentially large scene in memory while purging.
-    let boards = db
-        .prepare("SELECT id,0 FROM boards UNION ALL SELECT id,1 FROM board_trash")?
-        .query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, bool>(1)?)))?
-        .collect::<rusqlite::Result<Vec<_>>>()?;
-    for (id, trashed) in boards {
-        let query = if trashed {
-            "SELECT version,scene,done FROM board_trash WHERE id=?"
-        } else {
-            "SELECT version,scene,NULL FROM boards WHERE id=?"
-        };
-        let (version, body, marks): (i64, String, Option<String>) = db
-            .prepare_cached(query)?
-            .query_row([id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?;
-        let mut scene = serde_json::from_str::<Scene>(&body)?;
-        let removed: HashSet<_> = scene
-            .nodes
-            .iter()
-            .filter(|n| ids.contains(&n.item))
-            .map(|n| n.id.clone())
-            .collect();
-        if removed.is_empty() {
-            continue;
-        }
-        scene.nodes.retain(|n| !removed.contains(&n.id));
-        scene
-            .edges
-            .retain(|e| !removed.contains(&e.from) && !removed.contains(&e.to));
-        let body = serde_json::to_string(&scene)?;
-        if let Some(marks) = marks {
-            let mut done: Vec<i64> = serde_json::from_str(&marks)?;
-            done.retain(|item| !ids.contains(item));
-            db.execute(
-                "UPDATE board_trash SET version=?,scene=?,done=? WHERE id=?",
-                params![bump(version)?, body, serde_json::to_string(&done)?, id],
-            )?;
-        } else {
-            db.execute(
-                "UPDATE boards SET version=?,scene=? WHERE id=?",
-                params![bump(version)?, body, id],
-            )?;
-        }
-    }
+    purge::items(db, ids)?;
     let mut q = db.prepare("SELECT scope,version,ids FROM shelf_order")?;
     let rows = q
         .query_map([], |r| {
@@ -574,6 +675,7 @@ pub fn remove_items(db: &Connection, ids: &HashSet<i64>) -> Result<()> {
     Ok(())
 }
 #[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 struct SavedBoard {
     id: i64,
     version: i64,
@@ -584,13 +686,14 @@ struct SavedBoard {
     done: Vec<i64>,
 }
 #[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 struct SavedOrder {
     scope: i64,
     version: i64,
     ids: Vec<i64>,
 }
 pub fn restore(db: &Transaction<'_>, state: &Value) -> Result<()> {
-    if state["format"] != 3 {
+    if state["format"] != 3 && state["format"] != 4 {
         ensure!(
             state
                 .get("trashedBoards")
@@ -610,6 +713,7 @@ pub fn restore(db: &Transaction<'_>, state: &Value) -> Result<()> {
         None => &[],
     };
     let mut ids = HashSet::new();
+    let mut targets = HashSet::new();
     let mut highest = 0;
     for (v, trashed) in active
         .iter()
@@ -617,6 +721,16 @@ pub fn restore(db: &Transaction<'_>, state: &Value) -> Result<()> {
         .chain(removed.iter().map(|v| (v, true)))
     {
         let mut b: SavedBoard = serde_json::from_value(v.clone())?;
+        ensure!(
+            state["format"] == 4 || !references::extended(&b.scene),
+            "Неподдерживаемая версия архива"
+        );
+        targets.extend(
+            b.scene
+                .nodes
+                .iter()
+                .filter_map(|n| n.link.as_ref().map(|l| l.board)),
+        );
         check_scope(db, b.scope)?;
         ensure!(
             b.id > 0 && b.id < 9_007_199_254_740_000 && b.version > 0 && ids.insert(b.id),
@@ -659,6 +773,9 @@ pub fn restore(db: &Transaction<'_>, state: &Value) -> Result<()> {
             save_progress(db, b.id, &b.done)?;
         }
     }
+    // Both endpoints can be in Trash. A missing anchor falls back to its board,
+    // but an unknown board ID could silently alias a future board on this device.
+    ensure!(targets.is_subset(&ids), "Доска не найдена");
     trash::reserve_ids(db, highest)?;
     db.execute("DELETE FROM shelf_order", [])?;
     for v in state["orders"]
@@ -684,6 +801,8 @@ pub fn restore(db: &Transaction<'_>, state: &Value) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
+    mod extensions;
+
     use super::*;
     use crate::{
         backup,
@@ -821,7 +940,8 @@ mod tests {
         drop(lib);
         let path = old.path().join("polka.sqlite");
         Connection::open(&path)?.execute_batch(
-            "DROP TRIGGER prune_board_done; DROP TABLE board_done; PRAGMA wal_checkpoint(TRUNCATE);"
+            "DROP TRIGGER prune_board_done; DROP TABLE board_done; DROP TABLE board_history;
+             PRAGMA user_version=3; PRAGMA wal_checkpoint(TRUNCATE);",
         )?;
         let copy = tempdir()?;
         std::fs::copy(path, copy.path().join("polka.sqlite"))?;
@@ -829,7 +949,7 @@ mod tests {
         assert_eq!(
             lib.conn()?
                 .pragma_query_value(None, "user_version", |row| row.get::<_, i64>(0))?,
-            3
+            4
         );
         assert!(marks(&lib, 1)?.is_empty());
         let mut edit = create("First");

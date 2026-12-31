@@ -52,8 +52,14 @@ export function ShortcutSettings({ s }: { s: Store }) {
     shelfToday: tr('На сегодня'),
     editCard: tr('Изменить материал'),
     markDone: tr('Отметить готовность в плане или на доске'),
+    boardFind: tr('Поиск по доске'),
     boardFocus: tr('Фокус'),
     boardFocusToggle: tr('Скрыть остальные'),
+    previousNeighbor: tr('Предыдущий блок по связи'),
+    nextNeighbor: tr('Следующий блок по связи'),
+    boardDirections: tr('Направления'),
+    boardBack: tr('Назад к исходной доске'),
+    tags: tr('Теги'),
     save: tr('Сохранить ввод'),
     selectAll: tr('Выбрать все'),
     markdown: tr('Скопировать как Markdown'),
@@ -211,7 +217,7 @@ export function ShortcutSettings({ s }: { s: Store }) {
               type="button"
               className="shortcut-reset"
               disabled={busy}
-              title={tr('По умолчанию') + ' · ' + displayKeys(normal)}
+              title={tr('По умолчанию') + ' · ' + (displayKeys(normal) || tr('Не назначено'))}
               aria-label={tr('Сбросить') + ' · ' + names[id]}
               onClick={() => void bind(id, normal)}
             >
@@ -348,6 +354,8 @@ function TouchKeys({ set }: { set: (value: string) => void }) {
             'Comma',
             'Minus',
             'Equal',
+            'BracketLeft',
+            'BracketRight',
             'Delete',
           ].map((code) => (
             <SelectItem key={code} value={code}>

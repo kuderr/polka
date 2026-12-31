@@ -3,6 +3,18 @@ import { containsAccessData } from '../extension/privacy.js'
 export type Folder = { id: number; parent: number; name: string }
 export type Plan = { id: number; name: string }
 export type Step = { plan: number; item: number; position: number; done: number }
+export type Tag = {
+  id: number
+  name: string
+  color: string
+  trashed: number
+  version: number
+  count: number
+  boards: number
+  pins: number
+}
+export type TagAssignment = { tag_ids?: number[]; tag_names?: string[] }
+export type RemovedGroup = { id: number; name: string; version: number; count?: number }
 export type Item = {
   id: number
   folder: number
@@ -11,6 +23,7 @@ export type Item = {
   url: string
   description: string
   body: string
+  bodyPartial?: true
   filename: string
   attachment: string
   cover: string
@@ -21,6 +34,7 @@ export type Item = {
   created: number
   updated: number
   trashed: number
+  tagIds?: number[]
 }
 export type BoardInfo = { id: number; scope: number; name: string; version: number }
 export type ShelfOrder = { scope: number; version: number; ids: number[] }
@@ -28,6 +42,11 @@ export type Library = {
   identity?: string
   generation?: string
   agentMode?: number
+  agentModeMax?: number
+  tags?: Tag[]
+  itemTags?: [number, number][]
+  hasEntityTrash?: boolean
+  entityTrash?: { folders: RemovedGroup[]; studyLists: RemovedGroup[] }
   boards?: BoardInfo[]
   trashedBoards?: BoardInfo[]
   orders?: ShelfOrder[]
@@ -78,10 +97,10 @@ export function applyChanges(current: Library, next: Library): Library {
   merged.length = count
   return { ...rest, items: merged }
 }
-export type Entry = { url?: string; body?: string; title?: string; screenshot?: string }
+export type Entry = TagAssignment & { url?: string; body?: string; title?: string; screenshot?: string }
 export type Outcome = { id: number; count: number; ids: number[]; duplicates: number[] }
 export type Place = { type: 'all' | 'folder' | 'inbox' | 'plan' | 'trash'; id: number }
-export type Destination = { folder: number; plan: number }
+export type Destination = TagAssignment & { folder: number; plan: number }
 export const empty: Library = { rev: 0, folders: [], items: [], plans: [], steps: [], previews: true }
 export const all: Place = { type: 'all', id: 0 }
 export function webURL(s: string) {
@@ -284,7 +303,9 @@ export function releaseSearchText() {
 function searchable(item: Item) {
   let text = searchText.get(item)
   if (text === undefined) {
-    text = alias([item.title, item.body, item.url, item.description, item.filename].join(' '))
+    text = alias(
+      [item.title, item.bodyPartial ? '' : item.body, item.url, item.description, item.filename].join(' ')
+    )
     // Do not retain a second full copy of very long notes.
     if (text.length <= 32768 && cachedCharacters + text.length <= searchBudget) {
       searchText.set(item, text)
@@ -293,7 +314,8 @@ function searchable(item: Item) {
   }
   return text
 }
-export function filterItems(items: Item[], query: string, folders: Folder[]) {
+export type BodyHits = ReadonlyMap<number, ReadonlySet<string>>
+export function filterItems(items: Item[], query: string, folders: Folder[], bodies?: BodyHits) {
   const q = alias(query.trim()).split(/\s+/).filter(Boolean)
   if (!q.length) return items
   clearTimeout(searchExpiry)
@@ -319,7 +341,13 @@ export function filterItems(items: Item[], query: string, folders: Folder[]) {
   return items.filter((it) => {
     const text = searchable(it)
     const folder = folderPath(it.folder)
-    for (const word of q) if (!text.includes(word) && !folder.includes(word)) return false
+    for (const word of q)
+      if (
+        !text.includes(word) &&
+        !folder.includes(word) &&
+        !(it.bodyPartial && bodies?.get(it.id)?.has(word))
+      )
+        return false
     return true
   })
 }

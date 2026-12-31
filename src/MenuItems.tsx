@@ -1,6 +1,7 @@
 import { Check } from 'lucide-react'
 import { DropdownMenuItem, DropdownMenuSeparator, DropdownMenuShortcut } from '@/components/ui/dropdown-menu'
 import { ContextMenuItem, ContextMenuSeparator, ContextMenuShortcut } from '@/components/ui/context-menu'
+import { captureDialogOrigin } from '@/components/ui/dialog'
 import type { Actions } from './ui'
 
 // Radix restores focus after unmount. If the user has already moved to
@@ -31,8 +32,13 @@ export function MenuItems({ items, context = false }: { items: Actions; context?
         disabled={it.disabled}
         key={i}
         textValue={it.name}
+        title={it.hint}
         variant={it.warn ? 'destructive' : 'default'}
-        onSelect={() => setTimeout(it.on, 0)}
+        onSelect={() => {
+          // Capture the trigger before Radix removes its focused menu item.
+          const origin = captureDialogOrigin()
+          setTimeout(() => it.on(origin), 0)
+        }}
       >
         {it.icon}
         <span className="min-w-0">{it.name}</span>

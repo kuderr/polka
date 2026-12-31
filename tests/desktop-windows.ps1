@@ -66,6 +66,9 @@ try {
     if (!(Select-String -LiteralPath "$workspace\out.log" -SimpleMatch 'FOLDER PASS' -Quiet)) {
         throw 'The native folder picker test did not run.'
     }
+    if (!(Select-String -LiteralPath "$workspace\out.log" -SimpleMatch 'INSTALLER GUARD PASS' -Quiet)) {
+        throw 'The pending edit and installer conflict test did not run.'
+    }
 }
 finally {
     Remove-LocalUser -SID $account.SID

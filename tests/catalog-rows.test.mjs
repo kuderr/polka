@@ -116,3 +116,102 @@ test('unsupported versions, incorrect column names and malformed positional rows
     assert.throws(() => decodeCatalog(data), /itemRows/)
   }
 })
+
+test('sparse tag rows join matching cards once in compact snapshots and named deltas', () => {
+  const view = wire()
+  view.items = [101, 80, 55, 6, 3].map((id) => [id, ...link.slice(1)])
+  view.itemTags = [
+    [3, 10],
+    [3, 11],
+    [55, 1],
+    [101, 5],
+    [101, 7],
+    [101, 21],
+  ]
+  const decoded = decodeCatalog(view)
+  assert.deepEqual(
+    decoded.items.map((card) => [card.id, card.tagIds]),
+    [
+      [101, [5, 7, 21]],
+      [80, undefined],
+      [55, [1]],
+      [6, undefined],
+      [3, [10, 11]],
+    ]
+  )
+  assert.equal('itemTags' in decoded, false)
+  const delta = decodeCatalog({
+    rev: 13,
+    delta: true,
+    items: [{ id: 101 }, { id: 55 }],
+    itemTags: [[55, 99]],
+  })
+  assert.deepEqual(delta.items, [{ id: 101 }, { id: 55, tagIds: [99] }])
+  const removed = decodeCatalog({ rev: 14, delta: true, items: [{ id: 55 }], itemTags: [] })
+  assert.deepEqual(removed.items, [{ id: 55 }])
+  assert.equal('itemTags' in removed, false)
+  assert.deepEqual(decoded.items[2].tagIds, [1])
+})
+
+test('malformed, duplicate, dangling and out-of-order memberships cannot attach to another card', () => {
+  for (const itemTags of [
+    null,
+    {},
+    [null],
+    [[]],
+    [[4]],
+    [[4, 1, 2]],
+    [[4, 0]],
+    [[4, -1]],
+    [['4', 1]],
+    [[4, 1.5]],
+    [[4, '1']],
+    [[4, Number.MAX_SAFE_INTEGER + 1]],
+    [[3, 1]],
+    [
+      [4, 2],
+      [4, 2],
+    ],
+    [
+      [4, 5],
+      [4, 4],
+    ],
+    [
+      [4, 1],
+      [2, 1],
+    ],
+  ]) {
+    assert.throws(() => decodeCatalog({ rev: 1, items: [{ id: 4 }, { id: 2 }], itemTags }), /itemRows/)
+  }
+})
+
+test('a negotiated excerpt works in positional and named rows without impersonating a full note', () => {
+  const text = 'a'.repeat(2047) + '🪐'
+  const first = wire()
+  first.bodyPreview = 1
+  first.items[0][5] = { preview: text }
+  const item = decodeCatalog(first).items[0]
+  assert.equal(item.body, text)
+  assert.equal(item.bodyPartial, true)
+  const next = decodeCatalog({
+    rev: 2,
+    delta: true,
+    bodyPreview: 1,
+    items: [{ ...item, body: { preview: text } }],
+  })
+  assert.equal(next.items[0].body, text)
+  assert.equal(next.items[0].bodyPartial, true)
+  for (const [v, body] of [
+    [undefined, { preview: text }],
+    [2, { preview: text }],
+    [1, []],
+    [1, { preview: 'too short' }],
+    [1, { preview: 42 }],
+    [1, { preview: 'a'.repeat(4097) }],
+  ]) {
+    const bad = wire()
+    bad.bodyPreview = v
+    bad.items[0][5] = body
+    assert.throws(() => decodeCatalog(bad), /itemRows/)
+  }
+})

@@ -1,6 +1,8 @@
-import { message, send, sendCurrent, summary, parseAddress, usable } from './bridge.js'
+import { message, send, sendCurrent, summary, parseAddress, tagNames, usable } from './bridge.js'
 import { containsAccessData } from './privacy.js'
 const $ = (id) => document.getElementById(id)
+const sourceId = new URLSearchParams(location.search).get('save')
+if (sourceId !== null) history.replaceState(null, '', location.pathname)
 document.documentElement.lang = chrome.i18n.getUILanguage()
 for (const el of document.querySelectorAll('[data-msg]')) el.textContent = message(el.dataset.msg)
 for (const el of document.querySelectorAll('[data-label]'))
@@ -116,13 +118,25 @@ chrome.storage.onChanged.addListener((changes, area) => {
   showConnection(changes.cfg.newValue)
   report('connection', message(connection ? 'connected' : 'disconnected'))
 })
-function clearTabs() {
+function clearTabs(single = false) {
   $('tabs').replaceChildren()
   tabs.length = 0
-  $('filters').hidden = true
-  $('send').hidden = true
+  $('filters').hidden = $('selection').hidden = true
+  $('shortcuts').hidden = $('list').hidden = $('tabHelp').hidden = single
+  $('reviewClose').hidden = !single
+  $('tabTitle').textContent = single ? message('saveTagged').replace(/…$/, '') : message('tabs')
+  $('send').textContent = message(single ? 'save' : 'send')
+  $('tags').value = ''
+  $('tags').removeAttribute('aria-invalid')
   $('search').value = ''
   report('status', '')
+}
+$('reviewClose').onclick = () => window.close()
+$('tags').oninput = () => {
+  if ($('tags').hasAttribute('aria-invalid')) {
+    $('tags').removeAttribute('aria-invalid')
+    report('status', '')
+  }
 }
 function update() {
   const visible = tabs.filter((t) => !t.label.hidden)
@@ -143,6 +157,40 @@ $('search').oninput = () => {
   for (const t of tabs) t.label.hidden = !t.search.includes(q)
   update()
 }
+function listPages(records, single = false) {
+  clearTabs(single)
+  for (const tab of records) {
+    if (!usable(tab.url)) continue
+    const hostName = new URL(tab.url).hostname
+    const vimeo = /(^|\.)vimeo\.com$/i.test(hostName)
+    if (containsAccessData(tab.url, vimeo) || containsAccessData(tab.title || '', vimeo)) continue
+    const l = document.createElement(single ? 'div' : 'label'),
+      box = document.createElement('input')
+    box.type = 'checkbox'
+    box.checked = single || !!tab.highlighted
+    const text = document.createElement('span'),
+      host = document.createElement('small')
+    text.textContent = tab.title || tab.url
+    host.textContent = hostName
+    text.append(host)
+    box.onchange = update
+    if (!single) l.append(box)
+    l.append(text)
+    l.title = tab.url
+    $('tabs').append(l)
+    tabs.push({
+      box,
+      label: l,
+      search: ((tab.title || '') + ' ' + tab.url).toLowerCase(),
+      item: { title: tab.title, url: tab.url },
+    })
+  }
+  $('selection').hidden = !tabs.length
+  $('filters').hidden = single || !tabs.length
+  update()
+  if (!tabs.length) return report('status', message(single ? 'pageUnavailable' : 'noTabs'))
+  if (single) $('tags').focus()
+}
 $('list').onclick = async () => {
   if ($('list').disabled || !connection) return
   const target = connection
@@ -157,66 +205,52 @@ $('list').onclick = async () => {
       await chrome.permissions.remove({ permissions: ['tabs'] }).catch(() => {})
     }
     if (target !== connection) return
-    clearTabs()
-    for (const tab of records) {
-      if (!usable(tab.url)) continue
-      const hostName = new URL(tab.url).hostname
-      const vimeo = /(^|\.)vimeo\.com$/i.test(hostName)
-      if (containsAccessData(tab.url, vimeo) || containsAccessData(tab.title || '', vimeo)) continue
-      const l = document.createElement('label'),
-        box = document.createElement('input')
-      box.type = 'checkbox'
-      box.checked = !!tab.highlighted
-      const text = document.createElement('span'),
-        host = document.createElement('small')
-      text.textContent = tab.title || tab.url
-      host.textContent = hostName
-      text.append(host)
-      box.onchange = update
-      l.append(box, text)
-      l.title = tab.url
-      $('tabs').append(l)
-      tabs.push({
-        box,
-        label: l,
-        search: ((tab.title || '') + ' ' + tab.url).toLowerCase(),
-        item: { title: tab.title, url: tab.url },
-      })
-    }
-    $('send').hidden = $('filters').hidden = !tabs.length
-    update()
-    report('status', tabs.length ? '' : message('noTabs'))
+    listPages(records)
   } catch (err) {
     report('status', err.message, true)
   } finally {
     $('list').disabled = false
   }
 }
-$('send').onclick = async () => {
+$('selection').onsubmit = async (e) => {
+  e.preventDefault()
+  if ($('send').disabled || !connection) return
   const target = connection
   const selected = tabs.filter((t) => t.box.checked)
   if (!selected.length) return report('status', message('selectFirst'))
-  for (const field of document.querySelectorAll('button,input')) field.disabled = true
+  const fields = document.querySelectorAll('button:enabled,input:enabled')
+  for (const field of fields) field.disabled = true
   let count = 0,
     repeated = 0
   try {
+    const tags = tagNames($('tags').value)
     for (let i = 0; i < selected.length; i += 250) {
       const batch = selected.slice(i, i + 250)
       const r = await sendCurrent(
         batch.map((t) => t.item),
-        target
+        target,
+        tags
       )
+      if (target !== connection) return
       count += r.count
       repeated += r.repeated
       for (const row of batch) row.box.checked = false
     }
-    clearTabs()
+    clearTabs(!$('reviewClose').hidden)
     report('status', summary({ count, repeated }))
   } catch (err) {
-    report('status', (count || repeated ? summary({ count, repeated }) + '. ' : '') + err.message, true)
+    if (target === connection) {
+      if (err.message === message('invalidTags')) $('tags').setAttribute('aria-invalid', 'true')
+      report('status', (count || repeated ? summary({ count, repeated }) + '. ' : '') + err.message, true)
+    }
   } finally {
-    for (const field of document.querySelectorAll('button,input')) field.disabled = false
+    for (const field of fields) field.disabled = false
     update()
+    if (target === connection) {
+      if ($('tags').hasAttribute('aria-invalid')) $('tags').focus()
+      if (!$('reviewClose').hidden && $('selection').hidden) $('reviewClose').focus()
+      $('status').scrollIntoView({ block: 'nearest' })
+    }
   }
 }
 
@@ -228,3 +262,12 @@ try {
 }
 connecting(false)
 if (!$('pairing').hidden) $('key').focus()
+else if (sourceId && /^\d+$/.test(sourceId)) {
+  const target = connection
+  try {
+    const tab = await chrome.tabs.get(Number(sourceId))
+    if (target === connection) listPages([tab], true)
+  } catch {
+    if (target === connection) report('status', message('pageUnavailable'), true)
+  }
+}

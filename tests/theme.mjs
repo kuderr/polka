@@ -10,7 +10,7 @@ const option = (page, mode, pressed) =>
   picker(page).getByRole('button', { name: tr(labels[mode]), exact: true, pressed })
 async function openSettings(page) {
   await page.getByRole('button', { name: tr('Попробовать на примере Unreal Engine'), exact: true }).waitFor()
-  await page.keyboard.press('Control+,')
+  await page.keyboard.press('ControlOrMeta+,')
   await picker(page).waitFor()
 }
 

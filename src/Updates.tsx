@@ -11,6 +11,7 @@ import {
 import { invoke } from '@tauri-apps/api/core'
 import { Check, Download, ExternalLink, LoaderCircle, Settings2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { Switch } from '@/components/ui/switch'
 import { version } from '../package.json'
 import { canReplaceLibrary, native, openLink, quickMode } from './api'
@@ -29,6 +30,7 @@ type Status =
   | 'fileExistsError'
   | 'libraryFolderError'
   | 'blockedError'
+  | 'verificationError'
   | 'installError'
 
 function newer(value: unknown): value is string {
@@ -59,7 +61,7 @@ function readPreferences(): Preferences {
 function useUpdates() {
   const [preferences, change] = useState(readPreferences)
   const { daily, checked, available } = preferences
-  const [busy, setBusy] = useState<'check' | 'download' | 'install'>()
+  const [busy, setBusy] = useState<'check' | 'download' | 'preflight' | 'install'>()
   const [status, report] = useState<Status>()
   // Only this session can attest to the native command completing for the current release.
   const [saved, setSaved] = useState(false)
@@ -101,7 +103,7 @@ function useUpdates() {
   async function transfer(action: 'download' | 'install') {
     if (!available || pending.current || (action === 'install' && !canInstall)) return
     pending.current = true
-    setBusy(action)
+    setBusy(action === 'install' ? 'preflight' : action)
     report(undefined)
     try {
       if (action === 'download') {
@@ -109,17 +111,34 @@ function useUpdates() {
         const downloaded = await invoke<boolean>('download_update', { version: available })
         setSaved(downloaded === true)
       } else {
-        // An edit can start while the native side is checking the quick-capture window.
-        if (!canReplaceLibrary() || !(await invoke<boolean>('can_switch')) || !canReplaceLibrary()) {
+        // Closing Settings or starting an edit while the native side checks
+        // quick capture must cancel this attempt, even if Settings reopens.
+        const panel = document.querySelector('.preferences .updates')
+        if (
+          !canReplaceLibrary() ||
+          !(await invoke<boolean>('can_switch').catch(() => false)) ||
+          !panel?.closest('.preferences[data-state="open"]') ||
+          !panel.isConnected ||
+          !canReplaceLibrary()
+        ) {
           report('blockedError')
           return
         }
         // The native confirmation may be cancelled. Only the native process decides when to quit.
+        setBusy('install')
         await invoke<boolean>('install_update', { version: available })
       }
     } catch (error) {
-      if (action === 'install') report('installError')
-      else if (error === 'file_exists') report('fileExistsError')
+      if (action === 'install') {
+        if (error === 'busy' || error === 'unavailable') report('blockedError')
+        else if (error === 'verified_launch_failed') report('installError')
+        else {
+          // A changed, inaccessible or stale download must never be
+          // recommended for manual setup, even on an unknown native error.
+          setSaved(false)
+          report('verificationError')
+        }
+      } else if (error === 'file_exists') report('fileExistsError')
       else if (error === 'library_folder') report('libraryFolderError')
       else report('downloadError')
     } finally {
@@ -141,7 +160,28 @@ const UpdateContext = createContext<ReturnType<typeof useUpdates> | null>(null)
 
 function DesktopUpdates({ children }: { children: ReactNode }) {
   const updates = useUpdates()
-  return <UpdateContext.Provider value={updates}>{children}</UpdateContext.Provider>
+  return (
+    <UpdateContext.Provider value={updates}>
+      {children}
+      {/* Keep the library read-only while Windows rechecks the file and
+          asks for confirmation. The native prompt defaults to Cancel. */}
+      {updates.busy === 'install' && (
+        <Dialog open>
+          <DialogContent
+            showCloseButton={false}
+            aria-describedby={undefined}
+            onEscapeKeyDown={(e) => e.preventDefault()}
+            onInteractOutside={(e) => e.preventDefault()}
+          >
+            <DialogTitle className="flex items-center gap-2">
+              <LoaderCircle className="animate-spin" />
+              {tr('Проверяю…')}
+            </DialogTitle>
+          </DialogContent>
+        </Dialog>
+      )}
+    </UpdateContext.Provider>
+  )
 }
 
 export function UpdateProvider({ children }: { children: ReactNode }) {
@@ -197,6 +237,9 @@ export function Updates() {
     fileExistsError: tr('Файл уже есть в этой папке. Выбери другую папку.'),
     libraryFolderError: tr('Выбери папку за пределами библиотеки Polka.'),
     blockedError: tr('Заверши редактирование и быстрый ввод, затем повтори.'),
+    verificationError: tr(
+      'Не удалось проверить файл повторно. Не открывай его. Скачай обновление заново в другую папку.'
+    ),
     installError: tr('Не удалось запустить установщик. Открой скачанный файл вручную.'),
   }
   return (
@@ -233,15 +276,17 @@ export function Updates() {
               <ExternalLink />
             </Button>
           </div>
-          <p className="muted">
-            {canInstall
-              ? tr(
-                  'Сохрани изменения. После подтверждения Polka запустит мастер установки и закроется. Если запускаешь переносную копию, обнови ярлык после установки.'
-                )
-              : tr(
-                  'Перед установкой сохрани изменения и выбери «Выйти из Polka». Если запускаешь переносную копию, обнови ярлык после установки.'
-                )}
-          </p>
+          {status !== 'verificationError' && (
+            <p className="muted">
+              {canInstall && status !== 'installError'
+                ? tr(
+                    'Сохрани изменения. После подтверждения Polka запустит мастер установки и закроется. Если запускаешь переносную копию, обнови ярлык после установки.'
+                  )
+                : tr(
+                    'Перед установкой сохрани изменения и выбери «Выйти из Polka». Если запускаешь переносную копию, обнови ярлык после установки.'
+                  )}
+            </p>
+          )}
           {saved && (
             <div className="update-ready">
               <p role="status" className="update-status">

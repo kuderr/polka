@@ -22,7 +22,8 @@ export function useStudyKeys(
   current: Step | undefined,
   choose: (id: number) => void,
   done: (step: Step) => void,
-  show: Show
+  show: Show,
+  canTag: boolean
 ) {
   useEffect(() => {
     function key(event: KeyboardEvent) {
@@ -42,6 +43,7 @@ export function useStudyKeys(
         action !== 'nextItem' &&
         action !== 'previousItem' &&
         action !== 'markDone' &&
+        (action !== 'tags' || !canTag) &&
         action !== 'openItem'
       )
         return
@@ -52,6 +54,7 @@ export function useStudyKeys(
       )
         return
       event.preventDefault()
+      if (action === 'tags') return show({ type: 'tags', ids: [current.item] })
       if (action === 'markDone') return done(current)
       if (action === 'openItem') return show({ type: 'detail', id: current.item })
       const index =

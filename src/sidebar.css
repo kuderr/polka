@@ -112,9 +112,6 @@ html {
 .drawer.mobile-drawer[data-state='open'] {
   animation: slide-drawer 215ms var(--out);
 }
-.drawer.mobile-drawer[data-state='closed'] {
-  animation: slide-drawer 170ms ease-in reverse;
-}
 .drawer-handle {
   position: absolute;
   inset: 0 -4px 0 auto;

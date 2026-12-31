@@ -1,6 +1,6 @@
 import { tr, translatedError } from './i18n.ts'
 import { invoke, isTauri } from '@tauri-apps/api/core'
-import type { Destination, Library, Outcome } from './model'
+import type { Destination, Item, Library, Outcome } from './model'
 import { webURL } from './model'
 import { decodeCatalog, type CatalogResponse } from './catalogRows'
 
@@ -85,7 +85,7 @@ export function canReplaceLibrary() {
     !quickMode &&
     !writes &&
     !document.querySelector(
-      'body.item-dragging,.react-flow__node.dragging,.board-editor,.board-frame[data-unsaved],[role=dialog]:not(.preferences),[role=alertdialog],[role=menu],input:focus,textarea:focus,[contenteditable=true]:focus'
+      'body.item-dragging,.react-flow__node.dragging,.board-editor,.board-frame[data-unsaved],[role=dialog]:not(.preferences),[role=alertdialog],[role=menu],input:focus:not(.board-find input),textarea:focus,[contenteditable=true]:focus'
     )
   )
 }
@@ -132,8 +132,26 @@ export function client(conn: Connection, generation?: string) {
     args: Record<string, unknown> = {},
     signal?: AbortSignal
   ): Promise<T> => {
-    const write = !['state', 'navigation', 'watch', 'usages', 'board', 'openWeb'].includes(op)
-    const body = JSON.stringify({ op, ...args, generation: write ? generation : undefined })
+    const write = ![
+      'state',
+      'navigation',
+      'watch',
+      'usages',
+      'board',
+      'boardBacklinks',
+      'cardBody',
+      'bodySearch',
+      'openWeb',
+    ].includes(op)
+    const body = JSON.stringify({
+      op,
+      ...args,
+      ...(op === 'saveBoard' ? { board_format: 4 } : {}),
+      generation:
+        write || ['board', 'boardBacklinks', 'usages', 'cardBody', 'bodySearch'].includes(op)
+          ? generation
+          : undefined,
+    })
     if (write) ++writes
     try {
       return await (
@@ -151,20 +169,86 @@ export function client(conn: Connection, generation?: string) {
       if (write) --writes
     }
   }
+  // A click can open the same long note from the shelf and an editor. Share
+  // in-flight work only, scoped to this connection, generation and row.
+  const inflight = new WeakMap<Item, { controller: AbortController; task: Promise<Item>; users: number }>()
+  async function loadBody(item: Item, signal: AbortSignal): Promise<Item> {
+    const fresh = await rpc<{ id: number; updated: number; body: string }>(
+      'cardBody',
+      { id: item.id, version: item.updated, trashed: !!item.trashed },
+      signal
+    )
+    if (
+      fresh.id !== item.id ||
+      fresh.updated !== item.updated ||
+      typeof fresh.body !== 'string' ||
+      fresh.body.length <= item.body.length ||
+      !fresh.body.startsWith(item.body)
+    )
+      throw Error(tr('Материал изменился в другом окне. Скопируйте текст и откройте его заново'))
+    const full = { ...item, body: fresh.body }
+    delete full.bodyPartial
+    return full
+  }
   return {
     conn,
     rpc,
+    async fullItem(item: Item, signal?: AbortSignal): Promise<Item> {
+      if (!item.bodyPartial) return item
+      signal?.throwIfAborted()
+      let job = inflight.get(item)
+      if (!job) {
+        const controller = new AbortController()
+        const task = loadBody(item, controller.signal).finally(() => {
+          if (inflight.get(item)?.task === task) inflight.delete(item)
+        })
+        job = { controller, task, users: 0 }
+        inflight.set(item, job)
+      }
+      const shared = job
+      shared.users++
+      const release = () => {
+        if (--shared.users === 0 && inflight.get(item) === shared) {
+          inflight.delete(item)
+          shared.controller.abort()
+        }
+      }
+      signal?.addEventListener('abort', release, { once: true })
+      try {
+        const full = await shared.task
+        signal?.throwIfAborted()
+        return full
+      } finally {
+        signal?.removeEventListener('abort', release)
+        if (!signal?.aborted) release()
+      }
+    },
     watch: (since: number, instance: string, signal: AbortSignal) =>
       rpc<{ rev: number; instance: string }>('watch', { since, instance }, signal),
     state: (since = 0, instance = '') =>
       !quickMode && !since && !instance && !generation
-        ? rpc<CatalogResponse>('state', { since, instance, incremental: true, itemRows: 1 }).then(
-            decodeCatalog
-          )
-        : rpc<Library>(quickMode ? 'navigation' : 'state', { since, instance, incremental: true }),
+        ? rpc<CatalogResponse>('state', {
+            since,
+            instance,
+            incremental: true,
+            itemRows: 1,
+            bodyPreview: 1,
+          }).then(decodeCatalog)
+        : rpc<CatalogResponse>(quickMode ? 'navigation' : 'state', {
+            since,
+            instance,
+            incremental: true,
+            bodyPreview: 1,
+          }).then((view) => (view.items ? decodeCatalog(view) : (view as Library))),
     info: async (): Promise<{ clip: string; app: string; v: number }> =>
       (await request('/api/connection')).json(),
     async upload(file: File, d: Destination, cover = 0): Promise<Outcome> {
+      if (!cover && (d.tag_ids?.length || d.tag_names?.length)) {
+        const form = new FormData()
+        form.append('metadata', JSON.stringify({ ...d, name: file.name, generation }))
+        form.append('file', file)
+        return (await request('/api/tagged-file', { method: 'POST', body: form })).json()
+      }
       const q = new URLSearchParams({
         name: file.name,
         folder: String(d.folder),

@@ -1,6 +1,8 @@
 use crate::metadata;
 use anyhow::{anyhow, bail, ensure, Context, Result};
-use rusqlite::{params, Connection, OptionalExtension};
+use rusqlite::{params, Connection, OptionalExtension, Transaction};
+mod long_notes;
+mod versions;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
@@ -15,6 +17,7 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 use uuid::Uuid;
+pub(crate) use versions::{check_generation, check_version, entity_version, generation, Conflict};
 
 pub const MB: usize = 1024 * 1024;
 pub type Shared = Arc<Library>;
@@ -24,9 +27,14 @@ pub struct Library {
     // the writer so SQLite can checkpoint on shutdown.
     archive_reader: Option<Mutex<Connection>>,
     pub db: Mutex<Connection>,
+    // ZIP restore owns the DB first, then this gate until commit or rollback.
+    // Never acquire the DB while holding a shared guard.
+    pub(crate) media_gate: RwLock<()>,
     pub key: String,
     pub clip: String,
     pub(crate) agent_key: String,
+    pub(crate) agent_keys: crate::agents::Keys,
+    long_notes: long_notes::Index,
     rev: AtomicU64,
     notices: tokio::sync::Notify,
     // Changes are local to the current connection. A new process forces a full refresh.
@@ -39,22 +47,6 @@ struct WebPass {
     code: String,
     created: std::time::Instant,
     login: crate::Login,
-}
-// Desktop and browser writes carry the local generation they were composed
-// against. Older clients, trusted local tools and append-only captures omit it.
-fn check_generation(db: &Connection, expected: &str) -> Result<()> {
-    if !expected.is_empty() {
-        let current: String = db.query_row(
-            "SELECT identity FROM library_info WHERE id IN (1,2) ORDER BY id DESC LIMIT 1",
-            [],
-            |row| row.get(0),
-        )?;
-        ensure!(
-            expected == current,
-            "Библиотека изменилась. Скопируй ввод и открой окно заново."
-        );
-    }
-    Ok(())
 }
 pub fn now() -> i64 {
     SystemTime::now()
@@ -219,7 +211,7 @@ fn migrate_fragment_times(db: &mut Connection) -> Result<()> {
     Ok(())
 }
 
-fn find_url(db: &Connection, key: &str) -> Result<Option<i64>> {
+pub(crate) fn find_url(db: &Connection, key: &str) -> Result<Option<i64>> {
     let exact = db
         .prepare_cached("SELECT id FROM items WHERE canonical=? AND canonical<>'' AND trashed=0")?
         .query_row([key], |r| r.get(0))
@@ -282,6 +274,17 @@ fn check_parent(db: &Connection, child: i64, mut parent: i64) -> Result<()> {
     }
     Ok(())
 }
+#[derive(Default, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub(crate) struct Upload {
+    pub folder: i64,
+    pub plan: i64,
+    pub name: String,
+    pub cover: i64,
+    pub generation: String,
+    pub tag_ids: Vec<i64>,
+    pub tag_names: Vec<String>,
+}
 #[derive(Default, Debug, Deserialize, Serialize, Clone)]
 #[serde(default)]
 pub struct Entry {
@@ -289,6 +292,8 @@ pub struct Entry {
     pub url: String,
     pub body: String,
     pub screenshot: String,
+    pub tag_ids: Vec<i64>,
+    pub tag_names: Vec<String>,
 }
 
 #[derive(Default, Deserialize, Serialize, Debug)]
@@ -299,6 +304,13 @@ pub struct Request {
     pub incremental: bool,
     #[serde(rename = "itemRows")]
     pub item_rows: u8,
+    #[serde(rename = "bodyPreview")]
+    pub body_preview: u8,
+    pub terms: Vec<String>,
+    pub board_format: u8,
+    pub source_board: i64,
+    pub offset: u32,
+    pub limit: Option<u32>,
     pub instance: String,
     pub generation: String,
     pub id: i64,
@@ -310,6 +322,15 @@ pub struct Request {
     pub items: Vec<Entry>,
     pub ids: Vec<i64>,
     pub origins: Vec<[i64; 2]>,
+    pub tag_ids: Vec<i64>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(crate) groups: Vec<crate::tags::MaterialTagGroup>,
+    pub previous_tag_ids: Option<Vec<i64>>,
+    pub tag_names: Vec<String>,
+    pub color: String,
+    pub mode: String,
+    pub to_version: i64,
+    pub dry_run: bool,
     #[serde(skip)]
     pub(crate) agent: bool,
     pub plan: i64,
@@ -398,7 +419,7 @@ impl Library {
         let mut db = Connection::open(&database)?;
         let version: i64 = db.pragma_query_value(None, "user_version", |r| r.get(0))?;
         ensure!(
-            version <= 3,
+            version <= 4,
             "Для этой библиотеки нужна более новая версия Polka"
         );
         db.execute_batch("PRAGMA foreign_keys=ON;PRAGMA journal_mode=WAL;PRAGMA synchronous=FULL;
@@ -437,6 +458,13 @@ impl Library {
             tx.commit()?;
         }
         crate::board::migrate(&mut db)?;
+        crate::tags::migrate(&db)?;
+        crate::agents::entities::migrate(&db)?;
+        db.execute_batch(
+            "CREATE TABLE IF NOT EXISTS agent_receipts(
+            request_key TEXT PRIMARY KEY, digest TEXT NOT NULL, result TEXT NOT NULL);",
+        )?;
+        versions::migrate(&db)?;
         migrate_fragment_times(&mut db)?;
         // Keep the per-session change tracker and SQLite's temporary work in
         // memory. Large imports otherwise spill small writes for every card.
@@ -458,6 +486,13 @@ impl Library {
             ON CONFLICT(id) DO UPDATE SET rev=0; END;"
             ))?;
         }
+        for (event, record) in [("INSERT", "new"), ("DELETE", "old")] {
+            db.execute_batch(&format!(
+                "CREATE TEMP TRIGGER mark_tag_{event} AFTER {event} ON main.item_tags
+                 BEGIN INSERT INTO card_changes(id,rev) VALUES ({record}.item,0)
+                   ON CONFLICT(id) DO UPDATE SET rev=0; END;"
+            ))?;
+        }
         let key = key(&root.join("access.key"))?;
         let clip = self::key(&root.join("capture.key"))?;
         ensure!(key != clip, "Для расширения нужен отдельный ключ");
@@ -465,9 +500,12 @@ impl Library {
             root,
             archive_reader: catalog::archive_reader(&database),
             db: Mutex::new(db),
+            media_gate: RwLock::new(()),
             key,
             clip,
+            agent_keys: Default::default(),
             agent_key: format!("{}{}", Uuid::new_v4().simple(), Uuid::new_v4().simple()),
+            long_notes: Default::default(),
             rev: AtomicU64::new(now() as u64),
             notices: tokio::sync::Notify::new(),
             instance: RwLock::new(Uuid::new_v4().simple().to_string()),
@@ -498,6 +536,7 @@ impl Library {
     }
     pub fn changed(&self, db: &Connection) {
         let revision = self.rev.fetch_add(1, Ordering::SeqCst) + 1;
+        self.long_notes.invalidate();
         if db
             .execute(
                 "UPDATE card_changes SET rev=? WHERE rev=0",
@@ -559,6 +598,8 @@ impl Library {
     pub fn store(&self, data: &[u8]) -> Result<String> {
         let id = hash(data);
         let p = self.file(&id)?;
+        // A concurrent import may still have to undo a newly published file.
+        let _media = self.media_gate.read().unwrap_or_else(|e| e.into_inner());
         if !p.exists() {
             let mut f = tempfile::NamedTempFile::new_in(p.parent().unwrap())?;
             f.write_all(data)?;
@@ -590,6 +631,36 @@ impl Library {
         plan: i64,
         generation: &str,
     ) -> Result<Value> {
+        self.upload_to(
+            &Upload {
+                folder,
+                plan,
+                name: filename.into(),
+                cover: cover_for,
+                generation: generation.into(),
+                ..Default::default()
+            },
+            data,
+        )
+    }
+    pub(crate) fn upload_to(&self, destination: &Upload, data: &[u8]) -> Result<Value> {
+        let Upload {
+            folder,
+            plan,
+            cover: cover_for,
+            ..
+        } = *destination;
+        let filename = &destination.name;
+        let generation = &destination.generation;
+        let tagged = !destination.tag_ids.is_empty() || !destination.tag_names.is_empty();
+        ensure!(
+            !tagged || (cover_for == 0 && !generation.is_empty()),
+            "Проверьте список тегов"
+        );
+        if !generation.is_empty() {
+            let db = self.conn()?;
+            check_generation(&db, generation)?;
+        }
         ensure!(
             !data.is_empty() && data.len() <= 128 * MB,
             "Нужен непустой файл до 128 МБ"
@@ -608,20 +679,26 @@ impl Library {
             let original = self.store(data)?;
             let db = self.conn()?;
             check_generation(&db, generation)?;
-            ensure!(
-                db.execute(
-                    "UPDATE items SET cover=?1,manual=manual|2,updated=max(updated+1,?3),original_cover=?4 WHERE id=?2",
-                    params![thumb, cover_for, now(),original]
-                )? == 1,
-                "Материал не найден"
-            );
-            self.changed(&db);
+            let changed = db.execute(
+                "UPDATE items SET cover=?1,manual=manual|2,updated=max(updated+1,?3),original_cover=?4
+                 WHERE id=?2 AND (cover<>?1 OR (manual&2)=0 OR original_cover<>?4)",
+                params![thumb, cover_for, now(), original],
+            )?;
+            if changed == 0 {
+                ensure!(
+                    db.prepare_cached("SELECT 1 FROM items WHERE id=?")?
+                        .exists([cover_for])?,
+                    "Материал не найден"
+                );
+            } else {
+                self.changed(&db);
+            }
             return Ok(json!({"count":1,"id":cover_for}));
         }
         let blob = self.store(data)?;
         let mut db = self.conn()?;
-        check_generation(&db, generation)?;
         let tx = db.transaction()?;
+        check_generation(&tx, generation)?;
         folder_exists(&tx, folder)?;
         let dupe: Option<i64> = tx
             .query_row(
@@ -630,6 +707,7 @@ impl Library {
                 |r| r.get(0),
             )
             .optional()?;
+        let before = tx.total_changes();
         let r = if let Some(id) = dupe {
             if plan > 0 {
                 add_steps(&tx, plan, &[id])?;
@@ -642,13 +720,48 @@ impl Library {
             if plan > 0 {
                 add_steps(&tx, plan, &[id])?;
             }
+            if tagged {
+                crate::tags::assign(
+                    &tx,
+                    &[id],
+                    &destination.tag_ids,
+                    &destination.tag_names,
+                    "add",
+                )?;
+            }
             result(1, &[id], &[])
         };
+        if tx.total_changes() == before {
+            return Ok(r);
+        }
         tx.commit()?;
         self.changed(&db);
         Ok(r)
     }
     pub fn execute(&self, req: Request) -> Result<Value> {
+        if req.op == "bodySearch" {
+            return self.search_long_notes(&req.generation, &req.terms, &req.ids);
+        }
+        if req.op == "cardBody" {
+            let db = self.conn()?;
+            ensure!(
+                !req.generation.is_empty(),
+                "Библиотека изменилась. Скопируй ввод и открой окно заново."
+            );
+            check_generation(&db, &req.generation)?;
+            let body = db
+                .prepare_cached(
+                    "SELECT body FROM items WHERE id=?1 AND updated=?2 AND (trashed<>0)=?3",
+                )?
+                .query_row(params![req.id, req.version, req.trashed], |row| {
+                    row.get::<_, String>(0)
+                })
+                .optional()?
+                .context(
+                    "Материал изменился в другом окне. Скопируйте текст и откройте его заново",
+                )?;
+            return Ok(json!({"id": req.id, "updated": req.version, "body":body}));
+        }
         let screenshots = if req.op == "add" {
             ensure!(
                 !req.items.is_empty() && req.items.len() <= 1000,
@@ -670,354 +783,472 @@ impl Library {
             vec![]
         };
         let mut db = self.conn()?;
-        if req.agent {
-            ensure!(
-                crate::agents::mode(&db)? == 2,
-                "Добавление через MCP выключено в настройках Polka"
-            );
-            ensure!(
-                matches!(
-                    req.op.as_str(),
-                    "add" | "folder" | "plan" | "addSteps" | "saveBoard"
-                ) && req.id == 0,
-                "Операция недоступна через MCP"
-            );
-        }
-        if req.op == "usages" {
-            return crate::board::usages(&db, req.id);
-        }
-        if req.op == "board" {
-            return crate::board::load(&db, req.id);
+        if matches!(req.op.as_str(), "usages" | "board" | "boardBacklinks") {
+            check_generation(&db, &req.generation)?;
+            return match req.op.as_str() {
+                "board" => crate::board::load(&db, req.id),
+                "boardBacklinks" => crate::board::backlinks(&db, req.id, req.offset, req.limit),
+                _ => crate::board::usages(&db, req.id),
+            };
         }
         if req.op == "state" || req.op == "navigation" {
             return self.catalog_value(&db, &req);
         }
-        check_generation(&db, &req.generation)?;
         let tx = db.transaction()?;
-        let id = req.id;
-        let plan = req.plan;
-        let folder = req.folder;
-        let ids = &req.ids;
-        let mut out = json!({"ok":true});
-        match req.op.as_str() {
-            "agentAccess" => {
-                ensure!((0..=2).contains(&id), "Неверный режим доступа");
-                tx.execute("UPDATE prefs SET value=? WHERE name='agents'", [id])?;
-            }
-            "arrange" | "saveBoard" | "renameBoard" | "deleteBoard" | "trashBoard"
-            | "restoreBoard" | "purgeBoard" => out = crate::board::change(&tx, &req)?,
-            "add" => {
-                folder_exists(&tx, folder)?;
-                let auto = previews(&tx)?;
-                let mut created = vec![];
-                let mut duplicates = vec![];
-                let mut ordered = vec![];
-                for (idx, item) in req.items.into_iter().enumerate() {
-                    let mut title = clean(&item.title, 500);
-                    let manual = (!title.is_empty() as i32)
-                        | if screenshots[idx].0.is_empty() { 0 } else { 2 };
-                    ensure!(
-                        item.body.len() <= MB,
-                        "Текст длиннее 1 МБ. Сохраните его файлом"
-                    );
-                    let body = clean(&item.body, MB);
-                    let link = item.url.trim();
-                    let (kind, source, canonical, state) = if !link.is_empty() {
-                        let (url, canon) = canonical(link)?;
-                        if let Some(id) = find_url(&tx, &canon)? {
-                            duplicates.push(id);
-                            ordered.push(id);
-                            if req.agent {
-                                continue;
-                            }
-                            if !screenshots[idx].0.is_empty() {
-                                tx.execute("UPDATE items SET cover=?1,manual=manual|2,updated=max(updated+1,?3),original_cover=?4 WHERE id=?2",params![screenshots[idx].0,id,now(),screenshots[idx].1])?;
-                            }
-                            if !body.is_empty() {
-                                let old: String = tx.query_row(
-                                    "SELECT body FROM items WHERE id=?",
-                                    [id],
-                                    |row| row.get(0),
-                                )?;
-                                if !old.split("\n\n").any(|part| part == body)
-                                    && old != body
-                                    && !old.ends_with(&format!("\n\n{body}"))
-                                {
-                                    let updated = if old.is_empty() {
-                                        body
-                                    } else {
-                                        format!("{old}\n\n{body}")
-                                    };
-                                    ensure!(updated.len()<=MB,"В заметке не хватает места для новой цитаты. Добавьте её отдельно");
-                                    tx.execute("UPDATE items SET body=?1,updated=max(updated+1,?3) WHERE id=?2",params![updated,id,now()])?;
-                                }
-                            }
+        check_generation(&tx, &req.generation)?;
+        let access = (req.op == "agentAccess").then_some(req.id);
+        let preview = req.dry_run;
+        ensure!(!preview || req.op == "mergeTags", "Неверная команда");
+        let before = tx.total_changes();
+        let out = if req.agent {
+            apply_agent(&tx, req)?
+        } else {
+            apply(&tx, req, &screenshots)?
+        };
+        if preview || tx.total_changes() == before {
+            return Ok(out);
+        }
+        tx.commit()?;
+        if let Some(level) = access {
+            crate::agents::refresh(self, level);
+        }
+        self.changed(&db);
+        Ok(out)
+    }
+}
+
+// Only typed MCP creation commands use this path. Never accept a raw RPC
+// from an agent or give it the browser's attachment and settings permissions.
+pub(crate) fn apply_agent(tx: &Transaction<'_>, mut req: Request) -> Result<Value> {
+    ensure!(
+        crate::agents::mode(tx)? >= 2,
+        "Добавление через MCP выключено в настройках Polka"
+    );
+    ensure!(
+        matches!(
+            req.op.as_str(),
+            "add" | "folder" | "plan" | "addSteps" | "saveBoard"
+        ) && req.id == 0
+            && req
+                .items
+                .iter()
+                .all(|i| i.screenshot.is_empty() && i.tag_names.is_empty())
+            && req.tag_names.is_empty()
+            && req.groups.is_empty(),
+        "Операция недоступна через MCP"
+    );
+    req.agent = true;
+    apply_change(tx, req)
+}
+
+// A domain handler has already checked its typed operation, references,
+// effective capabilities and expected versions in this same transaction.
+pub(crate) fn apply_change(tx: &Transaction<'_>, req: Request) -> Result<Value> {
+    check_generation(tx, &req.generation)?;
+    let screenshots = vec![Default::default(); req.items.len()];
+    apply(tx, req, &screenshots)
+}
+
+fn apply(tx: &Transaction<'_>, req: Request, screenshots: &[(String, String)]) -> Result<Value> {
+    let id = req.id;
+    let plan = req.plan;
+    let folder = req.folder;
+    let ids = &req.ids;
+    let mut out = json!({"ok":true});
+    match req.op.as_str() {
+        "agentAccess" => {
+            ensure!((0..=4).contains(&id), "Неверный режим доступа");
+            tx.execute("UPDATE prefs SET value=? WHERE name='agents'", [id])?;
+        }
+        "createTag"
+        | "setMaterialTags"
+        | "addMaterialTagGroups"
+        | "updateTag"
+        | "mergeTags"
+        | "deleteTag"
+        | "restoreTag" => {
+            ensure!(
+                !req.generation.is_empty(),
+                "Библиотека изменилась. Скопируй ввод и открой окно заново."
+            );
+            out = crate::tags::change(tx, &req)?;
+        }
+        "arrange" | "saveBoard" | "renameBoard" | "deleteBoard" | "trashBoard" | "restoreBoard"
+        | "purgeBoard" => out = crate::board::change(tx, &req)?,
+        "add" => {
+            folder_exists(tx, folder)?;
+            let auto = previews(tx)?;
+            let mut created = vec![];
+            let mut duplicates = vec![];
+            let mut ordered = vec![];
+            for (idx, item) in req.items.into_iter().enumerate() {
+                let mut title = clean(&item.title, 500);
+                let manual =
+                    (!title.is_empty() as i32) | if screenshots[idx].0.is_empty() { 0 } else { 2 };
+                ensure!(
+                    item.body.len() <= MB,
+                    "Текст длиннее 1 МБ. Сохраните его файлом"
+                );
+                let body = clean(&item.body, MB);
+                let link = item.url.trim();
+                let (kind, source, canonical, state) = if !link.is_empty() {
+                    let (url, canon) = canonical(link)?;
+                    if let Some(id) = find_url(tx, &canon)? {
+                        duplicates.push(id);
+                        ordered.push(id);
+                        if req.agent {
                             continue;
                         }
-                        if title.is_empty() {
-                            title = url::Url::parse(&url)?
-                                .host_str()
-                                .unwrap_or(link)
-                                .trim_start_matches("www.")
-                                .to_string()
+                        if !screenshots[idx].0.is_empty() {
+                            tx.execute(
+                                "UPDATE items SET cover=?1,manual=manual|2,updated=max(updated+1,?3),original_cover=?4
+                                 WHERE id=?2 AND (cover<>?1 OR (manual&2)=0 OR original_cover<>?4)",
+                                params![screenshots[idx].0, id, now(), screenshots[idx].1],
+                            )?;
                         }
-                        (
-                            "link",
-                            url,
-                            canon,
-                            if auto && screenshots[idx].0.is_empty() {
-                                "pending"
-                            } else {
-                                "ready"
-                            },
-                        )
-                    } else {
-                        ensure!(
-                            !body.is_empty() || !title.is_empty(),
-                            "Напишите текст или вставьте ссылку"
-                        );
-                        if title.is_empty() {
-                            title = clean(body.lines().next().unwrap_or("Заметка"), 100)
+                        if !body.is_empty() {
+                            let old: String =
+                                tx.query_row("SELECT body FROM items WHERE id=?", [id], |row| {
+                                    row.get(0)
+                                })?;
+                            if !old.split("\n\n").any(|part| part == body)
+                                && old != body
+                                && !old.ends_with(&format!("\n\n{body}"))
+                            {
+                                let updated = if old.is_empty() {
+                                    body
+                                } else {
+                                    format!("{old}\n\n{body}")
+                                };
+                                ensure!(updated.len()<=MB,"В заметке не хватает места для новой цитаты. Добавьте её отдельно");
+                                tx.execute("UPDATE items SET body=?1,updated=max(updated+1,?3) WHERE id=?2",params![updated,id,now()])?;
+                            }
                         }
-                        ("note", String::new(), String::new(), "ready")
-                    };
-                    tx.execute("INSERT INTO items(folder,kind,title,url,canonical,body,state,created,updated,manual,cover,original_cover) VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?8,?9,?10,?11)",params![opt(folder),kind,title,source,canonical,body,state,now(),manual,screenshots[idx].0,screenshots[idx].1])?;
-                    created.push(tx.last_insert_rowid());
-                    ordered.push(tx.last_insert_rowid());
-                }
-                if plan > 0 {
-                    add_steps(&tx, plan, &ordered)?;
-                }
-                out = result(created.len(), &created, &duplicates);
-                if req.agent {
-                    out["ordered"] = json!(ordered);
-                }
-            }
-            "folder" => {
-                check_parent(&tx, id, folder)?;
-                let name = required(&req.name, 90)?;
-                let same:bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM folders WHERE coalesce(parent,0)=?1 AND name=?2 AND id!=?3)",params![folder,name,id],|r|r.get(0))?;
-                ensure!(!same, "Здесь уже есть такая папка");
-                if id == 0 {
-                    tx.execute(
-                        "INSERT INTO folders(parent,name) VALUES(?1,?2)",
-                        params![opt(folder), name],
-                    )?;
-                    out = json!({"id":tx.last_insert_rowid()})
+                        continue;
+                    }
+                    if title.is_empty() {
+                        title = url::Url::parse(&url)?
+                            .host_str()
+                            .unwrap_or(link)
+                            .trim_start_matches("www.")
+                            .to_string()
+                    }
+                    (
+                        "link",
+                        url,
+                        canon,
+                        if auto && screenshots[idx].0.is_empty() {
+                            "pending"
+                        } else {
+                            "ready"
+                        },
+                    )
                 } else {
                     ensure!(
-                        tx.execute(
-                            "UPDATE folders SET parent=?1,name=?2 WHERE id=?3",
-                            params![opt(folder), name, id]
-                        )? == 1,
-                        "Папка не найдена"
+                        !body.is_empty() || !title.is_empty(),
+                        "Напишите текст или вставьте ссылку"
                     );
+                    if title.is_empty() {
+                        title = clean(body.lines().next().unwrap_or("Заметка"), 100)
+                    }
+                    ("note", String::new(), String::new(), "ready")
+                };
+                tx.execute("INSERT INTO items(folder,kind,title,url,canonical,body,state,created,updated,manual,cover,original_cover) VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?8,?9,?10,?11)",params![opt(folder),kind,title,source,canonical,body,state,now(),manual,screenshots[idx].0,screenshots[idx].1])?;
+                let item_id = tx.last_insert_rowid();
+                created.push(item_id);
+                ordered.push(item_id);
+                if !item.tag_ids.is_empty() || !item.tag_names.is_empty() {
+                    crate::tags::assign(tx, &[item_id], &item.tag_ids, &item.tag_names, "add")?;
                 }
             }
-            "deleteFolder" => {
-                let parent: Option<i64> =
-                    tx.query_row("SELECT parent FROM folders WHERE id=?", [id], |r| r.get(0))?;
-                tx.execute(
-                    "UPDATE items SET folder=?1 WHERE folder=?2",
-                    params![parent, id],
-                )?;
-                tx.execute(
-                    "UPDATE folders SET parent=?1 WHERE parent=?2",
-                    params![parent, id],
-                )
-                .context("У подпапки совпадает название. Сначала переименуйте её")?;
-                crate::board::move_boards(&tx, id, parent.unwrap_or_default())?;
-                tx.execute("DELETE FROM folders WHERE id=?", [id])?;
+            if !req.tag_ids.is_empty() || !req.tag_names.is_empty() {
+                crate::tags::assign(tx, &created, &req.tag_ids, &req.tag_names, "add")?;
             }
-            "edit" => {
-                let title = required(&req.title, 500)?;
-                ensure!(req.body.len() <= MB, "Текст длиннее 1 МБ");
-                if !req.url.trim().is_empty() {
-                    let (url, canonical) = if req.url.len() >= 16384
-                        && tx.query_row(
-                            "SELECT EXISTS(SELECT 1 FROM items WHERE id=? AND url=?)",
-                            params![id, req.url],
-                            |row| row.get::<_, bool>(0),
-                        )? {
-                        stored_url(&req.url)?
-                    } else {
-                        canonical(&req.url)?
-                    };
-                    if canonical.starts_with("youtube:") {
-                        ensure!(
-                            find_url(&tx, &canonical)?.is_none_or(|found| found == id),
-                            "Такая ссылка уже есть на полке"
-                        );
-                    }
-                    let auto = previews(&tx)?;
-                    tx.execute(
-                        "UPDATE items SET url=?1, canonical=?2, description='',
+            if plan > 0 {
+                add_steps(tx, plan, &ordered)?;
+            }
+            out = result(created.len(), &created, &duplicates);
+            if req.agent {
+                out["ordered"] = json!(ordered);
+            }
+        }
+        "folder" => {
+            check_parent(tx, id, folder)?;
+            let name = required(&req.name, 90)?;
+            let same:bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM folders WHERE coalesce(parent,0)=?1 AND name=?2 AND id!=?3)",params![folder,name,id],|r|r.get(0))?;
+            ensure!(!same, "Здесь уже есть такая папка");
+            if id == 0 {
+                tx.execute(
+                    "INSERT INTO folders(parent,name) VALUES(?1,?2)",
+                    params![opt(folder), name],
+                )?;
+                out = json!({"id":tx.last_insert_rowid()})
+            } else if tx.execute(
+                "UPDATE folders SET parent=?1,name=?2 WHERE id=?3 AND (parent IS NOT ?1 OR name<>?2)",
+                params![opt(folder), name, id],
+            )? == 0 {
+                folder_exists(tx, id)?;
+            }
+        }
+        "deleteFolder" | "deletePlan" => {
+            let kind = if req.op == "deleteFolder" {
+                "folder"
+            } else {
+                "study_list"
+            };
+            if req.version > 0 {
+                check_version(tx, kind, id, req.version)?;
+            }
+            out = crate::agents::entities::trash_one(tx, kind, id)?;
+        }
+        "restoreGroup" | "purgeGroup" => {
+            ensure!(
+                !req.generation.is_empty(),
+                "Библиотека изменилась. Скопируй ввод и открой окно заново."
+            );
+            out = if req.op == "restoreGroup" {
+                crate::agents::entities::restore_one(tx, &req.mode, id, req.version)?
+            } else {
+                crate::agents::entities::purge_one(tx, &req.mode, id, req.version)?
+            };
+        }
+        "edit" => {
+            let before = tx.total_changes();
+            if req.mode == "replace" {
+                ensure!(
+                    !req.generation.is_empty(),
+                    "Библиотека изменилась. Скопируй ввод и открой окно заново."
+                );
+                let mut previous = req.previous_tag_ids.context("Проверьте список тегов")?;
+                previous.sort_unstable();
+                ensure!(
+                    crate::tags::live_ids(tx, id)? == previous,
+                    "Теги изменились в другом окне. Обновите полку"
+                );
+                crate::tags::assign(tx, &[id], &req.tag_ids, &req.tag_names, "replace")?;
+            }
+            let title = required(&req.title, 500)?;
+            ensure!(req.body.len() <= MB, "Текст длиннее 1 МБ");
+            if !req.url.trim().is_empty() {
+                let (url, canonical) = if req.url.len() >= 16384
+                    && tx.query_row(
+                        "SELECT EXISTS(SELECT 1 FROM items WHERE id=? AND url=?)",
+                        params![id, req.url],
+                        |row| row.get::<_, bool>(0),
+                    )? {
+                    stored_url(&req.url)?
+                } else {
+                    canonical(&req.url)?
+                };
+                if canonical.starts_with("youtube:") {
+                    ensure!(
+                        find_url(tx, &canonical)?.is_none_or(|found| found == id),
+                        "Такая ссылка уже есть на полке"
+                    );
+                }
+                let auto = previews(tx)?;
+                tx.execute(
+                    "UPDATE items SET url=?1, canonical=?2, description='',
                           cover=CASE WHEN (manual&2)=0 THEN '' ELSE cover END,
                           state=CASE WHEN ?3 THEN 'pending' ELSE 'ready' END
                        WHERE id=?4 AND kind='link' AND url!=?1",
-                        params![url, canonical, auto, id],
-                    )
-                    .context("Такая ссылка уже есть на полке")?;
-                }
-                ensure!(tx.execute("UPDATE items SET manual=manual|iif(title!=?1,1,0),title=?1,body=?2,updated=max(updated+1,?3) WHERE id=?4 AND trashed=0 AND (?5=0 OR updated=?5)",params![title,req.body,now(),id,req.version])?==1,"Материал изменился в другом окне. Скопируйте текст и откройте его заново");
+                    params![url, canonical, auto, id],
+                )
+                .context("Такая ссылка уже есть на полке")?;
             }
-            "move" => {
-                folder_exists(&tx, folder)?;
-                let mut origins = Vec::new();
-                let mut q=tx.prepare_cached("UPDATE items SET folder=?1 WHERE id=?2 AND trashed=0 AND COALESCE(folder,0) != ?3")?;
-                let mut src = tx.prepare_cached(
-                    "SELECT COALESCE(folder,0) FROM items WHERE id=? AND trashed=0",
-                )?;
-                for i in ids {
-                    let old: i64 = src
-                        .query_row([i], |r| r.get(0))
-                        .context("Карточка удалена в другом окне")?;
-                    if q.execute(params![opt(folder), i, folder])? == 1 {
-                        origins.push([*i, old]);
-                    }
+            // Tags or a source change also count as an edit. A plain resave
+            // leaves both the timestamp and subscribers alone, but it still
+            // has to pass the same existence and optimistic version checks.
+            let edited = tx.execute(
+                "UPDATE items SET manual=manual|iif(title<>?1,1,0),title=?1,body=?2,updated=max(updated+1,?3)
+                 WHERE id=?4 AND trashed=0 AND (?5=0 OR updated=?5)
+                 AND (?6 OR title<>?1 OR body<>?2)",
+                params![title, req.body, now(), id, req.version, tx.total_changes() != before],
+            )?;
+            ensure!(
+                edited == 1 || tx.prepare_cached(
+                    "SELECT 1 FROM items WHERE id=?1 AND trashed=0 AND (?2=0 OR updated=?2)"
+                )?.exists(params![id, req.version])?,
+                "Материал изменился в другом окне. Скопируйте текст и откройте его заново"
+            );
+        }
+        "move" => {
+            folder_exists(tx, folder)?;
+            let mut origins = Vec::new();
+            let mut q = tx.prepare_cached(
+                "UPDATE items SET folder=?1 WHERE id=?2 AND trashed=0 AND COALESCE(folder,0) != ?3",
+            )?;
+            let mut src =
+                tx.prepare_cached("SELECT COALESCE(folder,0) FROM items WHERE id=? AND trashed=0")?;
+            for i in ids {
+                let old: i64 = src
+                    .query_row([i], |r| r.get(0))
+                    .context("Карточка удалена в другом окне")?;
+                if q.execute(params![opt(folder), i, folder])? == 1 {
+                    origins.push([*i, old]);
                 }
-                out["origins"] = json!(origins);
             }
-            "moveBack" => {
-                let mut folders = std::collections::HashSet::new();
-                let mut q=tx.prepare_cached("UPDATE items SET folder=?1 WHERE id=?2 AND trashed=0 AND COALESCE(folder,0)=?3")?;
-                for [i, old] in req.origins {
-                    if folders.insert(old) {
-                        folder_exists(&tx, old)?;
-                    }
+            out["origins"] = json!(origins);
+        }
+        "moveBack" => {
+            let mut folders = std::collections::HashSet::new();
+            let mut q = tx.prepare_cached(
+                "UPDATE items SET folder=?1 WHERE id=?2 AND trashed=0 AND COALESCE(folder,0)=?3",
+            )?;
+            for [i, old] in req.origins {
+                if folders.insert(old) {
+                    folder_exists(tx, old)?;
+                }
+                if old == folder {
                     ensure!(
-                        q.execute(params![opt(old), i, folder])? == 1,
+                        tx.prepare_cached(
+                            "SELECT 1 FROM items WHERE id=? AND trashed=0 AND coalesce(folder,0)=?"
+                        )?
+                        .exists(params![i, folder])?,
                         "Карточки уже перемещены или удалены"
                     );
+                    continue;
+                }
+                ensure!(
+                    q.execute(params![opt(old), i, folder])? == 1,
+                    "Карточки уже перемещены или удалены"
+                );
+            }
+        }
+        "trash" => {
+            for i in ids {
+                tx.execute(
+                    "UPDATE items SET trashed=?1 WHERE id=?2 AND (trashed=0)<>(?1=0)",
+                    params![if req.trashed { now() } else { 0 }, i],
+                )
+                .context("Такая ссылка уже есть на полке")?;
+            }
+        }
+        "purge" => {
+            let mut removed = std::collections::HashSet::new();
+            for i in ids {
+                if tx.execute("DELETE FROM items WHERE id=? AND trashed!=0", [i])? == 1 {
+                    removed.insert(*i);
                 }
             }
-            "trash" => {
-                for i in ids {
-                    tx.execute(
-                        "UPDATE items SET trashed=? WHERE id=?",
-                        params![if req.trashed { now() } else { 0 }, i],
-                    )
-                    .context("Такая ссылка уже есть на полке")?;
-                }
+            crate::board::remove_items(tx, &removed)?;
+            let mut forget =
+                tx.prepare_cached("DELETE FROM entity_versions WHERE kind='material' AND id=?")?;
+            for id in removed {
+                forget.execute([id])?;
             }
-            "purge" => {
-                let mut removed = std::collections::HashSet::new();
-                for i in ids {
-                    if tx.execute("DELETE FROM items WHERE id=? AND trashed!=0", [i])? == 1 {
-                        removed.insert(*i);
-                    }
-                }
-                crate::board::remove_items(&tx, &removed)?;
-            }
-            "missingCovers" => {
-                // A ZIP restore by itself never contacts any of its links. Only
-                // queue the entries selected on the device, preserving all text.
-                let count = if previews(&tx)? && !ids.is_empty() {
-                    tx.execute(
-                        "UPDATE items SET state='cover_pending'
+        }
+        "missingCovers" => {
+            // A ZIP restore by itself never contacts any of its links. Only
+            // queue the entries selected on the device, preserving all text.
+            let count = if previews(tx)? && !ids.is_empty() {
+                tx.execute(
+                    "UPDATE items SET state='cover_pending'
                         WHERE id IN (SELECT value FROM json_each(?))
                         AND kind='link' AND trashed=0 AND cover='' AND original_cover=''
                         AND (manual&2)=0 AND state IN ('ready','missing')",
-                        [serde_json::to_string(ids)?],
-                    )?
-                } else {
-                    0
-                };
-                if count == 0 {
-                    return Ok(json!({"count":0}));
-                }
-                out = json!({"count":count});
+                    [serde_json::to_string(ids)?],
+                )?
+            } else {
+                0
+            };
+            if count == 0 {
+                return Ok(json!({"count":0}));
             }
-            "retry" => {
+            out = json!({"count":count});
+        }
+        "retry" => {
+            tx.execute(
+                "UPDATE items SET state='pending' WHERE kind='link' AND id=? AND state<>'pending'",
+                [id],
+            )?;
+        }
+        "previews" => {
+            tx.execute(
+                "UPDATE prefs SET value=?1 WHERE name='previews' AND value<>?1",
+                [req.done],
+            )?;
+            if !req.done {
                 tx.execute(
-                    "UPDATE items SET state='pending' WHERE kind='link' AND id=?",
-                    [id],
-                )?;
-            }
-            "previews" => {
-                tx.execute("UPDATE prefs SET value=? WHERE name='previews'", [req.done])?;
-                if !req.done {
-                    tx.execute(
                         "UPDATE items SET state='ready' WHERE state IN ('pending','fetching','cover_pending','cover_fetching')",
                         [],
                     )?;
-                }
             }
-            "plan" => {
-                let name = required(&req.name, 80)?;
-                if id == 0 {
-                    tx.execute("INSERT INTO plans(name) VALUES(?)", [name])
-                        .context("Такой список уже есть")?;
-                    let new_plan = tx.last_insert_rowid();
-                    let n = if req.agent {
-                        add_steps(&tx, new_plan, ids)?
-                    } else {
-                        0
-                    };
-                    out = json!({"id":new_plan,"count":n})
+        }
+        "plan" => {
+            let name = required(&req.name, 80)?;
+            if id == 0 {
+                tx.execute("INSERT INTO plans(name) VALUES(?)", [name])
+                    .context("Такой список уже есть")?;
+                let new_plan = tx.last_insert_rowid();
+                let n = if req.agent {
+                    add_steps(tx, new_plan, ids)?
                 } else {
-                    ensure!(id != 1, "Нельзя переименовать стандартный список");
-                    tx.execute("UPDATE plans SET name=? WHERE id=?", params![name, id])
-                        .context("Такой список уже есть")?;
-                }
+                    0
+                };
+                out = json!({"id":new_plan,"count":n})
+            } else {
+                ensure!(id != 1, "Нельзя переименовать стандартный список");
+                tx.execute(
+                    "UPDATE plans SET name=?1 WHERE id=?2 AND name<>?1",
+                    params![name, id],
+                )
+                .context("Такой список уже есть")?;
             }
-            "deletePlan" => {
-                ensure!(id != 1, "Нельзя удалить стандартный список");
-                tx.execute("DELETE FROM plans WHERE id=?", [id])?;
+        }
+        "addSteps" => out = json!({"count":add_steps(tx,plan,ids)?}),
+        "removeSteps" => {
+            for i in ids {
+                tx.execute(
+                    "DELETE FROM steps WHERE plan=? AND item=?",
+                    params![plan, i],
+                )?;
             }
-            "addSteps" => out = json!({"count":add_steps(&tx,plan,ids)?}),
-            "removeSteps" => {
-                for i in ids {
-                    tx.execute(
-                        "DELETE FROM steps WHERE plan=? AND item=?",
-                        params![plan, i],
-                    )?;
-                }
-            }
-            "done" => {
-                if ids.is_empty() {
-                    tx.execute(
-                        "UPDATE steps SET done=? WHERE plan=? AND item=?",
-                        params![req.done, plan, id],
-                    )?;
-                } else {
-                    // A board changes only steps with a known opposite state. A
-                    // missing, duplicate or concurrently changed step rolls the
-                    // entire batch back, including an explicit undo.
-                    ensure!(ids.len() <= 3000, "Выбери до 3000 карточек для одной доски");
-                    let mut mark = tx.prepare(
-                        "UPDATE steps SET done=?1 WHERE plan=?2 AND item=?3 AND done<>?1",
-                    )?;
-                    for item in ids {
-                        ensure!(
-                            mark.execute(params![req.done, plan, item])? == 1,
-                            "Список изменился. Обновите его"
-                        );
-                    }
-                }
-            }
-            "order" => {
-                let count: i64 =
-                    tx.query_row("SELECT count(*) FROM steps WHERE plan=?", [plan], |r| {
-                        r.get(0)
-                    })?;
-                ensure!(count == ids.len() as i64, "Список изменился. Обновите его");
-                let mut seen = std::collections::HashSet::new();
-                for (ix, i) in ids.iter().enumerate() {
+        }
+        "done" => {
+            if ids.is_empty() {
+                tx.execute(
+                    "UPDATE steps SET done=?1 WHERE plan=?2 AND item=?3 AND done<>?1",
+                    params![req.done, plan, id],
+                )?;
+            } else {
+                // A board changes only steps with a known opposite state. A
+                // missing, duplicate or concurrently changed step rolls the
+                // entire batch back, including an explicit undo.
+                ensure!(ids.len() <= 3000, "Выбери до 3000 карточек для одной доски");
+                let mut mark =
+                    tx.prepare("UPDATE steps SET done=?1 WHERE plan=?2 AND item=?3 AND done<>?1")?;
+                for item in ids {
                     ensure!(
-                        seen.insert(*i)
-                            && tx.execute(
-                                "UPDATE steps SET position=? WHERE item=? AND plan=?",
-                                params![ix as i64 + 1, i, plan]
-                            )? == 1,
+                        mark.execute(params![req.done, plan, item])? == 1,
+                        "Список изменился. Обновите его"
+                    );
+                }
+            }
+        }
+        "order" => {
+            let mut positions = tx
+                .prepare("SELECT item,position FROM steps WHERE plan=?")?
+                .query_map([plan], |row| {
+                    Ok((row.get::<_, i64>(0)?, row.get::<_, i64>(1)?))
+                })?
+                .collect::<rusqlite::Result<std::collections::HashMap<_, _>>>()?;
+            ensure!(
+                positions.len() == ids.len(),
+                "Список изменился. Обновите его"
+            );
+            let mut update = tx.prepare("UPDATE steps SET position=? WHERE item=? AND plan=?")?;
+            for (ix, i) in ids.iter().enumerate() {
+                let position = ix as i64 + 1;
+                if positions.remove(i).context("Шаг не найден")? != position {
+                    ensure!(
+                        update.execute(params![position, i, plan])? == 1,
                         "Шаг не найден"
                     );
                 }
             }
-            _ => bail!("Неизвестная команда"),
         }
-        tx.commit()?;
-        self.changed(&db);
-        Ok(out)
+        _ => bail!("Неизвестная команда"),
     }
+    Ok(out)
 }

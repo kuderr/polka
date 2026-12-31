@@ -21,10 +21,12 @@ import { matchesShortcut } from '../shortcuts.ts'
 import { Preview } from '../ui'
 import { boardCaption, imageBackground } from './images'
 import { original } from './detail'
+import { DirectionBadges } from './directions/DirectionBadges'
+import { LinkCard } from './LinkCard'
 import { inkPath, round, paintVariable, toneFor, type Block, type Scene, type Wire, type Tool } from './scene'
 
-export type CardNode = Node<{ block: Block }, 'polka'>
-export type LinkEdge = Edge<{ wire: Wire; outside?: boolean }>
+export type CardNode = Node<{ block: Block; outside?: boolean }, 'polka'>
+export type LinkEdge = Edge<{ wire: Wire; outside?: boolean; match?: boolean }>
 export type Graph = { nodes: CardNode[]; edges: LinkEdge[] }
 export type CanvasContext = {
   marking: BoardView['marking']
@@ -33,12 +35,13 @@ export type CanvasContext = {
   tool: Tool
   editing: string
   connecting: string
-  open: (id: number) => void
+  open: (id: number, node?: string) => void
   write: (id: string, text: string) => void
   finish: () => void
 }
 export const Context = createContext<CanvasContext | null>(null)
 export function nodeLabel(block: Block) {
+  if (block.link) return tr('Ссылка на доску') + ' ' + block.link.board
   if (block.kind === 'card') return tr('Карточка') + ' ' + block.item
   if (block.kind === 'ink') return tr('Рисунок')
   return block.text || tr('Блок')
@@ -96,7 +99,12 @@ const ConnectionLine = memo(function ConnectionLine(props: EdgeProps<LinkEdge>) 
       {wire.text && (
         <EdgeLabelRenderer>
           <span
-            className={'wire-text nodrag nopan' + (props.data?.outside ? ' outside-focus' : '')}
+            className={
+              'wire-text nodrag nopan' +
+              (props.data?.outside ? ' outside-focus' : '') +
+              (props.data?.match ? ' board-find-hit' : '')
+            }
+            data-wire={wire.id}
             style={{ transform: `translate(-50%, -50%) translate(${x}px,${y}px)` }}
           >
             {wire.text}
@@ -132,17 +140,45 @@ const ports = [
   ['r', Position.Right],
   ['b', Position.Bottom],
 ] as const
-const Ink = memo(function Ink({ block }: { block: Block }) {
+// Give React Flow the four port centers before the first measurement so it
+// can skip mounting offscreen blocks. Measured nodes use actual handle bounds.
+const estimated = new WeakMap<CardNode, CardNode>()
+export function withPorts(node: CardNode): CardNode {
+  if (node.measured?.width && node.measured.height) return node
+  let result = estimated.get(node)
+  if (result) return result
+  const w = node.width ?? node.data.block.w
+  const h = node.height ?? node.data.block.h
+  result = {
+    ...node,
+    handles:
+      node.data.block.kind === 'ink'
+        ? []
+        : ports.map(([id, position]) => ({
+            id,
+            position,
+            type: 'source' as const,
+            width: 11,
+            height: 11,
+            x: (id === 'l' ? 0 : id === 'r' ? w : w / 2) - 5.5,
+            y: (id === 't' ? 0 : id === 'b' ? h : h / 2) - 5.5,
+          })),
+  }
+  estimated.set(node, result)
+  return result
+}
+const Ink = memo(function Ink({ block, hit = false }: { block: Block; hit?: boolean }) {
   const path = useMemo(() => inkPath(block.points || [], block.weight || 4), [block.points, block.weight])
   return (
     <svg
-      className="ink"
+      className={hit ? 'ink ink-hit' : 'ink'}
+      aria-hidden={hit || undefined}
       viewBox={['0', '0', block.w, block.h].join(' ')}
       preserveAspectRatio="none"
       width="100%"
       height="100%"
     >
-      <path d={path} fill="currentColor" />
+      {!hit && <path d={path} fill="currentColor" />}
       <path d={path} stroke="transparent" strokeWidth="12" fill="transparent" />
     </svg>
   )
@@ -200,24 +236,30 @@ const PolkaBlock = memo(function PolkaBlock({ id, data, selected }: NodeProps<Ca
     '--image-background': background,
     '--caption-height': background && caption!.height + 'px',
   } as CSSProperties
-  return (
-    <>
-      <NodeResizer
-        isVisible={!!selected && ctx.tool === 'select' && !typing && !ink}
-        keepAspectRatio={covered}
-        minWidth={covered ? 56 : card ? 170 : 85}
-        minHeight={covered ? caption!.height + 40 : card ? 126 : b.kind === 'text' ? 40 : 64}
-        maxWidth={3800}
-        maxHeight={3000}
-        lineClassName="resize-line"
-        handleClassName="resize-handle"
-      />
+  const content = (
+    <div
+      className="board-node-content"
+      inert={data.outside || undefined}
+      aria-hidden={data.outside || undefined}
+    >
+      {selected && ctx.tool === 'select' && !typing && !ink && (
+        <NodeResizer
+          keepAspectRatio={covered}
+          minWidth={covered ? 56 : card || b.link ? 170 : 85}
+          minHeight={covered ? caption!.height + 40 : card ? 126 : b.link ? 96 : b.kind === 'text' ? 40 : 64}
+          maxWidth={3800}
+          maxHeight={3000}
+          lineClassName="resize-line"
+          handleClassName="resize-handle"
+        />
+      )}
       {!ink &&
         ports.map(([key, pos]) => (
           <Handle key={key} type="source" id={key} position={pos} className="port" />
         ))}
       <div
         data-block={b.kind}
+        data-board-link={b.link?.board}
         data-cover={covered || undefined}
         data-photo={caption?.photo || undefined}
         data-image-background={background}
@@ -258,7 +300,7 @@ const PolkaBlock = memo(function PolkaBlock({ id, data, selected }: NodeProps<Ca
                   aria-label={tr('Открыть ·') + ' ' + item.title}
                   onClick={(e) => {
                     e.stopPropagation()
-                    ctx.open(item.id)
+                    ctx.open(item.id, id)
                   }}
                 >
                   <ArrowUpRight />
@@ -280,6 +322,8 @@ const PolkaBlock = memo(function PolkaBlock({ id, data, selected }: NodeProps<Ca
             )}
             {typing ? (
               <InlineText block={b} />
+            ) : b.link ? (
+              <LinkCard block={b} />
             ) : (
               <div className="block-copy">
                 {b.text || (
@@ -307,6 +351,14 @@ const PolkaBlock = memo(function PolkaBlock({ id, data, selected }: NodeProps<Ca
           {done ? <Check /> : <Circle />}
         </button>
       )}
+      {!typing && !ink && <DirectionBadges block={b} />}
+    </div>
+  )
+  return (
+    <>
+      {content}
+      {/* Keep the real content inert; only the painted geometry can be hit. */}
+      {ink && data.outside && <Ink block={b} hit />}
     </>
   )
 })

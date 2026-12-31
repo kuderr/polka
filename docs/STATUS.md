@@ -2,14 +2,54 @@
 
 ## Development after 1.4.0
 
-**Local verification on 31 December 2026.** The app and installer still carry the 1.4.0 development version. The published tag and downloads are unchanged.
+Local verification on 31 December 2026 used macOS ARM64 (Apple M4 Pro), commit `1eaa1eb` plus uncommitted development changes. The optimized server and isolated desktop app still carry version 1.4.0. That version string does not identify the published build. No release, merge, installation over the user's app or website deployment was performed.
 
-- **Interface.** All 42 client scenarios passed in each of Chromium, Firefox and WebKit against the rebuilt server. The [focus tests](../tests/board-focus.mjs) cover click, tap and keyboard navigation, Space during the initial camera animation, a short drag inside one grid cell and restoration of the camera. The [menu tests](../tests/sidebar-context.mjs) checked the tree and clickable actions on nested folders and boards in a 2560 × 1416 window. The standard scenario used 242 and 398 px drawers. Additional runs at 395 and 400 px passed in all three engines. The [Board Trash scenario](../tests/board-trash.mjs) checks the first compact layout on resize to 360 px and the settled view.
-- **Library and server.** Windows passed 121 JavaScript tests and 85 Rust library tests. An offline Debian 12 x86-64 guest passed 86 Rust tests and a two-device test covering browser sign-in, extension access, revocation and restart. These platform suites overlap. Check [transfer compatibility](FOLDERS.md#before-you-transfer-a-library) when using older versions.
-- **Windows.** The app and per-user NSIS installer built locally. The eight desktop unit tests passed, including mutual exclusion between quick capture and installer launch. A separate test downloaded and verified the published 1.4.0 package in temporary storage. The [NSIS probe](../tests/installer-guard.ps1) passed in Windows PowerShell 5.1 and PowerShell 7 with an absent, busy and released test mutex. This checks the guard without running an actual upgrade.
-- **Integrations.** MCP passed through the server and the built Windows executable in stdio mode with ten tools and four prompts. The extension and Windows command wrappers passed in isolated fixtures. TypeScript, Prettier, Rust formatting and Clippy passed.
-- **Still open.** Verify tray behavior and the interactive upgrade from an older Windows installation in a disposable desktop session. The new Windows package was not installed on the developer’s machine. Native macOS and Linux desktop checks still need the platform runners.
-- **Timing.** In five paired local runs before Board Trash, median time from page navigation to the first visible card at 100,000 cards fell from 667.5 to 418.9 ms. At 10,000 it rose from 322.3 to 384.8 ms. Recheck both sizes before updating published measurements.
+The [development preview](PREVIEW.md) describes tags, recovery, full Markdown export, board search, directions, board links and expanded MCP access. Libraries use schema 4 and transfer format 4. Back up before migrating and use compatible clients on every device; the published 1.4.0 client cannot receive these libraries. See [transfer compatibility](FOLDERS.md#before-you-transfer-a-library).
+
+### Build and data checks
+
+The frontend and TypeScript build passed, followed by an optimized standalone server with embedded assets. All 221 Rust library tests and 189 JavaScript core tests passed. Desktop unit tests passed 10 cases; the manual network test that downloads a published package remained ignored. Desktop and server Clippy passed with `-D warnings`; Prettier, Rust formatting and `git diff --check` passed. Vite retained warnings about the main chunk size and a module directive.
+
+The server integration scenario passed scoped-key, concurrent-save, file round-trip, restart, corrupt-archive and restore checks. The Linux-only Device CLI scenario was skipped on macOS. An authorized local archive was restored into an isolated profile, compared field by field, exported and restored again. Every attachment's length and SHA-256 matched. Real covers decoded in Chromium, Firefox and WebKit with external requests blocked. The original archive remained unchanged; no screenshots of personal content were saved.
+
+### Browser and integration checks
+
+The latest complete QA17 matrix ran all 68 distinct argument vectors in Chromium, Firefox and WebKit: 204 jobs, with 197 passed, two failed and five expected skips. No jobs were cancelled or left unrun. Source/test inputs and the optimized server binary remained unchanged throughout the run. That run failed Chromium focus return from a folder-edit dialog opened through a dropdown, and Firefox focus return to the next Trash row after restoring a folder. The skips were three Linux-only Device CLI invocations on macOS and two extension invocations outside Chromium. These failed results remain part of the verification record.
+
+After that matrix, the Chromium failure was reproduced and fixed by retaining the menu trigger before its focused item unmounts and passing that origin into the folder dialog. The final targeted batch passed 21 of 21 jobs: motion surfaces, cancelled-dialog safety, sidebar context, detail context, folder view, folder/list Trash and board links in all three engines. It also checks direct pointer/touch selection on a 180-block spatial preview at desktop and phone widths, with negative coordinates, saved covers and contained dialog layout. Source/test inputs and the optimized server binary stayed unchanged during the batch. The Firefox Trash scenario passed, but the original failure's cause remains unknown. The complete 204-job matrix was not repeated after these final UI changes; this is not a claim of an all-green full matrix.
+
+The preceding complete matrix also had 197 passes and two failures. Those failures were diagnosed and fixed: WebKit incorrectly accepted `body` as a dialog focus-return target, and the delayed tag-filter close could blur a newly opened search and dismiss its suggestion. WebKit passed the complete card-layout scenario after rebuilding; a controlled delayed-focus Chromium scenario preserved the input and suggestions through the callback. Both scenarios passed in the latest full matrix. The Firefox Trash failure still needs an established cause.
+
+A preceding targeted batch passed all 24 jobs: motion surfaces, cancelled-dialog safety, long notes, board directions, board links, incoming links, full Markdown copy and detail context in all three engines. Interactive dialog, popover and menu layers close immediately; entrance effects, shelf movement and board camera motion remain. Closed-dialog activation, consecutive Escape handling, loading-to-detail focus return and asynchronous board-arrival focus have regression checks. Browser automation uses generated profiles and an in-memory clipboard.
+
+The matrix includes tags and Trash across eight languages, both themes and narrow/wide layouts, plus complete long-note search/export, capture, recovery, sharing, shortcuts and boards. Earlier overview-focus, narrow-sidebar and close-search failures did not recur in this complete run; their original causes were not established. The dropdown-to-dialog timeout recurred in that matrix and was subsequently reproduced and fixed as described above. Successful repeats alone do not explain other earlier failures.
+
+MCP scenarios passed with the library owner running and stopped: complete reads, all five permission levels, live access changes, dry runs, retry receipts, generation/version checks, atomic entity and board edits, history, recovery and PNG rendering. Full access exposes 36 tools; the published 1.4.0 release has ten. A real Chromium Manifest V3 extension worker passed page and batch capture with optional tags, quotes, screenshots, reconnect and stale-destination checks. The optional tabs permission grant was simulated.
+
+### Native app and local website
+
+An earlier isolated release-mode ARM64 app with a separate bundle identifier was built, ad hoc signed, verified with strict code signing and actually launched on a temporary profile. Its embedded web client passed a WebKit smoke test for tags, a board and ZIP export. That app predates the final motion and focus changes; a new native candidate remains to be verified. This is not native window-input, tray or system-dialog automation. The app is not notarized.
+
+Documentation checks passed for 33 files, 731 references, eight languages and 144 videos. The local website passed Chromium, Firefox and WebKit checks in all eight languages at 19 widths each. An additional 120 browser/language/width combinations checked the development disclosure, version labels, keyboard, layout and no-JavaScript fallback. A separate synthetic walkthrough recorded nine screenshots and a silent video of Focus navigation, local cover previews, incoming links, reciprocal arrows, tag color and complete Markdown copy. Its source and binary hashes stayed unchanged; it used built-in covers, blocked external requests and an in-memory clipboard. These local artifacts are not published test data. Release download links, existing tours and published timing data were preserved. These pages have not been deployed.
+
+### Matched local timing
+
+A locally built 1.4.0 reference at `8990d6f5` and the earlier QA16 optimized candidate opened identical generated libraries in ten alternating AB/BA pairs per size. The machine was an Apple M4 Pro with 24 GiB RAM, macOS ARM64, Node 25.6.1 and Chromium 161.0.8219.4. No other automated browser suite ran during this comparison. Each version's private copy was migrated before timing; previews were off. Opening runs from navigation to the first visible card and two animation frames, with the server and browser already running. These cases contain no tags, long-note fixtures, covers or boards.
+
+| Materials | Reference median / p95, ms | Candidate median / p95, ms | Candidate faster in paired runs |
+| ---: | ---: | ---: | ---: |
+| 10,000 | 99.02 / 136.85 | 97.13 / 100.31 | 8/10 |
+| 50,000 | 144.32 / 147.45 | 143.58 / 183.98 | 7/10 |
+| 100,000 | 235.30 / 246.04 | 167.45 / 169.11 | 10/10 |
+
+With ten samples, nearest-rank p95 is the maximum. The 50,000-card candidate had a slower maximum despite a similar median. At 100,000 cards, repeated search medians were 49.95 and 49.94 ms, and paste medians were 49.92 and 49.84 ms. Each client mounted 63 cards; the initial decoded response fell from 53,055,890 to 37,256,176 bytes. An earlier 20-pair run overlapped other UI checks and is not the source of this table. These are local comparisons, not a cross-platform speed guarantee. Published website measurements remain unchanged.
+
+### Remaining checks
+
+- Establish the cause of the Firefox focus-return timeout after restoring a Trash folder. Recheck the complete matrix on the frozen candidate before release; preserve the failed runs alongside targeted passes.
+- Run the current candidate on disposable native Windows and Linux desktops. Windows upgrade/NSIS, WebView2, tray, NTFS locks and Linux Device CLI are not covered by this macOS session. Historical results below apply to the identified older builds only.
+- Check real native save/folder dialogs, system shortcuts and clipboard flows, Intel macOS, downloaded-app Gatekeeper behavior and assistive technology separately. Browser tests mock the clipboard and several native commands.
+- Measure tag-heavy, long-note, cover-heavy and large-board performance on the final candidate separately. Keep the local timing table separate from the published website measurements.
 
 ## Website after 1.4.0
 

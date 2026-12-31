@@ -28,11 +28,22 @@ function sameSource(before: Item, after: Item) {
     return false
   if (before.kind === 'link') return !!before.url && before.url === after.url
   if (before.kind === 'note')
-    return before.body === after.body && (!!before.body || before.title === after.title)
+    return (
+      !before.bodyPartial &&
+      !after.bodyPartial &&
+      before.body === after.body &&
+      (!!before.body || before.title === after.title)
+    )
   return !!before.attachment && before.attachment === after.attachment
 }
 
-export type CopyWarning = { key: string; cards: boolean; moved: boolean }
+export type CopyWarning = {
+  key: string
+  cards: boolean
+  moved: boolean
+  references: boolean
+  purged: boolean
+}
 // An explicit copy may cross a folder snapshot, never a library boundary.
 // The same row number on another branch can refer to an unrelated card.
 export function prepareBoardRecovery(file: BoardFile, before: Library, after: Library) {
@@ -43,10 +54,11 @@ export function prepareBoardRecovery(file: BoardFile, before: Library, after: Li
     (before.generation !== after.generation && !after.generation)
   )
     throw Error(tr('Библиотека изменилась. Скопируй ввод и открой окно заново.'))
-  if (before.generation === after.generation) return
-  const generation = after.generation!
+  const sameGeneration = before.generation === after.generation
+  if (sameGeneration && !after.tags) return
+  const generation = after.generation ?? before.identity
   let scope = file.scope
-  if (scope > 0) {
+  if (!sameGeneration && scope > 0) {
     const old = chain(before.folders, scope)
     const next = chain(after.folders, scope)
     if (
@@ -56,23 +68,68 @@ export function prepareBoardRecovery(file: BoardFile, before: Library, after: Li
     )
       scope = 0
   }
-  const previous = new Map(before.items.map((item) => [item.id, item]))
-  const current = new Map(after.items.map((item) => [item.id, item]))
+  const previous = new Map(sameGeneration ? [] : before.items.map((item) => [item.id, item]))
+  const current = new Map(sameGeneration ? [] : after.items.map((item) => [item.id, item]))
   const converted: string[] = []
-  const nodes = file.scene.nodes.map((node): Block => {
-    if (node.kind !== 'card') return node
-    const { item, done: _done, ...block } = node
+  // There is no stable cross-snapshot board fingerprint. Keep an annotation,
+  // never turn a reused board or node ID into a link to unrelated content.
+  const titles = new Map(sameGeneration ? [] : before.boards?.map((b) => [b.id, b.name]))
+  const tags = new Map(sameGeneration ? [] : before.tags?.map((t) => [t.id, t.name]))
+  const targets = new Set([...(after.boards ?? []), ...(after.trashedBoards ?? [])].map((b) => b.id))
+  const known = new Set(
+    after.tags?.filter((t) => sameGeneration || (!t.trashed && tags.get(t.id) === t.name)).map((t) => t.id)
+  )
+  const dropped = new Set<number>()
+  function keep(id: number) {
+    if (known.has(id)) return true
+    dropped.add(id)
+    return false
+  }
+  function filterTags<T extends { tagIds?: number[] }>(object: T): T {
+    if (!object.tagIds) return object
+    const tagIds = object.tagIds.filter(keep)
+    if (tagIds.length === object.tagIds.length) return object
+    const copy = { ...object }
+    if (tagIds.length) copy.tagIds = tagIds
+    else delete copy.tagIds
+    return copy
+  }
+  const detached: string[] = []
+  const nodes = file.scene.nodes.map((block): Block => {
+    const node = filterTags(block)
+    if (node.link && (!sameGeneration || !targets.has(node.link.board))) {
+      const { link, ...note } = node
+      detached.push(node.id)
+      // On an old draft a purged board must not leave its title behind.
+      if (sameGeneration) return note
+      return { ...note, text: note.text || titles.get(link.board) || tr('Доска не найдена') }
+    }
+    if (sameGeneration || node.kind !== 'card') return node
+    const { item, done: _done, ...rest } = node
     const original = previous.get(item!)
     const now = current.get(item!)
     if (original && now && sameSource(original, now)) return node
     converted.push(node.id)
-    return { ...block, kind: 'note', text: original?.title || tr('Материал недоступен'), tone: 'paper' }
+    return { ...rest, kind: 'note', text: original?.title || tr('Материал недоступен'), tone: 'paper' }
   })
+  const scene: Scene = { nodes, edges: file.scene.edges.map(filterTags) }
+  const pins = file.scene.pins?.filter((p) => keep(p.tag))
+  if (pins?.length) scene.pins = pins
   const moved = scope !== file.scope
   const cards = converted.length > 0
+  const references = !!(dropped.size || detached.length)
+  if (sameGeneration && !references) return
   const warning =
-    cards || moved ? { key: JSON.stringify([generation, scope, converted]), cards, moved } : undefined
-  return { generation, scope, source: file.scene, scene: { nodes, edges: file.scene.edges }, warning }
+    cards || moved || references
+      ? {
+          key: JSON.stringify([generation, scope, converted, detached, [...dropped]]),
+          cards,
+          moved,
+          references,
+          purged: sameGeneration,
+        }
+      : undefined
+  return { generation, scope, source: file.scene, scene, warning, sameGeneration }
 }
 function message(error: unknown) {
   return error instanceof Error ? error.message : String(error)
@@ -250,27 +307,36 @@ export class BoardDocument {
   async copy(
     name: string,
     existing: Set<number>,
-    recovery?: { api: Api; scope: number; source: Scene; scene: Scene }
+    recovery?: { api: Api; scope: number; source: Scene; scene: Scene; sameGeneration?: boolean }
   ) {
     if (this.writing) await this.writing
     const source = this.file.scene
     if (recovery && source !== recovery.source) throw Error(tr('Подборка изменилась. Обновите полку'))
     const scope = recovery?.scope ?? this.file.scope
     let scene = recovery?.scene ?? source
-    if (!recovery) {
-      const { nodes, edges } = source
+    const sameGeneration = !recovery || recovery.sameGeneration
+    if (sameGeneration) {
+      const { nodes, edges } = scene
       const missing = new Set(
         nodes.filter((n) => n.kind === 'card' && !existing.has(n.item!)).map((n) => n.id)
       )
       if (missing.size)
         scene = {
+          ...scene,
           nodes: nodes.filter((n) => !missing.has(n.id)),
           edges: edges.filter((w) => !missing.has(w.from) && !missing.has(w.to)),
         }
     }
     // Keep the original API bound to its generation. Only a new record can
     // use the current one. A rejected write leaves the local draft intact.
-    const result = await (recovery?.api ?? this.api).rpc<Stamp>('saveBoard', { scope, scene, name })
+    // The server can retain an existing unresolved anchor or hidden tag
+    // on a copy only when the old board and binding still match.
+    const result = await (recovery?.api ?? this.api).rpc<Stamp>('saveBoard', {
+      scope,
+      scene,
+      name,
+      ...(sameGeneration && this.file.id ? { source_board: this.file.id } : {}),
+    })
     if (this.file.scene === source) {
       this.discard()
       this.emit('ready')

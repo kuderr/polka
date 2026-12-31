@@ -1,4 +1,4 @@
-import { copy, locales, pagePath, picturePath } from './site-languages.mjs'
+import { copy, development, locales, pagePath, picturePath } from './site-languages.mjs'
 import { serverVisual } from './site-server.mjs'
 
 const features = Object.fromEntries(
@@ -48,7 +48,7 @@ export function tour(lang, id, icon) {
     <noscript><a href="${file}.mp4">${play} · MP4</a></noscript>
  </div>`
 }
-export function article(kind, lang, data, icon) {
+export function article(kind, lang, data, icon, version) {
   const { nav, pages, downloads } = copy[lang],
     home = pagePath(lang)
   const server = kind === 'server'
@@ -65,6 +65,7 @@ export function article(kind, lang, data, icon) {
      <a class="article-return" href="${home}">${icon('arrow', 16)} Polka</a>
      <h1>${data.title}</h1>
      <p>${data.lead}</p>
+     <p class="release-label">${development[lang][server ? 'release' : 'demos'].replace('{version}', version)} <a href="${home}#development">${development[lang].explore}</a></p>
    </div>
    <div class="reader">
     <nav class="contents" aria-label="${data.title}">${entries.map(([id, [title]], i) => `<a href="#${id}"><span>${number(i)}</span>${title}</a>`).join('\n')}</nav>

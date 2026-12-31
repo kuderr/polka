@@ -102,10 +102,12 @@ try {
       headers: { Authorization: 'Bearer ' + c.key, 'Content-Type': 'application/json' },
       body: JSON.stringify({ op: 'previews', done: false }),
     })
-    return { ok: r.ok, dir: c.root }
+    return { ok: r.ok, dir: c.root, launcher: c.launcher }
   })
   assert.equal(path.resolve(init.dir), path.resolve(root, 'store'))
   assert.equal(init.ok, true)
+  const expectedExecutable = await fs.realpath(process.env.POLKA_TEST_EXE || exe('polka'))
+  assert.equal((await fs.realpath(init.launcher)).toLowerCase(), expectedExecutable.toLowerCase())
   const archive = process.env.POLKA_TEST_LIBRARY
   if (archive) {
     const prefs = async () => {
@@ -246,7 +248,7 @@ try {
       connectionFor('codex', launch).text.toLowerCase()
     )
     const chooseAgent = async (name) => {
-      await main.getByRole('dialog').getByRole('combobox').click()
+      await main.getByRole('dialog').locator('.agent-picker').click()
       await main.getByRole('option', { name, exact: true }).click()
     }
     await chooseAgent('Claude Code')
@@ -469,6 +471,19 @@ try {
     await b('Главное меню').click()
     await main.getByRole('menuitem', { name: 'Входящие', exact: true }).click()
     await b('Быстрый ввод из Tauri').waitFor({ timeout: 8500 })
+    const setup = process.env.GITHUB_ACTIONS === 'true' && process.env.POLKA_GUARD_TEST
+    const unfinished = 'Черновик перед ручной установкой'
+    const draft = main.getByLabel('Ссылки или заметка')
+    if (setup) {
+      // This executable was copied to an isolated profile by desktop-windows.ps1.
+      // Neither a forged version nor a separate setup process may close it.
+      await assert.rejects(
+        main.evaluate(() => window.__TAURI_INTERNALS__.invoke('install_update', { version: '9.9.9' })),
+        /no_download/
+      )
+      await main.keyboard.press('Control+n')
+      await draft.fill(unfinished)
+    }
     // The same close request as the title bar. Verify the tray keeps the process alive.
     await main.evaluate(() => window.__TAURI_INTERNALS__.invoke('plugin:window|close', { label: 'main' }))
     await waitFor(
@@ -479,19 +494,24 @@ try {
     )
     // A portable instance hidden in the tray must block setup at a different
     // path. The installer cannot stop the instance or replace any app files.
-    if (process.env.GITHUB_ACTIONS === 'true' && process.env.POLKA_GUARD_TEST) {
-      const setup = process.env.POLKA_GUARD_TEST
+    if (setup) {
       await assert.rejects(promisify(execFile)(setup, ['/S'], { windowsHide: true, timeout: 30000 }), {
         code: 1618,
       })
       assert.equal(proc.exitCode, null)
       assert.equal(await invoke(main, 'can_switch'), true)
-      console.log('INSTALLER GUARD PASS · portable instance still running in tray')
     }
     await invoke(main, 'show_library')
     await waitFor(async () =>
       main.evaluate(() => window.__TAURI_INTERNALS__.invoke('plugin:window|is_visible', { label: 'main' }))
     )
+    if (setup) {
+      assert.equal(await draft.inputValue(), unfinished)
+      await draft.fill('')
+      await main.keyboard.press('Escape')
+      await draft.waitFor({ state: 'hidden' })
+      console.log('INSTALLER GUARD PASS · portable instance and unsaved draft survived setup in the tray')
+    }
     await b('Быстрый ввод из Tauri').click()
     await main.getByRole('dialog').getByText('Быстрый ввод из Tauri').first().waitFor()
     await main.keyboard.press('Escape')

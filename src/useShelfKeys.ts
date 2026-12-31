@@ -74,6 +74,7 @@ export function useShelfKeys(s: Store, shelf: Shelf, panel: Panel, show: Show) {
         action !== 'openItem' &&
         action !== 'shelfSelect' &&
         action !== 'shelfToday' &&
+        (action !== 'tags' || !s.lib.tags) &&
         action !== 'shelfMove')
     )
       return false
@@ -105,6 +106,10 @@ export function useShelfKeys(s: Store, shelf: Shelf, panel: Panel, show: Show) {
     const targets = ids.filter((id) => picked.has(id))
     if (!targets.length) return false
     e.preventDefault()
+    if (action === 'tags') {
+      show({ type: 'tags', ids: targets })
+      return true
+    }
     const current = active || targets[0]
     const next = following(ids, current, picked)
     if (action === 'shelfMove') {

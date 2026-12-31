@@ -7,7 +7,7 @@ import { strict as assert } from 'node:assert'
 import { article, teaser, articlePath, tour, tourCaption } from './site-articles.mjs'
 import { guide } from './site-guide.mjs'
 import { copyButton, panels } from './site-panels.mjs'
-import { copy, header, locales, pagePath, picturePath } from './site-languages.mjs'
+import { copy, development, header, locales, pagePath, picturePath } from './site-languages.mjs'
 
 const site = fileURLToPath(new URL('../site/', import.meta.url))
 const { version } = JSON.parse(await readFile(join(site, '../package.json'), 'utf8'))
@@ -114,6 +114,8 @@ function page(lang, entry = false, kind = '', content = null) {
     ')'
   const policyHash = createHash('sha256').update(preferenceScript).digest('base64')
   const language = copy[lang]
+  const preview = development[lang]
+  const releaseLabel = (text) => text.replace('{version}', version)
   const sections = panels(lang, guide[lang], language, icon, repo)
   const title = kind ? content.title + ' · Polka' : language.title
   const description = kind ? content.lead : language.description
@@ -235,7 +237,7 @@ function page(lang, entry = false, kind = '', content = null) {
   <main>
     ${
       kind
-        ? article(kind, lang, content, icon)
+        ? article(kind, lang, content, icon, version)
         : `<section class="hero wrap" aria-labelledby="headline">
       <div class="lead">
         <a href="${release}" class="version"><i></i>Polka ${version} ${icon('arrow', 14)}</a>
@@ -307,9 +309,18 @@ function page(lang, entry = false, kind = '', content = null) {
     ${sections.speed}
     <section id="downloads" class="downloads wrap" aria-labelledby="download-title">
       <div class="intro">
+        <p class="release-label">${releaseLabel(preview.release)}</p>
         <h2 id="download-title">${downloads.title}</h2>
         <p>${downloads.lead}</p>
         <div class="sub-links">${link(release, downloads.release)} ${link(download + 'SHA256SUMS.txt', 'SHA-256')}</div>
+        <details id="development" class="development-preview">
+          <summary><span><span class="preview-title">${preview.title}</span><span class="preview-status">${releaseLabel(preview.status)}</span></span>${icon('chevron', 18)}</summary>
+          <div class="preview-content">
+            <p>${preview.lead}</p>
+            <ul>${preview.items.map((item) => `<li>${item}</li>`).join('')}</ul>
+            <p class="preview-warning">${preview.warning}</p>
+          </div>
+        </details>
       </div>
       <div class="systems">
         ${targets
@@ -348,6 +359,9 @@ for (const file of ['index', ...locales]) {
   const entry = file === 'index'
   const lang = entry ? 'en' : file
   verify(copy[lang], copy.ru, lang)
+  verify(development[lang], development.ru, lang + '.development')
+  for (const key of ['release', 'status', 'demos'])
+    assert.equal(development[lang][key].split('{version}').length, 2, lang + ' · ' + key + ' version token')
   verify(guide[lang], guide.ru, lang + '.guide')
   assert.equal(copy[lang].hero.os.split('{os}').length, 2, lang + ' · missing platform token')
   for (const kind of ['', 'features', 'server']) {

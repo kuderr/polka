@@ -1,11 +1,18 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Select } from 'radix-ui'
 import { Check, ChevronDown, Copy, FileCode2, MessageSquareText, Terminal } from 'lucide-react'
-import { Button } from '@/components/ui/button'
 import { tr } from './i18n'
 import { offerContext } from './ContextActions'
 import { copyOrSelect } from './ManualCopy'
-import { clientName, clients, connectionFor, launcherFor, setupPrompt, type McpClient } from './mcp'
+import {
+  accessLevels,
+  clientName,
+  clients,
+  connectionFor,
+  launcherFor,
+  setupPrompt,
+  type McpClient,
+} from './mcp'
 import { AgentIcon } from './AgentIcon'
 import type { Store } from './useLibrary'
 
@@ -46,6 +53,46 @@ function AgentPicker({ selected, choose }: { selected: McpClient; choose: (v: Mc
         </Select.Content>
       </Select.Portal>
     </Select.Root>
+  )
+}
+
+function AccessPicker({
+  label,
+  value,
+  levels,
+  minimum,
+  maximum,
+  disabled,
+  choose,
+}: {
+  label: string
+  value: number
+  levels: string[]
+  minimum: number
+  maximum: number
+  disabled: boolean
+  choose: (value: number) => void
+}) {
+  return (
+    <label className="flex min-w-0 flex-col gap-1.5 text-xs font-medium">
+      {label}
+      <span className="relative min-w-0">
+        <select
+          className="min-h-[38px] w-full min-w-0 appearance-none rounded-[10px] border bg-background py-2 pr-7 pl-2.5 text-[13px] text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60 max-[681px]:min-h-[42px]"
+          aria-label={label}
+          value={value}
+          disabled={disabled}
+          onChange={(event) => choose(Number(event.currentTarget.value))}
+        >
+          {levels.slice(minimum, maximum + 1).map((text, index) => (
+            <option value={index + minimum} key={index}>
+              {text}
+            </option>
+          ))}
+        </select>
+        <ChevronDown className="pointer-events-none absolute top-1/2 right-2.5 size-[15px] -translate-y-1/2 text-muted-foreground" />
+      </span>
+    </label>
   )
 }
 
@@ -101,7 +148,24 @@ function Snippet({
 
 export function AgentConnection({ s, compact }: { s: Store; compact: boolean }) {
   const [selected, choose] = useState(() => clientName(localStorage.getItem(preference)))
+  const [cap, setCap] = useState(2)
+  const [saving, setSaving] = useState(false)
+  const mode = s.lib.agentMode
+  const maximum = s.lib.agentModeMax === 4 ? 4 : 2
+  const levels = [
+    tr('Выключено'),
+    tr('Только чтение'),
+    tr('Чтение и добавление'),
+    tr('Чтение и правки'),
+    tr('Полный доступ'),
+  ]
+  const limit = Math.max(1, Math.min(mode ?? 2, maximum))
+  const clientLevel = Math.min(cap, limit)
   const options = launcherFor(s.api.conn, /Win/.test(navigator.platform))
+  // Old installations understand --read-only. Keep --mcp additive by
+  // default, including when the owner grants a higher library-wide ceiling.
+  if (clientLevel === 1 && maximum < 4) options.readOnly = true
+  else if (clientLevel !== 2) options.access = accessLevels[clientLevel - 1]
   const current = connectionFor(selected, options)
   const cli = current.kind === 'command'
   const commandTitle = s.api.conn.launcher ? tr('Команда подключения') : tr('Пример команды')
@@ -111,7 +175,17 @@ export function AgentConnection({ s, compact }: { s: Store; compact: boolean }) 
       ? tr('Скопировать JSON')
       : tr('Скопировать TOML')
   const prompt = setupPrompt(selected, options)
-  const mode = s.lib.agentMode
+  async function changeAccess(id: number) {
+    setSaving(true)
+    try {
+      await s.run(
+        () => s.rpc('agentAccess', { id }),
+        () => setCap((level) => Math.min(level, 2))
+      )
+    } finally {
+      setSaving(false)
+    }
+  }
   return (
     <section className="agent-connect">
       <div className="agent-heading">
@@ -120,6 +194,7 @@ export function AgentConnection({ s, compact }: { s: Store; compact: boolean }) 
           selected={selected}
           choose={(id) => {
             choose(id)
+            setCap(2)
             localStorage.setItem(preference, id)
           }}
         />
@@ -129,18 +204,40 @@ export function AgentConnection({ s, compact }: { s: Store; compact: boolean }) 
       {mode === undefined ? (
         <p className="muted">{tr('Для подключения MCP обнови сервер Polka до версии 1.1.')}</p>
       ) : (
-        mode !== 2 && (
-          <div className="legacy-access">
-            <span>{tr('Доступ агентов ограничен в этой библиотеке.')}</span>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => void s.run(() => s.rpc('agentAccess', { id: 2 }))}
-            >
-              {tr('Разрешить чтение и добавление')}
-            </Button>
+        <>
+          <div className="grid min-w-0 grid-cols-1 gap-3 min-[450px]:grid-cols-2">
+            <AccessPicker
+              label={tr('Доступ к библиотеке')}
+              value={mode}
+              levels={levels}
+              minimum={0}
+              maximum={maximum}
+              disabled={saving}
+              choose={(id) => void changeAccess(id)}
+            />
+            <AccessPicker
+              label={tr('Права подключения')}
+              value={clientLevel}
+              levels={levels}
+              minimum={1}
+              maximum={limit}
+              disabled={saving || !mode}
+              choose={setCap}
+            />
           </div>
-        )
+          <p className="muted agent-hint" aria-live="polite">
+            {mode === 0
+              ? tr('Доступ к библиотеке отключён для всех подключений.')
+              : tr(
+                  'Доступ к библиотеке меняется сразу для всех агентов. Права подключения меняют только команду ниже.'
+                )}
+            {mode === 4 &&
+              ' ' +
+                tr(
+                  'Полный доступ включает корзину, объединение тегов и восстановление версий. Очистка корзины недоступна.'
+                )}
+          </p>
+        </>
       )}
       <Snippet
         key={current.text}

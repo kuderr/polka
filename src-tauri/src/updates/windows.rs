@@ -1,17 +1,18 @@
 //! Interactive setup only. The WebView can refer to an already verified
 //! download in this process, never provide an executable path or arguments.
-use super::{Asset, Result, Sha256};
+pub(super) use super::install::Download;
+pub use super::install::Session;
+use super::Result;
 use anyhow::ensure;
-use sha2::Digest;
 use std::{
     fs::{File, OpenOptions},
+    io::Read,
     os::windows::{
         ffi::OsStrExt,
         fs::{MetadataExt, OpenOptionsExt},
     },
-    path::{Path, PathBuf},
+    path::Path,
     ptr::null,
-    sync::Mutex,
 };
 use tauri::Manager;
 use windows_sys::Win32::{
@@ -29,69 +30,32 @@ use windows_sys::Win32::{
     },
 };
 
-#[derive(Clone)]
-pub(super) struct Download {
-    pub path: PathBuf,
-    pub version: String,
-    pub asset: Asset,
-}
-
-#[derive(Default)]
-pub struct Session {
-    ready: Mutex<Option<Download>>,
-    quitting: tokio::sync::Mutex<bool>,
-}
-
-impl Session {
-    pub(super) fn remember(&self, download: Download) {
-        *self.ready.lock().unwrap_or_else(|e| e.into_inner()) = Some(download);
-    }
-
-    // Reserve the transition before inspecting the capture window. Otherwise
-    // a tray shortcut can create a new draft while setup is about to exit.
-    pub fn capture_or_install(&self) -> Result<tokio::sync::MutexGuard<'_, bool>, &'static str> {
-        let quitting = self.quitting.try_lock().map_err(|_| "busy")?;
-        if *quitting {
-            return Err("busy");
-        }
-        Ok(quitting)
-    }
-
-    fn selected(&self, version: &str) -> Option<Download> {
-        self.ready
-            .lock()
-            .ok()?
-            .as_ref()
-            .filter(|d| d.version == version)
-            .cloned()
-    }
-}
-
 // Hold a read-only handle denying writes and deletion through ShellExecuteEx.
 // Do not use any command interpreter, file association supplied by the UI,
 // or option suppressing Windows' zone, reputation or elevation checks.
-fn verified_file(download: &Download) -> Result<File> {
+fn lock_download(download: &Download) -> Result<(File, File)> {
     let path = &download.path;
     ensure!(path.canonicalize()? == *path);
-    let mut file = OpenOptions::new()
+    let file = OpenOptions::new()
         .read(true)
         .share_mode(FILE_SHARE_READ)
         .custom_flags(FILE_FLAG_OPEN_REPARSE_POINT)
         .open(path)?;
-    let meta = file.metadata()?;
-    ensure!(
-        meta.is_file()
-            && meta.len() == download.asset.size
-            && meta.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT == 0
-    );
-    let mut hasher = Sha256::new();
-    let size = std::io::copy(&mut file, &mut hasher)?;
-    download.asset.verify(size, hasher)?;
+    ensure!(file.metadata()?.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT == 0);
     let mut zone = path.as_os_str().to_owned();
     zone.push(":Zone.Identifier");
-    let mark = std::fs::read(zone)?;
-    ensure!(mark == b"[ZoneTransfer]\r\nZoneId=3\r\n");
-    Ok(file)
+    // A named stream has its own sharing mode. Keep its handle as well,
+    // so the Internet zone cannot be removed while the prompt is open.
+    const ZONE: &[u8] = b"[ZoneTransfer]\r\nZoneId=3\r\n";
+    let mut stream = OpenOptions::new()
+        .read(true)
+        .share_mode(FILE_SHARE_READ)
+        .custom_flags(FILE_FLAG_OPEN_REPARSE_POINT)
+        .open(zone)?;
+    let mut mark = [0; ZONE.len()];
+    stream.read_exact(&mut mark)?;
+    ensure!(mark.as_slice() == ZONE && stream.read(&mut [0])? == 0);
+    Ok((file, stream))
 }
 
 fn question(lang: u16, version: &str) -> String {
@@ -129,7 +93,6 @@ fn shell_path(path: &Path) -> Result<Vec<u16>> {
 
 fn launch(owner: HWND, download: &Download) -> Result<bool> {
     let filename = shell_path(&download.path)?;
-    let _locked = verified_file(download)?;
     let message = question(unsafe { GetUserDefaultUILanguage() }, &download.version);
     let text = crate::windows_instance::wide(&message);
     let title = crate::windows_instance::wide("Polka");
@@ -181,45 +144,29 @@ pub async fn install_update(
     session: tauri::State<'_, Session>,
     version: String,
 ) -> Result<bool, String> {
-    let mut quitting = session.capture_or_install()?;
-    if window.label() != "main" || app.get_webview_window("capture").is_some() {
-        return Err("unavailable".into());
-    }
-    let download = session.selected(&version).ok_or("no_download")?;
     let owner = window.hwnd().map_err(|_| "unavailable")?.0 as isize;
-    let started = tauri::async_runtime::spawn_blocking(move || launch(owner as HWND, &download))
-        .await
-        .ok()
-        .and_then(Result::ok);
-    if started == Some(true) {
-        *quitting = true;
+    let started = session
+        .install(
+            &version,
+            || window.label() == "main" && app.get_webview_window("capture").is_none(),
+            lock_download,
+            move |download| launch(owner as HWND, download),
+        )
+        .await?;
+    if started {
         app.exit(0);
-        return Ok(true);
     }
-    started.ok_or_else(|| "launch_failed".into())
+    Ok(started)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    #[test]
-    fn quick_capture_and_installation_cannot_overlap() {
-        let session = Session::default();
-        let capture = session.capture_or_install().unwrap();
-        assert_eq!(session.capture_or_install().unwrap_err(), "busy");
-        drop(capture);
-        let cancelled = session.capture_or_install().unwrap();
-        assert_eq!(session.capture_or_install().unwrap_err(), "busy");
-        drop(cancelled);
-        // A confirmed launch must also block shortcuts while exit is pending.
-        *session.capture_or_install().unwrap() = true;
-        assert_eq!(session.capture_or_install().unwrap_err(), "busy");
-    }
+    use std::fs;
 
-    #[test]
-    fn only_the_last_verified_download_can_be_selected() -> Result<()> {
+    #[tokio::test]
+    async fn setup_requires_an_unlocked_download_with_an_intact_zone_mark() -> Result<()> {
         let session = Session::default();
-        assert!(session.selected("1.10.0").is_none());
         let dir = tempfile::tempdir()?;
         let path = dir.path().canonicalize()?.join("Polka-Setup-1.10.0.exe");
         let download = Download {
@@ -227,20 +174,49 @@ mod tests {
             version: "1.10.0".into(),
             asset: super::super::tests::example("Polka-Setup.exe"),
         };
-        session.remember(download.clone());
-        assert!(session.selected("1.10.1").is_none());
-        assert!(session.selected("1.10.0").is_some());
-        assert!(verified_file(&download).is_err());
-        std::fs::write(&path, b"abc")?;
-        assert!(verified_file(&download).is_err());
+        fs::write(&path, b"abc")?;
+        assert!(lock_download(&download).is_err());
         super::super::mark_download(&path)?;
-        let locked = verified_file(&download)?;
-        assert!(std::fs::write(&path, b"def").is_err());
-        assert!(std::fs::remove_file(&path).is_err());
+        let locked = lock_download(&download)?;
+        assert!(fs::write(&path, b"def").is_err());
+        assert!(fs::remove_file(&path).is_err());
+        let zone = format!("{}:Zone.Identifier", path.display());
+        assert!(fs::write(&zone, b"changed").is_err());
         drop(locked);
-        std::fs::write(&path, b"def")?;
+        fs::write(&zone, b"changed")?;
+        assert!(lock_download(&download).is_err());
         super::super::mark_download(&path)?;
-        assert!(verified_file(&download).is_err());
+        let writer = OpenOptions::new().write(true).open(&path)?;
+        *session.begin_update().unwrap() = Some(download.clone());
+        assert_eq!(
+            session
+                .install("1.10.0", || true, lock_download, |_| Ok(true))
+                .await,
+            Err("verification_failed")
+        );
+        drop(writer);
+        *session.begin_update().unwrap() = Some(download.clone());
+        let cancelled = session
+            .install(
+                "1.10.0",
+                || true,
+                lock_download,
+                |download| {
+                    assert!(fs::write(&download.path, b"def").is_err());
+                    assert!(fs::remove_file(&download.path).is_err());
+                    Ok(false)
+                },
+            )
+            .await;
+        assert_eq!(cancelled, Ok(false));
+        fs::write(&path, b"def")?;
+        super::super::mark_download(&path)?;
+        assert_eq!(
+            session
+                .install("1.10.0", || true, lock_download, |_| Ok(true))
+                .await,
+            Err("verification_failed")
+        );
         Ok(())
     }
 

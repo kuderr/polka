@@ -6,13 +6,6 @@ export const reduced = () =>
   document.documentElement.classList.contains('reduce') ||
   matchMedia('(prefers-reduced-motion: reduce)').matches
 const easing = 'cubic-bezier(.2,.82,.22,1)'
-const animations = new WeakMap<HTMLElement, Animation>()
-function play(el: HTMLElement, frames: Keyframe[], duration: number) {
-  animations.get(el)?.cancel()
-  const a = el.animate(frames, { duration, easing })
-  animations.set(el, a)
-  return a
-}
 type GridProps = {
   children: ReactNode
   items: Item[]
@@ -23,19 +16,63 @@ type GridProps = {
   location: string
   viewport?: Span
 }
-type Snapshot = Map<number, { box: DOMRect; ghost?: HTMLElement; changed: boolean }>
+type Snapshot = Map<
+  number,
+  { box: DOMRect; ghost?: HTMLElement; changed: boolean; opacity: number; active: boolean }
+>
 const visible = (box: DOMRect) => box.top < window.innerHeight + 120 && box.bottom > -120
 // Read all old positions before React commits, then animate only the on-screen cards.
-// No observers, timers or layout reads while a drag is moving or a menu is open.
+// Selection-only renders and drag movement do not read layout.
 export class MotionGrid extends Component<GridProps, object, Snapshot | null> {
   root = createRef<HTMLDivElement>()
+  animations = new Map<HTMLElement, Animation>()
+  ghosts = new Set<HTMLElement>()
+  preference?: MediaQueryList
+  observer?: MutationObserver
+  stop = () => {
+    for (const animation of this.animations.values()) animation.cancel()
+    this.animations.clear()
+    for (const ghost of this.ghosts) ghost.remove()
+    this.ghosts.clear()
+  }
+  onPreference = () => {
+    if (reduced()) this.stop()
+  }
+  componentDidMount() {
+    this.preference = matchMedia('(prefers-reduced-motion: reduce)')
+    this.preference.addEventListener('change', this.onPreference)
+    this.observer = new MutationObserver(this.onPreference)
+    this.observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
+  }
+  componentWillUnmount() {
+    this.preference?.removeEventListener('change', this.onPreference)
+    this.observer?.disconnect()
+    this.stop()
+  }
+  invalidated(prev: GridProps) {
+    return (
+      this.props.location !== prev.location ||
+      this.props.viewport?.start !== prev.viewport?.start ||
+      this.props.list !== prev.list ||
+      this.props.gallery !== prev.gallery
+    )
+  }
+  play(el: HTMLElement, frames: Keyframe[], duration: number) {
+    this.animations.get(el)?.cancel()
+    const animation = el.animate(frames, { duration, easing })
+    this.animations.set(el, animation)
+    const cleanup = () => {
+      if (this.animations.get(el) !== animation) return
+      this.animations.delete(el)
+      if (this.ghosts.delete(el)) el.remove()
+    }
+    animation.onfinish = animation.oncancel = cleanup
+  }
   getSnapshotBeforeUpdate(prev: GridProps): Snapshot | null {
-    const { items, viewport, layout, list, location } = this.props
+    const { items, layout } = this.props
     if (
       !this.root.current ||
-      location !== prev.location ||
-      viewport?.start !== prev.viewport?.start ||
-      list !== prev.list ||
+      this.invalidated(prev) ||
       this.props.gallery ||
       prev.gallery ||
       reduced() ||
@@ -58,26 +95,37 @@ export class MotionGrid extends Component<GridProps, object, Snapshot | null> {
       const it = next.get(id),
         old = prev.items[k]
       const ghost = !it ? (child.cloneNode(true) as HTMLElement) : undefined
+      const active = this.animations.has(child as HTMLElement)
       result.set(id, {
         box,
         ghost,
+        active,
+        opacity: active ? Number(getComputedStyle(child).opacity) : 1,
         changed: !!it && (it.title !== old.title || it.body !== old.body || it.cover !== old.cover),
       })
     }
     return result
   }
-  componentDidUpdate(_prev: GridProps, _old: object, before: Snapshot | null) {
+  componentDidUpdate(prev: GridProps, _old: object, before: Snapshot | null) {
+    if (this.invalidated(prev) || reduced() || !Element.prototype.animate) {
+      this.stop()
+      return
+    }
     if (!before || !this.root.current) return
     const { items, list } = this.props
     const cards = Array.from(this.root.current.children) as HTMLElement[]
-    for (const el of cards) animations.get(el)?.cancel()
+    for (const [el, animation] of this.animations) {
+      if (this.ghosts.has(el)) continue
+      animation.cancel()
+      this.animations.delete(el)
+    }
     const boxes = cards.map((el) => el.getBoundingClientRect())
     cards.forEach((el, k) => {
       const box = boxes[k],
         old = before.get(items[k].id)
       if (!visible(box) || !box.width) return
       if (!old) {
-        play(
+        this.play(
           el,
           [
             { opacity: 0, transform: 'translateY(7px) scale(.978)' },
@@ -91,25 +139,32 @@ export class MotionGrid extends Component<GridProps, object, Snapshot | null> {
         dy = old.box.top - box.top,
         scale = old.box.width / box.width
       if (Math.abs(dx) + Math.abs(dy) > 0.5 || Math.abs(scale - 1) > 0.001) {
-        play(
+        this.play(
           el,
           [
-            { transformOrigin: 'top left', transform: `translate3d(${dx}px,${dy}px,0) scale(${scale})` },
-            { transformOrigin: 'top left', transform: 'none' },
+            {
+              opacity: old.opacity,
+              transformOrigin: 'top left',
+              transform: `translate3d(${dx}px,${dy}px,0) scale(${scale})`,
+            },
+            { opacity: 1, transformOrigin: 'top left', transform: 'none' },
           ],
           245
         )
-      } else if (old.changed)
-        play(
+      } else if (old.changed || old.active)
+        this.play(
           el,
           [
-            { opacity: 0.68, transform: 'scale(.985)' },
+            {
+              opacity: old.active ? old.opacity : 0.68,
+              transform: old.changed && !old.active ? 'scale(.985)' : 'none',
+            },
             { opacity: 1, transform: 'none' },
           ],
           200
         )
     })
-    for (const { box, ghost } of before.values()) {
+    for (const { box, ghost, opacity, active } of before.values()) {
       if (!ghost) continue
       const container = document.createElement('div')
       container.className = list ? 'mat-list mat-exit' : 'mat-exit'
@@ -129,15 +184,15 @@ export class MotionGrid extends Component<GridProps, object, Snapshot | null> {
       })
       container.append(ghost)
       document.body.append(container)
-      const exit = play(
+      this.ghosts.add(container)
+      this.play(
         container,
         [
-          { opacity: 0.93, transform: 'none' },
+          { opacity: active ? opacity : 0.93, transform: 'none' },
           { opacity: 0, transform: 'scale(.93) translateY(3px)' },
         ],
         145
       )
-      exit.onfinish = exit.oncancel = () => container.remove()
     }
   }
   render() {
@@ -153,7 +208,7 @@ export class MotionGrid extends Component<GridProps, object, Snapshot | null> {
         : { paddingTop: viewport.before, paddingBottom: viewport.after })
     return (
       <div
-        key={this.props.location + mode}
+        key={mode}
         ref={this.root}
         className={'mat-' + mode}
         data-windowed={this.props.viewport ? '' : undefined}

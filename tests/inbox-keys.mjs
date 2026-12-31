@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { launchBrowser } from './browser.mjs'
+import { launchBrowser, pressTab } from './browser.mjs'
 import { fresh, start } from './fixture.mjs'
 
 const db = await start(await fresh())
@@ -49,7 +49,7 @@ try {
   async function moveToFolder() {
     await press('m')
     await dialog.locator('.nav-row:focus').waitFor()
-    await press('Tab')
+    await pressTab(page)
     assert.ok(await button('Практика', dialog).evaluate((row) => row === document.activeElement))
     await press('Enter')
     await dialog.waitFor({ state: 'hidden' })
@@ -163,7 +163,7 @@ try {
   await focused(395)
   assert.deepEqual(await selected(), [])
   assert.equal(await dialog.count(), 0)
-  await press('Control+k')
+  await press('ControlOrMeta+k')
   const search = page.locator('.quick-search input')
   await search.pressSequentially('jkimx')
   await press('Shift+t')

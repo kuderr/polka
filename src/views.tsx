@@ -1,3 +1,4 @@
+import { useFullItem } from './useFullItem'
 import { tr } from './i18n.ts'
 import {
   useEffect,
@@ -30,6 +31,7 @@ import {
   Plus,
   Search,
   SquareCheck,
+  Tags,
   Trash2,
   Undo2,
   X,
@@ -39,7 +41,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { cn } from './lib/utils'
 import { IconButton, Menu, Preview, SourceButton, type Show, type Actions } from './ui'
 import { LinkedText } from './Panels'
-import { copy, openLink } from './api'
+import { openLink } from './api'
 import { offerContext } from './ContextActions'
 import { copyPlace } from './copyPlace'
 import { shortcutLabel } from './shortcuts'
@@ -47,7 +49,9 @@ import { copyMarkdown } from './share'
 import type { Draft } from './collect'
 import { source, size, moveOrder, cmdKey, dropped, type Item, type Folder, type Step } from './model'
 import type { Store } from './useLibrary'
-import { toast } from 'sonner'
+import { cardShareActions } from './CardShare'
+import { TagSummary, TagChips, TagFilterButton } from './TagControls'
+import { filteringTags, matchTags, noTagFilter, tagIndex, type TagFilter } from './tags'
 export type Props = { s: Store; show: Show }
 import { shortDate, fullDate, type Sort } from './shelf'
 import { acceptsMaterials, beginDrag, dragKind, dragIds } from './drag'
@@ -95,7 +99,7 @@ export function FolderBar({
               {
                 name: tr('Переименовать или перенести'),
                 icon: <PenLine />,
-                on: () => show({ type: 'folder', parent: f.parent, folder: f }),
+                on: (focusOrigin) => show({ type: 'folder', parent: f.parent, folder: f, focusOrigin }),
               },
               {
                 name: tr('Скопировать как Markdown'),
@@ -264,6 +268,11 @@ export function Selection({ s, show, shelf }: Props & { shelf: Shelf }) {
               <Presentation />
             </IconButton>
           )}
+          {!!s.lib.tags && (
+            <IconButton label={tr('Теги')} onClick={() => show({ type: 'tags', ids: arr })}>
+              <Tags />
+            </IconButton>
+          )}
           <IconButton label={tr('В список')} onClick={() => show({ type: 'pickPlan', ids: arr })}>
             <ClipboardList />
           </IconButton>
@@ -312,6 +321,7 @@ function Card({
     selected = s.selected.has(id),
     ids = selected && s.selected.size > 1 ? controls.group : [id]
   const [menu, setMenu] = useState(false)
+  const dragNote = useRef<{ source: typeof i; body?: string }>(undefined)
   const single = ids.length === 1
   const shortcutApplies = selected || !s.selected.size
   const inPlan = single ? controls.today.has(i.id) : controls.groupToday
@@ -344,22 +354,22 @@ function Card({
           icon: <Network />,
           on: () => show({ type: 'uses', id }),
         },
-        {
-          name: tr('Скопировать как Markdown'),
-          shortcut: selected ? shortcutLabel('markdown') : undefined,
-          icon: <Copy />,
-          on: () => void copyMarkdown(single ? [i] : shelf.grid.filter((item) => s.selected.has(item.id))),
+        !!s.lib.tags && {
+          name: tr('Теги'),
+          icon: <Tags />,
+          shortcut: shortcutApplies ? shortcutLabel('tags') : undefined,
+          on: () => show({ type: 'tags', ids }),
         },
-        single &&
-          !!i.url && {
-            name: tr('Скопировать ссылку'),
-            icon: <Copy />,
-            on: () =>
-              void s.run(
-                () => copy(i.url),
-                () => toast.success(tr('Скопировано'))
-              ),
-          },
+        ...(single
+          ? cardShareActions(s, i, undefined, selected ? shortcutLabel('markdown') : undefined)
+          : [
+              {
+                name: tr('Скопировать как Markdown'),
+                shortcut: selected ? shortcutLabel('markdown') : undefined,
+                icon: <Copy />,
+                on: () => void copyMarkdown(shelf.grid.filter((item) => s.selected.has(item.id))),
+              },
+            ]),
         'line',
         {
           name: inPlan ? tr('Убрать из «На сегодня»') : tr('На сегодня'),
@@ -416,6 +426,20 @@ function Card({
       <div
         className="material-surface"
         draggable={!i.trashed}
+        onPointerDown={(e) => {
+          if (e.button !== 0 || !i.bodyPartial || i.url || i.trashed) return
+          const record: { source: typeof i; body?: string } = { source: i }
+          dragNote.current = record
+          void s.api.fullItem(i).then(
+            (full) => {
+              if (dragNote.current === record) record.body = full.body
+            },
+            () => {}
+          )
+        }}
+        onPointerUp={() => {
+          dragNote.current = undefined
+        }}
         onDragStart={(e) => {
           const root = e.currentTarget.closest('article')
           e.dataTransfer.effectAllowed = 'copyMove'
@@ -432,17 +456,26 @@ function Card({
             },
             { once: true }
           )
-          e.dataTransfer.setData('text/plain', i.url || i.body || i.title)
+          // Browser drag data is synchronous. Never export a partial document.
+          const text = i.bodyPartial
+            ? dragNote.current?.source === i
+              ? dragNote.current.body
+              : undefined
+            : i.body
+          e.dataTransfer.setData('text/plain', i.url || text || i.title)
+          dragNote.current = undefined
         }}
       >
         <Preview api={s.api} it={i} small={list} />
+        {photo && !!i.tagIds?.length && <TagSummary item={i} tags={s.lib.tags} />}
         {!photo && (
           <span className="caption">
             <span className="mat-title" id={'card-title-' + id}>
               {i.title}
             </span>
             <span className="mat-source" id={'card-source-' + id}>
-              {source(i)}
+              <span>{source(i)}</span>
+              {!!i.tagIds?.length && <TagSummary item={i} tags={s.lib.tags} />}
             </span>
           </span>
         )}
@@ -626,7 +659,19 @@ export function Grid({ s, show, shelf, layout }: Props & { shelf: Shelf; layout:
     )
   }
   const location =
-    s.place.type + '-' + s.place.id + '-' + s.query + '-' + shelf.kind + '-' + shelf.showFolders
+    s.place.type +
+    '-' +
+    s.place.id +
+    '-' +
+    s.query +
+    '-' +
+    shelf.kind +
+    '-' +
+    shelf.showFolders +
+    '-' +
+    shelf.tagFilter.mode +
+    '-' +
+    shelf.tagFilter.ids.join(',')
   const { grid, start, end, viewport, gallery } = useCardWindow(
     ids,
     list,
@@ -641,7 +686,16 @@ export function Grid({ s, show, shelf, layout }: Props & { shelf: Shelf; layout:
   const empty = !items.length
   return (
     <>
-      {empty && !shelf.showFolders && <Empty s={s} show={show} searching={!!s.query} />}
+      {empty && shelf.hasTagFilter ? (
+        <div className="empty small-empty">
+          <h2>{tr('Ничего не найдено')}</h2>
+          <Button variant="outline" onClick={() => shelf.filterTags(noTagFilter)}>
+            {tr('Сбросить фильтр по тегам')}
+          </Button>
+        </div>
+      ) : (
+        empty && !shelf.showFolders && <Empty s={s} show={show} searching={!!s.query} />
+      )}
       {list && !empty && (
         <div className="list-head">
           <span className="list-title">{heading(tr('Название'), 'title', 'reverse')}</span>
@@ -675,15 +729,47 @@ export function Grid({ s, show, shelf, layout }: Props & { shelf: Shelf; layout:
 export function Study({ s, show, onCurrent }: Props & { onCurrent: (item: number) => void }) {
   const { lib, place } = s,
     plan = place.id
-  const mapping = useMemo(
-    () => new Map(lib.items.filter((i) => !i.trashed).map((i) => [i.id, i])),
-    [lib.items]
+  const steps = useMemo(() => lib.steps.filter((st) => st.plan === plan), [lib.steps, plan])
+  const mapping = useMemo(() => {
+    const wanted = new Set(steps.map((st) => st.item))
+    const result = new Map<number, Item>()
+    for (const item of lib.items) {
+      if (result.size === wanted.size) break
+      if (!item.trashed && wanted.has(item.id)) result.set(item.id, item)
+    }
+    return result
+  }, [lib.items, steps])
+  const generation = lib.generation ?? lib.identity
+  const [pickedFilter, setFilter] = useState<{ generation?: string; value: TagFilter }>()
+  const filter = pickedFilter && pickedFilter.generation === generation ? pickedFilter.value : noTagFilter
+  const tagFilter = { ...filter, ids: filter.ids.filter((id) => tagIndex(lib.tags).byId.has(id)) }
+  const changeFilter = (value: TagFilter) => setFilter({ generation, value })
+  const matches = matchTags(tagFilter, lib.tags)
+  const available = steps.filter((st) => mapping.has(st.item))
+  const visible = filteringTags(tagFilter)
+    ? available.filter((st) => matches(mapping.get(st.item)!))
+    : available
+  const left = available.filter((v) => !v.done).length
+  const queueHeading = (
+    <div className="flex flex-wrap gap-1 justify-between items-center muted px-2 mb-2">
+      <span>
+        {filteringTags(tagFilter)
+          ? tr('{index} из {total}', { index: visible.length, total: available.length })
+          : tr('Порядок изучения')}
+      </span>
+      <TagFilterButton
+        tags={lib.tags}
+        items={available.map((st) => mapping.get(st.item)!)}
+        value={tagFilter}
+        onChange={changeFilter}
+      />
+      <span>{left ? tr('Осталось {count}', { count: left }) : tr('Всё изучено')}</span>
+    </div>
   )
-  const steps = lib.steps.filter((st) => st.plan === plan)
-  const visible = steps.filter((st) => mapping.has(st.item))
   const [pick, set] = useState<number>()
   useEffect(() => {
     if (s.targetItem) {
+      setFilter(undefined)
       set(s.targetItem)
       s.target(0)
     }
@@ -711,8 +797,24 @@ export function Study({ s, show, onCurrent }: Props & { onCurrent: (item: number
     set(id)
     window.scrollTo({ top: 0 })
   }
-  useStudyKeys(visible, current, chooseStep, done, show)
-  if (!current) return <Empty s={s} show={show} />
+  useStudyKeys(visible, current, chooseStep, done, show, !!lib.tags)
+  const full = useFullItem(s.api, current ? mapping.get(current.item) : undefined)
+  if (!current)
+    return filteringTags(tagFilter) ? (
+      <div className="study">
+        <div className="empty small-empty">
+          <h2>{tr('Ничего не найдено')}</h2>
+          <Button variant="outline" onClick={() => changeFilter(noTagFilter)}>
+            {tr('Сбросить фильтр по тегам')}
+          </Button>
+        </div>
+        <div className="study-side" ref={side}>
+          {queueHeading}
+        </div>
+      </div>
+    ) : (
+      <Empty s={s} show={show} />
+    )
   const item = mapping.get(current.item)!
   const index = visible.indexOf(current)
   function done(st: Step) {
@@ -729,17 +831,17 @@ export function Study({ s, show, onCurrent }: Props & { onCurrent: (item: number
     )
   }
   function reorder(from: number, to: number) {
-    if (from !== to)
-      void s.run(() =>
-        s.rpc('order', {
-          plan,
-          ids: moveOrder(
-            steps.map((v) => v.item),
-            from,
-            to
-          ),
-        })
-      )
+    if (from === to || !visible.some((v) => v.item === from)) return
+    // Reorder only the slots shown in the queue. Hidden and trashed lessons keep their positions.
+    const order = moveOrder(
+      visible.map((v) => v.item),
+      from,
+      to
+    )
+    const shown = new Set(order)
+    let index = 0
+    const ids = steps.map((v) => (shown.has(v.item) ? order[index++] : v.item))
+    void s.run(() => s.rpc('order', { plan, ids }))
   }
   function stepActions(step: Step, i: Item, k: number): Actions {
     return [
@@ -755,6 +857,13 @@ export function Study({ s, show, onCurrent }: Props & { onCurrent: (item: number
         on: () => show({ type: 'detail', id: i.id }),
       },
       { name: tr('Где используется'), icon: <Network />, on: () => show({ type: 'uses', id: i.id }) },
+      !!lib.tags && {
+        name: tr('Теги'),
+        icon: <Tags />,
+        on: () => show({ type: 'tags', ids: [i.id] }),
+        shortcut: step === current ? shortcutLabel('tags') : undefined,
+      },
+      ...cardShareActions(s, i),
       'line',
       {
         name: step.done ? tr('Вернуть к изучению') : tr('Изучено'),
@@ -782,7 +891,6 @@ export function Study({ s, show, onCurrent }: Props & { onCurrent: (item: number
       },
     ]
   }
-  const left = visible.filter((v) => !v.done).length
   return (
     <div className="study">
       <div className="study-main" onContextMenu={(e) => offerContext(e, stepActions(current, item, index))}>
@@ -823,6 +931,11 @@ export function Study({ s, show, onCurrent }: Props & { onCurrent: (item: number
           </Button>
         </div>
         <h2>{item.title}</h2>
+        <TagChips
+          tags={lib.tags}
+          item={item}
+          onSelect={(tag) => changeFilter({ mode: 'any', ids: [tag.id] })}
+        />
         <div className="flex gap-2 items-center flex-wrap">
           <SourceButton item={item} />
           <Button variant={item.url ? 'outline' : 'default'} onClick={() => done(current)}>
@@ -846,16 +959,24 @@ export function Study({ s, show, onCurrent }: Props & { onCurrent: (item: number
         </div>
         {item.body && (
           <div key={item.id} tabIndex={0} className="study-text">
-            <LinkedText text={item.body} />
+            {full.item ? (
+              <LinkedText text={full.item.body} />
+            ) : full.error ? (
+              <div role="alert">
+                {full.error}{' '}
+                <Button size="sm" onClick={full.retry}>
+                  {tr('Повторить')}
+                </Button>
+              </div>
+            ) : (
+              <span role="status">{tr('Загружаю заметку…')}</span>
+            )}
           </div>
         )}
         {item.description && <p className="text-sm text-muted-foreground line-clamp-4">{item.description}</p>}
       </div>
       <div className="study-side" ref={side}>
-        <div className="flex justify-between items-center muted px-2 mb-2">
-          <span>{tr('Порядок изучения')}</span>
-          <span>{left ? tr('Осталось {count}', { count: left }) : tr('Всё изучено')}</span>
-        </div>
+        {queueHeading}
         {visible.map((step, k) => {
           const i = mapping.get(step.item)!
           const rowActions = stepActions(step, i, k)
@@ -887,7 +1008,10 @@ export function Study({ s, show, onCurrent }: Props & { onCurrent: (item: number
                 onClick={() => chooseStep(i.id)}
               >
                 <span className="mat-title">{i.title}</span>
-                <span className="mat-source">{source(i)}</span>
+                <span className="mat-source">
+                  <span>{source(i)}</span>
+                  <TagSummary tags={lib.tags} item={i} />
+                </span>
               </button>
               <Menu className="size-7" label={tr('Изменить шаг ·') + ' ' + i.title} items={rowActions} />
             </div>

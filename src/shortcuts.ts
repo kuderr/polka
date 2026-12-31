@@ -16,8 +16,14 @@ function additionalDefaults(desktop: boolean) {
     shelfToday: 'Shift+KeyT',
     editCard: 'Shift+KeyE',
     markDone: 'KeyG',
+    boardFind: 'Mod+KeyF',
     boardFocus: 'KeyF',
     boardFocusToggle: 'Shift+KeyF',
+    previousNeighbor: 'BracketLeft',
+    nextNeighbor: 'BracketRight',
+    boardDirections: '',
+    boardBack: '',
+    tags: '',
   }
 }
 
@@ -71,12 +77,17 @@ const additions = Object.keys(additionalDefaults(desktop)) as Shortcut[]
 export const shortcutGroups = {
   navigation: ['add', 'search', 'sidebar', 'settings', 'inbox', 'grid', 'list', 'gallery', 'board'],
   browsing: ['nextItem', 'previousItem', 'openItem'],
-  shelf: ['shelfSelect', 'shelfMove', 'shelfToday', 'markdown'],
+  shelf: ['shelfSelect', 'shelfMove', 'shelfToday'],
   card: ['editCard', 'save'],
-  shared: ['markDone', 'selectAll', 'remove', 'undo', 'redo'],
+  shared: ['tags', 'markdown', 'markDone', 'selectAll', 'remove', 'undo', 'redo'],
   board: [
+    'boardFind',
     'boardFocus',
     'boardFocusToggle',
+    'previousNeighbor',
+    'nextNeighbor',
+    'boardDirections',
+    'boardBack',
     'picker',
     'select',
     'pan',
@@ -298,7 +309,7 @@ export function storeBindings(next: Bindings) {
   else localStorage.removeItem(shortcutStorage)
   replace(next)
 }
-export function resolveShortcut(e: KeyboardEvent) {
+export function resolveShortcut(e: KeyboardEvent, insideSearch = false) {
   if (
     e.isComposing ||
     e.keyCode === 229 ||
@@ -317,7 +328,12 @@ export function resolveShortcut(e: KeyboardEvent) {
         : { code: key, ctrlKey: e.ctrlKey, metaKey: e.metaKey, altKey: e.altKey, shiftKey: e.shiftKey }
     )
   )
-  if (!id || (id !== 'save' && e.target && isEditable(e.target))) return
+  if (!id) return
+  if (id !== 'save' && e.target && isEditable(e.target)) {
+    // Board search can switch to library search or reselect its own query.
+    // Plain typing (including a remapped single key) must stay in the field.
+    if (!insideSearch || (id !== 'search' && id !== 'boardFind') || !(e.ctrlKey || e.metaKey)) return
+  }
   if (e.repeat && id !== 'zoomIn' && id !== 'zoomOut' && id !== 'nextItem' && id !== 'previousItem') return
   return id
 }

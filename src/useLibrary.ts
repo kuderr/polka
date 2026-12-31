@@ -52,7 +52,8 @@ export function useLibrary(
   reveal: (id: number) => void,
   relocate: (ids: number[]) => void,
   added?: (ids: number[], d: Destination, point?: DropPoint) => void,
-  initial?: Startup
+  initial?: Startup,
+  assignTags?: (ids: number[]) => void
 ) {
   const [connection, setApi] = useState<Api>()
   const [activity] = useState(() => new LibraryActivity())
@@ -233,13 +234,20 @@ export function useLibrary(
       onClick: () => void run(() => rpc('trash', { ids, trashed: true })),
     }
     const organize = ids.length > 0 && !destination.folder && !destination.plan && lib.folders.length > 0
+    const tag =
+      ids.length &&
+      !organize &&
+      lib.tags &&
+      assignTags &&
+      !destination.tag_ids?.length &&
+      !destination.tag_names?.length
+        ? { label: tr('Теги'), onClick: () => assignTags(ids) }
+        : undefined
     savedToast.current = toast.success(message, {
-      cancel: organize ? discard : undefined,
+      cancel: organize || tag ? discard : undefined,
       action: organize
         ? { label: tr('В папку'), onClick: () => relocate(ids) }
-        : ids.length
-          ? discard
-          : undefined,
+        : (tag ?? (ids.length ? discard : undefined)),
     })
   }
   async function submit(data: Draft[], d = dest(place), silent = false, point?: DropPoint) {

@@ -78,7 +78,7 @@ try {
   // Switching language refreshes live labels without changing the note or its selection.
   await note.click()
   await selected.waitFor()
-  await page.keyboard.press('Control+,')
+  await page.keyboard.press('ControlOrMeta+,')
   await selectLanguage(page, 'en')
   await page.locator('.react-flow__edge[aria-label="Connector"]').waitFor({ state: 'attached' })
   assert.equal(await card.getAttribute('aria-label'), 'Card ' + ids[0])

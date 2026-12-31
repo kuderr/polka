@@ -46,6 +46,7 @@ struct Head {
 struct Catalog {
     state: Value,
     digest: String,
+    previous_digest: Option<String>,
     bytes: u64,
     items: usize,
     empty: bool,
@@ -53,32 +54,38 @@ struct Catalog {
 
 impl Catalog {
     fn new(mut state: Value) -> Result<Self> {
-        ensure!(state["format"] == 3, "damaged");
+        let legacy = state["format"] == 3;
+        ensure!(legacy || state["format"] == 4, "damaged");
         let object = state.as_object_mut().context("damaged")?;
         // Opt in to shared fields. Credentials and future local preferences
         // must never leak when archive_snapshot evolves.
         const REQUIRED: [&str; 6] = ["folders", "items", "plans", "steps", "boards", "orders"];
         object.retain(|key, value| match key.as_str() {
-            "format" => true,
-            // Empty trash must keep the original v3 bytes and digest. Leave
-            // malformed values in place so the array check below rejects them.
+            "format" | "entityTrash" => true,
+            // Omit empty extensions in v3. Leave malformed values in place
+            // so that no unsupported data can disappear during a transfer.
             "trashedBoards" => !value.as_array().is_some_and(Vec::is_empty),
+            "tags" | "itemTags" => !legacy || !value.as_array().is_some_and(Vec::is_empty),
             key => REQUIRED.contains(&key),
         });
-        let trash = object
-            .contains_key("trashedBoards")
-            .then_some("trashedBoards");
-        let mut empty = true;
-        for key in REQUIRED.into_iter().chain(trash) {
+        backup::check_format(&state).context("damaged")?;
+        let mut empty = state.get("entityTrash").is_none();
+        for key in REQUIRED
+            .into_iter()
+            .chain(["trashedBoards", "tags", "itemTags"])
+        {
+            if !REQUIRED.contains(&key) && state.get(key).is_none() {
+                continue;
+            }
             let rows = state[key].as_array_mut().context("damaged")?;
             empty &= rows.is_empty() || (key == "plans" && rows.len() == 1 && rows[0]["id"] == 1);
             if matches!(
                 key,
-                "folders" | "items" | "plans" | "boards" | "trashedBoards"
+                "folders" | "items" | "plans" | "boards" | "trashedBoards" | "tags"
             ) {
                 for row in rows {
                     let id = row["id"].as_i64().context("damaged")?;
-                    ensure!((1..9_007_199_254_740_000).contains(&id), "damaged");
+                    ensure!(backup::valid_id(id), "damaged");
                     if key == "items" {
                         // Preview scheduling and retries belong to this machine.
                         row.as_object_mut().context("damaged")?.remove("state");
@@ -94,10 +101,39 @@ impl Catalog {
         Ok(Self {
             state,
             digest: hash(&data),
+            previous_digest: None,
             bytes,
             items,
             empty,
         })
+    }
+
+    // Older builds stored precise geometry and removed boards under v3.
+    // A matching ZIP or an upgraded local database must not look like
+    // a second branch. Only do this extra pass on migration.
+    fn recognize_previous(&mut self) -> Result<()> {
+        if self.state["format"] == 4 {
+            self.state["format"] = json!(3);
+            if backup::check_format(&self.state).is_ok() {
+                self.previous_digest = Some(hash(&serde_json::to_vec(&self.state)?));
+            }
+            self.state["format"] = json!(4);
+        }
+        Ok(())
+    }
+
+    fn matches(&self, digest: &str) -> bool {
+        self.digest == digest || self.previous_digest.as_deref() == Some(digest)
+    }
+
+    // Older clients must stop when reading headers, before attempting to
+    // resolve a conflict, publish their own branch or transfer attachments.
+    fn header_format(&self) -> u8 {
+        if self.state["format"] == 4 {
+            2
+        } else {
+            1
+        }
     }
 }
 
@@ -380,9 +416,9 @@ fn offer(lib: &Shared, p: &mut Profile, heads: Heads, local: &Catalog) -> Result
             updated: now(),
             items: local.items,
         }];
-        let mut offered = BTreeSet::from([&local.digest]);
+        let mut offered = BTreeSet::new();
         for head in frontier(&heads) {
-            if offered.insert(&head.digest) {
+            if !local.matches(&head.digest) && offered.insert(&head.digest) {
                 versions.push(Version {
                     id: choice(&key, &head.digest),
                     local: false,
@@ -408,7 +444,67 @@ struct Pass<'a> {
     token: Token,
 }
 
+fn replace_catalog(
+    tx: &rusqlite::Transaction<'_>,
+    remote: &Catalog,
+    sizes: &BTreeMap<String, u64>,
+) -> Result<()> {
+    // Names must remain unique even during ON DELETE SET NULL.
+    tx.execute_batch(
+        "DELETE FROM board_trash;
+         DELETE FROM boards;
+         DELETE FROM folder_trash;
+         DELETE FROM study_list_trash;
+         DELETE FROM shelf_order;
+         DELETE FROM steps;
+         DELETE FROM plans WHERE id!=1;
+         DELETE FROM tags;
+         DELETE FROM items;
+         UPDATE folders SET name=hex(randomblob(16)) || id;
+         DELETE FROM folders;",
+    )?;
+    backup::insert_catalog(tx, &remote.state, |name| {
+        sizes.get(name).copied().context("damaged")
+    })
+    .context("damaged")?;
+    // Reject unsupported fields and any non-round-trippable data before
+    // committing, so a bad catalog cannot replace a working library.
+    let state = serde_json::to_value(archive_catalog(tx, 0)?)?;
+    ensure!(Catalog::new(state)?.digest == remote.digest, "damaged");
+    Ok(())
+}
+
 impl Pass<'_> {
+    // Two offline writers can publish identical boards under different
+    // formats. Compare one verified v3 payload against the v4 digest, never
+    // the coordinates approximately. Different digests within one format
+    // are always independent branches.
+    fn agreed_head<'a>(&self, incoming: &[&'a Head]) -> Result<Option<&'a Head>> {
+        let current = incoming
+            .iter()
+            .copied()
+            .max_by_key(|head| head.format)
+            .context("damaged")?;
+        let mut previous: Option<&Head> = None;
+        for &head in incoming {
+            if head.format == current.format {
+                if head.digest != current.digest {
+                    return Ok(None);
+                }
+            } else if previous.is_some_and(|prior| prior.digest != head.digest) {
+                return Ok(None);
+            } else {
+                previous = Some(head);
+            }
+        }
+        if let Some(head) = previous {
+            if self.folder.read(head)?.digest != current.digest {
+                return Ok(None);
+            }
+        }
+        Ok(Some(current))
+    }
+
     fn unchanged(&self) -> Result<()> {
         ensure!(self.lib.sync_token() == self.token, "busy");
         ensure!(self.folder.heads()? == self.heads, "conflict_changed");
@@ -422,7 +518,7 @@ impl Pass<'_> {
         let seq = self.p.next_sequence(self.lib, &clock)?;
         clock.insert(self.p.device.clone(), seq);
         let head = Head {
-            format: 1,
+            format: catalog.header_format(),
             collection: self.p.collection.clone(),
             writer: self.p.device.clone(),
             clock,
@@ -451,29 +547,7 @@ impl Pass<'_> {
         let mut db = self.lib.conn()?;
         ensure!(self.lib.sync_token() == self.token, "busy");
         let tx = db.transaction()?;
-        // Names must remain unique even during ON DELETE SET NULL.
-        tx.execute_batch(
-            "DELETE FROM board_trash;
-            DELETE FROM boards;
-            DELETE FROM shelf_order;
-            DELETE FROM steps;
-            DELETE FROM plans WHERE id!=1;
-            DELETE FROM items;
-            UPDATE folders SET name=hex(randomblob(16)) || id;
-            DELETE FROM folders;",
-        )?;
-        backup::insert_catalog(&tx, &remote.state, |name| {
-            sizes.get(name).copied().context("damaged")
-        })
-        .context("damaged")?;
-        // Reject unsupported fields and any non-round-trippable data before
-        // committing, so a bad catalog cannot replace a working library.
-        let state = serde_json::to_value(archive_catalog(&tx, 0)?)?;
-        ensure!(Catalog::new(state)?.digest == remote.digest, "damaged");
-        tx.execute(
-            "INSERT OR REPLACE INTO library_info(id,identity) VALUES(2,lower(hex(randomblob(16))))",
-            [],
-        )?;
+        replace_catalog(&tx, remote, &sizes)?;
         self.p
             .accept(self.heads.clone(), remote, self.token.clone(), pending);
         self.p.save(&tx)?;
@@ -505,12 +579,21 @@ impl Pass<'_> {
             true,
             &choice(&key, &local.digest),
         )?);
-        let mut saved = BTreeSet::from([&local.digest]);
+        let mut saved = BTreeSet::new();
         let mut selected = None;
         for head in frontier(&self.heads) {
-            if saved.insert(&head.digest) {
+            if !local.matches(&head.digest) && saved.insert(&head.digest) {
                 let other = self.folder.read(head)?;
-                self.folder.transfer(self.lib, &other, false)?;
+                let sizes = self.folder.transfer(self.lib, &other, false)?;
+                // A selected local branch may supersede this remote snapshot.
+                // Verify that its recovery ZIP can actually be restored first.
+                {
+                    let mut db = self.lib.conn()?;
+                    ensure!(self.lib.sync_token() == self.token, "busy");
+                    let tx = db.transaction()?;
+                    replace_catalog(&tx, &other, &sizes)?;
+                    tx.rollback()?;
+                }
                 files::save_conflict(self.lib, &other, false, &choice(&key, &head.digest))?;
                 if choice(&key, &head.digest) == id {
                     selected = Some(other);
@@ -550,26 +633,36 @@ impl Pass<'_> {
         if self.p.state == Phase::Ready && self.token == self.p.token && self.heads == self.p.seen {
             return Ok(self.p.status());
         }
-        let local = Catalog::new(self.lib.archive_snapshot()?)?;
-        ensure!(self.lib.sync_token() == self.token, "busy");
-        if let Some(id) = resolve {
-            return self.resolve(&local, id);
-        }
+        let mut local = Catalog::new(self.lib.archive_snapshot()?)?;
         let incoming: Vec<_> = frontier(&self.heads)
             .into_iter()
             .filter(|h| !covers(&self.p.clock, &h.clock))
             .collect();
+        if incoming.iter().any(|h| h.format == 1)
+            || (self.p.base != local.digest
+                && self
+                    .p
+                    .seen
+                    .values()
+                    .any(|h| h.format == 1 && h.digest == self.p.base))
+        {
+            local.recognize_previous()?;
+        }
+        ensure!(self.lib.sync_token() == self.token, "busy");
+        if let Some(id) = resolve {
+            return self.resolve(&local, id);
+        }
         let fresh = self.p.base.is_empty();
         let dirty = if fresh {
             !local.empty
         } else {
-            self.p.pending || self.p.base != local.digest
+            self.p.pending || !local.matches(&self.p.base)
         };
         if incoming.is_empty() {
             if dirty || self.p.pending {
                 return self.publish(&local);
             }
-        } else if incoming.iter().any(|h| h.digest != local.digest) {
+        } else if incoming.iter().any(|h| !local.matches(&h.digest)) {
             // A newly created, still empty folder may be seeded by the
             // second device. Later empty versions represent real deletions.
             if fresh
@@ -588,16 +681,16 @@ impl Pass<'_> {
                     *n = (*n).max(seq);
                 }
             }
-            if dirty
-                || incoming.iter().any(|h| h.digest != incoming[0].digest)
-                || !covers(&merged, &self.p.clock)
-            {
+            if dirty || !covers(&merged, &self.p.clock) {
                 return offer(self.lib, self.p, self.heads.clone(), &local);
             }
+            let Some(agreed) = self.agreed_head(&incoming)? else {
+                return offer(self.lib, self.p, self.heads.clone(), &local);
+            };
             if !allow_pull {
                 return self.p.waiting(self.lib);
             }
-            let other = self.folder.read(incoming[0])?;
+            let other = self.folder.read(agreed)?;
             return self.apply(&other, false);
         } else if self.p.pending {
             return self.publish(&local);
@@ -672,7 +765,8 @@ pub fn run(lib: &Shared, action: Action, allow_pull: bool) -> Result<Value> {
     perform(lib, action, allow_pull).map_err(|err| {
         let code = err.to_string();
         match code.as_str() {
-            "folder_missing" | "invalid_folder" | "busy" | "damaged" | "conflict_changed" => {
+            "folder_missing" | "invalid_folder" | "busy" | "damaged" | "unsupported"
+            | "conflict_changed" => {
                 anyhow::anyhow!(code)
             }
             _ => anyhow::anyhow!("io"),

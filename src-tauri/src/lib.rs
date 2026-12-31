@@ -1,6 +1,7 @@
 pub mod agents;
 pub mod backup;
 pub mod board;
+mod catalog_response;
 #[cfg(any(test, all(target_os = "linux", feature = "server")))]
 pub mod devices;
 pub mod extension;
@@ -8,12 +9,13 @@ pub mod folder_sync;
 pub mod metadata;
 mod related;
 pub mod store;
+mod tags;
 #[cfg(test)]
 mod tests;
 use anyhow::{Context, Result};
 use axum::{
     body::{Body, Bytes},
-    extract::{DefaultBodyLimit, Path, Query, State},
+    extract::{DefaultBodyLimit, Multipart, Path, Query, State},
     http::{header, HeaderValue, Method, StatusCode, Uri},
     middleware::{from_fn_with_state, Next},
     response::{IntoResponse, Response},
@@ -22,7 +24,7 @@ use axum::{
 };
 use serde::Deserialize;
 use serde_json::{json, Value};
-use store::{Request, Shared, MB};
+use store::{Request, Shared, Upload, MB};
 use subtle::ConstantTimeEq;
 use tokio::{net::TcpListener, task::spawn_blocking};
 use tower_http::{
@@ -104,7 +106,7 @@ fn router(lib: Shared) -> Router {
         )
         .route(
             "/api/agent",
-            post(agent).layer(DefaultBodyLimit::max(2 * MB)),
+            post(agent).layer(DefaultBodyLimit::max(agents::MAX_REQUEST)),
         )
         .route(
             "/api/capture",
@@ -114,6 +116,10 @@ fn router(lib: Shared) -> Router {
         .route(
             "/api/file",
             post(upload).layer(DefaultBodyLimit::max(128 * MB)),
+        )
+        .route(
+            "/api/tagged-file",
+            post(tagged_upload).layer(DefaultBodyLimit::max(129 * MB)),
         )
         .route("/api/media/{name}", get(media))
         .route("/api/backup", get(archive))
@@ -194,23 +200,29 @@ async fn auth(State(lib): State<Shared>, mut req: axum::extract::Request, next: 
         .and_then(|s| s.strip_prefix("Bearer "))
         .unwrap_or("");
     let path = req.uri().path();
-    let (expected, role) = match path {
-        "/api/capture" => (&lib.clip, Login::Capture),
-        "/api/agent" => (&lib.agent_key, Login::Agent),
-        _ => (&lib.key, Login::Owner),
-    };
     if key.len() != 64 {
         return unauthorized();
     }
+    // The local session credential selects the maximum capability. A
+    // request body may never promote a read-only or legacy connection.
+    if path == "/api/agent" {
+        let Some(access) = agents::authenticate(&lib, key) else {
+            return unauthorized();
+        };
+        req.extensions_mut().insert(access);
+        req.extensions_mut().insert(Login::Agent);
+        return next.run(req).await;
+    }
+    let (expected, role) = match path {
+        "/api/capture" => (&lib.clip, Login::Capture),
+        _ => (&lib.key, Login::Owner),
+    };
     let login = if bool::from(key.as_bytes().ct_eq(expected.as_bytes())) {
         role
     } else {
         #[cfg(any(test, all(target_os = "linux", feature = "server")))]
         {
-            if req.extensions().get::<Standalone>().is_none()
-                || path == "/api/agent"
-                || !store::valid_hash(key)
-            {
+            if req.extensions().get::<Standalone>().is_none() || !store::valid_hash(key) {
                 return unauthorized();
             }
             let login = Login::Device {
@@ -227,6 +239,7 @@ async fn auth(State(lib): State<Shared>, mut req: axum::extract::Request, next: 
                     | "/api/connection"
                     | "/api/capture"
                     | "/api/file"
+                    | "/api/tagged-file"
                     | "/api/backup"
             ) && !path.starts_with("/api/media/")
             {
@@ -332,8 +345,16 @@ where
         Err(_) => error("Не удалось выполнить операцию"),
     }
 }
-async fn agent(State(lib): State<Shared>, Json(data): Json<agents::Action>) -> Response {
-    run(move || agents::execute(&lib, data)).await
+async fn agent(
+    State(lib): State<Shared>,
+    Extension(access): Extension<agents::Access>,
+    Json(data): Json<agents::Action>,
+) -> Response {
+    match spawn_blocking(move || agents::execute_with_access(&lib, data, access)).await {
+        Ok(Ok(result)) => Json(result).into_response(),
+        Ok(Err(err)) => (StatusCode::BAD_REQUEST, Json(agents::error(&err))).into_response(),
+        Err(_) => error("Не удалось выполнить операцию"),
+    }
 }
 async fn rpc(
     State(lib): State<Shared>,
@@ -353,7 +374,10 @@ async fn rpc(
                 | "watch"
                 | "openWeb"
                 | "usages"
+                | "bodySearch"
+                | "cardBody"
                 | "board"
+                | "boardBacklinks"
                 | "arrange"
                 | "saveBoard"
                 | "renameBoard"
@@ -364,6 +388,15 @@ async fn rpc(
                 | "add"
                 | "folder"
                 | "deleteFolder"
+                | "restoreGroup"
+                | "purgeGroup"
+                | "createTag"
+                | "setMaterialTags"
+                | "addMaterialTagGroups"
+                | "updateTag"
+                | "mergeTags"
+                | "deleteTag"
+                | "restoreTag"
                 | "edit"
                 | "move"
                 | "moveBack"
@@ -392,7 +425,7 @@ async fn rpc(
         return Json(response).into_response();
     }
     if matches!(data.op.as_str(), "state" | "navigation") {
-        return run_json(move || lib.catalog_bytes(&data)).await;
+        return catalog_response::serve(lib, data, login).await;
     }
     run(move || lib.execute(data)).await
 }
@@ -411,28 +444,12 @@ async fn connection(State(lib): State<Shared>, Extension(login): Extension<Login
 async fn capture(
     State(lib): State<Shared>,
     Extension(login): Extension<Login>,
-    Json(data): Json<Request>,
+    Json(data): Json<extension::Capture>,
 ) -> Response {
     if !login.active(&lib).await {
         return unauthorized();
     }
-    if data.op == "verify" {
-        return Json(json!({"ok":true})).into_response();
-    }
-    run(move||{
-        anyhow::ensure!(!data.items.is_empty()&&data.items.len()<=250,"Нужно от 1 до 250 материалов");
-        let value=lib.execute(Request{op:"add".into(),items:data.items,..Default::default()})?;
-        Ok(json!({"count":value["count"],"repeated":value["duplicates"].as_array().map(|a|a.len()).unwrap_or_default()}))
-    }).await
-}
-#[derive(Default, Deserialize)]
-#[serde(default)]
-struct Upload {
-    folder: i64,
-    plan: i64,
-    name: String,
-    cover: i64,
-    generation: String,
+    run(move || extension::save(&lib, data)).await
 }
 async fn upload(
     State(app): State<Shared>,
@@ -443,17 +460,47 @@ async fn upload(
     if !login.active(&app).await {
         return unauthorized();
     }
-    run(move || {
-        app.upload_checked(
-            query.folder,
-            &query.name,
-            query.cover,
-            &data,
-            query.plan,
-            &query.generation,
-        )
-    })
-    .await
+    run(move || app.upload_to(&query, &data)).await
+}
+
+// Keep tag names out of the URL. The separate endpoint makes an older
+// server fail the upload, so it cannot save a file without the chosen tags.
+async fn tagged_upload(
+    State(app): State<Shared>,
+    Extension(login): Extension<Login>,
+    mut form: Multipart,
+) -> Response {
+    let Ok(Some(meta)) = form.next_field().await else {
+        return error("Проверьте список тегов");
+    };
+    if meta.name() != Some("metadata") {
+        return error("Проверьте список тегов");
+    }
+    let Ok(body) = meta.bytes().await else {
+        return error("Проверьте список тегов");
+    };
+    if body.len() > 128 * 1024 {
+        return error("Проверьте список тегов");
+    }
+    let Ok(destination) = serde_json::from_slice::<Upload>(&body) else {
+        return error("Проверьте список тегов");
+    };
+    let Ok(Some(file)) = form.next_field().await else {
+        return error("Нужен непустой файл до 128 МБ");
+    };
+    if file.name() != Some("file") {
+        return error("Нужен непустой файл до 128 МБ");
+    }
+    let Ok(data) = file.bytes().await else {
+        return error("Нужен непустой файл до 128 МБ");
+    };
+    if !matches!(form.next_field().await, Ok(None)) {
+        return error("Неверная команда");
+    }
+    if !login.active(&app).await {
+        return unauthorized();
+    }
+    run(move || app.upload_to(&destination, &data)).await
 }
 async fn media(State(lib): State<Shared>, Path(name): Path<String>) -> Response {
     let Ok(path) = lib.file(&name) else {

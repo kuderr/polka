@@ -1,4 +1,5 @@
 mod board_trash;
+mod catalog_integrity;
 
 #[test]
 fn encoded_addresses_remain_editable_after_normalization() -> Result<()> {
@@ -337,12 +338,25 @@ fn storage_is_exclusive_and_keys_survive_restart() -> Result<()> {
 fn upgrades_v1_without_losing_items_and_rejects_future_db() -> Result<()> {
     let (dir, db) = open();
     add(&db, json!([{"body":"Архивная заметка"}]))?;
-    db.conn()?
-        .execute_batch("ALTER TABLE items DROP COLUMN original_cover; PRAGMA user_version=1;")?;
+    // A real v1 database predates the trigger which references original_cover.
+    db.conn()?.execute_batch(
+        "DROP TRIGGER version_items_body;
+         DROP TRIGGER version_items_changed;
+         ALTER TABLE items DROP COLUMN original_cover;
+         PRAGMA user_version=1;",
+    )?;
     drop(db);
     let upgraded = Library::open(dir.path().into())?;
     assert_eq!(snapshot(&upgraded)["items"][0]["body"], "Архивная заметка");
     assert_eq!(snapshot(&upgraded)["items"][0]["originalCover"], "");
+    let v = crate::store::entity_version(&*upgraded.conn()?, "material", 1)?;
+    upgraded
+        .conn()?
+        .execute("UPDATE items SET title='New title' WHERE id=1", [])?;
+    assert_eq!(
+        crate::store::entity_version(&*upgraded.conn()?, "material", 1)?,
+        v + 1
+    );
     upgraded.conn()?.execute_batch("PRAGMA user_version=15;")?;
     drop(upgraded);
     assert!(Library::open(dir.path().into()).is_err());

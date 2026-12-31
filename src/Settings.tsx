@@ -25,6 +25,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { Input } from '@/components/ui/input'
+import { TagSettings } from './TagSettings'
 import { ThemePicker } from './ThemePicker'
 import { Updates } from './Updates'
 import { ModalVisible, IconButton } from './ui'
@@ -344,6 +345,7 @@ export function Settings({ s, close }: { s: Store; close: () => void }) {
               {section === 'shortcuts' && <ShortcutSettings s={s} />}
               {section === 'library' && (
                 <>
+                  <TagSettings s={s} key={lib.generation ?? lib.identity} />
                   {localLibrary?.root && <FolderSettings />}
                   <section>
                     <h3>
@@ -517,10 +519,21 @@ export function Settings({ s, close }: { s: Store; close: () => void }) {
                 <section>
                   <h3>{tr('Перенос и резервная копия')}</h3>
                   <p className="muted">
-                    {tr(
-                      'ZIP сохраняет карточки, файлы, папки, списки, ручной порядок и доски. Ключи доступа в него не попадают. Импорт доступен в пустую библиотеку.'
-                    )}
+                    {lib.tags
+                      ? tr(
+                          'ZIP сохраняет карточки, файлы, папки, списки, теги, ручной порядок и доски. Ключи доступа остаются на устройстве. Для импорта нужна пустая библиотека без тегов и записей в корзине.'
+                        )
+                      : tr(
+                          'ZIP сохраняет карточки, файлы, папки, списки, ручной порядок и доски. Ключи доступа в него не попадают. Импорт доступен в пустую библиотеку.'
+                        )}
                   </p>
+                  {lib.tags && (
+                    <p className="muted text-pretty">
+                      {tr(
+                        'Обнови Polka на всех устройствах. Для тегов, точных координат, связей между досками и удалённых досок, папок и списков нужен формат 4.'
+                      )}
+                    </p>
+                  )}
                   <div className="flex gap-2 flex-wrap mt-3">
                     <Button
                       variant="outline"
@@ -543,7 +556,10 @@ export function Settings({ s, close }: { s: Store; close: () => void }) {
                         !!lib.items.length ||
                         !!lib.folders.length ||
                         lib.plans.length > 1 ||
-                        !!lib.boards?.length
+                        !!lib.boards?.length ||
+                        !!lib.trashedBoards?.length ||
+                        !!lib.tags?.length ||
+                        !!lib.hasEntityTrash
                       }
                       onClick={() => upload.current?.click()}
                     >

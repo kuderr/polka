@@ -79,7 +79,7 @@ try {
   assert.equal(await focus.count(), 0)
   await card('a').click()
   await key('g')
-  await key('Control+Enter')
+  await key('ControlOrMeta+Enter')
   assert.deepEqual(await read(), original)
   await button('Настроить вид доски').click()
   await view.getByRole('switch').click()
@@ -103,7 +103,7 @@ try {
   await card('c').waitFor({ state: 'hidden' })
   await key('Shift+f')
   await dimmed()
-  await key('Control+a')
+  await key('ControlOrMeta+a')
   await key('g')
   await done('a', true)
   await done('b', true)
@@ -134,7 +134,7 @@ try {
   assert.equal(await editor.inputValue(), 'fg')
   assert.equal(await focus.count(), 0)
   await close(editor)
-  await key('Control+Enter')
+  await key('ControlOrMeta+Enter')
   await page.getByRole('status', { name: 'Все изменения сохранены' }).waitFor()
 
   // Rebinding also changes the hints. Only the active list receives the new mark.

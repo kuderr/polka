@@ -18,12 +18,15 @@ import {
   type CopyWarning,
 } from './document'
 import { Canvas } from './Canvas'
+import { UnavailableBoard, useLinkedBoards } from './BoardLinks'
+import { activeTrail } from './links'
 import { BoardSwitcher } from '../BoardDirectory'
 import { trashBoardAction } from '../TrashBoard'
 import '@xyflow/react/dist/style.css'
 import './board.css'
+import './boardLinks.css'
 
-export type BoardProps = { s: Store; shelf: Shelf; show: Show; blocked: boolean }
+export type BoardProps = { s: Store; shelf: Shelf; show: Show; blocked: boolean; findLibrary?: () => void }
 type Prompt = 'create' | 'rename' | 'copy' | 'reload'
 const titles = {
   get create() {
@@ -47,6 +50,8 @@ export default function Board(props: BoardProps) {
   const [request, retry] = useState(0)
   const [busy, wait] = useState(true)
   const newest = boards.find((b) => b.id === id)?.version ?? 0
+  const trail = activeTrail(s.lib, id, shelf.boardTrail.current)
+  const moved = trail && !newest && s.lib.boards?.find((b) => b.id === id)
   const current = useRef<BoardDocument | null>(null)
   const loaded = useRef(-1)
   const alive = useRef(true)
@@ -67,6 +72,10 @@ export default function Board(props: BoardProps) {
   }, [])
   useEffect(() => {
     const last = current.current
+    if (trail && !newest && !last?.dirty) {
+      if (moved) shelf.visit(moved, 0, trail)
+      return
+    }
     if (
       last &&
       request === loaded.current &&
@@ -80,10 +89,21 @@ export default function Board(props: BoardProps) {
       try {
         wait(true)
         setError('')
-        const file = id ? await s.api.rpc<BoardFile>('board', { id }) : freshBoard(scope)
-        if (disposed || file.scope !== scope) return
+        const cached = trail?.file
+        const file =
+          cached && cached.id === id && cached.version >= newest
+            ? cached
+            : id
+              ? await s.api.rpc<BoardFile>('board', { id })
+              : freshBoard(scope)
+        if (disposed) return
+        if (file.id !== id || file.scope !== scope) throw Error(tr('Доска изменилась в другом окне'))
+        let creating = !id
         const local = new BoardDocument(s.api, s.lib.generation ?? s.lib.identity!, file, (f) => {
-          if (alive.current && local === current.current && f.id !== id) shelf.savedBoard(f.id)
+          if (alive.current && local === current.current && creating && f.id) {
+            creating = false
+            shelf.savedBoard(f.id)
+          }
           void s.refresh()
         })
         if (local.recover()) toast(tr('Открыт локальный черновик'))
@@ -100,17 +120,10 @@ export default function Board(props: BoardProps) {
     return () => {
       disposed = true
     }
-  }, [id, newest, scope, request, s.api])
-  if (error)
-    return (
-      <div className="loading-board">
-        <p>{error}</p>
-        <Button variant="outline" onClick={() => retry((n) => n + 1)}>
-          {tr('Повторить')}
-        </Button>
-      </div>
-    )
-  if (!doc || busy)
+  }, [id, newest, scope, request, s.api, moved])
+  if (error || (trail && !newest && !doc?.dirty))
+    return <UnavailableBoard s={s} shelf={shelf} retry={() => retry((n) => n + 1)} error={error} />
+  if (!doc || busy || (id && doc.file.id !== id))
     return (
       <div className="loading-board">
         <LoaderCircle className="animate-spin" />
@@ -125,9 +138,11 @@ function Workspace({
   shelf,
   show,
   blocked,
+  findLibrary,
   reload,
 }: BoardProps & { doc: BoardDocument; reload: () => void }) {
   const state = useSyncExternalStore(doc.subscribe, doc.getSnapshot)
+  const links = useLinkedBoards(s, shelf, doc)
   const active = s.activeBoardDocument
   useLayoutEffect(() => {
     active.current = doc
@@ -138,6 +153,10 @@ function Workspace({
   const { boards, scope } = shelf
   const [prompt, ask] = useState<Prompt>()
   const [warning, setWarning] = useState<CopyWarning>()
+  const copyAlert = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    if (warning) copyAlert.current?.focus()
+  }, [warning])
   const [name, setName] = useState('')
   const [busy, wait] = useState(false)
   const [snap, setSnap] = useState(() => localStorage.getItem('polka.snap') === '1')
@@ -177,7 +196,7 @@ function Workspace({
           new Set(latest.items.map((i) => i.id)),
           recovery && { ...recovery, api: client(s.api.conn, recovery.generation) }
         )
-        if (recovery) {
+        if (recovery && !recovery.sameGeneration) {
           // Close the editor before unpausing generation changes in useLibrary.
           ask(undefined)
           shelf.visit(saved)
@@ -207,7 +226,7 @@ function Workspace({
       async () => {
         const { savePicture } = await import('./picture')
         if (!frame.current) return false
-        return savePicture(doc.file, s.lib.items, s.api, frame.current)
+        return savePicture(doc.file, s.lib.items, s.api, frame.current, s.lib.tags, s.lib.boards)
       },
       (ok) => {
         if (ok) toast.success(tr('Доска сохранена в PNG'))
@@ -225,11 +244,12 @@ function Workspace({
   return (
     <div ref={frame} className="board-frame" data-unsaved={state.phase === 'ready' ? undefined : true}>
       <div className="board-name glass-bar">
+        {links.back}
         <BoardSwitcher
           lib={s.lib}
           active={state.id}
           name={state.name}
-          visit={shelf.visit}
+          visit={links.visit}
           scope={scope}
           create={() => modal('create')}
         />
@@ -239,6 +259,7 @@ function Workspace({
           items={[
             { name: tr('Переименовать'), icon: <PenLine />, on: () => modal('rename') },
             { name: tr('Создать копию'), icon: <Copy />, on: () => modal('copy') },
+            ...links.actions,
             {
               name: tr('Сохранить в PNG'),
               icon: <Download />,
@@ -263,7 +284,7 @@ function Workspace({
           <span role="status" className="save-badge" aria-label={conflict ? state.reason : status}>
             {conflict ? (
               <CloudAlert />
-            ) : state.phase !== 'ready' || exporting ? (
+            ) : state.phase !== 'ready' || exporting || links.busy ? (
               <LoaderCircle className="animate-spin" />
             ) : (
               <Check />
@@ -287,9 +308,20 @@ function Workspace({
           </Button>
         </div>
       )}
-      <ReactFlowProvider>
-        <Canvas doc={doc} shelf={shelf} s={s} show={show} snap={snap} blocked={!!prompt || blocked} />
-      </ReactFlowProvider>
+      {links.wrap(
+        <ReactFlowProvider>
+          <Canvas
+            doc={doc}
+            shelf={shelf}
+            s={s}
+            show={show}
+            snap={snap}
+            findLibrary={findLibrary}
+            blocked={!!prompt || blocked || links.blocked}
+          />
+        </ReactFlowProvider>
+      )}
+      {links.panels}
       {prompt && (
         <Modal
           title={titles[prompt]}
@@ -321,7 +353,7 @@ function Workspace({
               />
             )}
             {prompt === 'copy' && warning && (
-              <div role="alert" className="muted grid gap-2">
+              <div role="alert" ref={copyAlert} tabIndex={-1} className="board-copy-alert">
                 {warning.cards && (
                   <p>
                     {tr(
@@ -331,6 +363,15 @@ function Workspace({
                 )}
                 {warning.moved && (
                   <p>{tr('Исходная папка изменилась. Копия появится в разделе «Все материалы».')}</p>
+                )}
+                {warning.references && (
+                  <p>
+                    {warning.purged
+                      ? tr('Копия сохранит подписи без удалённых тегов и ссылок на удалённые доски.')
+                      : tr(
+                          'В копии ссылки на доски станут заметками. Теги без точного совпадения будут сняты.'
+                        )}
+                  </p>
                 )}
               </div>
             )}

@@ -1,5 +1,17 @@
 import { useMemo } from 'react'
-import { CheckCircle2, Circle, Eye, EyeOff, Focus, ListChecks, Network, Scan, Share2, X } from 'lucide-react'
+import {
+  CheckCircle2,
+  Circle,
+  Eye,
+  EyeOff,
+  Focus,
+  ListChecks,
+  Maximize2,
+  Network,
+  Scan,
+  Share2,
+  X,
+} from 'lucide-react'
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover'
 import { Switch } from '@/components/ui/switch'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -79,13 +91,21 @@ export function viewActions(view: BoardView, ids: Set<string>): Action[] {
     name: tr('Фокус'),
     icon: <Focus />,
     // Inside focus this button can refocus on a different selection. The key exits.
-    shortcut: view.area ? undefined : shortcutLabel('boardFocus'),
+    shortcut: view.focused ? undefined : shortcutLabel('boardFocus'),
     on: () => view.start(ids),
   })
   return actions
 }
 
-export function FocusOptions({ view }: { view: BoardView }) {
+export function FocusOptions({
+  view,
+  branches,
+  fit,
+}: {
+  view: BoardView
+  branches: React.ReactNode
+  fit: () => void
+}) {
   const {
     area,
     options: { depth, hide },
@@ -93,7 +113,7 @@ export function FocusOptions({ view }: { view: BoardView }) {
     update,
     stop,
   } = view
-  if (!area) return null
+  if (!area || !view.focused) return null
   const modes: [FocusDepth, string, React.ReactNode][] = [
     ['selection', tr('Выбранное'), <Scan />],
     ['near', tr('Соседи'), <Share2 />],
@@ -103,8 +123,9 @@ export function FocusOptions({ view }: { view: BoardView }) {
   const exit = tr('Выйти из фокуса')
   return (
     <div className="board-focus glass-bar" role="toolbar" aria-label={tr('Фокус')}>
+      {branches}
       <span className="focus-count">
-        {area.nodes.size} / {view.scene.nodes.length}
+        {area.nodes.size} / {view.scope.nodes.length}
       </span>
       {modes.map(([value, label, icon]) => (
         <Hint key={value} label={label}>
@@ -122,6 +143,11 @@ export function FocusOptions({ view }: { view: BoardView }) {
       <Hint label={withShortcut(toggle, 'boardFocusToggle')}>
         <button className="board-action" aria-label={toggle} onClick={() => update({ hide: !hide })}>
           {hide ? <Eye /> : <EyeOff />}
+        </button>
+      </Hint>
+      <Hint label={withShortcut(tr('Вместить доску'), 'fit')}>
+        <button className="board-action compact-fit" aria-label={tr('Вместить доску')} onClick={fit}>
+          <Maximize2 />
         </button>
       </Hint>
       <Hint label={withShortcut(exit, 'boardFocus') + ' · Esc'}>

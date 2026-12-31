@@ -48,7 +48,7 @@ try {
   await db.rpc('add', { items: [{ body: 'After close' }] })
   await shown(reader, 'After close')
   assert.equal(await field.inputValue(), draft)
-  await edit.keyboard.press('Control+Enter')
+  await edit.keyboard.press('ControlOrMeta+Enter')
   await field.waitFor({ state: 'hidden' })
   await shown(reader, draft)
   await context.close()

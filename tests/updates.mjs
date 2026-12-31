@@ -51,7 +51,19 @@ try {
     Date.now = () => now() + mock.offset
     const reply = (value) => {
       if (value === 'reject') throw Error('Private native diagnostics')
-      if (value === 'file_exists' || value === 'library_folder') throw value
+      if (
+        typeof value === 'string' &&
+        [
+          'file_exists',
+          'library_folder',
+          'no_download',
+          'verification_failed',
+          'verified_launch_failed',
+          'busy',
+          'unavailable',
+        ].includes(value)
+      )
+        throw value
       if (value === 'pending')
         return new Promise((resolve) => {
           mock.finish = resolve
@@ -60,7 +72,10 @@ try {
     }
     const params = new URLSearchParams(location.search)
     const linux = params.has('linux')
-    Object.defineProperty(navigator, 'platform', { value: linux ? 'Linux x86_64' : 'Win32' })
+    const mac = params.has('mac')
+    Object.defineProperty(navigator, 'platform', {
+      value: linux ? 'Linux x86_64' : mac ? 'MacIntel' : 'Win32',
+    })
     window.isTauri = params.has('desktop') || params.has('capture')
     window.__TAURI_EVENT_PLUGIN_INTERNALS__ = { unregisterListener: () => {} }
     window.__TAURI_INTERNALS__ = {
@@ -72,7 +87,11 @@ try {
           return {
             base: location.origin,
             key,
-            launcher: linux ? '/opt/polka/polka' : 'C:\\Apps\\Polka.exe',
+            launcher: linux
+              ? '/opt/polka/polka'
+              : mac
+                ? '/Applications/Polka.app/Contents/MacOS/polka'
+                : 'C:\\Apps\\Polka.exe',
             tray: true,
           }
         if (name === 'check_update') {
@@ -130,7 +149,9 @@ try {
     }, values)
   async function openSettings() {
     await ready()
-    await page.keyboard.press('Control+,')
+    // The test platform is injected, independent of the Playwright host.
+    const modifier = (await page.evaluate(() => navigator.platform === 'MacIntel')) ? 'Meta' : 'Control'
+    await page.keyboard.press(modifier + '+,')
     await settings.waitFor()
   }
   async function advance(offset) {
@@ -220,19 +241,67 @@ try {
   assert.equal(await page.evaluate(() => window.mock.switches), 1)
   assert.deepEqual(await installs(), [])
 
-  // Cancelling the native confirmation keeps the verified file available for a retry.
-  await mock({ canSwitch: true, install: false })
+  // A real unsaved draft started during the bridge call survives the reply.
+  await mock({ canSwitch: 'pending' })
   await install.click()
+  await page.waitForFunction(() => window.mock.switches === 2)
+  await page.keyboard.press('Escape')
+  await settings.waitFor({ state: 'hidden' })
+  await page.keyboard.press('Control+n')
+  const draft = page.getByLabel('Ссылки или заметка')
+  await draft.fill('Черновик во время проверки')
+  await page.evaluate(() => window.mock.finish(true))
+  assert.equal(await draft.inputValue(), 'Черновик во время проверки')
+  assert.deepEqual(await installs(), [])
+  await draft.fill('')
+  await page.keyboard.press('Escape')
+  await draft.waitFor({ state: 'hidden' })
+  await openSettings()
+  await blocked.waitFor()
+
+  // No edit may begin between the last check and the native confirmation.
+  await mock({ canSwitch: true, install: 'pending' })
+  await install.click()
+  const verifying = page.getByRole('dialog', { name: 'Проверяю…' })
+  await verifying.waitFor()
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Control+n')
+  assert.ok(await verifying.isVisible())
+  assert.equal(await draft.count(), 0)
+  // Cancelling native confirmation keeps the file available for a verified retry.
+  await page.evaluate(() => window.mock.finish(false))
+  await verifying.waitFor({ state: 'hidden' })
   await blocked.waitFor({ state: 'hidden' })
   assert.deepEqual(await installs(), [{ version: release }])
   assert.equal(await panel.locator('.text-destructive').count(), 0)
-  await mock({ install: 'reject' })
+  for (const result of ['busy', 'unavailable']) {
+    await mock({ install: result })
+    await install.click()
+    await blocked.waitFor()
+    assert.ok(await install.isEnabled())
+  }
+  // Never advise the user to run an unverified, altered or stale installer.
+  for (const result of ['verification_failed', 'no_download', 'reject']) {
+    await mock({ install: result })
+    await install.click()
+    await panel.getByText(/Не удалось проверить файл повторно/).waitFor()
+    assert.equal(await install.count(), 0)
+    assert.doesNotMatch(
+      await settings.innerText(),
+      /вручную|Файл скачан и проверен|Private native diagnostics/
+    )
+    await download.click()
+    await install.waitFor()
+  }
+  // Only an OS launch error after a fresh checksum permits a manual fallback.
+  await mock({ install: 'verified_launch_failed' })
   await install.click()
   await panel.getByText('Не удалось запустить установщик. Открой скачанный файл вручную.').waitFor()
+  await panel.getByText(/Перед установкой сохрани изменения/).waitFor()
   assert.doesNotMatch(await settings.innerText(), /Private native diagnostics/)
   await mock({ install: true })
   await install.click()
-  assert.deepEqual(await installs(), Array(3).fill({ version: release }))
+  assert.deepEqual(await installs(), Array(8).fill({ version: release }))
 
   // Neither a new offer nor a reload may reuse a previous downloaded file.
   await mock({ release: next(release) })
@@ -285,13 +354,15 @@ try {
   await ready()
   assert.equal(await checks(), 0)
   await seed({ current, daily: false, available: release })
-  await page.goto(desktop + '&linux')
-  await openSettings()
-  await mock({ download: true })
-  await download.click()
-  await panel.getByText('Файл скачан и проверен.').waitFor()
-  assert.equal(await install.count(), 0)
-  assert.deepEqual(await installs(), [])
+  for (const platform of ['linux', 'mac']) {
+    await page.goto(desktop + '&' + platform)
+    await openSettings()
+    await mock({ download: true })
+    await download.click()
+    await panel.getByText('Файл скачан и проверен.').waitFor()
+    assert.equal(await install.count(), 0)
+    assert.deepEqual(await installs(), [])
+  }
   assert.deepEqual(errors, [])
   console.log(
     'UPDATES PASS · opt-in, tray, daily limit, clock rollback, cache, release link, mocked downloads and Windows install'

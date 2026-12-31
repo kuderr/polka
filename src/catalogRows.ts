@@ -29,6 +29,63 @@ export type CatalogResponse = Omit<Library, 'items'> & {
   items: unknown[]
   itemRows?: unknown
   itemColumns?: unknown
+  bodyPreview?: unknown
+}
+
+// Tags travel as sparse pairs. Every changed material is sent with its full
+// membership, including an empty set after removal of the final tag. Attach
+// the IDs to those fresh objects only. An unrelated delta never scans the shelf.
+function withTags(view: CatalogResponse): Library {
+  const { itemTags } = view
+  if (itemTags !== undefined) {
+    if (!Array.isArray(itemTags)) invalid()
+    if (itemTags.length) {
+      // Cards arrive in descending ID order. SQLite streams memberships by
+      // (item, tag) ascending. Walk the two lists once, allocating exactly one
+      // right-sized array per tagged card. The same order applies to deltas.
+      const items = view.items as Item[]
+      let card = items.length - 1
+      for (let start = 0; start < itemTags.length;) {
+        const id = itemTags[start]?.[0]
+        if (!Number.isSafeInteger(id) || id <= 0) invalid()
+        while (card >= 0 && items[card].id < id) card--
+        if (items[card]?.id !== id) invalid()
+        let end = start + 1
+        while (end < itemTags.length && itemTags[end]?.[0] === id) end++
+        const ids = new Array<number>(end - start)
+        let previous = 0
+        for (let index = start; index < end; index++) {
+          const pair = itemTags[index]
+          if (
+            !Array.isArray(pair) ||
+            pair.length !== 2 ||
+            !Number.isSafeInteger(pair[1]) ||
+            pair[1] <= previous
+          )
+            invalid()
+          previous = ids[index - start] = pair[1]
+        }
+        items[card--].tagIds = ids
+        start = end
+      }
+    }
+    delete view.itemTags
+  }
+  return view as Library
+}
+
+function excerpt(value: unknown, version: unknown): string {
+  if (
+    version !== 1 ||
+    !value ||
+    typeof value !== 'object' ||
+    !('preview' in value) ||
+    typeof value.preview !== 'string' ||
+    value.preview.length < 2048 ||
+    value.preview.length > 4096
+  )
+    invalid()
+  return value.preview
 }
 
 // Old servers ignore the request flag and still send named objects.
@@ -36,8 +93,14 @@ export function decodeCatalog(view: CatalogResponse): Library {
   const { itemColumns: keys, items } = view
   if (!Array.isArray(items)) invalid()
   if (view.itemRows === undefined && keys === undefined) {
-    if (items.some(Array.isArray)) invalid()
-    return view as Library
+    for (const item of items as Item[]) {
+      if (!item || Array.isArray(item)) invalid()
+      if (typeof item.body !== 'string' && (item.body !== undefined || view.bodyPreview === 1)) {
+        item.body = excerpt(item.body, view.bodyPreview)
+        item.bodyPartial = true
+      }
+    }
+    return withTags(view)
   }
   if (
     view.itemRows !== 1 ||
@@ -58,7 +121,6 @@ export function decodeCatalog(view: CatalogResponse): Library {
       (row[2] !== 'link' && row[2] !== 'file' && row[2] !== 'image' && row[2] !== 'note') ||
       typeof row[3] !== 'string' ||
       typeof row[4] !== 'string' ||
-      typeof row[5] !== 'string' ||
       typeof row[6] !== 'string' ||
       typeof row[7] !== 'string' ||
       typeof row[8] !== 'string' ||
@@ -72,13 +134,13 @@ export function decodeCatalog(view: CatalogResponse): Library {
       typeof row[16] !== 'string'
     )
       invalid()
-    items[i] = {
+    const material: Item = {
       id: row[0],
       folder: row[1],
       kind: row[2],
       title: row[3],
       url: row[4],
-      body: row[5],
+      body: typeof row[5] === 'string' ? row[5] : excerpt(row[5], view.bodyPreview),
       description: row[6],
       filename: row[7],
       attachment: row[8],
@@ -90,9 +152,11 @@ export function decodeCatalog(view: CatalogResponse): Library {
       trashed: row[14],
       manual: row[15],
       originalCover: row[16],
-    } satisfies Item
+    }
+    if (typeof row[5] !== 'string') material.bodyPartial = true
+    items[i] = material
   }
   delete view.itemRows
   delete view.itemColumns
-  return view as Library
+  return withTags(view)
 }

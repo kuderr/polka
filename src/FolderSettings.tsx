@@ -132,6 +132,13 @@ export function FolderSettings() {
           {syncProblem(error)}
         </p>
       )}
+      {!error && (
+        <p className="muted text-pretty">
+          {tr(
+            'Обнови Polka на всех устройствах. Для тегов, точных координат, связей между досками и удалённых досок, папок и списков нужен формат 4.'
+          )}
+        </p>
+      )}
     </section>
   )
 }

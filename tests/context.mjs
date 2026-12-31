@@ -136,12 +136,12 @@ try {
   await button('Закрыть поиск').click()
   await page.setViewportSize({ width: 1250, height: 840 })
   await card(b).waitFor()
-  await open(card(b), 'Скопировать ссылку', { x: 38, y: 36 })
+  await open(card(b), 'Скопировать ссылку на источник', { x: 38, y: 36 })
   const p = await card(b).boundingBox(),
     pop = await menu.boundingBox()
   assert.ok(Math.abs(pop.x - p.x - 38) < 18 && Math.abs(pop.y - p.y - 36) < 18, JSON.stringify({ p, pop }))
   await page.screenshot({ path: path.join(result, 'context-card.png') })
-  await pick('Скопировать ссылку')
+  await pick('Скопировать ссылку на источник')
   await page.waitForFunction(() => window.writes.length > 0)
   assert.equal(await page.evaluate(() => window.writes.at(-1)), 'https://example.org/light')
   const folderButton = button('Освещение', page.locator('.folder-bar'))
@@ -176,11 +176,16 @@ try {
   await blank('Список')
   await pick('Список')
   await page.locator('.list-head').waitFor()
-  await card(a).click({ modifiers: ['Control'] })
-  await card(b).click({ modifiers: ['Control'] })
+  await card(a).click({ modifiers: ['ControlOrMeta'] })
+  await card(b).click({ modifiers: ['ControlOrMeta'] })
   await open(card(a), 'На сегодня')
   assert.equal(await item('Открыть карточку').count(), 0)
-  assert.equal(await item('Скопировать ссылку').count(), 0)
+  for (const action of [
+    'Скопировать ссылку на источник',
+    'Сохранить как Markdown…',
+    'Скопировать ID для агента',
+  ])
+    assert.equal(await item(action).count(), 0)
   await pick('На сегодня')
   await button('На сегодня', head).click()
   const rows = page.locator('.study-row')
@@ -203,9 +208,10 @@ try {
   // Type and navigate before the next paint. Opening search must not
   // schedule a second focus or select after the first result is active.
   const focus = await page.evaluate(async () => {
-    const key = (key, code, ctrlKey = false) =>
+    const modifier = /Mac|iPhone|iPad/.test(navigator.platform) ? 'metaKey' : 'ctrlKey'
+    const key = (key, code, mod = false) =>
       document.activeElement.dispatchEvent(
-        new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key, code, ctrlKey })
+        new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key, code, [modifier]: mod })
       )
     key('k', 'KeyK', true)
     await Promise.resolve()
@@ -223,7 +229,7 @@ try {
   })
   assert.deepEqual(focus, [String(a), String(a)])
   await card(a).waitFor()
-  await press('Control+k')
+  await press('ControlOrMeta+k')
   await page.waitForFunction(() => {
     const input = document.querySelector('.quick-search input')
     return (
@@ -237,7 +243,7 @@ try {
   await press('Shift+g')
   await page.locator('.list-head').waitFor({ state: 'hidden' })
   await card(a).focus()
-  await press('Control+a')
+  await press('ControlOrMeta+a')
   await page.locator('.material.selected').waitFor()
   await press('Shift+m')
   await page.waitForFunction(() => window.writes.length === 4)

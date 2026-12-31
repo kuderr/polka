@@ -39,6 +39,8 @@ export function syncProblem(code: string) {
       return tr('Выбери другую папку за пределами рабочей библиотеки.')
     case 'damaged':
       return tr('Не удалось проверить файлы в папке. Твои данные остались на компьютере.')
+    case 'unsupported':
+      return tr('Обнови Polka, чтобы прочитать эту папку. Данные на компьютере остались без изменений.')
     case 'conflict_changed':
       return tr('Список версий изменился. Обнови его и выбери версию заново.')
     case 'busy':
