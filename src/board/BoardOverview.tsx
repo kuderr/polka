@@ -405,7 +405,7 @@ function Expanded({
             <SelectTrigger aria-label={tr('Доски')}>
               <SelectValue placeholder={tr('Вместить доску')} />
             </SelectTrigger>
-            <SelectContent className="overview-choices">
+            <SelectContent className="overview-choices" onCloseAutoFocus={keepActiveFocus}>
               {maps.map((m) => (
                 <SelectItem key={m.id} value={String(m.id)}>
                   {m.name} · #{m.id}

@@ -350,6 +350,55 @@ try {
           )
         })
       )
+      // Preserve the natural keyboard check above, then force the proven
+      // ordering: Select's real close-autofocus handler runs after Shift+Tab.
+      // Hold only this listbox's one event, without changing timers or focus().
+      await fitBoard.press('Enter')
+      await option.evaluate((el) => {
+        const content = el.closest('.overview-choices')
+        if (!content) throw Error('Expected the overview Select listbox')
+        const add = EventTarget.prototype.addEventListener
+        const type = 'focusScope.autoFocusOnUnmount'
+        const gate = { held: false, release: undefined, cleanup: undefined }
+        window.__polkaOverviewClose = gate
+        const hold = (event, listener) => {
+          event.preventDefault()
+          gate.held = true
+          gate.release = () => {
+            gate.release = undefined
+            add.call(content, type, listener, { once: true })
+            content.dispatchEvent(new CustomEvent(type, { cancelable: true }))
+          }
+        }
+        const intercept = function (name, listener, options) {
+          if (this !== content || name !== type) return add.call(this, name, listener, options)
+          EventTarget.prototype.addEventListener = add
+          add.call(this, name, (event) => hold(event, listener), { once: true })
+        }
+        EventTarget.prototype.addEventListener = intercept
+        gate.cleanup = () => {
+          if (EventTarget.prototype.addEventListener === intercept)
+            EventTarget.prototype.addEventListener = add
+          delete window.__polkaOverviewClose
+        }
+      })
+      try {
+        await option.press('Enter')
+        await fitBoard.getByText('Атмосфера · #' + child, { exact: true }).waitFor()
+        await page.waitForFunction(() => window.__polkaOverviewClose.held)
+        await fitBoard.focus()
+        await pressTab(page, true)
+        await dialog.locator('.overview-block[data-node="inside"]:focus').waitFor()
+        await page.evaluate(() => window.__polkaOverviewClose.release())
+        assert.ok(
+          await dialog
+            .locator('.overview-block[data-node="inside"]')
+            .evaluate((el) => el === document.activeElement),
+          'A delayed Select close autofocus must not steal the newer keyboard focus'
+        )
+      } finally {
+        await page.evaluate(() => window.__polkaOverviewClose?.cleanup())
+      }
     }
     await button('Общая карта', dialog).click()
     await fitBoard.getByText('Вместить доску', { exact: true }).waitFor()
