@@ -945,5 +945,7 @@
   "Направление ссылки": "Sens du lien",
   "Связи между досками": "Liens entre tableaux",
   "Восстановлено · {name}": "Restauration · {name}",
-  "Обнови Polka на всех устройствах. Для тегов, точных координат, связей между досками и удалённых досок, папок и списков нужен формат 4.": "Mettez Polka à jour sur tous vos appareils. Le format 4 est nécessaire pour les étiquettes, les coordonnées de haute précision, les liens entre tableaux et les tableaux, dossiers et listes d’étude supprimés."
+  "Обнови Polka на всех устройствах. Для тегов, точных координат, связей между досками и удалённых досок, папок и списков нужен формат 4.": "Mettez Polka à jour sur tous vos appareils. Le format 4 est nécessaire pour les étiquettes, les coordonnées de haute précision, les liens entre tableaux et les tableaux, dossiers et listes d’étude supprimés.",
+  "Откуда ссылаются на этот блок. Выбери ссылку, чтобы открыть исходный блок.": "Liens vers ce bloc. Choisis un lien pour ouvrir son bloc source.",
+  "На этот блок пока нет ссылок.": "Aucun lien ne pointe encore vers ce bloc."
 }

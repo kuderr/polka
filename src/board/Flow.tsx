@@ -23,6 +23,7 @@ import { boardCaption, imageBackground } from './images'
 import { original } from './detail'
 import { DirectionBadges } from './directions/DirectionBadges'
 import { LinkCard } from './LinkCard'
+import { IncomingBadge } from './BoardBacklinks'
 import { inkPath, round, paintVariable, toneFor, type Block, type Scene, type Wire, type Tool } from './scene'
 
 export type CardNode = Node<{ block: Block; outside?: boolean }, 'polka'>
@@ -351,6 +352,7 @@ const PolkaBlock = memo(function PolkaBlock({ id, data, selected }: NodeProps<Ca
           {done ? <Check /> : <Circle />}
         </button>
       )}
+      {!typing && <IncomingBadge node={id} />}
       {!typing && !ink && <DirectionBadges block={b} />}
     </div>
   )

@@ -309,6 +309,7 @@ pub struct Request {
     pub terms: Vec<String>,
     pub board_format: u8,
     pub source_board: i64,
+    pub node: Option<String>,
     pub offset: u32,
     pub limit: Option<u32>,
     pub instance: String,
@@ -787,7 +788,7 @@ impl Library {
             check_generation(&db, &req.generation)?;
             return match req.op.as_str() {
                 "board" => crate::board::load(&db, req.id),
-                "boardBacklinks" => crate::board::backlinks(&db, req.id, req.offset, req.limit),
+                "boardBacklinks" => crate::board::backlinks(&db, &req),
                 _ => crate::board::usages(&db, req.id),
             };
         }

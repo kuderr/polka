@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import { ArrowLeft, ArrowRight, Link2, LoaderCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { explain } from '../api'
@@ -13,26 +13,119 @@ import type { BoardLink } from './scene'
 
 export type Backlink = { board: number; node: string; target?: string; text: string }
 export type BacklinkPage = { links: Backlink[]; total: number; offset: number; next?: number }
+const noCounts: ReadonlyMap<string, number> = new Map()
+type CountTarget = { api: Store['api']; id: number; generation?: string }
+const sameCountTarget = (a: CountTarget | undefined, b: CountTarget) =>
+  a?.api === b.api && a.id === b.id && a.generation === b.generation
+export const IncomingLinks = createContext<{
+  counts: ReadonlyMap<string, number>
+  loading: boolean
+  open: (node: string) => void
+} | null>(null)
+
+// One aggregate request per active board/library revision; node rendering and
+// local scene edits never fetch source scenes or walk source pages for counts.
+export function useIncomingCounts(s: Store, id: number, enabled: boolean) {
+  const generation = s.lib.generation ?? s.lib.identity
+  const [attempt, retry] = useState(0)
+  const request = useMemo(
+    () => ({ api: s.api, id, generation, rev: s.lib.rev, enabled, attempt }),
+    [s.api, id, generation, s.lib.rev, enabled, attempt]
+  )
+  const [result, loaded] = useState<{
+    request: typeof request
+    counts: ReadonlyMap<string, number>
+    error?: boolean
+  }>()
+  useEffect(() => {
+    if (!request.enabled || request.id <= 0) return
+    const controller = new AbortController()
+    void request.api
+      .rpc<{ counts?: Record<string, number> }>(
+        'boardBacklinks',
+        { id: request.id, mode: 'counts' },
+        controller.signal
+      )
+      .then((value) => {
+        if (!controller.signal.aborted)
+          loaded({ request, counts: new Map(Object.entries(value.counts ?? {})) })
+      })
+      .catch(() => {
+        if (!controller.signal.aborted)
+          loaded((previous) => ({
+            request,
+            counts: sameCountTarget(previous?.request, request) ? previous!.counts : noCounts,
+            error: true,
+          }))
+      })
+    return () => controller.abort()
+  }, [request])
+  return {
+    // Keep the last snapshot mounted during a same-board refresh, including
+    // its focused button. Never carry it across API/library/board identity.
+    counts: request.enabled && sameCountTarget(result?.request, request) ? result!.counts : noCounts,
+    loading: request.enabled && request.id > 0 && result?.request !== request,
+    retry: () => {
+      if (result?.request === request && result.error) retry((value) => value + 1)
+    },
+  }
+}
+
+export function IncomingBadge({ node }: { node: string }) {
+  const ctx = useContext(IncomingLinks)
+  const count = ctx?.counts.get(node)
+  if (!ctx || !count) return null
+  const label = tr('Входящие ссылки') + ' · ' + count + ' · ' + node
+  return (
+    <button
+      type="button"
+      className="block-incoming nodrag nopan nowheel"
+      aria-label={label}
+      title={label}
+      aria-haspopup="dialog"
+      aria-busy={ctx.loading || undefined}
+      onPointerDown={(e) => e.stopPropagation()}
+      onDoubleClick={(e) => e.stopPropagation()}
+      onKeyDown={(e) => {
+        if (e.key === ' ' || e.key === 'Enter') e.stopPropagation()
+      }}
+      onClick={(e) => {
+        e.stopPropagation()
+        // Touch and Safari do not always focus a clicked button. Keep the
+        // dialog's ordinary close origin on the badge without moving the view.
+        e.currentTarget.focus({ preventScroll: true })
+        ctx.open(node)
+      }}
+    >
+      <Link2 aria-hidden="true" />
+      <span>{count}</span>
+    </button>
+  )
+}
 
 export function BoardBacklinks({
   s,
   file,
+  node,
   open,
   close,
   onCloseAutoFocus = keepActiveFocus,
+  retryCounts,
 }: {
   s: Store
   file: BoardFile
+  node?: string
   open: (link: BoardLink) => void
   close: () => void
   onCloseAutoFocus?: (event: Event) => void
+  retryCounts?: () => void
 }) {
   const [offset, page] = useState(0)
   const [attempt, retry] = useState(0)
   const generation = s.lib.generation ?? s.lib.identity
   const request = useMemo(
-    () => ({ api: s.api, id: file.id, generation, rev: s.lib.rev, offset, attempt }),
-    [s.api, file.id, generation, s.lib.rev, offset, attempt]
+    () => ({ api: s.api, id: file.id, node, generation, rev: s.lib.rev, offset, attempt }),
+    [s.api, file.id, node, generation, s.lib.rev, offset, attempt]
   )
   const [result, loaded] = useState<{ request: typeof request; value?: BacklinkPage; error?: string }>()
   const current = result?.request === request ? result : undefined
@@ -41,7 +134,7 @@ export function BoardBacklinks({
     void request.api
       .rpc<BacklinkPage>(
         'boardBacklinks',
-        { id: request.id, offset: request.offset, limit: 60 },
+        { id: request.id, node: request.node, offset: request.offset, limit: 60 },
         controller.signal
       )
       .then((value) => {
@@ -72,8 +165,15 @@ export function BoardBacklinks({
       onCloseAutoFocus={onCloseAutoFocus}
     >
       <p className="muted">
-        {tr('Откуда ссылаются на эту доску. Выбери ссылку, чтобы открыть исходный блок.')}
+        {node !== undefined
+          ? tr('Откуда ссылаются на этот блок. Выбери ссылку, чтобы открыть исходный блок.')
+          : tr('Откуда ссылаются на эту доску. Выбери ссылку, чтобы открыть исходный блок.')}
       </p>
+      {node !== undefined && (
+        <p className="backlinks-anchor">
+          {tr('К блоку')} · {anchors.get(node) || tr('Блок недоступен')} · {node}
+        </p>
+      )}
       {!current ? (
         <p role="status" aria-busy="true" aria-label={tr('Входящие ссылки')} className="backlinks-loading">
           <LoaderCircle className="animate-spin" />
@@ -81,7 +181,13 @@ export function BoardBacklinks({
       ) : current.error ? (
         <div className="backlinks-error">
           <p role="alert">{current.error}</p>
-          <Button variant="outline" onClick={() => retry(attempt + 1)}>
+          <Button
+            variant="outline"
+            onClick={() => {
+              retry(attempt + 1)
+              retryCounts?.()
+            }}
+          >
             {tr('Повторить')}
           </Button>
         </div>
@@ -92,7 +198,11 @@ export function BoardBacklinks({
               {tr('Входящие ссылки')} · {value.total}
             </p>
             {!value.links.length ? (
-              <p className="backlinks-empty">{tr('На эту доску пока нет ссылок.')}</p>
+              <p className="backlinks-empty">
+                {node !== undefined
+                  ? tr('На этот блок пока нет ссылок.')
+                  : tr('На эту доску пока нет ссылок.')}
+              </p>
             ) : (
               <ul className="backlinks-list">
                 {value.links.map((link) => {

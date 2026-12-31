@@ -39,7 +39,29 @@ try {
   page.setDefaultTimeout(7500)
   const errors = []
   page.on('pageerror', (err) => errors.push(err.message))
-  await page.addInitScript(() => localStorage.setItem('polka.language', 'ru'))
+  await page.addInitScript(() => {
+    localStorage.setItem('polka.language', 'ru')
+    // Retain focus attempts as well as successful focus events for intermittent
+    // failures. This observes the native method without changing its timing.
+    const trace = (window.trashFocusTrace = [])
+    const describe = (el) => ({
+      tag: el?.tagName,
+      label: el?.getAttribute('aria-label'),
+      kind: el?.closest('[data-kind]')?.dataset.kind,
+      disabled: el?.disabled,
+      connected: el?.isConnected,
+    })
+    const record = (action, el) => {
+      trace.push({ action, target: describe(el), rows: document.querySelectorAll('.board-trash li').length })
+      if (trace.length > 30) trace.shift()
+    }
+    const focus = HTMLElement.prototype.focus
+    HTMLElement.prototype.focus = function (...args) {
+      record('attempt', this)
+      return focus.apply(this, args)
+    }
+    document.addEventListener('focusin', (event) => record('focusin', event.target), true)
+  })
   const button = (name, root = page) => root.getByRole('button', { name, exact: true })
   const drawer = page.locator('.drawer')
   const modal = page.getByRole('dialog')
@@ -112,7 +134,26 @@ try {
   await button('Удалить навсегда', projectRow).and(page.locator(':focus')).waitFor()
   await button('Восстановить', projectRow).click()
   await projectRow.waitFor({ state: 'detached' })
-  await button('Восстановить', planRow).and(page.locator(':focus')).waitFor()
+  async function restoredFocus(target) {
+    try {
+      await target.and(page.locator(':focus')).waitFor()
+    } catch (error) {
+      console.error(
+        'TRASH FOCUS DIAGNOSTICS',
+        await page.evaluate(() => ({
+          active: document.activeElement?.outerHTML,
+          buttons: [...document.querySelectorAll('.board-trash button')].map((button) => ({
+            kind: button.closest('[data-kind]')?.dataset.kind,
+            label: button.getAttribute('aria-label'),
+            disabled: button.disabled,
+          })),
+          trace: window.trashFocusTrace,
+        }))
+      )
+      throw error
+    }
+  }
+  await restoredFocus(button('Восстановить', planRow))
   await button('Восстановить', planRow).click()
   await groupTab.waitFor({ state: 'detached' })
   await tabs.locator('button[aria-pressed=true]:focus').waitFor()

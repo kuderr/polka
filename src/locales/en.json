@@ -945,5 +945,7 @@
   "Направление ссылки": "Link direction",
   "Связи между досками": "Links between boards",
   "Восстановлено · {name}": "Restored · {name}",
-  "Обнови Polka на всех устройствах. Для тегов, точных координат, связей между досками и удалённых досок, папок и списков нужен формат 4.": "Update Polka on all devices. Tags, high-precision coordinates, links between boards and deleted boards, folders and study lists require format 4."
+  "Обнови Polka на всех устройствах. Для тегов, точных координат, связей между досками и удалённых досок, папок и списков нужен формат 4.": "Update Polka on all devices. Tags, high-precision coordinates, links between boards and deleted boards, folders and study lists require format 4.",
+  "Откуда ссылаются на этот блок. Выбери ссылку, чтобы открыть исходный блок.": "Links pointing to this block. Choose a link to open its source block.",
+  "На этот блок пока нет ссылок.": "No links point to this block yet."
 }

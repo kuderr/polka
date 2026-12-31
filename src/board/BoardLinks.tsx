@@ -15,7 +15,7 @@ import type { BoardDocument, BoardFile } from './document'
 import type { BoardArrivalFocus, BoardLink, BoardLinks, BoardPosition, LinkCanvas } from './linkTypes'
 import { activeTrail, hasAnchor, linkVisit, previousBoard, validDestination } from './links'
 import { LinkTargets, LinksContext, type LinkTarget } from './LinkCard'
-import { BoardBacklinks } from './BoardBacklinks'
+import { BoardBacklinks, IncomingLinks, useIncomingCounts } from './BoardBacklinks'
 import { LinkPicker } from './LinkPicker'
 import { uid, type Point, type Scene } from './scene'
 
@@ -28,7 +28,7 @@ export function useBoardLinks() {
 type Destination = { link: BoardLink; back?: boolean; restore?: BoardInfo }
 type Dialog =
   | { type: 'picker'; at?: Point }
-  | { type: 'incoming' }
+  | { type: 'incoming'; node?: string }
   | { type: 'missing'; request: Destination; board?: BoardInfo; trashed?: boolean }
   | { type: 'overview'; scene: Scene; position: BoardPosition }
 
@@ -127,6 +127,17 @@ export function useLinkedBoards(s: Store, shelf: Shelf, doc: BoardDocument) {
   }
   const locale = language()
   const enabled = Array.isArray(s.lib.tags) && !!s.lib.boards?.length
+  const incomingCounts = useIncomingCounts(s, id, enabled)
+  const incoming = {
+    counts: incomingCounts.counts,
+    loading: incomingCounts.loading,
+    open: (node: string) => {
+      if (enabled && !busy && !dialog && active() && doc.file.scene.nodes.some((b) => b.id === node)) {
+        incomingCounts.retry()
+        show({ type: 'incoming', node })
+      }
+    },
+  }
   const hasLinks = doc.file.scene.nodes.some((b) => b.link)
   const catalog = useMemo(
     () => (hasLinks || dialog?.type === 'picker' ? targets(s.lib) : new Map<number, LinkTarget>()),
@@ -250,7 +261,10 @@ export function useLinkedBoards(s: Store, shelf: Shelf, doc: BoardDocument) {
       id > 0 && {
         name: tr('Входящие ссылки'),
         icon: <Link2 />,
-        on: () => show({ type: 'incoming' }),
+        on: () => {
+          incomingCounts.retry()
+          show({ type: 'incoming' })
+        },
       },
     hasLinks && {
       name: tr('Развернуть всё'),
@@ -295,9 +309,11 @@ export function useLinkedBoards(s: Store, shelf: Shelf, doc: BoardDocument) {
       />
     ) : dialog?.type === 'incoming' ? (
       <BoardBacklinks
-        key={generation + '.' + id}
+        key={generation + '.' + id + '.' + (dialog.node ?? '')}
         s={s}
         file={doc.file}
+        node={dialog.node}
+        retryCounts={incomingCounts.retry}
         close={close}
         onCloseAutoFocus={onCloseAutoFocus}
         open={links.open}
@@ -385,7 +401,9 @@ export function useLinkedBoards(s: Store, shelf: Shelf, doc: BoardDocument) {
       }),
     wrap: (children: React.ReactNode) => (
       <LinksContext.Provider value={links}>
-        <LinkTargets.Provider value={catalog}>{children}</LinkTargets.Provider>
+        <IncomingLinks.Provider value={incoming}>
+          <LinkTargets.Provider value={catalog}>{children}</LinkTargets.Provider>
+        </IncomingLinks.Provider>
       </LinksContext.Provider>
     ),
   }

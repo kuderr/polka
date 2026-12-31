@@ -115,11 +115,11 @@ This requests a universal app with ad hoc signing, not publisher signing or nota
 
 macOS browser tests do not establish Windows WebView2 or Linux WebKitGTK behavior. A Linux Device CLI check does not establish a real `systemd --user` service; verify that service separately on a disposable Linux host. Native Intel macOS, downloaded-app Gatekeeper behavior, publisher signing/notarization, screen-reader use, physical touch/pen and real OS dialogs need their own recorded checks. Package structure inspection and successful compilation are not successful launches.
 
-The Firefox focus-return timeout after restoring a Trash folder remains unexplained. It passed in the final targeted batch, which does not establish its cause. The Chromium dropdown-to-folder-dialog origin defect was reproduced, fixed and passed in all three engines. The complete matrix predates that fix and the final picker changes; recheck it on the frozen candidate before release. Earlier overview-focus and narrow-sidebar coordinate failures also lacked an established cause. Exact results belong in [STATUS.md](STATUS.md#development-after-140).
+The final frozen matrix ran 204 jobs: 199 passed, none failed and five platform-specific jobs were skipped, with unchanged source/test inputs and server binary. The preceding matrix's two WebKit export/copy failures, `The provided value is non-finite`, did not recur; their cause remains unknown. The earlier Firefox focus-return timeout after restoring a Trash folder also remains unexplained despite passing targeted and complete runs. Its strict assertion records focus/DOM diagnostics on failure. The Chromium dropdown-to-folder-dialog origin defect was reproduced, fixed and passed in all three engines. Earlier overview-focus and narrow-sidebar coordinate failures also lacked an established cause. Preserve failed runs and diagnostics; successful repeats do not establish a fix. Exact results belong in [STATUS.md](STATUS.md#development-after-140).
 
-## Deferred board UI follow-up
+## Board UI scope
 
-Consider a read-only incoming-link indicator beside a target block that opens its source list. This is a proposal, not implemented behavior. Keep the board-wide list and do not automatically insert ordinary blocks, move existing content or create reciprocal links. Zoom-dependent LOD remains a separate PR.
+Incoming-link indicators beside available target blocks open filtered source lists; the board-wide list remains available. Check exact counts beyond the first source page, keyboard/touch activation, close-focus return, guarded source navigation and Back. Verify that dimmed Focus content stays inert and direction exclusions stay unreachable. These read-only controls must not insert blocks, move existing content or create reciprocal links. Zoom-dependent LOD remains a separate PR.
 
 ## Performance follow-up
 

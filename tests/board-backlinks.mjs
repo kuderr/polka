@@ -115,8 +115,9 @@ try {
         JSON.parse(options.body).op !== 'boardBacklinks'
       )
         return fetch(input, options)
-      const request = { signal: options.signal, error: '' }
-      window.backlinkFetch = request
+      const request = { signal: options.signal, error: '', args: JSON.parse(options.body) }
+      ;(window.backlinkFetches ??= []).push(request)
+      if (request.args.mode !== 'counts') window.backlinkFetch = request
       try {
         return await fetch(input, options)
       } catch (error) {
@@ -127,13 +128,16 @@ try {
   })
   const errors = []
   const reads = []
+  const incomingReads = []
   const outgoing = []
   const localOrigin = new URL(db.base).origin
   let fail = true,
     hold = false,
     heldStarted,
     failImage = false,
-    beforeBoardRead
+    beforeBoardRead,
+    holdCounts,
+    failCounts = false
   await page.route('**/api/media/*', (route) =>
     failImage ? route.fulfill({ status: 404, json: { error: 'Missing fixture image' } }) : route.continue()
   )
@@ -156,11 +160,29 @@ try {
         await run(args.id)
       }
     }
-    if (args.op === 'boardBacklinks' && fail) {
+    if (args.op === 'boardBacklinks') incomingReads.push(args)
+    if (args.op === 'boardBacklinks' && args.mode === 'counts' && failCounts) {
+      failCounts = false
+      return route.fulfill({ status: 503, json: { error: 'Temporary count error' } })
+    }
+    if (args.op === 'boardBacklinks' && args.mode === 'counts' && holdCounts?.id === args.id) {
+      const held = holdCounts
+      holdCounts = undefined
+      const pending = new Promise((resolve) => {
+        release = resolve
+      })
+      held.started()
+      await pending
+      release = undefined
+      await route.fulfill({ json: { counts: { anchor: 999 } } }).catch(() => {})
+      held.finished()
+      return
+    }
+    if (args.op === 'boardBacklinks' && args.mode !== 'counts' && fail) {
       fail = false
       return route.fulfill({ status: 503, json: { error: 'Temporary fixture error' } })
     }
-    if (args.op === 'boardBacklinks' && hold) {
+    if (args.op === 'boardBacklinks' && args.mode !== 'counts' && hold) {
       const pending = new Promise((resolve) => {
         release = resolve
       })
@@ -414,6 +436,16 @@ try {
     )
   })
   const before = await camera()
+  await page
+    .locator('.react-flow__node[data-id="anchor"] .block-incoming')
+    .filter({ hasText: '33' })
+    .waitFor()
+  assert.equal(incomingReads.filter((r) => r.id === a && r.mode === 'counts').length, 1)
+  assert.equal(
+    incomingReads.filter((r) => r.id === a && r.mode !== 'counts').length,
+    0,
+    'Badges must not fetch any source pages to count'
+  )
   const readCount = reads.length
   await action('Входящие ссылки')
   await dialog.getByRole('alert').filter({ hasText: 'Temporary fixture error' }).waitFor()
@@ -594,10 +626,324 @@ try {
     assert.deepEqual(current.scene, baseline.scene, 'Read-only views must preserve every fixture scene')
     assert.equal(current.version, baseline.version, 'Read-only views must preserve every fixture version')
   }
+  // Independent fixture: more than two exact-block pages, whole-board links,
+  // another block, ink, a stale anchor and direction/Focus exclusions.
+  const alpha = (await db.rpc('createTag', { generation, name: 'Incoming alpha' })).id
+  const beta = (await db.rpc('createTag', { generation, name: 'Incoming beta' })).id
+  const target = (
+    await save({
+      name: 'Incoming blocks',
+      scene: {
+        nodes: [
+          { id: 'anchor', kind: 'card', item: ids[0], tagIds: [alpha], x: 0, y: 0, w: 220, h: 150 },
+          { ...note('outside', 'Other target', 320), tagIds: [alpha] },
+          { ...note('excluded', 'Other direction'), y: 240, tagIds: [beta] },
+          { ...note('missing', 'Will be removed'), y: 480 },
+          { ...ink, id: 'ink-target', x: 320, y: 240, tagIds: [alpha] },
+        ],
+        edges: [],
+        pins: [{ tag: alpha }, { tag: beta }],
+      },
+    })
+  ).id
+  const blockSource = (
+    await save({
+      name: 'Incoming sources',
+      scene: {
+        nodes: Array.from({ length: 137 }, (_, i) => ({
+          ...link(
+            'block-source-' + String(i).padStart(3, '0'),
+            target,
+            i < 125
+              ? 'anchor'
+              : i < 127
+                ? 'outside'
+                : i === 127
+                  ? 'excluded'
+                  : i === 128
+                    ? 'ink-target'
+                    : i === 129
+                      ? 'missing'
+                      : undefined
+          ),
+          x: (i % 8) * 280,
+          y: Math.floor(i / 8) * 190,
+        })),
+        edges: [],
+      },
+    })
+  ).id
+  const targetBeforeRemoval = await read(target)
+  targetBeforeRemoval.scene.nodes = targetBeforeRemoval.scene.nodes.filter((n) => n.id !== 'missing')
+  await save(targetBeforeRemoval)
+  const blockBaselines = await Promise.all([target, blockSource].map(read))
+  assert.deepEqual(await db.rpc('boardBacklinks', { id: target, generation, mode: 'counts' }), {
+    counts: { anchor: 125, outside: 2, excluded: 1, 'ink-target': 1 },
+  })
+  const deniedCounts = await fetch(db.base + '/api/rpc', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + db.clip, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ op: 'boardBacklinks', id: target, generation, mode: 'counts' }),
+  })
+  assert.equal(deniedCounts.status, 401)
+  const node = (id) => page.locator('.work-area .react-flow__node[data-id="' + id + '"]')
+  const badge = (id) => node(id).locator('.block-incoming')
+  const selection = () =>
+    page
+      .locator('.work-area .react-flow__node.selected')
+      .evaluateAll((nodes) => nodes.map((n) => n.dataset.id).sort())
+  const total = (n) =>
+    dialog
+      .getByRole('status')
+      .filter({ hasText: 'Входящие ссылки · ' + n })
+      .waitFor()
+  async function visit(name) {
+    await page.locator('.board-chooser').click()
+    await page.locator('.board-switcher').getByRole('menuitem', { name, exact: true }).click()
+    await active(name)
+  }
+  await page.setViewportSize({ width: 1280, height: 840 })
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+  await visit('Incoming blocks')
+  await badge('anchor').filter({ hasText: '125' }).waitFor()
+  assert.equal(
+    await page.locator('.work-area .block-incoming').count(),
+    4,
+    'Whole-board and missing-anchor links must not produce arbitrary node badges'
+  )
+  assert.equal(incomingReads.filter((r) => r.id === target && r.mode === 'counts').length, 1)
+  assert.equal(incomingReads.filter((r) => r.id === target && r.mode !== 'counts').length, 0)
+  assert.equal(await badge('outside').innerText(), '2')
+  const scenesBeforeBadges = reads.length
+  const summariesBeforeBadges = incomingReads.filter((r) => r.mode === 'counts').length
+  await node('outside').click()
+  const chosen = await selection()
+  const blockCamera = await camera()
+  await badge('anchor').focus()
+  await page.keyboard.press('Space')
+  await total(125)
+  assert.equal(await dialog.locator('.backlinks-list li').count(), 60)
+  assert.deepEqual(await selection(), chosen, 'Badge activation must not select the target block')
+  assert.equal(await camera(), blockCamera, 'Badge activation must not pan or fit the canvas')
+  assert.equal(reads.length, scenesBeforeBadges, 'Opening sources must not read source scenes')
+  assert.match(await dialog.locator('.backlinks-anchor').innerText(), /anchor/)
+  await button('Показать ещё', dialog).click()
+  await dialog.locator('.backlinks-list li').filter({ hasText: 'block-source-060' }).waitFor()
+  assert.equal(await dialog.locator('.backlinks-list li').count(), 60)
+  await button('Показать ещё', dialog).click()
+  await dialog.locator('.backlinks-list li').filter({ hasText: 'block-source-124' }).waitFor()
+  assert.equal(await dialog.locator('.backlinks-list li').count(), 5)
+  assert.equal(await button('Показать ещё', dialog).count(), 0)
+  assert.deepEqual(
+    incomingReads
+      .filter((r) => r.id === target && r.mode !== 'counts')
+      .map((r) => [r.node, r.offset, r.limit]),
+    [
+      ['anchor', 0, 60],
+      ['anchor', 60, 60],
+      ['anchor', 120, 60],
+    ],
+    'Each bounded page must be filtered by the exact stable target ID on the server'
+  )
+  assert.equal(
+    incomingReads.filter((r) => r.mode === 'counts').length,
+    summariesBeforeBadges,
+    'Selection, badges and source pagination must reuse the board aggregate'
+  )
+  await page.keyboard.press('Escape')
+  await page.waitForFunction(() =>
+    document.activeElement?.matches('.work-area .react-flow__node[data-id="anchor"] .block-incoming')
+  )
+  await badge('outside').click()
+  await total(2)
+  assert.equal(await dialog.locator('.backlinks-list li').count(), 2)
+  assert.match(await dialog.locator('.backlinks-list').innerText(), /block-source-125.*block-source-126/s)
+  assert.equal(await dialog.locator('.backlinks-list').getByText('Вся доска', { exact: true }).count(), 0)
+  await page.keyboard.press('Escape')
+  await badge('ink-target').click()
+  await total(1)
+  await dialog.locator('.backlinks-list li').filter({ hasText: 'block-source-128' }).waitFor()
+  await page.keyboard.press('Escape')
+
+  // A real drag beginning on the badge must not move the node or camera.
+  const dragCamera = await camera()
+  const startBadge = await badge('anchor').boundingBox()
+  await page.mouse.move(startBadge.x + startBadge.width / 2, startBadge.y + startBadge.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(startBadge.x + startBadge.width / 2 + 24, startBadge.y + startBadge.height / 2 + 12, {
+    steps: 4,
+  })
+  await page.mouse.up()
+  if (await dialog.isVisible()) await page.keyboard.press('Escape')
+  assert.equal(await camera(), dragCamera)
+
+  // Direction exclusions are fully inert; Focus exclusions keep only their
+  // geometry as a root target, never the old badge's hit area or Tab stop.
+  await page.locator('.board-view-trigger').click()
+  const progress = page.getByRole('switch', { name: 'Показывать прогресс' })
+  if ((await progress.getAttribute('aria-checked')) !== 'true') await progress.click()
+  await page.keyboard.press('Escape')
+  await node('anchor').locator('.board-progress').waitFor()
+  await page.locator('.direction-trigger').click()
+  await button('Incoming alpha', page.locator('.direction-switcher')).click()
+  await node('excluded').locator('.board-node-content[inert]').waitFor({ state: 'attached' })
+  assert.equal(await node('excluded').getAttribute('inert'), '')
+  await badge('excluded').evaluate((el) => el.focus())
+  assert.equal(await badge('excluded').evaluate((el) => el === document.activeElement), false)
+  await node('anchor').click()
+  await page.keyboard.press('f')
+  const focusBar = page.locator('.board-focus')
+  await button('Выбранное', focusBar).click()
+  await node('outside').locator('.board-node-content[inert]').waitFor({ state: 'attached' })
+  assert.match(await node('outside').getAttribute('class'), /focus-target/)
+  // Focus fits its root. Reset zoom so the unrelated badge is genuinely on screen.
+  await page.locator('.board-zoom .zoom-value').click()
+  const focusedCamera = await camera()
+  const outsideBadge = await badge('outside').boundingBox()
+  assert.ok(outsideBadge.x >= 0 && outsideBadge.x + outsideBadge.width <= 1280)
+  assert.ok(outsideBadge.y >= 0 && outsideBadge.y + outsideBadge.height <= 840)
+  await page.mouse.click(outsideBadge.x + outsideBadge.width / 2, outsideBadge.y + outsideBadge.height / 2)
+  assert.equal(await dialog.isVisible(), false)
+  assert.equal(await node('anchor').evaluate((el) => el.classList.contains('focus-root')), true)
+  assert.equal(await camera(), focusedCamera)
+  await badge('outside').evaluate((el) => el.focus())
+  assert.equal(await badge('outside').evaluate((el) => el === document.activeElement), false)
+  await button('Скрыть остальные', focusBar).click()
+  assert.equal(await badge('outside').isVisible(), false)
+  await button('Приглушить остальные', focusBar).click()
+  const marked = await node('anchor').locator('.board-progress').getAttribute('aria-pressed')
+  await badge('anchor').focus()
+  await page.keyboard.press('Enter')
+  await total(125)
+  const firstSource = dialog
+    .locator('.backlinks-list li')
+    .filter({ hasText: 'block-source-000' })
+    .getByRole('button')
+  await firstSource.focus()
+  await page.keyboard.press('Enter')
+  await active('Incoming sources')
+  await page.locator('.work-area .react-flow__node.selected[data-id="block-source-000"]:focus').waitFor()
+  await page.locator('.board-back').click()
+  await active('Incoming blocks')
+  await page.locator('.work-area .react-flow__node.focus-root[data-id="anchor"]').waitFor()
+  assert.equal(
+    await page
+      .locator('.direction-trigger')
+      .innerText()
+      .then((s) => s.includes('Incoming alpha')),
+    true
+  )
+  assert.equal(await node('anchor').locator('.board-progress').getAttribute('aria-pressed'), marked)
+  await page.waitForFunction(
+    (style) => document.querySelector('.work-area .react-flow__viewport')?.getAttribute('style') === style,
+    focusedCamera
+  )
+  await button('Выйти из фокуса', page.locator('.board-focus')).click()
+  await page.locator('.direction-trigger').click()
+  await button('Вся карта', page.locator('.direction-switcher')).click()
+
+  await page.setViewportSize({ width: 360, height: 760 })
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' })
+  await button('Вместить доску').click()
+  await badge('anchor').tap()
+  await total(125)
+  assert.ok(await badge('anchor').evaluate((el) => parseFloat(getComputedStyle(el).minHeight) >= 44))
+  assert.ok(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth + 1))
+  await page.keyboard.press('Escape')
+  await action('Входящие ссылки')
+  await total(137)
+  await button('Показать ещё', dialog).click()
+  await dialog.locator('.backlinks-list li').filter({ hasText: 'block-source-060' }).waitFor()
+  await button('Показать ещё', dialog).click()
+  await dialog.locator('.backlinks-list li').filter({ hasText: 'block-source-136' }).waitFor()
+  assert.equal(await dialog.locator('.backlink-target').getByText('Вся доска', { exact: true }).count(), 7)
+  await page.keyboard.press('Escape')
+
+  // A newer library revision cancels counts already in flight. Late data
+  // must not overwrite fresh counts, nor leak to another board with the same block ID.
+  async function heldSummary(name) {
+    let started, finished
+    const ready = new Promise((resolve) => {
+      started = resolve
+    })
+    const done = new Promise((resolve) => {
+      finished = resolve
+    })
+    holdCounts = { id: target, started, finished }
+    await db.rpc('folder', { name })
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+    await ready
+    await page.evaluate(() => {
+      window.heldCounts = window.backlinkFetches.filter((r) => r.args.mode === 'counts').at(-1)
+    })
+    return {
+      finish: () => {
+        release()
+        return done
+      },
+    }
+  }
+  await badge('anchor').focus()
+  const heldRevision = await heldSummary('Incoming revision one')
+  assert.ok(await badge('anchor').evaluate((el) => el === document.activeElement))
+  assert.equal(await badge('anchor').getAttribute('aria-busy'), 'true')
+  await db.rpc('folder', { name: 'Incoming revision two' })
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+  await badge('anchor').filter({ hasText: '125' }).waitFor()
+  await page.waitForFunction(
+    () => window.heldCounts.signal.aborted && window.heldCounts.error === 'AbortError'
+  )
+  await heldRevision.finish()
+  assert.equal(await badge('anchor').innerText(), '125')
+  assert.ok(await badge('anchor').evaluate((el) => el === document.activeElement))
+  const heldBoard = await heldSummary('Incoming board switch')
+  await visit('Destination')
+  await badge('anchor').filter({ hasText: '33' }).waitFor()
+  await page.waitForFunction(
+    () => window.heldCounts.signal.aborted && window.heldCounts.error === 'AbortError'
+  )
+  await heldBoard.finish()
+  assert.equal(await badge('anchor').innerText(), '33')
+
+  // A failed refresh keeps the focused snapshot; opening the source list
+  // retries the aggregate without requiring another library revision.
+  const summariesBeforeFailure = incomingReads.filter((r) => r.id === a && r.mode === 'counts').length
+  failCounts = true
+  const failedSummary = page.waitForResponse((response) => {
+    if (!response.url().endsWith('/api/rpc') || response.status() !== 503) return false
+    const args = response.request().postDataJSON()
+    return args.op === 'boardBacklinks' && args.mode === 'counts' && args.id === a
+  })
+  await badge('anchor').focus()
+  await db.rpc('folder', { name: 'Incoming count retry' })
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+  await failedSummary
+  await page.waitForFunction(() => {
+    const badge = document.querySelector('.work-area .react-flow__node[data-id="anchor"] .block-incoming')
+    return badge && !badge.hasAttribute('aria-busy') && badge === document.activeElement
+  })
+  assert.equal(await badge('anchor').innerText(), '33')
+  await action('Входящие ссылки')
+  await total(65)
+  await page.waitForFunction(() => {
+    const badge = document.querySelector('.work-area .react-flow__node[data-id="anchor"] .block-incoming')
+    return badge && !badge.hasAttribute('aria-busy')
+  })
+  assert.equal(
+    incomingReads.filter((r) => r.id === a && r.mode === 'counts').length,
+    summariesBeforeFailure + 2
+  )
+  await page.keyboard.press('Escape')
+  for (const baseline of blockBaselines) {
+    const current = await read(baseline.id)
+    assert.deepEqual(current.scene, baseline.scene, 'Badge gestures and navigation must not write the scene')
+    assert.equal(current.version, baseline.version, 'Incoming lookups must not advance board versions')
+  }
   assert.deepEqual(errors, [])
   assert.deepEqual(outgoing, [], 'Previews must not request public images')
   console.log(
-    'Board backlinks: paged read, retry, selected/focused source-anchor and Back, local image preview, wide/compact reciprocal and outside self routes, strict narrow all/board-fit path visibility and real clipped-block pointer navigation without camera movement, far-block keyboard reveal and one-point ink, read-only scenes/versions/camera, mobile layout, abort before held lookup release passed'
+    'Board backlinks: board-wide and exact-block bounded pages; aggregate counts without source prefetch; keyboard, pointer, ink and touch badges; direction/Focus guards, progress isolation and source navigation/Back; stale revision/board cancellation; read-only scenes/versions/camera; local previews, overview routing and mobile layout passed'
   )
 } finally {
   release?.()
