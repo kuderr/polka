@@ -354,10 +354,9 @@ try {
   assert.deepEqual(reads, [], 'Short notes must open and export without extra body requests')
   const preview = await page.locator(`[data-itemid="${longNote}"] .note-text`).textContent()
   assert.equal(preview, prefix.slice(0, -2))
-  const compactState = await db.rpc('state', { incremental: true, bodyPreview: 1 })
+  const compactState = await db.rpc('state', { incremental: true, bodyPreview: 2 })
   const row = compactState.items.find((item) => item.id === longNote)
-  assert.equal([...row.body.preview].length, 2048)
-  assert.ok(large.startsWith(row.body.preview))
+  assert.deepEqual(row.body, { preview: prefix, bytes: Buffer.byteLength(large) })
   // A truncated response and an outdated revision must never make a file
   // or become the basis of an edit. Retry then loads the real server data.
   let fault = 'delay'
@@ -374,7 +373,11 @@ try {
     const short = fault === 'short'
     fault = ''
     await route.fulfill({
-      json: { id: longNote, updated: row.updated + (short ? 0 : 1), body: short ? row.body.preview : large },
+      json: {
+        id: longNote,
+        updated: row.updated + (short ? 0 : 1),
+        body: short ? large.slice(0, -1) : large,
+      },
     })
   }
   await page.route(rpc, failRead)

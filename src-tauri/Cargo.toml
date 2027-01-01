@@ -1,6 +1,6 @@
 [package]
 name = "polka"
-version = "1.5.0"
+version = "1.5.1"
 description = "Personal reference library"
 license = "MIT"
 edition = "2021"
@@ -47,7 +47,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }
 rusqlite = { version = "0.44", features = ["bundled", "backup"] }
 axum = { version = "0.8", features = ["multipart"] }
-tower-http = { version = "0.6", features = ["cors", "limit", "set-header"] }
+tower-http = { version = "0.6", features = ["cors", "limit", "set-header", "compression-zstd", "compression-gzip"] }
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "sync", "net", "time", "fs", "io-util", "signal"] }
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "stream"] }
 url = "2"

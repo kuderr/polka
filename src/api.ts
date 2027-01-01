@@ -183,11 +183,13 @@ export function client(conn: Connection, generation?: string) {
       fresh.updated !== item.updated ||
       typeof fresh.body !== 'string' ||
       fresh.body.length <= item.body.length ||
-      !fresh.body.startsWith(item.body)
+      !fresh.body.startsWith(item.body) ||
+      new TextEncoder().encode(fresh.body).byteLength !== item.bodyByteLength
     )
       throw Error(tr('Материал изменился в другом окне. Скопируйте текст и откройте его заново'))
     const full = { ...item, body: fresh.body }
     delete full.bodyPartial
+    delete full.bodyByteLength
     return full
   }
   return {
@@ -232,13 +234,13 @@ export function client(conn: Connection, generation?: string) {
             instance,
             incremental: true,
             itemRows: 1,
-            bodyPreview: 1,
+            bodyPreview: 2,
           }).then(decodeCatalog)
         : rpc<CatalogResponse>(quickMode ? 'navigation' : 'state', {
             since,
             instance,
             incremental: true,
-            bodyPreview: 1,
+            bodyPreview: 2,
           }).then((view) => (view.items ? decodeCatalog(view) : (view as Library))),
     info: async (): Promise<{ clip: string; app: string; v: number }> =>
       (await request('/api/connection')).json(),
@@ -281,9 +283,9 @@ export function client(conn: Connection, generation?: string) {
             : '',
       }
     },
-    async media(hash: string, signal?: AbortSignal) {
+    async media(hash: string, signal?: AbortSignal, tile = false) {
       if (!/^[a-f0-9]{64}$/.test(hash)) throw Error(tr('Нет файла'))
-      const r = await request('/api/media/' + hash, { signal })
+      const r = await request('/api/media/' + hash + (tile ? '?tile=1' : ''), { signal })
       if (signal?.aborted) throw new Error(tr('Прервано'))
       return r.blob()
     },

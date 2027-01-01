@@ -1,10 +1,52 @@
 # Performance experiments on large libraries
 
+## Polka 1.5.1 with covers and motion
+
+On 1 January 2027, five runs per build compared the [published 1.5.0 server](https://github.com/kuderr/polka/releases/tag/v1.5.0) with a locally compiled 1.5.1 candidate on an Apple M4 Pro, 24 GiB, macOS 26.7.3 arm64, Chromium 161.0.8219.4 at 1,250 × 840 and 1× scale. Each trial used a fresh server, library copy and browser profile. These are medians on one machine. Neither network preview discovery nor the native WebView was timed.
+
+The mixed shelf had 100,000 cards with two tags each, including 10,000 long notes. All cards had local JPEGs, previews were enabled and motion was normal. The five bundled photos supplied the pixels. Different JPEG comments gave the files distinct hashes. The 100,000 files occupied 3.71 GB.
+
+| Mixed shelf | 1.5.0 | 1.5.1 candidate |
+| --- | ---: | ---: |
+| Uncompressed initial catalog, MB | 85.87 | 66.87 |
+| First card, ms | 373.7 | 310.5 |
+| Nine visible covers decoded plus two frames, ms | 403.6 | 341.1 |
+| First search, ms | 867.8 | 433.1 |
+| Repeated search, ms | 449.5 | 233.1 |
+| Paste a note, ms | 51.5 | 63.0 |
+
+The search used a rare term, waited for the long-note results and checked the exact card. The first request builds the search cache. Repeats use the median of the next five queries per trial. Paste varied by about one display frame. The shorter excerpt only applies to notes over 2,048 Unicode scalar values. These notes already required a separate full read. With the new protocol, clients receive 1,024 scalar values and the full UTF-8 byte count. Both sides use complete strings if they cannot agree on the excerpt version.
+
+The search cache retains its 16 MiB budget and 8 KiB maximum mask. The speedup comes from folding common Russian and ASCII text in one pass and avoiding repeated normalization of combining sequences. Greek sigma, accents, decomposed characters and other unsupported combinations take the Unicode path for the entire string. Comparisons included missing and common terms, punctuation, multiple terms, mixed case and another search after a write. The ordered IDs and term indexes matched. In a separate three-pair test with Greek, Chinese, combining accents and emoji in every long note, the first server query took 1,703 → 1,293 ms.
+
+### Transfer and memory
+
+Four alternating pairs per display density scrolled a shelf of 100,000 short cards for four seconds at 3,000 CSS pixels per second. The server produced the smaller images on demand from the same files. At 1× the visible grid tiles were 301 × 157 CSS pixels. At 2× both builds fetched the full 700-pixel covers.
+
+| After the 1× scroll | 1.5.0 code | Candidate |
+| --- | ---: | ---: |
+| Image payload from navigation through scrolling, MB | 5.80 | 1.54 |
+| Browser GPU process, MiB | 613.6 | 398.1 |
+| Largest renderer process, MiB | 240.8 | 220.2 |
+| Server process, MiB | 31.2 | 39.6 |
+| Initial visible covers plus two frames, ms | 216.1 | 216.8 |
+| Frame interval p95, ms | 16.7 | 16.7 |
+
+Process figures use macOS physical footprint from `proc_pid_rusage`. They include browser overhead and should be compared within each row. The server spends CPU and memory on resizing. It retains up to 256 encoded images within 8 MiB. A tile that outgrows its rendition requests the full cover. Gallery, board, detail and export paths use the usual files. At 2× the image payload stayed at 5.80 MB and the GPU process stayed near 613 MiB.
+
+For a separate three-pair transfer check Chromium emulated 100 Mbit/s download and 10 ms latency through a loopback forwarder. The forwarder passed the server's bytes through unchanged. On the 100,000 short cards, Zstandard reduced the catalog from 43.76 to 4.29 MB and navigation to first card from 3,737 to 566 ms. The synthetic rows share a lot of text. Compression savings will vary. A direct loopback connection skips compression. Incremental edits still send only the changed rows.
+
+### Repeat the UI checks
+
+Run `npm run server` or point `CARGO_TARGET_DIR` at a directory containing the matching `release/polka-server`. Set `POLKA_BENCH_ITEMS` to 10000, 50000 or 100000. Run `npm run test:covers` for short cards or `npm run test:covers -- --long-notes` for two tags per card and 10% long notes. The [fixture](../tests/benchmark-covers.mjs) needs about 4 GB of free storage at the largest size. It uses only an isolated test profile and the bundled examples. The [benchmark](../tests/benchmark.mjs) records visible covers and the end of their fade separately. It writes JSON under `tests/results/`. The scroll, process footprint and network comparisons above were separate profiling runs.
+
+## Earlier 1.5.0 experiments
+
 [PR #2](https://github.com/kuderr/polka/pull/2) · 1 January 2027 · macOS ARM64, Apple M4 Pro, 24 GiB RAM, Node 25.6.1
 
 **Keep the current SQLite engine and cache settings for this release.** Smaller search masks helped on long documents when the cache ran out of space. The 2 KiB cap deserves a follow-up. Sharing a single database reader between search and initial loading made the two operations wait for each other. The board measurements point to rendering costs when the whole scene is visible.
 
-This report changes no application code. [PR #1](https://github.com/kuderr/polka/pull/1) already includes compact catalog rows, 2,048-character previews, loading complete notes on demand, a bounded search cache, visibility-aware updates, batched MCP reads and board viewport culling. Its keyboard focus fix is independent of these experiments.
+PR #2 changed documentation only. [PR #1](https://github.com/kuderr/polka/pull/1) already included compact catalog rows, 2,048-character previews, loading complete notes on demand, a bounded search cache, visibility-aware updates, batched MCP reads and board viewport culling. Its keyboard focus fix was independent of these experiments.
 
 ## Where the time went
 

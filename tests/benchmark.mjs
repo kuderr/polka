@@ -7,16 +7,22 @@ import { send as clip } from '../extension/bridge.js'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import assert from 'node:assert/strict'
-const server = await start(await fresh())
+const covers = process.argv.includes('--covers')
+const longNotes = process.argv.includes('--long-notes')
+const large = process.argv.includes('--large')
+const stressed = large || process.argv.includes('--load')
+assert.ok(!covers || !stressed, 'Run the ZIP/load profile separately from --covers')
+assert.ok(!longNotes || covers, 'Use --long-notes with --covers')
+const pictures = covers ? await import('./benchmark-covers.mjs') : undefined
+let server = await start(await fresh())
 const browser = await launchBrowser()
 const page = await browser.newPage({
   locale: 'ru-RU',
   viewport: { width: 1250, height: 840 },
-  reducedMotion: 'reduce',
+  reducedMotion: covers ? 'no-preference' : 'reduce',
+  deviceScaleFactor: 1,
 })
 page.setDefaultTimeout(15000)
-const large = process.argv.includes('--large')
-const stressed = large || process.argv.includes('--load')
 const total = large ? 100000 : Number(process.env.POLKA_BENCH_ITEMS || 10000)
 const measure = async (f) => {
   const t = performance.now()
@@ -30,7 +36,7 @@ const median = (samples) => {
 }
 const sample = (i) => ({
   title: 'Урок ' + i + ' · ' + ['Blueprints', 'Материалы', 'Интерфейс', 'Проекты'][i % 4],
-  url: 'https://example.org/lesson/' + i,
+  url: (covers ? 'https://example.test/lesson/' : 'https://example.org/lesson/') + i,
   body:
     'Повторить задание ' +
     i +
@@ -57,23 +63,34 @@ try {
   for (let i = 100; i < total; i += 500)
     batches.push(await measure(() => write(collection.slice(i, i + 500))))
   bench.add500Ms = median(batches)
+  if (covers) {
+    server = await pictures.coverLibrary(server, total, longNotes)
+    bench.chromium = browser.version()
+    bench.longNotes = longNotes ? Math.floor(total / 10) : 0
+  }
   let library
   bench.stateMs = await measure(async () => {
     library = await server.rpc('state', { incremental: true })
   })
   assert.equal(library.items.length, total)
+  if (covers) assert.equal(library.previews, true)
   bench.stateBytes = Buffer.byteLength(JSON.stringify(library))
   const queries = []
   for (let i = 0; i < 15; i++)
     queries.push(
       await measure(() => {
-        const hits = filterItems(library.items, 'отражение ориентир', library.folders)
+        const hits = filterItems(
+          library.items,
+          longNotes ? 'ориентир' : 'отражение ориентир',
+          library.folders
+        )
         assert.equal(hits.length, 1)
         assert.equal(hits[0].title, sample(8374).title)
       })
     )
   bench.firstSearchMs = queries.shift()
   bench.searchMatchingMs = median(queries)
+  let visible
   bench.openToFirstCardMs = await measure(async () => {
     await page.goto(server.url)
     // Locator retries back off in large steps. Sample the live viewport on
@@ -89,10 +106,12 @@ try {
         getComputedStyle(first).visibility === 'visible'
       )
     })
+    if (covers) visible = pictures.visibleCovers(page)
     await page.evaluate(
       () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
     )
   })
+  if (covers) Object.assign(bench, await visible)
   bench.cardsInDOM = await page.locator('.material').count()
   assert.ok(bench.cardsInDOM < 200)
   await page.keyboard.press('ControlOrMeta+k')
@@ -100,6 +119,15 @@ try {
   await q.waitFor()
   const paint = async () =>
     page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))))
+  const settle = () =>
+    page.evaluate(() =>
+      Promise.allSettled(
+        document
+          .getAnimations()
+          .filter((a) => a.effect?.target?.matches('.material,.mat-exit'))
+          .map((a) => a.finished)
+      ).then(() => undefined)
+    )
   const delay = []
   for (let i = 0; i < 6; i++) {
     await q.fill('')
@@ -108,13 +136,23 @@ try {
       await measure(async () => {
         await q.fill('оРиЕнТиР')
         await page.getByRole('button', { name: sample(8374).title, exact: true }).waitFor()
+        if (longNotes)
+          await page.waitForFunction(
+            () =>
+              !document.querySelector('.quick-search[aria-busy="true"]') &&
+              document.querySelectorAll('article[data-itemid]').length === 1
+          )
         await paint()
       })
     )
+    if (covers && i === 0) await settle()
   }
   bench.searchEndToEndMs = median(delay)
+  bench.firstQueryEndToEndMs = delay[0]
+  bench.repeatSearchEndToEndMs = median(delay.slice(1))
   await page.keyboard.press('Escape')
   await paint()
+  if (covers) await settle()
   const updates = []
   for (let i = 0; i < 5; i++) {
     updates.push(
@@ -124,6 +162,7 @@ try {
         await paint()
       })
     )
+    if (covers && i === 0) await settle()
   }
   bench.newNoteEndToEndMs = median(updates)
   const delta = async (since) => server.rpc('state', { incremental: true, since, instance: library.instance })
@@ -162,7 +201,15 @@ try {
   const before = await server.rpc('state')
   assert.equal(before.items.length, expected)
   if (stressed) await checkArchive(before)
-  const filename = large ? 'benchmark-large' : stressed ? 'benchmark-load' : 'benchmark'
+  const filename = covers
+    ? longNotes
+      ? 'benchmark-long-notes'
+      : 'benchmark-covers'
+    : large
+      ? 'benchmark-large'
+      : stressed
+        ? 'benchmark-load'
+        : 'benchmark'
   await fs.writeFile(path.join(result, filename + '.json'), JSON.stringify(bench, null, 2) + '\n')
   console.log(JSON.stringify(bench))
   if (stressed) await report(bench, filename)

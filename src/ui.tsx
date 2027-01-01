@@ -498,58 +498,92 @@ export function RemoteImage({
   api,
   alt = '',
   large = false,
+  adaptive = false,
 }: {
   hash: string
   api: Api
   alt?: string
   large?: boolean
+  adaptive?: boolean
 }) {
   const img = useRef<HTMLImageElement>(null)
-  const [src, setSrc] = useState('')
+  const [{ src, tile }, setImage] = useState({ src: '', tile: false })
   useEffect(() => {
-    const abort = new AbortController()
-    let active = true,
-      url = '',
-      started = false
-    const load = () => {
-      if (started) return
-      started = true
+    const node = img.current
+    if (!node) return
+    let request: AbortController | undefined
+    let url = ''
+    let full = false
+    let resize: ResizeObserver | undefined
+    let density: MediaQueryList | undefined
+    const stopWatching = () => {
+      resize?.disconnect()
+      density?.removeEventListener('change', checkSize)
+    }
+    const load = (small: boolean) => {
+      request?.abort()
+      request = new AbortController()
+      const { signal } = request
       api
-        .media(hash, abort.signal)
+        .media(hash, signal, small)
         .then((b) => {
-          if (active) {
-            url = URL.createObjectURL(b)
-            setSrc(url)
-          }
+          if (signal.aborted) return
+          if (url) URL.revokeObjectURL(url)
+          url = URL.createObjectURL(b)
+          setImage({ src: url, tile: small })
         })
         .catch(() => {})
     }
-    const node = img.current
+    // Measure physical pixels before hover/entrance transforms. Once a tile
+    // needs full resolution, keep it through subsequent layout changes.
+    const checkSize = () => {
+      if (full) return
+      const ratio = window.devicePixelRatio || 1
+      if (!adaptive || node.clientWidth * ratio > 350 || node.clientHeight * ratio > 184) {
+        full = true
+        stopWatching()
+        load(false)
+        return
+      }
+      if (!request) {
+        load(true)
+        resize = new ResizeObserver(checkSize)
+        resize.observe(node)
+      }
+      if (!density?.matches) {
+        density?.removeEventListener('change', checkSize)
+        density = matchMedia(`(resolution: ${ratio}dppx)`)
+        density.addEventListener('change', checkSize)
+      }
+    }
     const observer = new IntersectionObserver(
       (entries) => {
         // Zoom to fit can hide and reveal a board preview in the same frame.
         // This observer tracks one image, so use its latest visibility.
         if (entries.at(-1)?.isIntersecting) {
-          load()
           observer.disconnect()
+          checkSize()
         }
       },
       { rootMargin: '320px' }
     )
-    if (large) load()
-    else if (node) observer.observe(node)
+    if (large) load(false)
+    else observer.observe(node)
     return () => {
-      active = false
-      abort.abort()
+      full = true
+      request?.abort()
+      stopWatching()
       observer.disconnect()
       if (url) URL.revokeObjectURL(url)
     }
-  }, [hash, api, large])
+  }, [hash, api, large, adaptive])
   return (
     <img
       ref={img}
       src={src || undefined}
-      onLoad={({ currentTarget: image }) => rememberRatio(hash, image.naturalWidth, image.naturalHeight)}
+      onLoad={({ currentTarget: image }) => {
+        if (!tile) rememberRatio(hash, image.naturalWidth, image.naturalHeight)
+      }}
       alt={alt}
       decoding="async"
       draggable={false}
@@ -575,11 +609,13 @@ export function Preview({
   api,
   large = false,
   small = false,
+  adaptive = false,
 }: {
   it: Item
   api: Api
   large?: boolean
   small?: boolean
+  adaptive?: boolean
 }) {
   const pending = i.state === 'fetching' || i.state === 'pending'
   const summary = !i.cover && !small && i.kind === 'link' ? previewText(excerpt(i)) : ''
@@ -587,7 +623,7 @@ export function Preview({
   return (
     <div className={cn('preview', i.kind, !i.cover && 'fallback', large && 'large', small && 'small')}>
       {i.cover ? (
-        <RemoteImage key={i.cover} api={api} hash={i.cover} alt="" large={large} />
+        <RemoteImage key={i.cover} api={api} hash={i.cover} alt="" large={large} adaptive={adaptive} />
       ) : i.kind === 'note' ? (
         small ? (
           <FileText />

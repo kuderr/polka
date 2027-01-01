@@ -18,6 +18,29 @@ fn fixture(bodies: &[String]) -> Result<(TempDir, Shared, String)> {
 }
 
 #[test]
+fn common_text_matches_full_unicode_folding_and_falls_back_on_combinations() {
+    let alphabet = (0u8..=127)
+        .map(char::from)
+        .chain('А'..='я')
+        .chain("Ёё«»—–…“”·№".chars());
+    let all: String = alphabet.collect();
+    assert!(matches!(
+        simple_alias("уже готово — «план» № 1"),
+        Some(Cow::Borrowed(_))
+    ));
+    for suffix in ["", "Е\u{308}лка", "A\u{030a}Σ", "ÅΣΣ👩", "한"] {
+        let raw = format!("{all}{suffix}");
+        let expected = raw
+            .nfc()
+            .collect::<String>()
+            .to_lowercase()
+            .replace('ё', "е");
+        assert_eq!(alias(&raw), expected);
+        assert_eq!(simple_alias(&raw).is_some(), suffix.is_empty());
+    }
+}
+
+#[test]
 fn normalization_matches_shelf_alias_including_contextual_lowercase() {
     // Corresponding JS fixture: raw.normalize().toLowerCase().replaceAll('ё', 'е')
     for (raw, expected) in [
@@ -43,10 +66,10 @@ fn normalization_matches_shelf_alias_including_contextual_lowercase() {
 #[tokio::test]
 async fn complete_text_includes_hidden_material_and_preserves_term_indices() -> Result<()> {
     let bodies = [
-        "🌿".repeat(PREVIEW),
-        format!("{}e\u{301}β ТЁПЛЫЙ", "🌿".repeat(PREVIEW - 1)),
-        format!("{}ΟΣΑ one-two-three", "x".repeat(PREVIEW - 2)),
-        format!("{}\0after-null", "x".repeat(PREVIEW)),
+        "🌿".repeat(INLINE_LIMIT),
+        format!("{}e\u{301}β ТЁПЛЫЙ", "🌿".repeat(INLINE_LIMIT - 1)),
+        format!("{}ΟΣΑ one-two-three", "x".repeat(INLINE_LIMIT - 2)),
+        format!("{}\0after-null", "x".repeat(INLINE_LIMIT)),
     ];
     let (_dir, app, generation) = fixture(&bodies)?;
     rpc(&app, json!({"op":"trash","ids":[3],"trashed":true}))?;
@@ -183,7 +206,7 @@ fn masks_and_the_uncached_tail_are_exact_even_for_one_byte_queries() -> Result<(
 
 #[tokio::test]
 async fn edits_purge_restore_and_expiry_discard_cached_text() -> Result<()> {
-    let (_dir, app, generation) = fixture(&[format!("{} original", "x".repeat(PREVIEW))])?;
+    let (_dir, app, generation) = fixture(&[format!("{} original", "x".repeat(INLINE_LIMIT))])?;
     let search = || {
         rpc(
             &app,
@@ -200,7 +223,7 @@ async fn edits_purge_restore_and_expiry_discard_cached_text() -> Result<()> {
     search()?;
     rpc(
         &app,
-        json!({"op":"edit","id":1,"title":"Note","body":format!("{} updated","x".repeat(PREVIEW))}),
+        json!({"op":"edit","id":1,"title":"Note","body":format!("{} updated","x".repeat(INLINE_LIMIT))}),
     )?;
     assert!(app.long_notes.lock().index.is_none());
     assert_eq!(search()?["hits"], json!([{"id":1,"terms":[1]}]));
@@ -223,7 +246,7 @@ async fn edits_purge_restore_and_expiry_discard_cached_text() -> Result<()> {
 
 #[test]
 fn concurrent_writer_does_not_wait_for_a_scan_or_publish_its_stale_copy() -> Result<()> {
-    let (_dir, app, generation) = fixture(&[format!("{} old", "x".repeat(PREVIEW))])?;
+    let (_dir, app, generation) = fixture(&[format!("{} old", "x".repeat(INLINE_LIMIT))])?;
     let (ready, ready_rx) = mpsc::channel();
     let (release, release_rx) = mpsc::channel();
     let reader = app.clone();
@@ -254,7 +277,7 @@ fn concurrent_writer_does_not_wait_for_a_scan_or_publish_its_stale_copy() -> Res
         done.send(rpc(
             &writer,
             json!({
-                "op":"edit","id":1,"title":"Note","body":format!("{} new","x".repeat(PREVIEW))
+                "op":"edit","id":1,"title":"Note","body":format!("{} new","x".repeat(INLINE_LIMIT))
             }),
         ))
     });
@@ -274,7 +297,7 @@ fn concurrent_writer_does_not_wait_for_a_scan_or_publish_its_stale_copy() -> Res
 #[tokio::test]
 async fn selected_board_ids_are_exact_without_populating_a_partial_index() -> Result<()> {
     let bodies: Vec<_> = (1..=12)
-        .map(|id| format!("{} item-{id}", "x".repeat(PREVIEW)))
+        .map(|id| format!("{} item-{id}", "x".repeat(INLINE_LIMIT)))
         .collect();
     let (_dir, app, generation) = fixture(&bodies)?;
     rpc(&app, json!({"op":"trash","ids":[3],"trashed":true}))?;

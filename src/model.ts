@@ -24,6 +24,7 @@ export type Item = {
   description: string
   body: string
   bodyPartial?: true
+  bodyByteLength?: number
   filename: string
   attachment: string
   cover: string

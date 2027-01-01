@@ -77,12 +77,22 @@ fn body_previews_are_negotiated_and_never_accepted_as_complete_text() -> Result<
     let generation = &complete["identity"];
     let version = &complete["items"][1]["updated"];
     let bytes = db.catalog_bytes(&serde_json::from_value(
-        json!({"op":"state","incremental":true,"itemRows":1,"bodyPreview":1}),
+        json!({"op":"state","incremental":true,"itemRows":1,"bodyPreview":2}),
     )?)?;
     let ui: Value = serde_json::from_slice(&bytes)?;
-    assert_eq!(ui["bodyPreview"], 1);
+    assert_eq!(ui["bodyPreview"], 2);
+    let excerpt = "☀".repeat(1024);
     assert_eq!(ui["items"][0][5], prefix);
-    assert_eq!(ui["items"][1][5], json!({"preview":prefix}));
+    assert_eq!(
+        ui["items"][1][5],
+        json!({"preview":excerpt,"bytes":body.len()})
+    );
+    let unknown = call(
+        &db,
+        json!({"op":"state","incremental":true,"bodyPreview":1}),
+    )?;
+    assert!(unknown.get("bodyPreview").is_none());
+    assert_eq!(unknown["items"][1]["body"], body);
     assert_eq!(db.archive_snapshot()?["items"][1]["body"], body);
     assert_eq!(complete["items"][1]["body"], body);
     let read = json!({"op":"cardBody","id":1,"generation":generation,"version":version});
@@ -99,9 +109,12 @@ fn body_previews_are_negotiated_and_never_accepted_as_complete_text() -> Result<
     assert!(call(&db, read).is_err());
     let delta = call(
         &db,
-        json!({"op":"state","incremental":true,"bodyPreview":1,"instance":ui["instance"],"since":ui["rev"]}),
+        json!({"op":"state","incremental":true,"bodyPreview":2,"instance":ui["instance"],"since":ui["rev"]}),
     )?;
-    assert_eq!(delta["items"][0]["body"], json!({"preview":prefix}));
+    assert_eq!(
+        delta["items"][0]["body"],
+        json!({"preview":excerpt,"bytes":body.len()+8})
+    );
     let read = json!({"op":"cardBody","id":1,"generation":generation,"version":delta["items"][0]["updated"]});
     call(&db, json!({"op":"trash","ids":[1],"trashed":true}))?;
     assert!(call(&db, read.clone()).is_err());

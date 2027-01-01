@@ -1,4 +1,4 @@
-Polka 1.5.0 | Third-party software
+Polka 1.5.1 | Third-party software
 
 Index of the Rust lockfile and installed npm dependencies, including build tools,
 optional features and other targets. Source packages are available at the URLs below.
@@ -120,6 +120,7 @@ arrayref 0.3.9 | BSD-2-Clause | https://crates.io/crates/arrayref/0.3.9
 arrayvec 0.7.9 | MIT OR Apache-2.0 | https://crates.io/crates/arrayvec/0.7.9
 async-broadcast 0.7.2 | MIT OR Apache-2.0 | https://crates.io/crates/async-broadcast/0.7.2
 async-channel 2.5.0 | Apache-2.0 OR MIT | https://crates.io/crates/async-channel/2.5.0
+async-compression 0.4.59 | MIT OR Apache-2.0 | https://crates.io/crates/async-compression/0.4.59
 async-executor 1.14.1 | Apache-2.0 OR MIT | https://crates.io/crates/async-executor/1.14.1
 async-io 2.7.0 | Apache-2.0 OR MIT | https://crates.io/crates/async-io/2.7.0
 async-lock 3.5.0 | Apache-2.0 OR MIT | https://crates.io/crates/async-lock/3.5.0
@@ -171,6 +172,8 @@ clsx 2.1.1 | MIT | https://www.npmjs.com/package/clsx/v/2.1.1
 cmdk 1.1.1 | MIT | https://www.npmjs.com/package/cmdk/v/1.1.1
 color_quant 1.1.0 | MIT | https://crates.io/crates/color_quant/1.1.0
 combine 4.6.10 | MIT | https://crates.io/crates/combine/4.6.10
+compression-codecs 0.4.53 | MIT OR Apache-2.0 | https://crates.io/crates/compression-codecs/0.4.53
+compression-core 0.4.34 | MIT OR Apache-2.0 | https://crates.io/crates/compression-core/0.4.34
 concurrent-queue 2.5.0 | Apache-2.0 OR MIT | https://crates.io/crates/concurrent-queue/2.5.0
 const-oid 0.10.3 | Apache-2.0 OR MIT | https://crates.io/crates/const-oid/0.10.3
 constant_time_eq 0.6.2 | CC0-1.0 OR MIT-0 OR Apache-2.0 | https://crates.io/crates/constant_time_eq/0.6.2
@@ -343,6 +346,7 @@ jni 0.21.1 | MIT/Apache-2.0 | https://crates.io/crates/jni/0.21.1
 jni-sys 0.3.1 | MIT OR Apache-2.0 | https://crates.io/crates/jni-sys/0.3.1
 jni-sys 0.4.1 | MIT OR Apache-2.0 | https://crates.io/crates/jni-sys/0.4.1
 jni-sys-macros 0.4.1 | MIT OR Apache-2.0 | https://crates.io/crates/jni-sys-macros/0.4.1
+jobserver 0.1.36 | MIT OR Apache-2.0 | https://crates.io/crates/jobserver/0.1.36
 js-sys 0.3.108 | MIT OR Apache-2.0 | https://crates.io/crates/js-sys/0.3.108
 json-patch 5.0.0 | MIT/Apache-2.0 | https://crates.io/crates/json-patch/5.0.0
 jsonptr 0.8.2 | MIT OR Apache-2.0 | https://crates.io/crates/jsonptr/0.8.2
@@ -723,8 +727,8 @@ x11rb-protocol 0.13.2 | MIT OR Apache-2.0 | https://crates.io/crates/x11rb-proto
 xkeysym 0.2.1 | MIT OR Apache-2.0 OR Zlib | https://crates.io/crates/xkeysym/0.2.1
 yoke 0.8.4 | Unicode-3.0 | https://crates.io/crates/yoke/0.8.4
 yoke-derive 0.8.4 | Unicode-3.0 | https://crates.io/crates/yoke-derive/0.8.4
-zbus 5.19.2 | MIT | https://crates.io/crates/zbus/5.19.2
-zbus_macros 5.19.2 | MIT | https://crates.io/crates/zbus_macros/5.19.2
+zbus 5.19.3 | MIT | https://crates.io/crates/zbus/5.19.3
+zbus_macros 5.19.3 | MIT | https://crates.io/crates/zbus_macros/5.19.3
 zbus_names 4.3.5 | MIT | https://crates.io/crates/zbus_names/4.3.5
 zcheapstr 1.4.0 | MIT | https://crates.io/crates/zcheapstr/1.4.0
 zerocopy 0.8.66 | BSD-2-Clause OR Apache-2.0 OR MIT | https://crates.io/crates/zerocopy/0.8.66
@@ -739,6 +743,9 @@ zerovec-derive 0.11.7 | Unicode-3.0 | https://crates.io/crates/zerovec-derive/0.
 zip 9.10.1 | MIT | https://crates.io/crates/zip/9.10.1
 zlib-rs 0.6.10 | Zlib | https://crates.io/crates/zlib-rs/0.6.10
 zmij 1.0.23 | MIT | https://crates.io/crates/zmij/1.0.23
+zstd 0.14.6 | BSD-3-Clause | https://crates.io/crates/zstd/0.14.6
+zstd-safe 8.5.0 | BSD-3-Clause | https://crates.io/crates/zstd-safe/8.5.0
+zstd-sys 2.2.1+zstd.1.6.0 | BSD-3-Clause AND BSD-2-Clause | https://crates.io/crates/zstd-sys/2.2.1+zstd.1.6.0
 zune-core 0.5.6 | MIT OR Apache-2.0 OR Zlib | https://crates.io/crates/zune-core/0.5.6
 zune-jpeg 0.5.19 | MIT OR Apache-2.0 OR Zlib | https://crates.io/crates/zune-jpeg/0.5.19
 zustand 5.1.1 | MIT | https://www.npmjs.com/package/zustand/v/5.1.1
@@ -3020,7 +3027,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ----------------------------------------------------------------------
-arrayvec 0.7.9, async-channel 2.5.0, async-executor 1.14.1, async-io 2.7.0, async-lock 3.5.0, async-process 2.6.0, async-recursion 1.2.0, async-signal 0.2.15, async-task 4.8.0, atomic-waker 1.1.2, autocfg 1.5.2, base64 0.21.7, base64 0.22.1, base64 0.23.1, bitflags 2.13.3, blocking 1.7.0, bumpalo 3.20.4, camino 1.2.6, cc 1.16.0, cfg-if 1.0.5, concurrent-queue 2.5.0, core-foundation 0.10.1, core-foundation-sys 0.8.7, core-graphics 0.25.0, core-graphics-types 0.2.0, core_detect 1.0.0, crossbeam-channel 0.5.17, crossbeam-utils 0.8.23, displaydoc 0.2.7, equivalent 1.0.3, errno 0.3.15, event-listener 5.4.2, event-listener-strategy 0.5.4, fastrand 2.5.0, find-msvc-tools 0.1.18, fixedbitset 0.5.9, flate2 1.2.0, fnv 1.0.7, form_urlencoded 1.2.3, fs2 0.4.3, futures-lite 2.7.0, gethostname 1.1.0, gif 0.14.2, glob 0.3.4, global-hotkey 0.8.0, hashbrown 0.12.3, hashbrown 0.15.5, hashbrown 0.17.2, heck 0.5.0, hermit-abi 0.5.3, html5ever 0.40.1, httparse 1.10.1, hyper-rustls 0.27.11, idna 1.1.0, idna_adapter 1.2.2, indexmap 1.9.3, indexmap 2.15.0, jni 0.21.1, js-sys 0.3.108, keyboard-types 0.7.0, keyboard-types 0.8.3, libappindicator 0.10.0, linux-raw-sys 0.12.1, lock_api 0.4.14, log 0.4.35, markup5ever 0.40.0, mime 0.3.18, muda 0.22.3, num-traits 0.2.19, once_cell 1.21.4, ordered-stream 0.2.1, parking 2.2.1, parking_lot 0.12.5, parking_lot_core 0.9.12, percent-encoding 2.3.2, petgraph 0.8.3, piper 0.2.5, pkg-config 0.3.34, png 0.18.1, polling 3.12.0, regex 1.13.2, regex-automata 0.4.19, regex-syntax 0.8.12, rustc_version 0.4.1, rustix 1.1.7, rustls 0.23.49, scopeguard 1.2.0, serde_with 3.25.0, serde_with_macros 3.25.0, servo_arc 0.5.0, signal-hook-registry 1.4.9, smallvec 1.16.7, socket2 0.6.7, stable_deref_trait 1.2.1, string_cache 0.11.0, string_cache_codegen 0.11.2, system-deps 7.0.8, system-deps 9.0.1, tao-macros 0.1.4, tempfile 3.27.0, tendril 0.5.1, tray-icon 0.27.0, ttf-parser 0.25.1, unicase 2.10.0, unicode-normalization 0.1.26, unicode-segmentation 1.14.0, url 2.5.9, uuid 1.30.0, vcpkg 0.2.15, version_check 0.9.5, wasi 0.11.1+wasi-snapshot-preview1, wasip2 1.0.4+wasi-0.2.12, wasm-bindgen 0.2.131, wasm-bindgen-futures 0.4.81, wasm-bindgen-macro 0.2.131, wasm-bindgen-macro-support 0.2.131, wasm-bindgen-shared 0.2.131, web-sys 0.3.108, web_atoms 0.3.0, weezl 0.1.12, window-vibrancy 0.8.1, wit-bindgen 0.57.1, wl-clipboard-rs 0.9.5, wry 0.58.2
+arrayvec 0.7.9, async-channel 2.5.0, async-compression 0.4.59, async-executor 1.14.1, async-io 2.7.0, async-lock 3.5.0, async-process 2.6.0, async-recursion 1.2.0, async-signal 0.2.15, async-task 4.8.0, atomic-waker 1.1.2, autocfg 1.5.2, base64 0.21.7, base64 0.22.1, base64 0.23.1, bitflags 2.13.3, blocking 1.7.0, bumpalo 3.20.4, camino 1.2.6, cc 1.16.0, cfg-if 1.0.5, compression-codecs 0.4.53, compression-core 0.4.34, concurrent-queue 2.5.0, core-foundation 0.10.1, core-foundation-sys 0.8.7, core-graphics 0.25.0, core-graphics-types 0.2.0, core_detect 1.0.0, crossbeam-channel 0.5.17, crossbeam-utils 0.8.23, displaydoc 0.2.7, equivalent 1.0.3, errno 0.3.15, event-listener 5.4.2, event-listener-strategy 0.5.4, fastrand 2.5.0, find-msvc-tools 0.1.18, fixedbitset 0.5.9, flate2 1.2.0, fnv 1.0.7, form_urlencoded 1.2.3, fs2 0.4.3, futures-lite 2.7.0, gethostname 1.1.0, gif 0.14.2, glob 0.3.4, global-hotkey 0.8.0, hashbrown 0.12.3, hashbrown 0.15.5, hashbrown 0.17.2, heck 0.5.0, hermit-abi 0.5.3, html5ever 0.40.1, httparse 1.10.1, hyper-rustls 0.27.11, idna 1.1.0, idna_adapter 1.2.2, indexmap 1.9.3, indexmap 2.15.0, jni 0.21.1, jobserver 0.1.36, js-sys 0.3.108, keyboard-types 0.7.0, keyboard-types 0.8.3, libappindicator 0.10.0, linux-raw-sys 0.12.1, lock_api 0.4.14, log 0.4.35, markup5ever 0.40.0, mime 0.3.18, muda 0.22.3, num-traits 0.2.19, once_cell 1.21.4, ordered-stream 0.2.1, parking 2.2.1, parking_lot 0.12.5, parking_lot_core 0.9.12, percent-encoding 2.3.2, petgraph 0.8.3, piper 0.2.5, pkg-config 0.3.34, png 0.18.1, polling 3.12.0, regex 1.13.2, regex-automata 0.4.19, regex-syntax 0.8.12, rustc_version 0.4.1, rustix 1.1.7, rustls 0.23.49, scopeguard 1.2.0, serde_with 3.25.0, serde_with_macros 3.25.0, servo_arc 0.5.0, signal-hook-registry 1.4.9, smallvec 1.16.7, socket2 0.6.7, stable_deref_trait 1.2.1, string_cache 0.11.0, string_cache_codegen 0.11.2, system-deps 7.0.8, system-deps 9.0.1, tao-macros 0.1.4, tempfile 3.27.0, tendril 0.5.1, tray-icon 0.27.0, ttf-parser 0.25.1, unicase 2.10.0, unicode-normalization 0.1.26, unicode-segmentation 1.14.0, url 2.5.9, uuid 1.30.0, vcpkg 0.2.15, version_check 0.9.5, wasi 0.11.1+wasi-snapshot-preview1, wasip2 1.0.4+wasi-0.2.12, wasm-bindgen 0.2.131, wasm-bindgen-futures 0.4.81, wasm-bindgen-macro 0.2.131, wasm-bindgen-macro-support 0.2.131, wasm-bindgen-shared 0.2.131, web-sys 0.3.108, web_atoms 0.3.0, weezl 0.1.12, window-vibrancy 0.8.1, wit-bindgen 0.57.1, wl-clipboard-rs 0.9.5, wry 0.58.2
 
 Apache License
                         Version 2.0, January 2004
@@ -3424,6 +3431,31 @@ async-broadcast 0.7.2
 The MIT License (MIT)
 
 Copyright (c) 2020 Yoshua Wuyts
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+----------------------------------------------------------------------
+async-compression 0.4.59, compression-codecs 0.4.53, compression-core 0.4.34
+
+The MIT License (MIT)
+
+Copyright (c) 2018 the rustasync developers
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -4577,7 +4609,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ----------------------------------------------------------------------
-cc 1.16.0, cfg-if 1.0.5, find-msvc-tools 0.1.18, js-sys 0.3.108, pkg-config 0.3.34, socket2 0.6.7, wasm-bindgen 0.2.131, wasm-bindgen-futures 0.4.81, wasm-bindgen-macro 0.2.131, wasm-bindgen-macro-support 0.2.131, wasm-bindgen-shared 0.2.131, web-sys 0.3.108
+cc 1.16.0, cfg-if 1.0.5, find-msvc-tools 0.1.18, jobserver 0.1.36, js-sys 0.3.108, pkg-config 0.3.34, socket2 0.6.7, wasm-bindgen 0.2.131, wasm-bindgen-futures 0.4.81, wasm-bindgen-macro 0.2.131, wasm-bindgen-macro-support 0.2.131, wasm-bindgen-shared 0.2.131, web-sys 0.3.108
 
 Copyright (c) 2014 Alex Crichton
 
@@ -22077,7 +22109,7 @@ Permission is granted to anyone to use this software for any purpose, including 
 3. This notice may not be removed or altered from any source distribution.
 
 ----------------------------------------------------------------------
-zbus 5.19.2, zbus_macros 5.19.2, zbus_names 4.3.5, zvariant 5.15.2, zvariant_derive 5.15.1
+zbus 5.19.3, zbus_macros 5.19.3, zbus_names 4.3.5, zvariant 5.15.2, zvariant_derive 5.15.1
 
 Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors
 
@@ -22447,6 +22479,107 @@ freely, subject to the following restrictions:
    misrepresented as being the original software.
 
 3. This notice may not be removed or altered from any source distribution.
+
+----------------------------------------------------------------------
+zstd 0.14.6, zstd-safe 8.5.0, zstd-sys 2.2.1+zstd.1.6.0
+
+BSD 3-Clause License
+
+Copyright (c) 2026, Alexandre Bury
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its
+   contributors may be used to endorse or promote products derived from
+   this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+----------------------------------------------------------------------
+zstd-sys 2.2.1+zstd.1.6.0
+
+The decoders for legacy formats, in zstd/lib/legacy/, include code under the
+2-clause BSD license:
+
+BSD 2-Clause License
+
+Copyright (C) 2013-2016, Yann Collet.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+    * Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+    * Redistributions in binary form must reproduce the above
+copyright notice, this list of conditions and the following disclaimer
+in the documentation and/or other materials provided with the
+distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+----------------------------------------------------------------------
+zstd-sys 2.2.1+zstd.1.6.0
+
+The auto-generated bindings are under the 3-clause BSD license:
+
+BSD License
+
+For Zstandard software
+
+Copyright (c) Meta Platforms, Inc. and affiliates. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without modification,
+are permitted provided that the following conditions are met:
+
+ * Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+ * Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+ * Neither the name Facebook, nor Meta, nor the names of its contributors may
+   be used to endorse or promote products derived from this software without
+   specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR
+ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON
+ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ----------------------------------------------------------------------
 zune-core 0.5.6, zune-jpeg 0.5.19
