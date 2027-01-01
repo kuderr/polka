@@ -29,12 +29,14 @@ export function Forecast({
   const remaining = free === null ? null : free - growth(high)
   const currentSpace = (
     <p className="muted">
-      {tr('Сейчас {size}', { size: bytes(current) })} ·{' '}
-      {remaining === null
-        ? tr('Свободное место неизвестно')
-        : remaining < 0 || shortfall > 0
-          ? tr('свободно {size}', { size: bytes(free!) })
-          : tr('останется не меньше {size}', { size: bytes(remaining) })}
+      {tr('Сейчас {size}', { size: bytes(current) })}{' '}
+      <span className="backup-remaining">
+        {remaining === null
+          ? tr('Свободное место неизвестно')
+          : remaining < 0 || shortfall > 0
+            ? tr('свободно {size}', { size: bytes(free!) })
+            : tr('останется не меньше {size}', { size: bytes(remaining) })}
+      </span>
     </p>
   )
   return (

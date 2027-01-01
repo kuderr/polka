@@ -105,6 +105,7 @@ label.backup-pref {
   font-variant-numeric: tabular-nums;
 }
 .backup-space {
+  container-type: inline-size;
   min-height: 69px;
   padding: 12px 14px;
   border-radius: 10px;
@@ -113,6 +114,9 @@ label.backup-pref {
 }
 .backup-estimate {
   display: grid;
+}
+.backup-remaining::before {
+  content: '· ';
 }
 .backup-estimate > * {
   grid-area: 1 / 1;
@@ -418,5 +422,30 @@ label.backup-pref {
   .backup-confirm th,
   .backup-confirm td {
     padding-inline: 3px;
+  }
+}
+
+/* Keep the actions in place as the estimate changes from one size to a range. */
+@container (max-width: 350px) {
+  .backup-space summary {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+  }
+  .backup-space strong {
+    justify-content: space-between;
+  }
+  .backup-remaining {
+    display: block;
+  }
+  .backup-remaining::before {
+    content: none;
+  }
+  .backup-remaining::first-letter {
+    text-transform: uppercase;
+  }
+  .backup-estimate {
+    line-height: 1.55;
+    min-height: 2lh;
   }
 }

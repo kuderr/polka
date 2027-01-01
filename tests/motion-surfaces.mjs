@@ -215,6 +215,9 @@ async function toggleSettings(page, mode) {
     await Promise.allSettled(el.getAnimations().map((a) => a.finished))
     const body = el.querySelector('.settings')
     body.scrollTop = 90
+    // The root reserves space for a native scrollbar on some platforms.
+    // Measure travel from the open panel, not the outer edge of the viewport.
+    const openRight = el.getBoundingClientRect().right
     // Sample at the closing commit so a busy runner cannot miss the whole fade.
     window.settingsExit = null
     const observer = new MutationObserver(() => {
@@ -226,11 +229,14 @@ async function toggleSettings(page, mode) {
       const [fade] = layer.getAnimations()
       const [slide] = copy.getAnimations()
       const duration = fade.effect.getTiming().duration
+      slide.currentTime = 0
+      const startRight = copy.getBoundingClientRect().right
       slide.currentTime = fade.currentTime = duration / 2
       window.settingsExit = {
         duration,
         opacity: Number(getComputedStyle(layer).opacity),
-        x: copy.getBoundingClientRect().right - innerWidth,
+        startOffset: startRight - openRight,
+        x: copy.getBoundingClientRect().right - startRight,
         inert: layer.inert && layer.getAttribute('aria-hidden') === 'true',
         pointer: getComputedStyle(copy.querySelector('button')).pointerEvents,
         ids: layer.querySelectorAll('[id]').length,
@@ -247,7 +253,8 @@ async function toggleSettings(page, mode) {
   if (mode === 'normal') {
     assert.equal(exit.duration, 150)
     assert.ok(exit.opacity > 0 && exit.opacity < 1)
-    assert.ok(exit.x > 0 && exit.x < 26)
+    assert.ok(Math.abs(exit.startOffset) < 0.5, `Settings jumped ${exit.startOffset}px on close`)
+    assert.ok(exit.x > 0 && exit.x < 26, `Settings moved ${exit.x}px at the midpoint`)
     assert.ok(exit.inert)
     assert.equal(exit.pointer, 'none')
     assert.equal(exit.ids, 0)
