@@ -1,35 +1,57 @@
 # Proposal · Find a passage and resume work
 
-This is a design proposal against Polka 1.5.2. It carries no release commitment. The [product specification](../SPEC.md) and [verification report](STATUS.md) describe the existing product.
+A student saves a lighting lesson, a screenshot of a material graph and a handful of links. A week later they remember one phrase, need the relevant paragraph on a study board and want to continue the lesson where they left off. This is the [workflow Polka promises](../SPEC.md). Saving should still take one action, even if the student never adds a tag or description.
 
-**Recommendation.** Make search scope visible and open the matching passage in the existing card. Then try sending a result to a board and resuming a local file. Keep the one-action save, shelf and Today workflow. Review a week of ordinary use after those three changes. Stop there if people can now return to their work without repeating steps.
+**Decision to make.** Start with visible search scope and passage navigation in the existing card. These two changes address the same search and need no new index or permanent pane. Consider board placement next because it changes a saved scene. Review local reading positions separately because they add device state. After those three changes, try ordinary work for a week. Stop if people can now return to their material without repeating steps.
 
-## What prompted this proposal
+**Status.** [Draft review #6](https://github.com/kuderr/polka/pull/6) contains a proposal and six interactive studies. No product feature or release is approved by this document. The baseline is the web client at [Polka 1.5.2, commit 1b0337b](https://github.com/kuderr/polka/tree/1b0337bbc6768e550478d7fe40f1bf7950aa3f7a). Check [current verification results](STATUS.md) and reproduce the relevant task on current main before implementing anything. Skip problems that have already been resolved.
 
-These are observations from an isolated web library at [v1.5.2](https://github.com/kuderr/polka/tree/1b0337bbc6768e550478d7fe40f1bf7950aa3f7a) with generated material. They describe specific interactions. No user behavior was tracked.
+## Why these nine ideas
 
-| Task | Observation | Implication |
+Two existing paths worked well in an isolated library with generated data. Pasting twelve URLs with two repeats added ten cards and reported both duplicates. Completing a Today step with G advanced the queue and survived reload. Keep capture and Today intact. Reuse the shelf, card, board picker and Resume wherever possible. No mandatory classification, background service or extra home screen is needed.
+
+### Observed in 1.5.2
+
+The numbers describe specific examples. They do not measure how often people encounter a problem. The last column describes a proposed outcome to test.
+
+| Idea | What happened and why it matters | What would count as an improvement |
 | --- | --- | --- |
-| Paste 12 URLs with two repeats | Polka added 10 cards and reported both duplicates. | Keep capture independent of organization. |
-| Finish a Today step with G and reload | The next step stayed active. | Extend the existing way to resume. |
-| Find a word near the end of a 90-section note | Search found the card. Opening it showed the beginning, with the match roughly 6,400 pixels below and no highlight. | Take the reader to the relevant passage. |
-| Add a tag to a search from a project | Two notes in different locations matched the text and tag. The result count went from two to one while the field still described a library-wide search. | Describe the scope Polka actually uses. |
-| Put a matching card on a board | The action disappeared with a nonempty query. | Let the user pick a destination in place. |
-| Close a PDF at page 2 and 125% zoom, then reopen | The viewer returned to page 1 and 100%. | Save a reading position on the device. |
-| Open a link card menu at 360 × 740 | 12 of 15 commands were fully visible before scrolling. | Compare shorter menus using the same tasks. |
+| 1. Visible scope | From a project, adding a shared tag narrowed two matching notes to one. The field still described a library-wide search. The other note can look missing. | Show the active location and let the reader recover both results without clearing the query. |
+| 2. Open at the match | A word near the end of a 90-section note found the card. Opening it showed the beginning, roughly 6,400 pixels above the unmarked word. The reader had to search twice. | Open on the passage, navigate repeated matches, then return to the same result and focus. |
+| 3. Place a result on a board | A nonempty query hid the placement action. To use the card on a board, the reader had to leave the search or find the card again from the board. | Choose a destination once, add only missing references and return to the same results. |
+| 4. Resume a file | A PDF closed at page 2 and 125% zoom reopened at page 1 and 100%. A recent-card shortcut gets the reader to the file but loses the reading position. | Restore page and zoom on the same device. Try paused local media separately. The observed reset was in a PDF. |
+| 5. Shorter menu | On a sample link at 360 × 740, only 12 of 15 commands were fully visible. Commands below the fold may be missed. | Compare task time and mistakes for common and rare commands. Keep the existing menu if grouping makes export or discovery harder. |
+
+### Hypotheses to validate
+
+These ideas came from the study workflow. Each needs evidence of a recurring problem before any product work.
+
+| Idea | When it might help | Small test and reason to stop |
+| --- | --- | --- |
+| 6. Quick preview | Similar lighting studies differ in a small detail. Repeatedly opening full cards to compare them may lose the place on the shelf. | Compare five near-identical pictures using Gallery and a temporary preview. Stop if Gallery is as effective or the selection is lost. |
+| 7. Floating reference | While adjusting a scene in another app, switching back and forth can interrupt the comparison. | Compare one pinned image with ordinary side-by-side windows. Stop if it steals focus, obscures work or saves no switching. |
+| 8. Text in screenshots | A student remembers “Multiply”, visible only inside a saved graph. Searching the title or notes cannot find a label nobody typed. | Use screenshots with no matching metadata. Compare retrieval against visual browsing. Stop if quality or local processing cost makes this impractical. |
+| 9. Saved filters | Rebuilding the same tag, type and date query each week takes repeated steps. A manual list also goes stale as new cards arrive. | Confirm someone actually repeats a filter. Save its conditions and add a matching item. Skip the feature if queries are mostly one-offs. |
+
+### How to pick up the work
+
+1. Read the observations above and choose one task. The first proposed implementation covers ideas 1 and 2 only. The other seven can be accepted or dropped independently.
+2. Open `prototypes/find-and-resume/Polka-lab.html` from the draft locally. The Russian demo maps `#search` to ideas 1–3, `#reader` to 4, `#menu` to 5, `#look` to 6–7, `#ocr` to 8 and `#smart` to 9. The adjacent README has the walkthrough and test results. The wider split view is illustrative. The PDF pages, editor window and screenshot labels are simulated.
+3. Reproduce the baseline independently in a fresh `POLKA_DATA` directory on a free port. For search, put two notes with the same rare word and tag in sibling projects. Put the word only near the end of a long body in one note. Search from that project with and without the tag, open with Enter and return with Escape. Check the visible scope, paragraph, query, result identity, scroll offset and focus. The demo uses a different, smaller set of examples.
+4. Work from the current product branch after checking overlapping changes in card actions, sharing and board history. Keep draft code outside the product. Record which baseline still reproduces, what changed and which checks passed. Browser checks of the prototype say nothing about native behavior or the production search engine.
 
 ## First implementation
 
 A person remembers a phrase from a long lighting tutorial. A shelf search returns the right card. Opening it should show the matching paragraph, including when the words are beyond the shelf excerpt. Closing the card should put the person back at the same result.
 
-Keep the existing card and shelf. Show the effective search scope, open at the first match and support previous and next matches. Use the existing keyboard path to open a result and its source. A persistent split view is a design experiment and can wait.
+Keep the existing card and shelf. Show the effective search scope, open at the first match and support previous and next matches. Keep the [existing search actions](../src/main.tsx). Down focuses a result, Enter opens the card and Ctrl+Enter or Command+Enter opens its source when available. Preserve queued actions while search is pending. A persistent split view is a design experiment and can wait.
 
 1. Preserve the current default for ordinary text search. When tags limit a query to the selected folder or Inbox, show that location. Offer an explicit switch between the current location and the library. Keep Trash separate. Use the same scope for results, counts and suggestions.
 2. Show context from the text already available to the client. If the matching text is beyond the excerpt, identify the match as being in the note. Load the complete body only for the open card. Keep results in their current order.
 3. Highlight the original text without changing authored Markdown or executing HTML. For matches in a title, file name or URL, show the matching field. Count matches in the open card separately from the result count. Exclude tag filters from the passage count.
 4. Esc returns to the same result, including after virtual scrolling. A second Esc closes search. Retain the query, scroll offset and keyboard focus when returning from card actions. Do not steal focus while typing.
 
-Use [shelf filtering](../src/useShelf.ts) and [search matching](../src/shelfSearch.ts) to derive one effective scope. The [body query](../src/useBodyQuery.ts) identifies which query terms matched each item. Its hit list contains term indices, so locate passages after [loading the full note](../src/useFullItem.ts) in [the card](../src/Detail.tsx). Highlight text nodes in [rendered Markdown](../src/CardMarkdown.tsx). Preserve a mapping between normalized matches and displayed text. Check the library generation, item revision and active query before positioning the card. Do not request one full body per search result.
+In 1.5.2 the field label in `src/main.tsx` distinguishes only Trash from the rest of the library, while a tag can change the source set. Use [shelf filtering](../src/useShelf.ts) and [search matching](../src/shelfSearch.ts) to derive one effective scope. The [body query](../src/useBodyQuery.ts) identifies which query terms matched each item. Its hit list contains term indices, so locate passages after [loading the full note](../src/useFullItem.ts) in [the card](../src/Detail.tsx). Highlight text nodes in [rendered Markdown](../src/CardMarkdown.tsx). Preserve a mapping between normalized matches and displayed text. Check the library generation, item revision and active query before positioning the card. Do not request one full body per search result.
 
 ### Acceptance checks for the first implementation
 
@@ -37,7 +59,7 @@ Use [shelf filtering](../src/useShelf.ts) and [search matching](../src/shelfSear
 - [ ] Use a parent folder and a sibling project with the same tag. Check explicit scope changes, direct and recursive folder modes, Inbox, Trash, tag-only queries and empty results.
 - [ ] Change the query, card, server or revision before a delayed response arrives. Cancel, retry a failed load and close the card during loading. Stale results never move the new view.
 - [ ] Exercise keyboard navigation, IME input, two layouts, remapped keys, eight languages, both themes, reduced motion and widths of 360 and 1,280 pixels. Verify pointer and keyboard focus return.
-- [ ] Compare the initial catalog and search timings on the same generated large library. Keep the existing response size bounds. Run core tests and the long-note, keyboard, tag and folder browser scenarios on an isolated server.
+- [ ] Compare the initial catalog and search timings on the same generated large library. Keep the existing response size bounds. Run `npm run test:core` and the [long-note](../tests/long-notes.mjs), [keyboard](../tests/keyboard-actions.mjs), [tag](../tests/tag-ui.mjs) and [folder](../tests/folder-view.mjs) scenarios from `test:client` on an isolated server. Extend the long-note test to assert the visible passage and focus return.
 
 ## Next, in independent changes
 
@@ -57,7 +79,7 @@ Reopen after restart, change libraries, replace or delete an attachment and deny
 
 ### Card menu
 
-Compare the same link card after accounting for sharing and history actions. The release snapshot predates that work. Measure wrong choices and time to add to Today, copy a source, save a full Markdown document and locate board uses. Start with the grouped variant as a hypothesis.
+Recount actions on a link, a text note and a selection after sharing and history work lands. Check [shelf menus](../src/views.tsx) and [open cards](../src/Detail.tsx) separately. Board history belongs to board workflows. The 15-command count applies only to the 1.5.2 link example. Measure wrong choices and time to add to Today, copy a source, save a full Markdown document and locate board uses. Start with the grouped variant as a hypothesis.
 
 | Variant | First level | Trade-off |
 | --- | ---: | --- |
@@ -79,4 +101,4 @@ Keep compact Markdown, full Markdown, the source address and agent ID distinct. 
 
 **Saved filters.** Establish that people repeat the same queries. An initial experiment can save type, tag and relative date filters. Use stable IDs and recalculate relative dates without a restart. Hide the sidebar section until someone saves a filter. Deletion leaves every material in place. Check tag renames and merges, library switches, time boundaries and missing folders.
 
-The study adds no requirement to tag, classify or describe new materials. A new permanent control needs a recurring task that warrants the space.
+A new permanent control needs a recurring task that warrants the space.
