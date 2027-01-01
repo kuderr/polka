@@ -161,6 +161,20 @@ async function desktop() {
   assert.equal(await page.locator('.tag-chip').count(), 0)
   assert.equal(await field.inputValue(), '')
   assert(tagged(await state(), topic).some((i) => i.url.endsWith('/quick')))
+  const note = 'Сохранить из другого приложения'
+  await field.fill(note)
+  const failAdd = (route) =>
+    route.request().postDataJSON().op === 'add' ? route.abort('failed') : route.continue()
+  await page.route('**/api/rpc', failAdd)
+  await button('Добавить').click()
+  await page.getByRole('alert').waitFor()
+  assert.equal(await field.inputValue(), note)
+  assert.equal(await page.evaluate(() => window.sample.closes), 1)
+  await page.unroute('**/api/rpc', failAdd)
+  await button('Добавить').click()
+  await page.waitForFunction(() => window.sample.closes === 2)
+  assert.equal((await state()).items.filter((i) => i.body === note).length, 1)
+  assert.equal(await page.evaluate(() => window.sample.reveals), 0)
   await page.setViewportSize({ width: 1280, height: 860 })
   await page.goto(db.base + '/?desktop=1')
   await page.locator('.add-btn').click()
@@ -226,7 +240,12 @@ try {
     if (!params.has('desktop') && !params.has('capture')) return
     window.isTauri = true
     localStorage.removeItem('polka.place')
-    const sample = (window.sample = { text: 'https://draft.invalid/previous', reads: 0, closes: 0 })
+    const sample = (window.sample = {
+      text: 'https://draft.invalid/previous',
+      reads: 0,
+      closes: 0,
+      reveals: 0,
+    })
     window.__TAURI_EVENT_PLUGIN_INTERNALS__ = { unregisterListener: () => {} }
     window.__TAURI_INTERNALS__ = {
       metadata: { currentWindow: { label: params.has('capture') ? 'capture' : 'main' } },
@@ -235,6 +254,8 @@ try {
       invoke: async (name) => {
         if (name === 'bootstrap') return { base: location.origin, key }
         if (name === 'plugin:window|close') return ++sample.closes
+        if (['show_library', 'plugin:window|show', 'plugin:window|set_focus'].includes(name))
+          return ++sample.reveals
         if (name === 'plugin:clipboard-manager|read_text') {
           sample.reads++
           return sample.text

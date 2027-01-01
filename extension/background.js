@@ -1,4 +1,13 @@
-import { message, pageEntry, sendCurrent, summary } from './bridge.js'
+import {
+  currentConnection,
+  message,
+  pageEntry,
+  readTabs,
+  reviewable,
+  sendBatches,
+  sendCurrent,
+  summary,
+} from './bridge.js'
 import { videoEntry } from './video.js'
 const options = () => chrome.runtime.openOptionsPage()
 
@@ -52,17 +61,102 @@ async function badge(tabId, ok, label, title) {
     // The tab may have closed after Polka already confirmed the save.
   }
 }
-async function clip(tab, kind = 'save', info = {}) {
+async function failure(tab, err) {
+  await chrome.storage.local.set({ lastError: err.message })
+  await badge(tab?.id, false, '!', err.message)
+}
+
+// Keep the pre-picker selection in memory only. Opening a new tab changes
+// Chromium's highlighted tabs, and the same options page can be open twice.
+const reviews = new Map()
+chrome.runtime.onMessage.addListener((request, sender, reply) => {
+  const review = reviews.get(request?.review)
+  if (!review || sender.tab?.windowId !== review.windowId) return
+  reviews.delete(request.review)
+  currentConnection(review.cfg).then(
+    () => reply({ records: review.records, error: review.error }),
+    (err) => reply({ error: err.message })
+  )
+  return true
+})
+
+async function openReview(windowId, cfg, records, error) {
+  const id = crypto.randomUUID()
+  reviews.set(id, { windowId, cfg, records, error })
+  setTimeout(() => reviews.delete(id), 30000)
+  await chrome.tabs.create({ windowId, url: chrome.runtime.getURL('options.html?review=' + id) })
+}
+
+async function collect(tab, cfg, selected) {
+  const windowId = tab.windowId
+  let tabs
+  try {
+    tabs = await readTabs(selected ? { windowId, highlighted: true } : { windowId })
+  } catch (err) {
+    if (selected) throw err
+    return openReview(windowId, cfg, [], err.message)
+  }
+  // Never send a different selection if the user switched tabs at the prompt.
+  if (selected && (tabs.length !== selected.size || tabs.some((t) => !selected.has(t.id))))
+    throw Error(message('changedPage'))
+  const safe = tabs.filter(reviewable)
+  if (!selected)
+    return openReview(
+      windowId,
+      cfg,
+      safe.map(({ title, url, highlighted }) => ({ title, url, highlighted }))
+    )
+
+  if (!safe.length) throw Error(message('pageUnavailable'))
+  const result = await sendBatches(
+    safe.map(({ title, url }) => ({ title, url })),
+    cfg
+  )
+  await chrome.storage.local.remove('lastError')
+  const skipped = tabs.length - safe.length
+  const title = summary(result) + (skipped ? '   ' + message('skipped', String(skipped)) : '')
+  await badge(tab.id, true, result.count ? String(result.count) : '=', title)
+}
+
+function tabAction(tab, review = false) {
+  // In MV3 the permission gesture survives a first-level Chrome callback,
+  // but not an await or a nested query. Start both checks in that gesture.
+  let settings, highlighted
+  function ready() {
+    if (chrome.runtime.lastError) return failure(tab, Error(chrome.runtime.lastError.message))
+    if (!settings || (!review && !highlighted)) return
+    if (!settings.cfg) return options()
+    const selected = review ? null : new Set(highlighted.map((t) => t.id))
+    if (selected && !selected.has(tab.id)) return failure(tab, Error(message('changedPage')))
+    if (selected?.size === 1) return clip(tab, 'save', {}, settings.cfg)
+    return collect(tab, settings.cfg, selected).catch((err) => failure(tab, err))
+  }
+  chrome.storage.local.get('cfg', (result) => {
+    settings = result
+    ready()
+  })
+  if (!review)
+    chrome.tabs.query({ windowId: tab.windowId, highlighted: true }, (tabs) => {
+      highlighted = tabs
+      ready()
+    })
+}
+
+async function clip(tab, kind = 'save', info = {}, connection) {
   if (!tab) return
-  if (kind === 'settings' || kind === 'batch') return options()
-  const { cfg } = await chrome.storage.local.get('cfg')
+  if (kind === 'settings') return options()
+  if (kind === 'batch') return tabAction(tab, true)
+  const cfg = connection || (await chrome.storage.local.get('cfg')).cfg
   if (!cfg) return options()
   try {
-    // The context click grants activeTab. Pass only the tab ID, never a URL,
+    // The command or context click grants activeTab. Pass only the tab ID, never a URL,
     // title or connection key in the extension page's address.
     if (kind === 'tagged') {
       if (!Number.isInteger(tab.id) || tab.id < 0) throw Error(message('openTab'))
-      await chrome.tabs.create({ url: chrome.runtime.getURL('options.html?save=' + tab.id) })
+      await chrome.tabs.create({
+        windowId: tab.windowId,
+        url: chrome.runtime.getURL('options.html?save=' + tab.id),
+      })
       return
     }
     const entry = kind === 'moment' ? await videoEntry(tab) : pageEntry(tab, kind, info)
@@ -86,17 +180,12 @@ async function clip(tab, kind = 'save', info = {}) {
       !r.count && updated ? message('updated') : summary(r)
     )
   } catch (err) {
-    await chrome.storage.local.set({ lastError: err.message })
-    await badge(tab.id, false, '!', err.message)
+    await failure(tab, err)
   }
 }
-chrome.action.onClicked.addListener((t) => clip(t))
+chrome.action.onClicked.addListener((tab) => tabAction(tab))
 chrome.contextMenus.onClicked.addListener((i, t) => clip(t, i.menuItemId, i))
 chrome.commands.onCommand.addListener(async (command, tab) => {
-  if (command === 'collection') return options()
-  if (command === 'moment' || command === 'screenshot')
-    await clip(
-      tab || (await chrome.tabs.query({ active: true, currentWindow: true }))[0],
-      command === 'moment' ? 'moment' : 'shot'
-    )
+  const kind = { collection: 'batch', moment: 'moment', screenshot: 'shot', tagged: 'tagged' }[command]
+  if (kind) await clip(tab || (await chrome.tabs.query({ active: true, currentWindow: true }))[0], kind)
 })

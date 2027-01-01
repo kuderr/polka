@@ -11,6 +11,9 @@
   "save": {
     "message": "Salvar página"
   },
+  "saveTabs": {
+    "message": "Salvar página ou abas selecionadas"
+  },
   "saveTagged": {
     "message": "Salvar página com tags…"
   },
@@ -74,7 +77,7 @@
     }
   },
   "saveHelp": {
-    "message": "Clique no ícone do Polka para salvar a página na entrada. Para salvar uma citação ou um link, use o botão direito."
+    "message": "Clique no ícone do Polka ou use o atalho para salvar todas as abas selecionadas na caixa de entrada. Clique com o botão direito para salvar uma citação ou um link."
   },
   "videoHelp": {
     "message": "Salve um link para o segundo atual no YouTube, no Vimeo ou em um arquivo de vídeo aberto diretamente. O vídeo fica no site."
@@ -145,6 +148,14 @@
   },
   "repeated": {
     "message": "Já salvos · $count$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "skipped": {
+    "message": "Ignoradas · $count$",
     "placeholders": {
       "count": {
         "content": "$1"

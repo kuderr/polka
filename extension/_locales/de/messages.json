@@ -11,6 +11,9 @@
   "save": {
     "message": "Seite speichern"
   },
+  "saveTabs": {
+    "message": "Seite oder markierte Tabs speichern"
+  },
   "saveTagged": {
     "message": "Seite mit Tags speichern…"
   },
@@ -74,7 +77,7 @@
     }
   },
   "saveHelp": {
-    "message": "Mit dem Polka-Symbol speicherst du die Seite im Eingang. Zitate und Links kannst du per Rechtsklick speichern."
+    "message": "Mit dem Polka-Symbol oder dem Kürzel speicherst du alle markierten Tabs direkt im Eingang. Zitate und Links kannst du per Rechtsklick speichern."
   },
   "videoHelp": {
     "message": "Auf YouTube, Vimeo und in direkt geöffneten Videodateien kannst du einen Link zur aktuellen Sekunde speichern. Das Video bleibt auf der Website."
@@ -145,6 +148,14 @@
   },
   "repeated": {
     "message": "Schon gespeichert · $count$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "skipped": {
+    "message": "Übersprungen · $count$",
     "placeholders": {
       "count": {
         "content": "$1"

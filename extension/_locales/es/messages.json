@@ -11,6 +11,9 @@
   "save": {
     "message": "Guardar página"
   },
+  "saveTabs": {
+    "message": "Guardar página o pestañas seleccionadas"
+  },
   "saveTagged": {
     "message": "Guardar página con etiquetas…"
   },
@@ -74,7 +77,7 @@
     }
   },
   "saveHelp": {
-    "message": "Haz clic en el icono de Polka para guardar la página en la bandeja de entrada. Usa el botón derecho para guardar una cita o un enlace."
+    "message": "Haz clic en el icono de Polka o usa el atajo para guardar todas las pestañas seleccionadas en la bandeja de entrada. Usa el botón derecho para guardar una cita o un enlace."
   },
   "videoHelp": {
     "message": "Guarda un enlace al segundo actual en YouTube, Vimeo o un archivo de vídeo abierto directamente. El vídeo se queda en el sitio."
@@ -145,6 +148,14 @@
   },
   "repeated": {
     "message": "Ya guardados · $count$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "skipped": {
+    "message": "Omitidas · $count$",
     "placeholders": {
       "count": {
         "content": "$1"

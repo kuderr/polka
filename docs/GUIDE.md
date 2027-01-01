@@ -127,6 +127,8 @@ Browsers usually reserve `Ctrl+N` and `Ctrl+number`. The following defaults work
 
 **Restore a shortcut.** Click the circular arrow next to a changed action. For **Quick capture**, choose **Default** or **Off**. To restore every default, choose **Reset all → Reset**. Change [extension shortcuts](#chrome-and-edge-extension) in your browser.
 
+**Quick capture on macOS (in development).** After a successful save, the small window closes and focus returns to the app you were using. If you have already switched windows, Polka leaves focus there. A failed save keeps the unsaved input available for retry.
+
 A system-wide shortcut needs two modifiers, such as `Ctrl` and `Shift`, plus a main key. You can also use a single function key from `F13` through `F24`. If a browser, Wayland or your window manager intercepts a shortcut, use **Add**. When the system tray is available, closing the window leaves Polka running in the background. Use the tray or **Settings → Quit Polka** to exit completely.
 
 ## Clipboard capture
@@ -150,7 +152,7 @@ A system-wide shortcut needs two modifiers, such as `Ctrl` and `Shift`, plus a m
 
 | Save to Inbox | Action |
 | --- | --- |
-| Current page | Click the Polka icon or press `Alt+Shift+L`. |
+| Current page or highlighted tabs | Click the Polka icon or press `Alt+Shift+L` (`Option+Shift+L` on macOS). |
 | Page with a screenshot of the visible area | Press `Alt+Shift+U`. |
 | Current moment in a video | Press `Alt+Shift+V` at the desired time. |
 | Quote with its source URL | Select text, right-click and choose **Save selection with source link**. |
@@ -159,7 +161,11 @@ A system-wide shortcut needs two modifiers, such as `Ctrl` and `Shift`, plus a m
 
 For the same YouTube video, `t=94s`, `t=1m34s` and `t=94` all identify the same second. Polka also recognizes timestamps in fragments such as `#t=23s`.
 
-**Save several tabs.** In the extension settings, click **Choose tabs** and grant temporary tab access. Filter the current window’s pages by title or URL. **Select all** selects the visible results. Review the total selection, including any previously checked tabs hidden by the filter, and click **Add selected**. The extension skips tabs whose URLs or titles appear to contain credentials.
+**Save highlighted tabs directly (in development).** Use `Ctrl`-click (`⌘`-click on macOS) or `Shift`-click in the browser tab strip, then use the usual page shortcut. Polka saves the highlighted pages in this window directly to Inbox. Allow temporary tab access if prompted. The badge shows the number added. Hover over the icon for duplicates and skipped pages.
+
+**Review tabs first.** Right-click a page and choose **Select multiple tabs**, or assign a shortcut to that command. The development extension opens a picker with the browser selection already checked. You can also use **Choose tabs** in the extension settings. Filter by title or URL. **Select all** applies to the visible results. Review the total, including any checked tabs hidden by the filter, then click **Add selected**. In the dedicated picker, `Ctrl+Enter` (`⌘+Enter` on macOS) submits the selection. Both batch actions skip detected credentials in URLs and titles and release tab access before sending.
+
+**Save with tags (in development).** Assign an optional shortcut to **Save page with tags…** to review one page. Enter tags separated by commas and press `Enter`. Tagging requires a compatible development build of Polka.
 
 **Switch libraries.** Connect the extension separately when you change libraries in Polka. In the extension settings, click **Disconnect** and use the new library’s **Copy connection** details. A connection change clears the pending tab selection, so choose the tabs again after connecting.
 

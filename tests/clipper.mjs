@@ -118,6 +118,130 @@ export async function checkTaggedPage(ctx, page, worker, server, msg) {
   }
 }
 
+export async function checkTabActions(ctx, page, worker, server, msg) {
+  const before = (await server.rpc('state')).items.length
+  const urls = ['one', 'two', 'three', 'other', 'private&token=test'].map((s) => server.base + '/?multi=' + s)
+  const pages = []
+  for (const url of urls) {
+    const source = await ctx.newPage()
+    await source.goto(url)
+    pages.push(source)
+  }
+  // Dispatch Chromium's extension events from a user-activated message. Use a
+  // real, already granted permission to catch lost gestures without a native prompt.
+  await worker.evaluate(() => {
+    const request = chrome.permissions.request.bind(chrome.permissions)
+    const remove = chrome.permissions.remove.bind(chrome.permissions)
+    self.access = { requests: 0, releases: 0 }
+    chrome.permissions.request = async (value) => {
+      if (value.permissions?.join() !== 'tabs') throw Error('Unexpected permission')
+      self.access.requests++
+      const allowed = await request({ permissions: ['storage'] })
+      if (self.changeSelection) await chrome.tabs.update(self.changeSelection, { active: true })
+      return allowed && !self.deny
+    }
+    chrome.permissions.remove = async (value) => {
+      self.access.releases++
+      return remove(value)
+    }
+    chrome.runtime.onMessage.addListener(({ testAction, tab, deny, changeSelection }) => {
+      if (!testAction) return
+      self.deny = deny
+      self.changeSelection = changeSelection
+      if (testAction === 'action') chrome.action.onClicked.dispatch(tab)
+      else if (testAction === 'menu') chrome.contextMenus.onClicked.dispatch({ menuItemId: 'batch' }, tab)
+      else chrome.commands.onCommand.dispatch(testAction, tab)
+    })
+  })
+  const select = (indexes) =>
+    worker.evaluate(
+      async ({ urls, indexes }) => {
+        const tabs = await chrome.tabs.query({ currentWindow: true })
+        const selected = indexes.map((i) => tabs.find((t) => t.url === urls[i]))
+        await chrome.tabs.highlight({ tabs: selected.map((t) => t.index) })
+        return selected[0]
+      },
+      { urls, indexes }
+    )
+  const trigger = (testAction, tab, extra = {}) =>
+    page.evaluate((payload) => chrome.runtime.sendMessage(payload), { testAction, tab, ...extra })
+  const badge = async (tab, text) => {
+    let actual
+    for (let i = 0; i < 80; i++) {
+      actual = await worker.evaluate((tabId) => chrome.action.getBadgeText({ tabId }), tab.id)
+      if (actual === text) return
+      await wait(50)
+    }
+    assert.equal(actual, text)
+  }
+  const open = async (command, tab, extra) => {
+    const opened = ctx.waitForEvent('page')
+    await trigger(command, tab, extra)
+    const picker = await opened
+    await picker.locator('#reviewClose').waitFor()
+    return picker
+  }
+  const other = await select([3])
+  const first = await select([0])
+  await trigger('action', first)
+  await badge(first, '✓')
+  assert.deepEqual(await worker.evaluate(() => self.access), { requests: 0, releases: 0 })
+  const count = ctx.pages().length
+  const multi = await select([1, 2, 4])
+  await trigger('action', multi, { deny: true })
+  await badge(multi, '!')
+  assert.equal((await server.rpc('state')).items.length, before + 1)
+  await trigger('action', multi)
+  await badge(multi, '2')
+  assert.equal(ctx.pages().length, count)
+  assert.deepEqual(
+    (await server.rpc('state')).items
+      .filter((i) => urls.includes(i.url))
+      .map((i) => i.url)
+      .sort(),
+    urls.slice(0, 3).sort()
+  )
+  assert.deepEqual(await worker.evaluate(() => self.access), { requests: 2, releases: 1 })
+  await trigger('action', multi, { changeSelection: other.id })
+  await badge(multi, '!')
+  assert.equal((await server.rpc('state')).items.length, before + 3)
+  const picker = await open('collection', await select([1, 2, 4]))
+  await picker.locator('#search').waitFor()
+  assert(await picker.locator('#search').evaluate((el) => document.activeElement === el))
+  assert(await picker.locator('#account').isHidden())
+  assert(await picker.locator('#shortcuts').isHidden())
+  assert(await picker.locator('#list').isHidden())
+  assert.equal(
+    await picker
+      .locator('#tabs label')
+      .evaluateAll((rows) => rows.some((row) => row.title.includes('token='))),
+    false
+  )
+  assert.deepEqual(
+    await picker.locator('#tabs label:has(:checked)').evaluateAll((rows) => rows.map((row) => row.title)),
+    urls.slice(1, 3)
+  )
+  await picker.setViewportSize({ width: 360, height: 740 })
+  await picker.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' })
+  assert(await picker.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  await picker.locator('#search').fill('multi=other')
+  await picker.locator('#toggle').check()
+  await picker.screenshot({ path: path.join(result, 'extension-picker.png'), fullPage: true })
+  await picker.keyboard.press('Meta+Enter')
+  await picker
+    .locator('#status')
+    .filter({ hasText: await msg('added', '1') })
+    .waitFor()
+  assert.equal((await server.rpc('state')).items.length, before + 4)
+  await picker.close()
+  const denied = await open('menu', await select([0]), { deny: true })
+  await denied.getByText(await msg('noTabPermission'), { exact: true }).waitFor()
+  assert(await denied.locator('#list').evaluate((el) => document.activeElement === el))
+  await Promise.all([denied.waitForEvent('close'), denied.keyboard.down('Escape')])
+  await Promise.all(pages.map((p) => p.close()))
+  await page.bringToFront()
+}
+
 export async function checkReconnect(ctx, page, server, msg) {
   const before = (await server.rpc('state')).items.length
   await page.locator('#list').click()
@@ -225,7 +349,7 @@ export async function checkOptions(ctx, page, worker, msg) {
     await worker.evaluate(() => chrome.i18n.getUILanguage())
   )
   const commands = await worker.evaluate(() => chrome.commands.getAll())
-  const expected = new Set(['_execute_action', 'screenshot', 'moment', 'collection'])
+  const expected = new Set(['_execute_action', 'screenshot', 'moment', 'collection', 'tagged'])
   assert.deepEqual(new Set(commands.map((c) => c.name)), expected)
   const unassigned = await msg('unassigned')
   for (const c of commands) {

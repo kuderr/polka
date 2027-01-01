@@ -1,8 +1,19 @@
-import { message, send, sendCurrent, summary, parseAddress, tagNames, usable } from './bridge.js'
-import { containsAccessData } from './privacy.js'
+import {
+  message,
+  send,
+  sendBatches,
+  summary,
+  parseAddress,
+  readTabs,
+  reviewable,
+  tagNames,
+} from './bridge.js'
 const $ = (id) => document.getElementById(id)
-const sourceId = new URLSearchParams(location.search).get('save')
-if (sourceId !== null) history.replaceState(null, '', location.pathname)
+const params = new URLSearchParams(location.search)
+const sourceId = params.get('save')
+const review = params.get('review')
+if (sourceId !== null || review) history.replaceState(null, '', location.pathname)
+if (review) $('account').hidden = $('shortcuts').hidden = true
 document.documentElement.lang = chrome.i18n.getUILanguage()
 for (const el of document.querySelectorAll('[data-msg]')) el.textContent = message(el.dataset.msg)
 for (const el of document.querySelectorAll('[data-label]'))
@@ -54,6 +65,8 @@ function showConnection(cfg) {
   }
   $('paired').hidden = $('batch').hidden = !cfg
   $('pairing').hidden = !!cfg
+  $('account').hidden = !!(review && cfg)
+  $('destination').textContent = review && cfg ? cfg.base : ''
   report('server', cfg?.base || '')
 }
 const read = async () => {
@@ -122,8 +135,9 @@ function clearTabs(single = false) {
   $('tabs').replaceChildren()
   tabs.length = 0
   $('filters').hidden = $('selection').hidden = true
-  $('shortcuts').hidden = $('list').hidden = $('tabHelp').hidden = single
-  $('reviewClose').hidden = !single
+  $('shortcuts').hidden = single || !!review
+  $('list').hidden = $('tabHelp').hidden = single
+  $('reviewClose').hidden = !single && !review
   $('tabTitle').textContent = single ? message('saveTagged').replace(/…$/, '') : message('tabs')
   $('send').textContent = message(single ? 'save' : 'send')
   $('tags').value = ''
@@ -132,6 +146,21 @@ function clearTabs(single = false) {
   report('status', '')
 }
 $('reviewClose').onclick = () => window.close()
+document.addEventListener('keydown', (event) => {
+  if (
+    !connection ||
+    $('reviewClose').hidden ||
+    $('reviewClose').disabled ||
+    event.isComposing ||
+    event.repeat
+  )
+    return
+  if (event.key === 'Escape' && !(event.target === $('search') && $('search').value)) window.close()
+  if (event.key === 'Enter' && (event.metaKey || event.ctrlKey) && !$('selection').hidden) {
+    event.preventDefault()
+    $('selection').requestSubmit()
+  }
+})
 $('tags').oninput = () => {
   if ($('tags').hasAttribute('aria-invalid')) {
     $('tags').removeAttribute('aria-invalid')
@@ -160,10 +189,8 @@ $('search').oninput = () => {
 function listPages(records, single = false) {
   clearTabs(single)
   for (const tab of records) {
-    if (!usable(tab.url)) continue
+    if (!reviewable(tab)) continue
     const hostName = new URL(tab.url).hostname
-    const vimeo = /(^|\.)vimeo\.com$/i.test(hostName)
-    if (containsAccessData(tab.url, vimeo) || containsAccessData(tab.title || '', vimeo)) continue
     const l = document.createElement(single ? 'div' : 'label'),
       box = document.createElement('input')
     box.type = 'checkbox'
@@ -188,26 +215,25 @@ function listPages(records, single = false) {
   $('selection').hidden = !tabs.length
   $('filters').hidden = single || !tabs.length
   update()
-  if (!tabs.length) return report('status', message(single ? 'pageUnavailable' : 'noTabs'))
+  if (!tabs.length) {
+    report('status', message(single ? 'pageUnavailable' : 'noTabs'))
+    if (review) $('list').focus()
+    return
+  }
+  if (review) $('list').hidden = true
   if (single) $('tags').focus()
+  else $('search').focus()
 }
 $('list').onclick = async () => {
   if ($('list').disabled || !connection) return
   const target = connection
   $('list').disabled = true
   try {
-    if (!(await chrome.permissions.request({ permissions: ['tabs'] })))
-      throw Error(message('noTabPermission'))
-    let records
-    try {
-      records = await chrome.tabs.query({ currentWindow: true })
-    } finally {
-      await chrome.permissions.remove({ permissions: ['tabs'] }).catch(() => {})
-    }
+    const records = await readTabs({ currentWindow: true })
     if (target !== connection) return
     listPages(records)
   } catch (err) {
-    report('status', err.message, true)
+    if (target === connection) report('status', err.message, true)
   } finally {
     $('list').disabled = false
   }
@@ -220,28 +246,24 @@ $('selection').onsubmit = async (e) => {
   if (!selected.length) return report('status', message('selectFirst'))
   const fields = document.querySelectorAll('button:enabled,input:enabled')
   for (const field of fields) field.disabled = true
-  let count = 0,
-    repeated = 0
   try {
     const tags = tagNames($('tags').value)
-    for (let i = 0; i < selected.length; i += 250) {
-      const batch = selected.slice(i, i + 250)
-      const r = await sendCurrent(
-        batch.map((t) => t.item),
-        target,
-        tags
-      )
-      if (target !== connection) return
-      count += r.count
-      repeated += r.repeated
-      for (const row of batch) row.box.checked = false
-    }
-    clearTabs(!$('reviewClose').hidden)
-    report('status', summary({ count, repeated }))
+    const result = await sendBatches(
+      selected.map((t) => t.item),
+      target,
+      tags,
+      (start, size) => {
+        if (target !== connection) throw Error(message('connectionChanged'))
+        for (const row of selected.slice(start, start + size)) row.box.checked = false
+      }
+    )
+    if (target !== connection) return
+    clearTabs(!$('reviewClose').hidden && !review)
+    report('status', summary(result))
   } catch (err) {
     if (target === connection) {
       if (err.message === message('invalidTags')) $('tags').setAttribute('aria-invalid', 'true')
-      report('status', (count || repeated ? summary({ count, repeated }) + '. ' : '') + err.message, true)
+      report('status', err.message, true)
     }
   } finally {
     for (const field of fields) field.disabled = false
@@ -258,11 +280,21 @@ $('selection').onsubmit = async (e) => {
 try {
   await read()
 } catch {
+  $('account').hidden = false
   report('connection', message('settingsError'), true)
 }
-connecting(false)
-if (!$('pairing').hidden) $('key').focus()
-else if (sourceId && /^\d+$/.test(sourceId)) {
+if (connection && review) {
+  document.title = message('collection') + ' · Polka'
+  const target = connection
+  const result = await chrome.runtime.sendMessage({ review }).catch(() => null)
+  $('list').disabled = false
+  if (target === connection && result?.records && !result.error) {
+    listPages(result.records)
+  } else if (target === connection) {
+    report('status', result?.error || message('pageUnavailable'), true)
+    $('list').focus()
+  }
+} else if (connection && sourceId && /^\d+$/.test(sourceId)) {
   const target = connection
   try {
     const tab = await chrome.tabs.get(Number(sourceId))
@@ -271,3 +303,5 @@ else if (sourceId && /^\d+$/.test(sourceId)) {
     if (target === connection) report('status', message('pageUnavailable'), true)
   }
 }
+connecting(false)
+if (!$('pairing').hidden) $('key').focus()

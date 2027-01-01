@@ -44,6 +44,9 @@
     },
     "collection": {
       "description": "__MSG_collection__"
+    },
+    "tagged": {
+      "description": "__MSG_saveTagged__"
     }
   },
   "default_locale": "en"

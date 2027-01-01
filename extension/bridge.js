@@ -1,3 +1,5 @@
+import { containsAccessData } from './privacy.js'
+
 // chrome.i18n is available synchronously in both MV3 and the options page.
 export const message = (key, values) => globalThis.chrome?.i18n?.getMessage(key, values) ?? key
 
@@ -31,6 +33,24 @@ export function usable(url) {
   }
 }
 
+export function reviewable(tab) {
+  if (!usable(tab.url)) return false
+  const vimeo = /(^|\.)vimeo\.com$/i.test(new URL(tab.url).hostname)
+  return !containsAccessData(tab.url, vimeo) && !containsAccessData(tab.title || '', vimeo)
+}
+
+// Request access in the initiating user gesture, then release it before
+// opening the picker or contacting the library.
+export async function readTabs(query) {
+  const access = { permissions: ['tabs'] }
+  if (!(await chrome.permissions.request(access))) throw Error(message('noTabPermission'))
+  try {
+    return await chrome.tabs.query(query)
+  } finally {
+    await chrome.permissions.remove(access).catch(() => {})
+  }
+}
+
 export function pageEntry(tab, kind, info = {}) {
   const url = kind === 'link' ? info.linkUrl : kind === 'image' ? info.srcUrl : tab.url
   if (!usable(url)) throw Error(message('needPage'))
@@ -60,11 +80,33 @@ export function tagNames(text) {
 
 // A picker, screenshot or video lookup may outlive its original connection.
 // Check the destination again and keep that exact pair for the request.
-export async function sendCurrent(items, expected, tags) {
+export async function currentConnection(expected) {
   const { cfg } = await chrome.storage.local.get('cfg')
   if (!cfg || !expected || cfg.base !== expected.base || cfg.clip !== expected.clip)
     throw Error(message('connectionChanged'))
-  return send(items, cfg, tags)
+  return cfg
+}
+
+export async function sendCurrent(items, expected, tags) {
+  return send(items, await currentConnection(expected), tags)
+}
+
+export async function sendBatches(items, target, tags, confirmed) {
+  let count = 0,
+    repeated = 0
+  try {
+    for (let i = 0; i < items.length; i += 250) {
+      const batch = items.slice(i, i + 250)
+      const r = await sendCurrent(batch, target, tags)
+      count += r.count
+      repeated += r.repeated
+      confirmed?.(i, batch.length)
+    }
+    return { count, repeated }
+  } catch (err) {
+    if (count || repeated) throw Error(summary({ count, repeated }) + '. ' + err.message)
+    throw err
+  }
 }
 
 // Translate errors sent by older local servers. Preserve unexpected details for troubleshooting.

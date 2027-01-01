@@ -11,6 +11,9 @@
   "save": {
     "message": "保存网页"
   },
+  "saveTabs": {
+    "message": "保存网页或选中的标签页"
+  },
   "saveTagged": {
     "message": "为网页添加标签并保存…"
   },
@@ -74,7 +77,7 @@
     }
   },
   "saveHelp": {
-    "message": "点击 Polka 图标将网页存到收件箱。右键点击即可保存摘录或链接。"
+    "message": "点击 Polka 图标或使用快捷键，将选中的所有标签页直接保存到收件箱。右键点击即可保存摘录或链接。"
   },
   "videoHelp": {
     "message": "可为 YouTube、Vimeo 和直接打开的视频文件保存指向当前播放位置的链接。视频仍保留在原网站。"
@@ -145,6 +148,14 @@
   },
   "repeated": {
     "message": "已存在 · $count$ 项",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "skipped": {
+    "message": "已跳过 · $count$",
     "placeholders": {
       "count": {
         "content": "$1"

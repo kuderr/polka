@@ -11,6 +11,9 @@
   "save": {
     "message": "ページを保存"
   },
+  "saveTabs": {
+    "message": "ページまたは選択したタブを保存"
+  },
   "saveTagged": {
     "message": "ページにタグを付けて保存…"
   },
@@ -74,7 +77,7 @@
     }
   },
   "saveHelp": {
-    "message": "Polka のアイコンでページを受信トレイに保存します。引用やリンクは右クリックで保存できます。"
+    "message": "Polka のアイコンまたはショートカットで、選択したタブをすべて受信トレイに保存します。引用やリンクは右クリックで保存できます。"
   },
   "videoHelp": {
     "message": "YouTube、Vimeo、直接開いた動画ファイルの現在の再生位置をリンクとして保存できます。動画自体はサイトに残ります。"
@@ -145,6 +148,14 @@
   },
   "repeated": {
     "message": "保存済み · $count$ 件",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "skipped": {
+    "message": "スキップ · $count$",
     "placeholders": {
       "count": {
         "content": "$1"

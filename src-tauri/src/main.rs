@@ -1,4 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+#[cfg(target_os = "macos")]
+mod capture_focus;
 mod folder_commands;
 mod updates;
 #[cfg(any(windows, test))]
@@ -88,6 +90,8 @@ async fn quick(app: tauri::AppHandle) -> Result<(), String> {
     let session = app.state::<updates::windows::Session>();
     #[cfg(windows)]
     let _capture = session.capture_or_install()?;
+    #[cfg(target_os = "macos")]
+    capture_focus::remember(&app);
     if let Some(w) = app.get_webview_window("capture") {
         let _ = w.show();
         let _ = w.unminimize();
@@ -306,6 +310,8 @@ fn main() {
             download
         ])
         .setup(|app| {
+            #[cfg(target_os = "macos")]
+            app.manage(capture_focus::Origin::default());
             #[cfg(windows)]
             app.manage(updates::windows::Session::default());
             let lib = Library::open(default_dir())?;
@@ -384,6 +390,17 @@ fn main() {
         .build(context)
         .map(|app| {
             app.run(|handle, event| {
+                #[cfg(target_os = "macos")]
+                if let tauri::RunEvent::WindowEvent {
+                    label,
+                    event: tauri::WindowEvent::CloseRequested { .. },
+                    ..
+                } = &event
+                {
+                    if label == "capture" {
+                        capture_focus::restore(handle);
+                    }
+                }
                 if matches!(event, tauri::RunEvent::Exit) {
                     if let Some(lib) = handle.try_state::<polka_core::store::Shared>() {
                         folder_commands::finish(lib.inner().clone());

@@ -11,6 +11,9 @@
   "save": {
     "message": "Save page"
   },
+  "saveTabs": {
+    "message": "Save page or selected tabs"
+  },
   "saveTagged": {
     "message": "Save page with tags…"
   },
@@ -74,7 +77,7 @@
     }
   },
   "saveHelp": {
-    "message": "Click the Polka icon to save a page to your inbox. Right-click a quote or link to save it."
+    "message": "Click the Polka icon or use the shortcut to save all selected tabs directly to your inbox. Right-click a quote or link to save it."
   },
   "videoHelp": {
     "message": "On YouTube, Vimeo or a video file opened directly, save a link to the current second. The video itself stays on the site."
@@ -145,6 +148,14 @@
   },
   "repeated": {
     "message": "Already saved · $count$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "skipped": {
+    "message": "Skipped · $count$",
     "placeholders": {
       "count": {
         "content": "$1"

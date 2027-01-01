@@ -9,7 +9,7 @@
   <body>
     <main>
       <h1><img src="32.png" alt="" width="32" height="32" />Polka</h1>
-      <section>
+      <section id="account">
         <h2 data-msg="connection"></h2>
         <div id="pairing">
           <p data-msg="connectHelp"></p>
@@ -41,7 +41,7 @@
         </div>
         <dl id="commands">
           <div>
-            <dt data-msg="save"></dt>
+            <dt data-msg="saveTabs"></dt>
             <dd><kbd data-command="_execute_action"></kbd></dd>
           </div>
           <div>
@@ -56,6 +56,10 @@
             <dt data-msg="collection"></dt>
             <dd><kbd data-command="collection"></kbd></dd>
           </div>
+          <div>
+            <dt data-msg="saveTagged"></dt>
+            <dd><kbd data-command="tagged"></kbd></dd>
+          </div>
         </dl>
         <p id="shortcutHelp" role="status"></p>
         <p data-msg="saveHelp"></p>
@@ -66,6 +70,7 @@
           <h2 id="tabTitle" data-msg="tabs"></h2>
           <button type="button" class="text" id="reviewClose" hidden data-msg="close"></button>
         </div>
+        <p id="destination"></p>
         <p id="tabHelp" data-msg="tabHelp"></p>
         <button id="list" class="sub" disabled data-msg="chooseTabs"></button>
         <div id="filters" hidden>
