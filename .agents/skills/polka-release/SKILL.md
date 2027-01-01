@@ -9,6 +9,8 @@ Start with the [README](../../../README.md), [verification report](../../../docs
 
 Run the data tests and the scenario with two browser clients. Test importing folders, a batch of URLs, files and study plans. Restore a backup. On desktop, check launch, closing to the system tray and quick capture. Compare the checksums of the packaged files. Exclude the working profile, keys and tool caches.
 
+For changed library workflows, report the matching MCP calls and minimum access, any intentional device-only behavior and any missing capability. Verify the [same task in both clients](../polka-library/SKILL.md#check-the-same-task-in-the-ui-and-mcp) on isolated data. Distinguish tool discovery, a successful call and a result visible in the other client.
+
 On Windows, give the test build an isolated WebView2 profile. Verify the running executable path and check for a resident tray instance before attributing behavior to an installer. Use a disposable machine for replacement tests. Check cancellation, tampered downloads, explicit installation and launch failure without changing the owner’s installation.
 
 Report actual launches separately from package structure checks. If the target operating system is unavailable, provide reproducible native build instructions and identify the tests you could not run. Report the publisher signature and notarization status. Never use someone else’s keys.
