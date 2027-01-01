@@ -47,7 +47,7 @@ node prototypes/find-and-resume/checks/run.mjs webkit
 node prototypes/find-and-resume/checks/layout.mjs chromium
 ```
 
-Local results on macOS with Node 25.6.1 and separate Playwright contexts follow. Each interaction run used reduced motion, blocked web requests, mocked clipboard access and checked for page and console errors. The narrow configuration simulated touch.
+Local results on macOS with Node 25.6.1 and separate Playwright contexts follow. Each interaction run used reduced motion, blocked web requests, mocked clipboard access and checked for page and console errors. The narrow configuration simulated touch. Desktop Chromium and Firefox used pointer clicks. Desktop WebKit used keyboard activation for buttons and the checkbox after an intermittent coordinate error in Playwright’s click interceptor. All three exercised pointer dragging and keyboard resizing.
 
 | Engine | 1,280 × 835, light | 360 × 760, dark |
 | --- | --- | --- |

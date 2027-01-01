@@ -11,7 +11,13 @@ const run = async (w, h, theme) => {
   const l = (s) => page.locator(s)
   const click = async (target) => {
     const el = typeof target === 'string' ? btn(target) : target
-    await (mobile ? el.tap() : el.click())
+    if (mobile) return el.tap()
+    if (engine !== 'webkit') return el.click()
+    // WebKit can deliver non-finite coordinates to Playwright's click interceptor.
+    // Exercise native keyboard activation on this desktop configuration.
+    await el.scrollIntoViewIfNeeded()
+    assert.ok(await el.isEnabled(), 'disabled target ' + el)
+    await el.press((await el.evaluate((n) => n.matches('input[type=checkbox]'))) ? 'Space' : 'Enter')
   }
   const scene = async (id) => {
     if (w <= 880) await l('.mobileNav select').selectOption(id)
@@ -191,7 +197,7 @@ const run = async (w, h, theme) => {
         .then((v) => v.includes('## Экспозиция')),
       'full markdown'
     )
-    await click(l('label:has(input[type=checkbox])'))
+    await click(l('label input[type=checkbox]'))
     await check(
       l('.clipboard')
         .inputValue()
