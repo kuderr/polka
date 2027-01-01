@@ -26,7 +26,12 @@ function SelectTrigger({ className, children, ...props }: ComponentProps<typeof 
   )
 }
 
-function SelectContent({ children, className, ...props }: ComponentProps<typeof SelectPrimitive.Content>) {
+function SelectContent({
+  children,
+  className,
+  scrollButtons = true,
+  ...props
+}: ComponentProps<typeof SelectPrimitive.Content> & { scrollButtons?: boolean }) {
   return (
     <SelectPrimitive.Portal>
       <SelectPrimitive.Content
@@ -38,13 +43,17 @@ function SelectContent({ children, className, ...props }: ComponentProps<typeof 
         className={cn('overflow-hidden rounded-xl border bg-popover text-popover-foreground', className)}
         {...props}
       >
-        <SelectPrimitive.ScrollUpButton className="flex justify-center py-1 text-muted-foreground">
-          <ChevronUp className="size-4" />
-        </SelectPrimitive.ScrollUpButton>
+        {scrollButtons && (
+          <SelectPrimitive.ScrollUpButton className="flex justify-center py-1 text-muted-foreground">
+            <ChevronUp className="size-4" />
+          </SelectPrimitive.ScrollUpButton>
+        )}
         <SelectPrimitive.Viewport className="p-1">{children}</SelectPrimitive.Viewport>
-        <SelectPrimitive.ScrollDownButton className="flex justify-center py-1 text-muted-foreground">
-          <ChevronDown className="size-4" />
-        </SelectPrimitive.ScrollDownButton>
+        {scrollButtons && (
+          <SelectPrimitive.ScrollDownButton className="flex justify-center py-1 text-muted-foreground">
+            <ChevronDown className="size-4" />
+          </SelectPrimitive.ScrollDownButton>
+        )}
       </SelectPrimitive.Content>
     </SelectPrimitive.Portal>
   )

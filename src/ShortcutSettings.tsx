@@ -346,7 +346,8 @@ function TouchKeys({ set }: { set: (value: string) => void }) {
         <SelectTrigger aria-label={tr('Клавиша')}>
           <SelectValue placeholder={tr('Клавиша')} />
         </SelectTrigger>
-        <SelectContent data-touch-keys="">
+        {/* A scroll button appearing after a swipe moves the key under the finger. */}
+        <SelectContent data-touch-keys="" scrollButtons={false}>
           {[
             ...Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZ', (s) => 'Key' + s),
             ...Array.from('0123456789', (s) => 'Digit' + s),
