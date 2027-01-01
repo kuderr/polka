@@ -20,6 +20,8 @@ Write only when the user asks. A review or a draft stays in chat. The stricter o
 
 For `search_materials`, omit `folder` for the whole library, use `0` for Inbox or pass a folder ID to include its descendants. For `add_materials`, omitted `folder` means Inbox. For `create_board`, `scope` is a folder ID, `0` for All items or `-1` for Inbox.
 
+Use the connected tool schemas to verify that the requested scope, ordering and side effects can be expressed. If the UI can do more, identify the precise gap. Report partial results and any local filtering. Never silently search a wider scope, change permissions, or replace a missing action with a more destructive one.
+
 ## Search and explain
 
 1. Search with short queries. Use `list_tags` for tag IDs. Filter with `tag_ids` and `tag_mode` of `any` or `all`, or use `untagged` without IDs. Follow `next_offset` as `offset` with the same filters.
