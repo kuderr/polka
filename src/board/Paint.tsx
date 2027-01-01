@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
-import { useReactFlow } from '@xyflow/react'
+import { useReactFlow, useViewport } from '@xyflow/react'
 import {
   inkBlock,
   inkPath,
@@ -54,6 +54,7 @@ export function Paint({
     if (e.button !== 0 || draft.current) return
     e.preventDefault()
     e.currentTarget.setPointerCapture(e.pointerId)
+    e.currentTarget.classList.add('nowheel')
     const p = toPoint(e)
     draft.current = { pointer: e.pointerId, first: p, points: [[p.x, p.y]] }
   }
@@ -86,7 +87,7 @@ export function Paint({
       if (block) add(block)
     }
   }
-  const viewport = flow.getViewport()
+  const viewport = useViewport()
   return (
     <svg
       className={'paint-layer ' + (tool === 'text' ? 'text-layer' : '')}
@@ -96,6 +97,7 @@ export function Paint({
       onPointerDown={down}
       onPointerMove={move}
       onPointerUp={up}
+      onLostPointerCapture={(e) => e.currentTarget.classList.remove('nowheel')}
       onPointerCancel={() => {
         preview.current?.removeAttribute('d')
         draft.current = null

@@ -155,16 +155,29 @@
   cursor: crosshair;
   pointer-events: all !important;
 }
-.work-area.tool-erase .react-flow__node,
-.work-area.tool-erase .react-flow__edge {
+.work-area.tool-erase :is(.react-flow__node, .react-flow__edge):not(.outside-focus) {
   cursor: crosshair;
   pointer-events: all !important;
 }
-.work-area.tool-erase .react-flow__node:hover .board-block {
+.work-area.tool-erase :is(.port, .react-flow__edgeupdater) {
+  pointer-events: none !important;
+  visibility: hidden;
+}
+.work-area.tool-erase .react-flow__pane {
+  cursor: crosshair;
+}
+.erase-box {
+  position: absolute;
+  z-index: 4;
+  border: 1px solid var(--destructive);
+  background: color-mix(in srgb, var(--destructive) 10%, transparent);
+  pointer-events: none;
+}
+.work-area.tool-erase .react-flow__node:is(:hover, [data-erasing]) .board-block {
   outline: 2px solid var(--destructive);
   outline-offset: 3px;
 }
-.work-area.tool-erase .react-flow__edge:hover .react-flow__edge-path {
+.work-area.tool-erase .react-flow__edge:is(:hover, [data-erasing]) .react-flow__edge-path {
   stroke: var(--destructive) !important;
 }
 .work-area.tool-pan .react-flow__node,

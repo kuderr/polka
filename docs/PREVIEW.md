@@ -2,6 +2,10 @@
 
 This companion to the [user guide](GUIDE.md) covers changes since Polka 1.4.0. See the [verification report](STATUS.md) for completed checks and platform limitations.
 
+## Board gestures in 1.5.2
+
+Move two fingers together on the trackpad to pan a board or the expanded overview. Pinch to zoom. With the eraser selected, drag a box from empty space and release to remove the highlighted objects. Undo once to bring them all back. When you draw a connection or move either endpoint, aim anywhere on the target block to see which point will catch the line.
+
 ## Faster browsing in 1.5.1
 
 The shelf loads shorter excerpts from long notes. Search still checks the entire note, including text outside the excerpt. Opening, editing, copying and saving as Markdown use the complete text.

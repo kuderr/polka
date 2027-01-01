@@ -16,6 +16,7 @@ import {
   type Node,
   type NodeProps,
 } from '@xyflow/react'
+import { minZoom, maxZoom, useBoardGestures } from './useBoardGestures'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import type { Api } from '../api'
 import { tr } from '../i18n'
@@ -213,6 +214,7 @@ function Expanded({
 }: Pick<Props, 's' | 'open' | 'position'> & { overview: Overview }) {
   const flow = useReactFlow<MapNode>()
   const stage = useRef<HTMLDivElement>(null)
+  useBoardGestures(stage, manual)
   const pointerFocus = useRef(false)
   const touched = useRef(false)
   const [fitted, setFitted] = useState('')
@@ -366,8 +368,10 @@ function Expanded({
           nodes={nodes}
           edges={edges}
           nodeTypes={nodeTypes}
-          minZoom={0.001}
-          maxZoom={3.5}
+          minZoom={minZoom}
+          maxZoom={maxZoom}
+          panOnScroll
+          panOnScrollSpeed={1}
           onInit={(instance) => {
             labels(instance.getZoom())
             start(true)
@@ -375,7 +379,7 @@ function Expanded({
           onMoveStart={(event) => {
             if (event) manual()
           }}
-          onMoveEnd={(_, view) => labels(view.zoom)}
+          onMoveEnd={() => labels(flow.getZoom())}
           nodesDraggable={false}
           nodesConnectable={false}
           nodesFocusable={false}

@@ -4,6 +4,7 @@ import { LayoutGrid, Plus, Presentation, Tags } from 'lucide-react'
 import {
   ReactFlow,
   useReactFlow,
+  useReactFlowStoreApi,
   Background,
   BackgroundVariant,
   ConnectionMode,
@@ -25,6 +26,7 @@ import { reduced } from '../Motion'
 import { Context, nodeTypes, edgeTypes, type CardNode, type LinkEdge, pack, withPorts } from './Flow'
 import { useBoardView } from './useBoardView'
 import { cameraRequests } from './cameraRequests'
+import { minZoom, maxZoom, useBoardGestures } from './useBoardGestures'
 import { useBoardFind } from './BoardFind'
 import { useBoardLinks } from './BoardLinks'
 import { useNeighbors } from './Neighbors'
@@ -38,6 +40,8 @@ import { canvasActions, selectionActions } from './actions'
 import { resolveShortcut, shortcutLabel } from '../shortcuts.ts'
 import { dragKind, dragIds } from '../drag'
 import { Paint } from './Paint'
+import { EraseBox } from './EraseBox'
+import { ConnectionPreview, nearestPort } from './ConnectionPreview'
 import type { BoardProps } from './Board'
 import type { BoardDocument } from './document'
 import {
@@ -58,9 +62,6 @@ import {
 
 type Props = BoardProps & { doc: BoardDocument; snap: boolean }
 const motion = () => (reduced() ? 0 : 225)
-// A 12,000 px board needs less than 4% to show both ends on a phone.
-const minZoom = 0.001
-const maxZoom = 3.5
 const openOverlay = () =>
   document.querySelector(
     '[data-state="open"]:is([role=menu],[role=listbox],[role=dialog],[role=alertdialog],[data-slot=popover-content])'
@@ -96,6 +97,19 @@ export function Canvas({ s, shelf, doc, show, blocked, snap, findLibrary }: Prop
   const [tool, setTool] = useState<Tool>('select')
   const [picker, toggle] = useState<boolean | Point>(false)
   const [connecting, connect] = useState('')
+  const { optionsStore, connectionStore } = useReactFlowStoreApi()
+  const reconnect = useRef<Wire | undefined>(undefined)
+  const canceled = useRef(false)
+  function cancelWire() {
+    const { connection, connectionClickStartHandle } = connectionStore.getState()
+    if (connectionClickStartHandle) optionsStore.getState().updateConnectionClickStart(null)
+    if (connection.inProgress) {
+      reconnect.current = undefined
+      canceled.current = true
+      optionsStore.getState().cancelConnection()
+    }
+    return connection.inProgress || !!connectionClickStartHandle
+  }
   const [label, caption] = useState<Wire>()
   const [backgroundOpen, showBackground] = useState(false)
   const [fill, setFill] = useState<Tone>('yellow'),
@@ -118,6 +132,11 @@ export function Canvas({ s, shelf, doc, show, blocked, snap, findLibrary }: Prop
   } | null>(null)
   const outsideClick = useRef('')
   const [requests] = useState(cameraRequests)
+  function manual() {
+    spaceNode.current = null
+    requests.begin()
+  }
+  useBoardGestures(surface, manual)
   const paint = tool === 'ink' || tool === 'note' || tool === 'text' || isShape(tool)
   const darkInk = tool === 'ink' || tool === 'text' || tool === 'connect'
   const tone = darkInk ? pen : fill
@@ -515,7 +534,7 @@ export function Canvas({ s, shelf, doc, show, blocked, snap, findLibrary }: Prop
     [items, s.api, view.marking, tool, g.editing, connecting, show, g.write, g.finish, locale]
   )
   function link(from: string, to: string, start?: string | null, end?: string | null, old?: Wire) {
-    if (from === to) return
+    if (from === to || (view.area && (!view.area.nodes.has(from) || !view.area.nodes.has(to)))) return
     const scene = pack(g.current.current)
     const a = scene.nodes.find((n) => n.id === from),
       b = scene.nodes.find((n) => n.id === to)
@@ -542,7 +561,7 @@ export function Canvas({ s, shelf, doc, show, blocked, snap, findLibrary }: Prop
     g.changeWire(wire)
   }
   function connectPair(c: Connection, old?: Wire) {
-    link(c.source, c.target, c.sourceHandle, c.targetHandle, old)
+    if (!canceled.current) link(c.source, c.target, c.sourceHandle, c.targetHandle, old)
   }
   function zoomBy(n: number) {
     const target = requests.zoom(n, flow.getZoom(), minZoom, maxZoom)
@@ -633,7 +652,7 @@ export function Canvas({ s, shelf, doc, show, blocked, snap, findLibrary }: Prop
       }
       if (e.key === 'Escape') {
         if (e.repeat) return
-        if (picker || connecting || tool !== 'select') choose('select')
+        if (cancelWire() || picker || connecting || tool !== 'select') choose('select')
         else if (view.focused) view.stop()
         else if (view.direction) view.setDirection()
         else g.select(new Set())
@@ -732,10 +751,12 @@ export function Canvas({ s, shelf, doc, show, blocked, snap, findLibrary }: Prop
       )
         view.follow(node.dataset.id)
     }
+    window.addEventListener('blur', cancelWire)
     window.addEventListener('keydown', key)
     window.addEventListener('keyup', up)
     window.addEventListener('blur', reset)
     return () => {
+      window.removeEventListener('blur', cancelWire)
       window.removeEventListener('keydown', key)
       window.removeEventListener('keyup', up)
       window.removeEventListener('blur', reset)
@@ -875,15 +896,16 @@ export function Canvas({ s, shelf, doc, show, blocked, snap, findLibrary }: Prop
                   if (surface.current && !find.origin.current) fit(undefined, true)
                 })
             }}
+            onMoveStart={(event) => {
+              if (event) manual()
+            }}
             onMove={(event, v) => {
               // The automatic fit on entry can still be animating when Space is pressed.
-              if (event) {
-                spaceNode.current = null
-                requests.begin()
-              }
+              if (event) manual()
               setZoom(v.zoom)
             }}
-            onMoveEnd={(_, v) => {
+            onMoveEnd={() => {
+              // Scroll-end notifications can arrive after another gesture or a fit.
               updateImages()
               if (
                 !view.original.current &&
@@ -891,13 +913,38 @@ export function Canvas({ s, shelf, doc, show, blocked, snap, findLibrary }: Prop
                 !find.origin.current &&
                 doc.file.id
               )
-                localStorage.setItem(viewportKey + doc.file.id, JSON.stringify(v))
+                localStorage.setItem(viewportKey + doc.file.id, JSON.stringify(flow.getViewport()))
+            }}
+            onConnectStart={() => {
+              canceled.current = false
             }}
             onConnect={(c) => connectPair(c)}
+            onReconnectStart={(_, edge) => {
+              reconnect.current = edge.data?.wire
+            }}
             onReconnect={(edge, c) => connectPair(c, edge.data?.wire)}
+            onConnectEnd={(event, state) => {
+              const old = reconnect.current
+              reconnect.current = undefined
+              const skip = canceled.current
+              canceled.current = false
+              if (skip || state.isValid || !state.fromNode || !state.fromHandle) return
+              const point = 'changedTouches' in event ? event.changedTouches[0] : event
+              if (!point) return
+              const fixed = state.fromNode.id
+              const port = nearestPort({ x: point.clientX, y: point.clientY }, fixed)
+              if (!port) return
+              if (state.fromHandle.type === 'target')
+                link(port.id, fixed, port.side, state.fromHandle.id, old)
+              else link(fixed, port.id, state.fromHandle.id, port.side, old)
+            }}
             connectionMode={ConnectionMode.Loose}
+            connectionLineComponent={ConnectionPreview}
             connectionLineStyle={{ stroke: 'var(--bright)', strokeWidth: 2 }}
-            isValidConnection={(c) => c.source !== c.target}
+            isValidConnection={(c) =>
+              c.source !== c.target &&
+              (!view.area || (view.area.nodes.has(c.source) && view.area.nodes.has(c.target)))
+            }
             nodeDragThreshold={3}
             onNodeDragStart={() => {
               // A short drag inside one snap cell can still produce a click.
@@ -909,7 +956,7 @@ export function Canvas({ s, shelf, doc, show, blocked, snap, findLibrary }: Prop
             elevateEdgesOnSelect={false}
             panOnDrag={hand || tool === 'select' || tool === 'connect'}
             panActivationKeyCode="Space"
-            selectionKeyCode="Shift"
+            selectionKeyCode={tool === 'erase' ? null : 'Shift'}
             multiSelectionKeyCode={['Meta', 'Control', 'Shift']}
             selectionMode={SelectionMode.Partial}
             deleteKeyCode={null}
@@ -917,7 +964,8 @@ export function Canvas({ s, shelf, doc, show, blocked, snap, findLibrary }: Prop
             snapGrid={[20, 20]}
             zoomOnDoubleClick={false}
             autoPanOnNodeFocus={false}
-            zoomOnScroll
+            panOnScroll
+            panOnScrollSpeed={1}
             zoomOnPinch
             onPaneClick={(e) => {
               if (picker) toggle(false)
@@ -981,7 +1029,7 @@ export function Canvas({ s, shelf, doc, show, blocked, snap, findLibrary }: Prop
               } else if (b.kind !== 'ink') g.edit(n.id)
             }}
             onEdgeClick={(_, w) => {
-              if (tool === 'erase') g.remove(new Set([w.id]))
+              if (tool === 'erase' && !w.data?.outside) g.remove(new Set([w.id]))
             }}
             onEdgeDoubleClick={(_, w) => caption(w.data!.wire)}
             onNodeContextMenu={(e, n) => {
@@ -1010,6 +1058,9 @@ export function Canvas({ s, shelf, doc, show, blocked, snap, findLibrary }: Prop
       </DirectionContext.Provider>
       {directions.panels}
       {find.bar}
+      {tool === 'erase' && !hand && !find.active && !blocked && (
+        <EraseBox surface={surface} graph={find.graph} remove={g.remove} />
+      )}
       {paint && !hand && (
         <Paint
           key={tool}

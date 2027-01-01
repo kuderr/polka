@@ -457,7 +457,7 @@ export function Tools({
         </div>
       )}
       {tool === 'erase' && (
-        <div className="board-hint">{tr('Нажми на объект, чтобы убрать его с доски')}</div>
+        <div className="board-hint">{tr('Нажми на объект или обведи его рамкой целиком')}</div>
       )}
     </>
   )
