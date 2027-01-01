@@ -94,11 +94,7 @@ export function RemovedObjects({ s, shelf }: Props) {
     await s.refresh()
     setConfirm(undefined)
     setBusy(false)
-    // Removing the last row can unmount this view and its section switch.
-    // Resolve the fallback after React has rendered the newly selected view.
-    requestAnimationFrame(() => {
-      if (document.activeElement === document.body) focusTrashControl(returnTo.current)
-    })
+    shelf.restoreTrashFocus(() => focusTrashControl(returnTo.current))
     if (result === null)
       toast.success(kind === 'board' ? tr('Доска удалена навсегда') : tr('Удалено навсегда'))
     else if (result) {

@@ -10,6 +10,8 @@ The [first trial on main](https://github.com/kuderr/polka/actions/runs/531200162
 
 Windows ran both NSIS probes after separating the PowerShell switch name from the uninstaller path. The WebView2 test also requires an explicit pass for preserving an unsaved draft while setup runs. The trial missed that scenario, so the isolated Windows launcher now passes those settings through a Node environment file.
 
+Firefox also lost focus after restoring the last study list in Trash. An early animation frame reproduced the loss. Focus restoration now runs in the surviving shelf after React commits the updated rows. The early-frame case and 288 Trash layout cases passed in Firefox. Folder, study list and board recovery and removal passed in Chromium, Firefox and WebKit.
+
 The local Chromium site test passed for all eight languages. These checks do not establish native installation or publication. See [GitHub Actions](https://github.com/kuderr/polka/actions/workflows/release.yml) for the corresponding package builds.
 
 ## Development after 1.4.0
