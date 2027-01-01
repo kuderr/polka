@@ -12,6 +12,7 @@ import {
   skipReason,
   tagNames,
 } from './bridge.js'
+import { resultLines, updateMenu } from './feedback.js'
 const $ = (id) => document.getElementById(id)
 const params = new URLSearchParams(location.search)
 const sourceId = params.get('save')
@@ -396,6 +397,7 @@ $('selection').onsubmit = async (e) => {
     if (target !== connection) return
     clearTabs(!!sourceId)
     report('status', summary(result))
+    void updateMenu(chrome.extension.inIncognitoContext ? [] : resultLines(result)).catch(() => {})
   } catch (err) {
     if (target === connection) {
       if (err.message === message('invalidTags')) $('tags').setAttribute('aria-invalid', 'true')

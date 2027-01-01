@@ -102,6 +102,7 @@ assets!(
     "128.png",
     "background.js",
     "bridge.js",
+    "feedback.js",
     "options.css",
     "options.html",
     "options.js",

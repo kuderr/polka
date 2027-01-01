@@ -138,6 +138,9 @@
       }
     }
   },
+  "lastSave": {
+    "message": "前回の保存結果"
+  },
   "added": {
     "message": "追加 · $count$ 件",
     "placeholders": {

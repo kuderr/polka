@@ -138,6 +138,9 @@
       }
     }
   },
+  "lastSave": {
+    "message": "Último guardado"
+  },
   "added": {
     "message": "Añadidos · $count$",
     "placeholders": {

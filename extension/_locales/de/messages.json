@@ -138,6 +138,9 @@
       }
     }
   },
+  "lastSave": {
+    "message": "Zuletzt gespeichert"
+  },
   "added": {
     "message": "Hinzugefügt · $count$",
     "placeholders": {

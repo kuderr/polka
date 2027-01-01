@@ -169,7 +169,7 @@ try {
   assert.equal(await worker.evaluate(async () => !!(await chrome.storage.local.get('cfg')).cfg), false)
   assert.deepEqual(messages, [])
   console.log(
-    'EXTENSION PASS · real MV3 worker, shortcut remap, delayed storage, scoped key, optional tags, tab picker, highlighted tabs, private tabs skipped, explicit quotes, screenshot, reconnect, stale destination refused, unlink. Shortcut and menu events dispatched in worker, tabs grant simulated.'
+    'EXTENSION PASS · real MV3 worker, shortcut remap, delayed storage, scoped key, optional tags, tab picker, highlighted tabs, duplicate and skip notices, menu fallback, explicit quotes, screenshot, reconnect, stale destination refused, unlink. Shortcut and menu events dispatched in worker, tabs grant simulated.'
   )
 } finally {
   await ctx?.close()

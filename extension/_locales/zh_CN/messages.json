@@ -138,6 +138,9 @@
       }
     }
   },
+  "lastSave": {
+    "message": "上次保存"
+  },
   "added": {
     "message": "已添加 · $count$ 项",
     "placeholders": {

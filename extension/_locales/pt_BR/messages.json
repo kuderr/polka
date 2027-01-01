@@ -138,6 +138,9 @@
       }
     }
   },
+  "lastSave": {
+    "message": "Último salvamento"
+  },
   "added": {
     "message": "Adicionados · $count$",
     "placeholders": {

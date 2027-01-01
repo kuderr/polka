@@ -134,6 +134,12 @@ export async function checkTabActions(ctx, page, worker, server, msg) {
   await worker.evaluate(() => {
     const request = chrome.permissions.request.bind(chrome.permissions)
     const remove = chrome.permissions.remove.bind(chrome.permissions)
+    const update = chrome.contextMenus.update.bind(chrome.contextMenus)
+    self.resultMenu = {}
+    chrome.contextMenus.update = async (id, info) => {
+      await update(id, info)
+      self.resultMenu[id] = info
+    }
     self.access = { requests: 0, releases: 0 }
     chrome.permissions.request = async (value) => {
       if (value.permissions?.join() !== 'tabs') throw Error('Unexpected permission')
@@ -166,6 +172,31 @@ export async function checkTabActions(ctx, page, worker, server, msg) {
     )
   const trigger = (testAction, tab, extra = {}) =>
     page.evaluate((payload) => chrome.runtime.sendMessage(payload), { testAction, tab, ...extra })
+  const notice = async (tab) => {
+    const [{ result }] = await worker.evaluate(
+      (tabId) =>
+        chrome.scripting.executeScript({
+          target: { tabId },
+          func: () =>
+            Array.from(document.body.children)
+              .map((el) => chrome.dom.openOrClosedShadowRoot(el)?.querySelector('[role="status"]'))
+              .filter(Boolean)
+              .map((box) => box.innerText),
+        }),
+      tab.id
+    )
+    return result
+  }
+  const checkNotice = async (tab, lines) => {
+    const expected = lines.length ? [['Polka', ...lines].join('\n')] : []
+    let actual
+    for (let i = 0; i < 50; i++) {
+      actual = await notice(tab)
+      if (JSON.stringify(actual) === JSON.stringify(expected)) break
+      await wait(50)
+    }
+    assert.deepEqual(actual, expected)
+  }
   const badge = async (tab, text) => {
     let actual
     for (let i = 0; i < 80; i++) {
@@ -186,14 +217,17 @@ export async function checkTabActions(ctx, page, worker, server, msg) {
   const first = await select([0])
   await trigger('action', first)
   await badge(first, '✓')
+  await checkNotice(first, [])
   assert.deepEqual(await worker.evaluate(() => self.access), { requests: 0, releases: 0 })
   const count = ctx.pages().length
   const multi = await select([1, 2])
   await trigger('action', multi, { deny: true })
   await badge(multi, '!')
+  await checkNotice(multi, [await msg('noTabPermission')])
   assert.equal((await server.rpc('state')).items.length, before + 1)
   await trigger('action', multi)
   await badge(multi, '2')
+  await checkNotice(multi, [])
   assert.equal(ctx.pages().length, count)
   assert.deepEqual(
     (await server.rpc('state')).items
@@ -206,17 +240,46 @@ export async function checkTabActions(ctx, page, worker, server, msg) {
   const title = (tab) => worker.evaluate((tabId) => chrome.action.getTitle({ tabId }), tab.id)
   await trigger('action', await select([1, 2, 4]))
   await badge(multi, '0/3')
-  assert.equal(
-    await title(multi),
-    (await msg('added', '0')) +
-      '   ' +
-      (await msg('repeated', '2')) +
-      '\n' +
-      (await msg('protectedTabs', '1'))
+  const blocked = await msg('protectedTabs', '1')
+  const duplicate = await msg('repeated', '1')
+  assert.equal(await title(multi), (await msg('repeated', '2')) + '\n' + blocked)
+  await checkNotice(multi, [await msg('repeated', '2'), blocked])
+  await pages[1].setViewportSize({ width: 360, height: 740 })
+  await pages[1].emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' })
+  await pages[1].evaluate(() => {
+    const editor = document.createElement('input')
+    editor.id = 'draft'
+    document.body.prepend(editor)
+    editor.focus()
+  })
+  await trigger('action', await select([1, 4]))
+  await badge(multi, '0/2')
+  await checkNotice(multi, [duplicate, blocked])
+  assert.equal(await title(multi), duplicate + '\n' + blocked)
+  assert(await pages[1].evaluate(() => document.activeElement?.id === 'draft'))
+  assert(
+    await pages[1].evaluate(() => {
+      const host = document.body.lastElementChild
+      return (
+        !host.shadowRoot &&
+        !host.textContent &&
+        !host.contains(document.elementFromPoint(innerWidth - 30, 40))
+      )
+    })
   )
+  await pages[1].screenshot({ path: path.join(result, 'extension-reasons.png') })
+  const menu = await worker.evaluate(() => self.resultMenu)
+  assert(menu.result.visible)
+  assert.deepEqual(menu['result-1'], { title: duplicate, visible: true })
+  assert.deepEqual(menu['result-2'], { title: blocked, visible: true })
   await trigger('action', await select([1, 2]))
   await badge(multi, '=')
-  assert.ok((await title(multi)).includes(await msg('repeated', '2')))
+  await checkNotice(multi, [await msg('repeated', '2')])
+  await page.evaluate(async (id) => {
+    const { clearForScreenshot } = await import('./feedback.js')
+    await clearForScreenshot(id)
+  }, multi.id)
+  await checkNotice(multi, [])
   await trigger('action', multi, { changeSelection: other.id })
   await badge(multi, '!')
   assert.equal((await server.rpc('state')).items.length, before + 3)
@@ -256,12 +319,68 @@ export async function checkTabActions(ctx, page, worker, server, msg) {
   await trigger('action', mixed)
   await badge(mixed, '1/2')
   assert.equal(await title(mixed), (await msg('added', '1')) + '\n' + (await msg('protectedTabs', '1')))
+  await checkNotice(mixed, [await msg('added', '1'), blocked])
+  await pages[3].screenshot({ path: path.join(result, 'extension-partial.png') })
+  assert.equal((await server.rpc('state')).items.length, before + 5)
+  // The protected page and the extension's own settings cannot be sent in
+  // a batch. Both reasons are available even without a server response.
+  const protectedPage = await select([4])
+  await worker.evaluate(
+    async ({ id, options }) => {
+      const tabs = await chrome.tabs.query({ currentWindow: true })
+      const indexes = [tabs.find((t) => t.id === id).index, tabs.find((t) => t.url === options).index]
+      await chrome.tabs.highlight({ tabs: indexes })
+    },
+    { id: protectedPage.id, options: page.url() }
+  )
+  await trigger('action', protectedPage)
+  await badge(protectedPage, '!')
+  await checkNotice(protectedPage, [blocked, await msg('unsupported', '1')])
   assert.equal((await server.rpc('state')).items.length, before + 5)
   // An explicit single-page save is still possible after a batch skipped it.
   const explicit = await select([4])
   await trigger('action', explicit)
   await badge(explicit, '✓')
   assert.ok((await server.rpc('state')).items.some((item) => item.url === urls[4]))
+  // Server diagnostics can include private details. Keep them out of both
+  // the original page and the toolbar, even when the response is unexpected.
+  await worker.evaluate(() => {
+    const fetch = self.fetch
+    self.fetch = async (...args) => {
+      if (!String(args[0]).endsWith('/api/capture')) return fetch(...args)
+      self.fetch = fetch
+      return Response.json({ error: 'private diagnostic' }, { status: 500 })
+    }
+  })
+  await trigger('action', explicit)
+  await badge(explicit, '!')
+  await checkNotice(explicit, [await msg('notConfirmed')])
+  assert.equal(await title(explicit), await msg('notConfirmed'))
+  assert.equal(
+    await worker.evaluate(async () => (await chrome.storage.local.get('lastError')).lastError),
+    'private diagnostic'
+  )
+  // On sites where scripts are blocked, the original save and menu still work.
+  await worker.evaluate(() => {
+    const execute = chrome.scripting.executeScript
+    chrome.scripting.executeScript = async () => {
+      chrome.scripting.executeScript = execute
+      throw Error('Restricted page')
+    }
+  })
+  await trigger('action', await select([0]))
+  await badge(first, '=')
+  await checkNotice(first, [])
+  assert.equal(await title(first), duplicate)
+  assert.deepEqual(await worker.evaluate(() => self.resultMenu['result-1']), {
+    title: duplicate,
+    visible: true,
+  })
+  assert.equal(await worker.evaluate(() => self.resultMenu['result-2'].visible), false)
+  assert.equal(
+    await worker.evaluate(async () => (await chrome.storage.local.get('lastError')).lastError),
+    undefined
+  )
   const denied = await open('collection', await select([0, 1]), { deny: true })
   await denied.getByText(await msg('noTabPermission'), { exact: true }).waitFor()
   assert(await denied.locator('#list').evaluate((el) => document.activeElement === el))
@@ -565,9 +684,15 @@ export async function checkLocales(ext) {
   assert(!manifest.content_scripts)
   const keys = Object.keys(all[0]).sort()
   const sources = await Promise.all(
-    ['manifest.json', 'options.html', 'options.js', 'bridge.js', 'background.js', 'video.js'].map((name) =>
-      fs.readFile(path.join(ext, name), 'utf8')
-    )
+    [
+      'manifest.json',
+      'options.html',
+      'options.js',
+      'bridge.js',
+      'background.js',
+      'feedback.js',
+      'video.js',
+    ].map((name) => fs.readFile(path.join(ext, name), 'utf8'))
   )
   for (const key of keys) {
     assert(

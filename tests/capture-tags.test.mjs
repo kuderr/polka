@@ -122,7 +122,7 @@ test('tagged page action carries only a tab ID and rejects an old connection wit
       getURL: (path) => 'chrome-extension://polka/' + path,
     },
     contextMenus: { onClicked: listen('menu'), removeAll() {}, create: (info) => menus.push(info.id) },
-    storage: { local: { get: async () => ({ cfg }) } },
+    storage: { local: { get: async () => ({ cfg }) }, onChanged: listen('storage') },
     action: { onClicked: listen('click') },
     commands: { onCommand: listen('command') },
     tabs: { create: ({ url }) => urls.push(url) },

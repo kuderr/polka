@@ -138,6 +138,9 @@
       }
     }
   },
+  "lastSave": {
+    "message": "Last save"
+  },
   "added": {
     "message": "Added · $count$",
     "placeholders": {

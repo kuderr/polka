@@ -138,6 +138,9 @@
       }
     }
   },
+  "lastSave": {
+    "message": "Последнее сохранение"
+  },
   "added": {
     "message": "Добавлено · $count$",
     "placeholders": {
