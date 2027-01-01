@@ -138,9 +138,21 @@ try {
   await burst([1, 1, 1])
   await wait(45)
   await pan()
+  // D3 installs a temporary click.drag capture listener on window at
+  // mouseup. Even a new trusted click can arrive before its timer runs.
+  // Read the camera only once the viewport also matches the interrupted pan.
+  await page.waitForFunction(() => {
+    const renderer = document.querySelector('.react-flow__renderer')
+    const viewport = document.querySelector('.react-flow__viewport')
+    return (
+      renderer?.__zoom &&
+      viewport &&
+      !renderer.__transition &&
+      !window.__on?.some(({ type, name }) => type === 'click' && name === 'drag') &&
+      Math.abs(new DOMMatrix(getComputedStyle(viewport).transform).a - renderer.__zoom.k) < 0.00001
+    )
+  })
   const panned = await matrix()
-  // A pan briefly suppresses click events on window in D3. Use a new real
-  // pointer gesture here, not HTMLElement.click() inside that suppression turn.
   await button('Увеличить').click()
   await atZoom(Math.min(3.5, panned.zoom * 1.24))
 
