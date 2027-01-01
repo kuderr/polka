@@ -6,9 +6,11 @@ For a normal build from source, see [Development](GUIDE.md#development). This gu
 
 | Workflow | When it runs | What it does |
 | --- | --- | --- |
-| [CI](../.github/workflows/ci.yml) | Pull requests, most pushes to `main`, manual runs and calls from Release | Checks TypeScript, builds the shared client, runs Node and Rust tests, checks formatting and Clippy, tests the app in Chromium, Firefox and WebKit, exercises the extension and MCP, and runs load tests with 10,000 and 100,000 cards |
-| [Release](../.github/workflows/release.yml) | Changes to the Rust manifest, lockfile or listed startup files, installers, packaging scripts and tests on `main`, manual runs and version tags | Calls CI, builds on Windows, Debian and macOS, tests the packages and MCP, assembles downloads and writes SHA-256 checksums |
-| [Pages](../.github/workflows/pages.yml) | Relevant site changes on pull requests and `main`, successful Release runs and manual runs | Checks eight languages, keyboard controls, links and responsive layouts in three browsers. Deploys `site/` from `main` once matching downloads are available |
+| [CI](../.github/workflows/ci.yml) | Pull requests, most pushes to `main` and manual runs | Builds the shared client and server, checks Node and Rust, runs the server, extension, MCP, browser and load tests |
+| [Release](../.github/workflows/release.yml) | Packaging, startup or installer changes on `main`, manual branch runs and version tags | Branches build and test Windows, Debian and macOS packages in parallel with CI. A tag publishes the verified trial files |
+| [Pages](../.github/workflows/pages.yml) | Relevant site changes on pull requests and `main`, published releases and manual runs | Checks eight languages, keyboard controls, links and responsive layouts in three browsers. Deploys `site/` from `main` once matching downloads are available |
+
+CI uploads one Linux test server with its embedded frontend. Six jobs share this build. Chromium, Firefox and WebKit each run the library and workspace suites in parallel on separate runners. Use `npm run test:client:library` or `npm run test:client:workspace` to repeat one job locally. The usual `npm run test:client` runs both in order.
 
 Both Pages test jobs use the [Playwright container](https://playwright.dev/docs/docker) with a pinned digest. When updating `playwright-core`, update the image version, digest and version check in [pages.yml](../.github/workflows/pages.yml) together. The browser binaries and their system dependencies come with the image.
 
@@ -16,7 +18,9 @@ CI skips documentation and website-only pushes to `main` except changes to the s
 
 `npm run test:load` and `npm run test:large` write GitHub Actions job summaries. The `load-test` artifact retains JSON and Markdown reports for 14 days. The files are named `benchmark-load` for 10,000 cards and `benchmark-large` for 100,000.
 
-**Only a version tag push publishes a GitHub release.** A manual [Release run](https://github.com/kuderr/polka/actions/workflows/release.yml) produces a trial `downloads` artifact, available for seven days. A successful run also triggers Pages. The [download check](../scripts/check-downloads.mjs) compares the latest public release with the version in `package.json` and checks the linked assets. If that version is still pending, the previous site stays online.
+**Only a version tag push publishes a GitHub release.** The tag job checks the [workflow runs](https://docs.github.com/en/rest/actions/workflow-runs#list-workflow-runs-for-a-workflow) for the exact commit on `main`. The latest CI and Release runs for that commit must both have succeeded in this repository. Only branch pushes and manual runs qualify. The job downloads the trial's `downloads` artifact by run ID, validates its digest and checks the version, file list, SHA-256 manifest and source ZIP commit. There is no rebuild on a tag.
+
+The [download check](../scripts/check-downloads.mjs) compares the latest public release with the version in `package.json` and checks the linked assets. If that version is still pending, the previous site stays online. Publishing a tag triggers Pages again.
 
 After deployment, a separate read-only job compares the published HTML files, stylesheets, scripts, videos and both installers with the checked-out commit. Four workers compare the deployed MP4 and WebM files byte for byte. A mismatched or unavailable file fails the job after six attempts. Chromium then checks the live site in eight languages, including the menu, gallery, animation, platform downloads, basic functionality without JavaScript and requests to other origins. If the check fails, inspect the job log and the live site. You can rerun the check in Actions.
 
@@ -41,7 +45,7 @@ See the [verification report](STATUS.md) for what has actually run for each vers
 1. Match the version in `package.json`, `package-lock.json`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock` and `src-tauri/tauri.conf.json`. The extension has its own version. Update the [changelog](../CHANGELOG.md) and add `docs/releases/vX.Y.Z.md` for the release notes. Check that the Pages source in the repository settings is **GitHub Actions**.
 2. Use Node.js 24.13 or later and Python 3.11 or later. Run `npm ci`, `npm run site` and `python scripts/package.py check`. Use `npm.cmd` in Windows PowerShell and `python3` on systems where that is the Python 3 command. The package check validates versions, MIT license metadata and the extension file list. Review the [third-party notices](THIRD_PARTY.txt) when the version or dependencies change. Run `cargo fetch --manifest-path src-tauri/Cargo.toml --locked` and then `python scripts/notices.py` to regenerate them. Check the reported count of uncached crates.
 3. Run the [app tests](GUIDE.md#tests) and `npm run test:site`. The default Chromium channel uses installed Chrome. To use Playwright’s browsers, run `npm exec -- playwright-core install chromium firefox webkit --no-shell` and set `CHROME_CHANNEL=chromium`. Choose the website engine with `POLKA_SITE_BROWSER` and the app engine with `POLKA_TEST_BROWSER`. CI and Pages exercise `chromium`, `firefox` and `webkit`.
-4. Review the files you plan to commit, especially screenshots and generated pages. Confirm that the checkout includes every source file and contains no personal data. After pushing to `main`, check CI and Pages and run a trial Release for the commit you intend to tag. Download and inspect the `downloads` artifact, verify its checksums and compare the load test results with prior runs on comparable hardware.
+4. Review the files you plan to commit, especially screenshots and generated pages. Confirm that the checkout includes every source file and contains no personal data. Check CI, Pages and the trial Release on `main`. If a path filter skipped CI or Release, start the missing workflow manually on `main` at the intended commit. Compare the CI `load-test` results with prior runs on comparable hardware. Inspect the Release `downloads` artifact and verify its checksums. The trial expires after seven days. If it expires, rerun the trial for that commit and inspect the new files before tagging.
 5. For an authorized release, check out the verified commit, replace `X.Y.Z` with the version number and push an annotated tag.
 
    ```sh
@@ -53,7 +57,7 @@ See the [verification report](STATUS.md) for what has actually run for each vers
 
 ### Check the downloads
 
-Put the eight downloads and `SHA256SUMS.txt` in the same directory. Run `sha256sum -c SHA256SUMS.txt` on Linux or `shasum -a 256 -c SHA256SUMS.txt` on macOS. In PowerShell, `Get-FileHash .\Polka.exe -Algorithm SHA256` prints the portable app’s hash for comparison with the manifest.
+Put the eight downloads and `SHA256SUMS.txt` in `build/release/` in a checkout of the same commit. Run `python3 scripts/package.py verify` to check the file list, hashes and source commit. To check hashes alone, run `sha256sum -c SHA256SUMS.txt` on Linux or `shasum -a 256 -c SHA256SUMS.txt` on macOS in the download directory. In PowerShell, `Get-FileHash .\Polka.exe -Algorithm SHA256` prints the portable app’s hash for comparison with the manifest.
 
 The `main` branch archive changes with each update. Use `Polka-Source.zip` from the same release to reproduce a specific build. The [packaging script](../scripts/package.py) creates that archive from Git `HEAD`, so it includes only committed files.
 
