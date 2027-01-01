@@ -13,7 +13,6 @@ on:
       - '!docs/images/**'
       - '!.github/workflows/pages.yml'
   workflow_dispatch:
-  workflow_call:
 
 permissions:
   contents: read
@@ -48,15 +47,13 @@ jobs:
           ./tests/installer-guard.ps1 -Compiler (Join-Path $env:RUNNER_TEMP 'nsis-3.13/makensis.exe')
 
   checks:
-    name: Rust, React, MCP and three browsers
+    name: Build, core and server tests
     runs-on: ubuntu-24.04
-    # The full client suite runs sequentially in three browsers after the load tests.
-    timeout-minutes: 55
+    timeout-minutes: 35
     env:
       CARGO_TERM_COLOR: always
       CARGO_INCREMENTAL: 0
       CARGO_PROFILE_RELEASE_OPT_LEVEL: 1
-      CHROME_CHANNEL: chromium
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -67,6 +64,8 @@ jobs:
           cache: npm
       - name: Test the MCP installer on Linux
         run: npm run test:install:unix
+      - name: Check release selection and package verification
+        run: python3 -m unittest discover -s tests -p test_release.py
       - name: Set up Rust
         run: |
           rustup toolchain install 1.101.0 --profile minimal --component rustfmt,clippy
@@ -91,17 +90,65 @@ jobs:
           cargo clippy --locked --release --no-default-features --features server --lib --bins --tests --manifest-path src-tauri/Cargo.toml -- -D warnings
           npm run test:rust
           cargo build --locked --release --no-default-features --features server --bin polka-server --manifest-path src-tauri/Cargo.toml
-      - name: Run the server and MV3 extension in clean profiles
+      - name: Run the server in clean profiles
+        run: npm run test:server
+      - name: Share the tested server and its embedded frontend
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-server
+          path: src-tauri/target/release/polka-server
+          retention-days: 7
+          if-no-files-found: error
+
+  browsers:
+    name: ${{ matrix.engine }} · ${{ matrix.suite }}
+    needs: checks
+    runs-on: ubuntu-24.04
+    # Match Pages so the browsers and system libraries are already installed.
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.1-noble@sha256:6e51ecafc37cbc4a35e851b5610767561f89e7f0de7d2e91032b74a24f854199
+      options: --shm-size=1g
+    timeout-minutes: 25
+    env:
+      CHROME_CHANNEL: chromium
+      POLKA_TEST_BROWSER: ${{ matrix.engine }}
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, firefox, webkit]
+        suite: [library, workspace]
+        include:
+          - engine: chromium
+            suite: extension-and-load
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: test-server
+          path: src-tauri/target/release/
+      - name: Prepare the client
         run: |
-          npm exec -- playwright-core install --with-deps chromium firefox webkit --no-shell
-          npm run test:server
+          chmod +x src-tauri/target/release/polka-server
+          npm ci --no-fund --no-audit
+          node -e "require('node:assert/strict').equal(require('playwright-core/package.json').version, '1.66.1', 'Update the Playwright image in ci.yml')"
+      - name: Test the client in a clean profile
+        if: matrix.suite != 'extension-and-load'
+        # Firefox requires a home directory owned by the browser process.
+        run: HOME="$(mktemp -d)" npm run test:client:${{ matrix.suite }}
+      - name: Exercise the MV3 extension and measure 10,000 and 100,000 cards
+        if: matrix.suite == 'extension-and-load'
+        run: |
           npm run test:extension
-      - name: Measure 10,000 cards and concurrent saves
-        run: npm run test:load
-      - name: Check startup and writes with 100,000 cards
-        run: npm run test:large
+          npm run test:load
+          npm run test:large
       - name: Keep load-test numbers
-        if: always()
+        if: always() && matrix.suite == 'extension-and-load'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: load-test
@@ -111,11 +158,4 @@ jobs:
             tests/results/benchmark-large.json
             tests/results/benchmark-large.md
           retention-days: 14
-          if-no-files-found: warn
-      - name: Test the app in Chromium, Firefox and WebKit
-        run: |
-          for engine in chromium firefox webkit; do
-            echo "::group::App in $engine"
-            POLKA_TEST_BROWSER="$engine" npm run test:client
-            echo "::endgroup::"
-          done
+          if-no-files-found: error

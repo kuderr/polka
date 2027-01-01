@@ -38,7 +38,12 @@ concurrency:
 jobs:
   verify:
     name: Test the static site
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    # A branch trial never changes the public downloads.
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       startsWith(github.event.workflow_run.head_branch, 'v'))
     runs-on: ubuntu-24.04
     # Keep both site jobs on the browsers matching playwright-core. No apt
     # downloads or upgrades of the hosted runner are needed during the tests.
