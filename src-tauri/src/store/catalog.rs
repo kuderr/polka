@@ -1,7 +1,7 @@
 //! One SQLite projection for full snapshots, deltas and quick capture.
 //! The HTTP path serializes rows directly into the response writer. Only callers
 //! that edit a snapshot (e.g. ZIP export) need the whole object tree in memory.
-use super::{list, long_notes::PREVIEW, previews, Library, Request};
+use super::{list, long_notes::INLINE_LIMIT, previews, Library, Request};
 use anyhow::{Context, Result};
 use rusqlite::{types::ValueRef, Connection, OpenFlags, OptionalExtension, Row};
 use serde::{
@@ -13,6 +13,8 @@ use std::{
     path::Path,
     sync::{atomic::Ordering, Mutex},
 };
+
+const EXCERPT: usize = 1024;
 
 #[derive(Serialize)]
 struct Catalog<'db> {
@@ -96,10 +98,17 @@ impl Serialize for Cell<'_> {
             ValueRef::Integer(n) => serializer.serialize_i64(n),
             // Inspect only the beginning of a large note. The marked object
             // cannot be mistaken for an editable, complete string.
-            ValueRef::Text(t) if self.1 && t.len() > PREVIEW => {
+            ValueRef::Text(t) if self.1 && t.len() > INLINE_LIMIT => {
                 let body = std::str::from_utf8(t).map_err(S::Error::custom)?;
-                if let Some((at, _)) = body.char_indices().nth(PREVIEW) {
-                    let mut map = serializer.serialize_map(Some(1))?;
+                // Only shorten notes already covered by full-text search.
+                let mut chars = body.chars();
+                if chars.nth(EXCERPT - 1).is_some() {
+                    let at = body.len() - chars.as_str().len();
+                    if chars.nth(INLINE_LIMIT - EXCERPT).is_none() {
+                        return serializer.serialize_str(body);
+                    }
+                    let mut map = serializer.serialize_map(Some(2))?;
+                    map.serialize_entry("bytes", &t.len())?;
                     map.serialize_entry("preview", &body[..at])?;
                     return map.end();
                 }
@@ -301,10 +310,10 @@ impl Library {
         };
         let mut view = read_state(db, rev, partial.then_some(req.since), projection)?;
         view.fields["instance"] = json!(instance);
-        if req.body_preview == 1 {
+        if req.body_preview == 2 {
             if let Some(cards) = &mut view.items {
                 cards.preview = true;
-                view.fields["bodyPreview"] = json!(1);
+                view.fields["bodyPreview"] = json!(2);
             }
         }
         // Older profiles only have the stable UI identity (id 1). The
@@ -366,6 +375,28 @@ impl Library {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn shorter_previews_keep_the_full_search_boundary() -> Result<()> {
+        for unit in ["z", "ё", "🎨"] {
+            for length in [1023, 1024, 1025, 2047, 2048, 2049, 8192] {
+                let body = unit.repeat(length);
+                for preview in [false, true] {
+                    let actual =
+                        serde_json::to_value(Cell(ValueRef::Text(body.as_bytes()), preview))?;
+                    if length <= INLINE_LIMIT || !preview {
+                        assert_eq!(actual, json!(body));
+                    } else {
+                        assert_eq!(
+                            actual,
+                            json!({"preview":unit.repeat(EXCERPT),"bytes":body.len()})
+                        );
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
 
     #[test]
     fn streamed_tags_match_archive_and_follow_only_changed_cards() -> Result<()> {

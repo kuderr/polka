@@ -51,6 +51,12 @@ Once connected, open `http://127.0.0.1:37842/` on that computer. SSH forwards lo
 
 If you already run an HTTPS reverse proxy on the server, you can use it instead of SSH. Configure the proxy to accept requests only from your private network and forward them to `127.0.0.1:37841`. Use a certificate your devices trust and keep authorization headers out of logs. Your network administrator can provide the HTTPS address. [Caddy reverse proxy settings](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy)
 
+### Catalog transfer
+
+On the first shelf load, Polka can stream the compact catalog with Zstandard or gzip when the browser advertises support. Direct connections to the same loopback port skip compression. The SSH example above uses a different local port, so it qualifies for compression. A reverse proxy that rewrites the host to the server's own loopback address and port may disable this optimization. Authentication works the same either way.
+
+Grid and list views can request smaller covers for compact tiles. The server keeps up to 8 MiB of encoded tiles in memory per library, with at most 256 entries and four concurrent resize jobs. Original downloads, backups and folder transfers use the stored files.
+
 ## Sign in with a key
 
 On the Linux server, open `access.key` at the path printed by the installer. By default, the file is `~/.local/share/Polka/Library/access.key`. Copy its entire contents privately. Keep the key out of commands, URLs, screenshots and messages.

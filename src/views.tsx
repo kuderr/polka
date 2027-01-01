@@ -466,7 +466,7 @@ function Card({
           dragNote.current = undefined
         }}
       >
-        <Preview api={s.api} it={i} small={list} />
+        <Preview api={s.api} it={i} small={list} adaptive={shelf.mode !== 'gallery'} />
         {photo && !!i.tagIds?.length && <TagSummary item={i} tags={s.lib.tags} />}
         {!photo && (
           <span className="caption">

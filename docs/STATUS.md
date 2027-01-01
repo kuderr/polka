@@ -1,12 +1,22 @@
 # Polka verification
 
+## Polka 1.5.1
+
+### Candidate checks
+
+On 1 January 2027 the macOS ARM64 worktree based on `b158432` passed the production frontend, server and desktop builds, 189 JavaScript tests, 226 Rust library tests, 10 desktop tests, rustfmt and server Clippy with warnings denied. The manual network download test remained ignored. npm and RustSec audits found no known vulnerabilities after the zbus update. RustSec flagged four unmaintained transitive crates, `ttf-parser`, `zbus_names`, `zvariant` and `zvariant_derive`.
+
+All four combinations of 1.5.0 and candidate web client and server code opened a cover and found a match at the end of a long note in Chromium. The complete note matched the saved text. Chromium, Firefox and WebKit checked compact tiles, resizing, high-density screens, gallery and detail. The server checks compared the decompressed bytes with the original catalog and covered local access, forwarded ports, gzip, Zstandard, uncompressed clients, unauthorized requests, deletion and incremental changes.
+
+The [performance report](PERFORMANCE.md) separates local candidate measurements from the earlier experiments. The test libraries contained generated content only.
+
 ## Polka 1.5.0
 
 The [release workflow](https://github.com/kuderr/polka/actions/runs/53137293915) published [Polka 1.5.0](https://github.com/kuderr/polka/releases/tag/v1.5.0) from `728f511`. The downloaded packages matched the published checksums.
 
 ### Landing page measurements
 
-On 1 January 2027, five rounds of [the load test](https://github.com/kuderr/polka/blob/v1.5.0/tests/benchmark.mjs) used the published macOS server on an Apple M4 Pro with 24 GiB of RAM, macOS 26.7.3 arm64 and Chromium 161.0.8219.4 at 1,250 × 840. Each round tested 10,000, 50,000 and 100,000 synthetic cards in order, with previews off and reduced motion on. The [15 samples](../site/measurements.json) include the server binary checksum. The earlier Windows results used different hardware and cannot establish a speed change between releases.
+On 1 January 2027, five rounds of [the load test](https://github.com/kuderr/polka/blob/v1.5.0/tests/benchmark.mjs) used the published macOS server on an Apple M4 Pro with 24 GiB of RAM, macOS 26.7.3 arm64 and Chromium 161.0.8219.4 at 1,250 × 840. Each round tested 10,000, 50,000 and 100,000 synthetic cards in order, with previews off and reduced motion on. The [15 samples](https://github.com/kuderr/polka/blob/b15843216c1e41f718df0d42f8deca8d7f7fc3ba/site/measurements.json) include the server binary checksum. The earlier Windows results used different hardware and cannot establish a speed change between releases.
 
 All times below are medians in milliseconds. The browser and server were already running. Opening starts at navigation. Each UI measurement ends two frames after the first card, search result or pasted note appears. Within each run, the test takes the median of six searches and the median of five pastes.
 

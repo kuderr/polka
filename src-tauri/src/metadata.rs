@@ -37,7 +37,10 @@ pub(crate) fn scaled_image(bytes: &[u8], width: u32, height: u32) -> Result<imag
     Ok(image)
 }
 pub fn thumbnail(bytes: &[u8]) -> Result<Vec<u8>> {
-    let image = scaled_image(bytes, 780, 620)?;
+    encode_thumbnail(bytes, 780, 620)
+}
+pub(crate) fn encode_thumbnail(bytes: &[u8], width: u32, height: u32) -> Result<Vec<u8>> {
+    let image = scaled_image(bytes, width, height)?;
     let mut buf = Cursor::new(Vec::new());
     let format = if image.color().has_alpha() {
         ImageFormat::Png

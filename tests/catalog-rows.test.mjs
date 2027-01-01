@@ -186,32 +186,38 @@ test('malformed, duplicate, dangling and out-of-order memberships cannot attach 
 })
 
 test('a negotiated excerpt works in positional and named rows without impersonating a full note', () => {
-  const text = 'a'.repeat(2047) + '🪐'
-  const first = wire()
-  first.bodyPreview = 1
-  first.items[0][5] = { preview: text }
-  const item = decodeCatalog(first).items[0]
-  assert.equal(item.body, text)
-  assert.equal(item.bodyPartial, true)
-  const next = decodeCatalog({
-    rev: 2,
-    delta: true,
-    bodyPreview: 1,
-    items: [{ ...item, body: { preview: text } }],
-  })
-  assert.equal(next.items[0].body, text)
-  assert.equal(next.items[0].bodyPartial, true)
+  const view = wire()
+  view.bodyPreview = 2
+  const preview = '🪐'.repeat(1024)
   for (const [v, body] of [
-    [undefined, { preview: text }],
-    [2, { preview: text }],
-    [1, []],
-    [1, { preview: 'too short' }],
-    [1, { preview: 42 }],
-    [1, { preview: 'a'.repeat(4097) }],
+    [undefined, { preview, bytes: 8900 }],
+    [1, { preview, bytes: 8900 }],
+    [2, []],
+    [2, { preview: 'too short', bytes: 8900 }],
+    [2, { preview: 42, bytes: 8900 }],
+    [2, { preview: 'a'.repeat(2049), bytes: 8900 }],
   ]) {
     const bad = wire()
     bad.bodyPreview = v
     bad.items[0][5] = body
     assert.throws(() => decodeCatalog(bad), /itemRows/)
   }
+  for (const bytes of [undefined, -1, 0, '4097', 2048, NaN, 4097.5]) {
+    const bad = structuredClone(view)
+    bad.items[0][5] = { preview, bytes }
+    assert.throws(() => decodeCatalog(bad), /itemRows/)
+  }
+  view.items[0][5] = { preview, bytes: 8900 }
+  const [item] = decodeCatalog(view).items
+  assert.equal(item.body, preview)
+  assert.equal(item.bodyByteLength, 8900)
+  assert.equal(item.bodyPartial, true)
+  const [update] = decodeCatalog({
+    rev: 2,
+    delta: true,
+    bodyPreview: 2,
+    items: [{ id: item.id, body: { preview: 'ж'.repeat(1024), bytes: 4200 } }],
+  }).items
+  assert.equal(update.bodyByteLength, 4200)
+  assert.equal(update.bodyPartial, true)
 })

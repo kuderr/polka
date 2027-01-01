@@ -4,14 +4,56 @@ use super::{error, run_json, unauthorized, Login, Request, Shared};
 use anyhow::Result;
 use axum::{
     body::{Body, Bytes},
-    http::header,
+    http::{header, uri::Authority, Extensions, HeaderMap, StatusCode, Version},
     response::{IntoResponse, Response},
 };
+use futures_util::StreamExt;
 use std::io::{self, BufWriter, Write};
 use tokio::{
     sync::mpsc::{unbounded_channel, UnboundedSender},
     task::spawn_blocking,
 };
+use tower_http::compression::{predicate::Predicate, CompressionLayer, CompressionLevel};
+
+#[derive(Clone, Copy)]
+pub(super) struct Port(pub u16);
+
+impl Port {
+    // The Host port differs for the documented SSH forward. A direct local
+    // client gains nothing from compression. This is only a bandwidth hint,
+    // never an access decision.
+    pub(super) fn remote(self, headers: &HeaderMap) -> bool {
+        let Some(host) = headers
+            .get(header::HOST)
+            .and_then(|h| h.to_str().ok())
+            .and_then(|h| h.parse::<Authority>().ok())
+        else {
+            return false;
+        };
+        let name = host.host();
+        let local = name.eq_ignore_ascii_case("localhost")
+            || name
+                .trim_matches(['[', ']'])
+                .parse::<std::net::IpAddr>()
+                .is_ok_and(|ip| ip.is_loopback());
+        !local || host.port_u16().is_some_and(|port| port != self.0)
+    }
+}
+
+#[derive(Clone, Copy)]
+pub(super) struct Compress;
+
+// Compress after the database writer. The HTTP layer negotiates the codec,
+// preserves cancellation and leaves errors, login responses and deltas alone.
+pub(super) fn compression() -> CompressionLayer<impl Predicate> {
+    CompressionLayer::new()
+        .quality(CompressionLevel::Precise(1))
+        .compress_when(
+            |_: StatusCode, _: Version, _: &HeaderMap, ext: &Extensions| {
+                ext.get::<Compress>().is_some()
+            },
+        )
+}
 
 const CHUNK: usize = 256 * 1024;
 
@@ -87,7 +129,8 @@ async fn stream(job: impl FnOnce(&mut BufWriter<Pipe>) -> Result<()> + Send + 's
     });
     (
         [(header::CONTENT_TYPE, "application/json")],
-        Body::from_stream(chunks),
+        // A streaming compressor can probe EOF again while finishing a frame.
+        Body::from_stream(chunks.fuse()),
     )
         .into_response()
 }
@@ -103,7 +146,7 @@ mod tests {
 
     fn request() -> Request {
         serde_json::from_value(json!({
-            "op":"state", "incremental":true, "itemRows":1, "bodyPreview":1
+            "op":"state", "incremental":true, "itemRows":1, "bodyPreview":2
         }))
         .unwrap()
     }
@@ -113,7 +156,8 @@ mod tests {
         let dir = tempfile::tempdir()?;
         let lib = Library::open(dir.path().into())?;
         let generation = crate::store::generation(&*lib.conn()?)?;
-        let note = "Заголовок 🧊 \n".repeat(220);
+        // Keep the shortened Unicode excerpts larger than four chunks.
+        let note = "🧊".repeat(2200);
         let items: Vec<_> = (0..300)
             .map(|id| json!({"title":format!("A{id}"),"body":note,"tag_names":["Blue"]}))
             .collect();

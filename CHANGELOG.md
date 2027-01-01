@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.5.1
+
+- Shortened shelf excerpts for notes over 2,048 characters. Search, editing and export still use the full text.
+- Sped up searches in long notes and reduced the cost of Unicode normalization.
+- Added smaller covers for compact shelf tiles. Polka generates them on demand in a bounded memory cache and keeps originals unchanged.
+- Enabled Zstandard and gzip on the initial compact catalog for remote clients.
+- Updated the Linux D-Bus dependency to address a potential deadlock.
+
+[Release notes and downloads](docs/releases/v1.5.1.md) · [Performance checks](docs/PERFORMANCE.md)
+
 ## 1.5.0
 
 **Back up before upgrading.** Save a ZIP outside your sync folder and update every device. Polka 1.4.0 cannot reopen the upgraded database or read format 4 backups.

@@ -9,11 +9,42 @@ use std::{
     sync::{atomic::Ordering, Arc, Mutex, MutexGuard, Weak},
     time::{Duration, Instant},
 };
-use unicode_normalization::{is_nfc, UnicodeNormalization};
+use unicode_normalization::{is_nfc_quick, IsNormalized, UnicodeNormalization};
 
-pub(super) const PREVIEW: usize = 2048;
+pub(super) const INLINE_LIMIT: usize = 2048;
 const BUDGET: usize = 16 * MB - 4096;
 const IDLE: Duration = Duration::from_secs(30);
+
+// These characters cannot compose with one another under NFC, and their
+// lowercase mappings are independent of context. Keep an already folded
+// body borrowed from SQLite. Any other character requires the whole string
+// to go through the Unicode path, including the prefix already inspected.
+fn simple_alias(source: &str) -> Option<Cow<'_, str>> {
+    let mut lower = String::new();
+    let mut start = 0;
+    for (at, c) in source.char_indices() {
+        let folded = match c {
+            'A'..='Z' => c.to_ascii_lowercase(),
+            'А'..='Я' => c.to_lowercase().next()?,
+            'ё' | 'Ё' => 'е',
+            '\0'..='\x7f' | 'а'..='я' | '«' | '»' | '—' | '–' | '…' | '“' | '”' | '·' | '№' => {
+                continue
+            }
+            _ => return None,
+        };
+        if start == 0 {
+            lower.reserve(source.len());
+        }
+        lower.push_str(&source[start..at]);
+        lower.push(folded);
+        start = at + c.len_utf8();
+    }
+    if start == 0 {
+        return Some(Cow::Borrowed(source));
+    }
+    lower.push_str(&source[start..]);
+    Some(Cow::Owned(lower))
+}
 
 /// Match model.alias, including contextual lowercase (e.g. final sigma).
 fn alias(source: &str) -> Cow<'_, str> {
@@ -24,7 +55,12 @@ fn alias(source: &str) -> Cow<'_, str> {
             Cow::Borrowed(source)
         };
     }
-    let lower = if is_nfc(source) {
+    if let Some(lower) = simple_alias(source) {
+        return lower;
+    }
+    // On "maybe", normalize once. An exact NFC test can otherwise walk and
+    // normalize the same prefix twice for a late combining character.
+    let lower = if is_nfc_quick(source.chars()) == IsNormalized::Yes {
         source.to_lowercase()
     } else {
         source.nfc().collect::<String>().to_lowercase()
@@ -177,11 +213,11 @@ impl Search<'_> {
         let mut q = db.prepare_cached(
             "SELECT id,body FROM items WHERE id>=? AND length(CAST(body AS BLOB))>? ORDER BY id",
         )?;
-        let mut rows = q.query((start, PREVIEW as i64))?;
+        let mut rows = q.query((start, INLINE_LIMIT as i64))?;
         while let Some(row) = rows.next()? {
             let id = row.get::<_, i64>(0)?;
             let body = row.get_ref(1)?.as_str()?;
-            if body.chars().nth(PREVIEW).is_none() {
+            if body.chars().nth(INLINE_LIMIT).is_none() {
                 continue;
             }
             let text = alias(body);
@@ -225,7 +261,7 @@ impl Search<'_> {
 
     fn check_row(&mut self, row: &rusqlite::Row<'_>) -> Result<()> {
         let body = row.get_ref(1)?.as_str()?;
-        if body.len() > PREVIEW && body.chars().nth(PREVIEW).is_some() {
+        if body.len() > INLINE_LIMIT && body.chars().nth(INLINE_LIMIT).is_some() {
             self.check(row.get(0)?, &alias(body));
         }
         Ok(())

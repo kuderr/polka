@@ -8,6 +8,7 @@ pub mod extension;
 pub mod folder_sync;
 pub mod metadata;
 mod related;
+mod shelf_images;
 pub mod store;
 mod tags;
 #[cfg(test)]
@@ -85,7 +86,8 @@ async fn serve_app(listener: TcpListener, lib: Shared, app: Router) -> Result<()
         eprintln!("Не удалось открыть сеанс MCP. Проверьте права на polka-mcp.session.");
     }
     metadata::start(lib.clone());
-    axum::serve(listener, app).await?;
+    let port = catalog_response::Port(listener.local_addr()?.port());
+    axum::serve(listener, app.layer(Extension(port))).await?;
     Ok(())
 }
 fn router(lib: Shared) -> Router {
@@ -100,6 +102,7 @@ fn router(lib: Shared) -> Router {
         .allow_headers([header::AUTHORIZATION, header::CONTENT_TYPE]);
     let api = Router::new()
         .route("/api/rpc", post(rpc).layer(DefaultBodyLimit::max(16 * MB)))
+        .route_layer(catalog_response::compression())
         .route(
             "/api/link-preview",
             post(related::preview).layer(DefaultBodyLimit::max(64 * 1024)),
@@ -121,7 +124,10 @@ fn router(lib: Shared) -> Router {
             "/api/tagged-file",
             post(tagged_upload).layer(DefaultBodyLimit::max(129 * MB)),
         )
-        .route("/api/media/{name}", get(media))
+        .route(
+            "/api/media/{name}",
+            get(media).layer(Extension(shelf_images::ShelfImages::new())),
+        )
         .route("/api/backup", get(archive))
         .route(
             "/api/restore",
@@ -359,6 +365,8 @@ async fn agent(
 async fn rpc(
     State(lib): State<Shared>,
     Extension(login): Extension<Login>,
+    port: Option<Extension<catalog_response::Port>>,
+    headers: axum::http::HeaderMap,
     Json(data): Json<Request>,
 ) -> Response {
     // Recheck after receiving a body and after long polling. A connection
@@ -425,7 +433,13 @@ async fn rpc(
         return Json(response).into_response();
     }
     if matches!(data.op.as_str(), "state" | "navigation") {
-        return catalog_response::serve(lib, data, login).await;
+        let compress =
+            data.compact_catalog() && port.is_some_and(|Extension(p)| p.remote(&headers));
+        let mut response = catalog_response::serve(lib, data, login).await;
+        if compress && response.status() == StatusCode::OK {
+            response.extensions_mut().insert(catalog_response::Compress);
+        }
+        return response;
     }
     run(move || lib.execute(data)).await
 }
@@ -502,20 +516,40 @@ async fn tagged_upload(
     }
     run(move || app.upload_to(&destination, &data)).await
 }
-async fn media(State(lib): State<Shared>, Path(name): Path<String>) -> Response {
+#[derive(Deserialize)]
+struct MediaQuery {
+    tile: Option<u8>,
+}
+
+async fn media(
+    State(lib): State<Shared>,
+    Path(name): Path<String>,
+    Query(query): Query<MediaQuery>,
+    Extension(images): Extension<std::sync::Arc<shelf_images::ShelfImages>>,
+) -> Response {
+    use tokio::io::AsyncSeekExt;
     let Ok(path) = lib.file(&name) else {
         return StatusCode::NOT_FOUND.into_response();
     };
-    let Ok(file) = tokio::fs::File::open(path).await else {
+    let Ok(mut file) = tokio::fs::File::open(path).await else {
         return StatusCode::NOT_FOUND.into_response();
     };
-    let stream = tokio_util::io::ReaderStream::new(file);
+    let stream = |file| Body::from_stream(tokio_util::io::ReaderStream::new(file));
+    let body = if query.tile == Some(1) {
+        match images.get(&name, &mut file).await {
+            Some(bytes) => Body::from(bytes),
+            None if file.rewind().await.is_ok() => stream(file),
+            None => return StatusCode::INTERNAL_SERVER_ERROR.into_response(),
+        }
+    } else {
+        stream(file)
+    };
     (
         [
             (header::CONTENT_TYPE, "application/octet-stream"),
             (header::CONTENT_DISPOSITION, "attachment"),
         ],
-        Body::from_stream(stream),
+        body,
     )
         .into_response()
 }

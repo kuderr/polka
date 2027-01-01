@@ -74,18 +74,24 @@ function withTags(view: CatalogResponse): Library {
   return view as Library
 }
 
-function excerpt(value: unknown, version: unknown): string {
+function excerpt(item: Item, value: unknown, version: unknown) {
   if (
-    version !== 1 ||
+    version !== 2 ||
     !value ||
     typeof value !== 'object' ||
     !('preview' in value) ||
     typeof value.preview !== 'string' ||
-    value.preview.length < 2048 ||
-    value.preview.length > 4096
+    value.preview.length < 1024 ||
+    value.preview.length > 2048 ||
+    !('bytes' in value) ||
+    typeof value.bytes !== 'number' ||
+    !Number.isSafeInteger(value.bytes) ||
+    value.bytes <= 2048
   )
     invalid()
-  return value.preview
+  item.bodyByteLength = value.bytes
+  item.bodyPartial = true
+  item.body = value.preview
 }
 
 // Old servers ignore the request flag and still send named objects.
@@ -95,9 +101,8 @@ export function decodeCatalog(view: CatalogResponse): Library {
   if (view.itemRows === undefined && keys === undefined) {
     for (const item of items as Item[]) {
       if (!item || Array.isArray(item)) invalid()
-      if (typeof item.body !== 'string' && (item.body !== undefined || view.bodyPreview === 1)) {
-        item.body = excerpt(item.body, view.bodyPreview)
-        item.bodyPartial = true
+      if (typeof item.body !== 'string' && (item.body !== undefined || view.bodyPreview !== undefined)) {
+        excerpt(item, item.body, view.bodyPreview)
       }
     }
     return withTags(view)
@@ -140,7 +145,7 @@ export function decodeCatalog(view: CatalogResponse): Library {
       kind: row[2],
       title: row[3],
       url: row[4],
-      body: typeof row[5] === 'string' ? row[5] : excerpt(row[5], view.bodyPreview),
+      body: typeof row[5] === 'string' ? row[5] : '',
       description: row[6],
       filename: row[7],
       attachment: row[8],
@@ -153,7 +158,7 @@ export function decodeCatalog(view: CatalogResponse): Library {
       manual: row[15],
       originalCover: row[16],
     }
-    if (typeof row[5] !== 'string') material.bodyPartial = true
+    if (typeof row[5] !== 'string') excerpt(material, row[5], view.bodyPreview)
     items[i] = material
   }
   delete view.itemRows

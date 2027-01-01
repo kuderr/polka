@@ -55,6 +55,8 @@ In order of priority, protect the data, minimize the number of actions, keep the
 
 ### Shelf and navigation
 
+- Request smaller covers only for grid and list tiles that fit at the display's pixel density. Upgrade the image if a tile grows. Preserve the usual image for gallery layout, boards, detail, downloads and backups.
+
 - Give projects and settings separate controls. The left sidebar contains a tree of folders, subfolders, boards and study lists. Provide a toggle button, `Ctrl+B` or `⌘B`, a resize handle, tree search and a compact slide-out version.
 - **Resume** reopens a recent card, board or study step. Keep up to three references per library on this device and let the user clear them. Skip missing or trashed items. If the saved step is complete, use the first available unfinished step.
 - In folders with children, offer **Folders and items** for immediate subfolders and direct cards, and **Include items in subfolders** for the whole branch. Remember this choice per library and folder on the device. Keep search library-wide. Reordering direct cards must preserve the positions of nested cards.
@@ -132,6 +134,8 @@ Use one codebase with React, TypeScript, shadcn/ui and Tailwind CSS for the shar
 
 - On the standalone Linux server, support [named device keys](docs/SERVER.md#device-keys) through the local `--device` command. Revocation must block future requests, the device’s add-only extension key and unredeemed browser links without disconnecting other devices. Reserve archive restore, global preview settings and agent permissions for the owner. Exclude the device registry from backups and sync.
 - Allow clients to request compact rows with `itemRows` set to `1` on the initial shelf load. Validate the shared column order and decode rows in place. Accept named objects from older servers and retain named fields for incremental changes and archives.
+- For remote requests, negotiate Zstandard or gzip for the initial compact catalog. A direct loopback connection can skip compression. Never use host or encoding headers to decide who can access a library.
+- With `bodyPreview` set to `2`, keep notes of up to 2,048 Unicode scalar values inline. For longer notes return 1,024 scalar values and the complete UTF-8 byte count. Search the complete note and verify the full text before use. Send full strings for unrecognized versions and archives.
 - Reuse unchanged cards when merging updates, bound the search cache and index only the images and cards needed for the current board. Pause change notifications for hidden windows and catch up on return. Keep active folder sync independent of window visibility.
 
 ### Transfer limits and privacy
