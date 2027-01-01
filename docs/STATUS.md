@@ -344,6 +344,10 @@ The macOS cross-build used the aarch64 and x86_64 Rust targets, LLD and text-bas
 
 The browser initially rendered 60 cards. Subsequent updates sent only changed rows. The quick capture window requested only navigation data. The board editor and PDF module loaded on demand.
 
+## Large-library experiments
+
+See the [performance experiments](PERFORMANCE.md) for catalog loading, long-note search, large boards and the SQLite comparison. The report separates the shipped behavior from the measured prototypes and explains why the release keeps the current settings.
+
 ## Known limitations
 
 - The browser extension and system clipboard capture work independently. Clipboard capture is off at startup. Polling can miss items copied in quick succession. The sensitive data filter can miss passwords.
