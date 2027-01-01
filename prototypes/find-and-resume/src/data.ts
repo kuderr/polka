@@ -1,7 +1,13 @@
 export type Picture = 'forest' | 'morning' | 'hall' | 'nodes' | 'spheres'
-export const { images, clip, plan } = JSON.parse(document.getElementById('sample')!.textContent!) as {
+export const {
+  images,
+  clip,
+  duration: clipDuration,
+  plan,
+} = JSON.parse(document.getElementById('sample')!.textContent!) as {
   images: Record<Picture | 'logo' | 'poster', string>
   clip: string
+  duration: number
   plan: string
 }
 export const project = 'Свет и атмосфера'
@@ -221,7 +227,7 @@ export const scenes = [
   {
     id: 'look',
     name: 'Просмотр',
-    hint: 'Q открывает и закрывает фото. Стрелки листают. Закрепи референс и перетащи его.',
+    hint: 'Q — просмотр. Shift+Q — окно поверх. Нажми на название окна, чтобы выбрать доску или материал.',
   },
   {
     id: 'ocr',
@@ -229,10 +235,16 @@ export const scenes = [
     hint: 'Найди Roughness или Multiply. В демо распознанный текст подготовлен заранее.',
   },
   { id: 'smart', name: 'Подборки', hint: 'Сохрани фильтр и добавь пример. Подборка обновится сама.' },
+  {
+    id: 'tabs',
+    name: 'Вкладки',
+    hint: '«+» рядом с папкой или доской открывает вкладку. Вернись к тому же поиску или месту на доске.',
+  },
 ] as const
 export type Scene = (typeof scenes)[number]['id']
-export const text = (m: Material) => [m.title, m.intro, ...m.sections.flat()].join(' ')
-export const byTitle = (v: string) => v.trim().toLocaleLowerCase('ru').replace(/ё/g, 'е')
+const text = (m: Material) =>
+  [m.title, m.intro, ...m.sections.flat(), m.source || '', m.folder === 'Входящие' ? '' : m.folder].join(' ')
+export const byTitle = (v: string) => v.trim().normalize('NFC').toLocaleLowerCase('ru').replace(/ё/g, 'е')
 export const words = (q: string) =>
   [
     ...new Set(
@@ -245,7 +257,9 @@ export const matches = (m: Material, q: string) =>
   byTitle(q)
     .split(/\s+/)
     .every((w) =>
-      w.startsWith('#') ? m.tags.some((t) => byTitle(t).startsWith(w.slice(1))) : byTitle(text(m)).includes(w)
+      w.startsWith('#') && w.length > 1
+        ? m.tags.some((t) => byTitle(t) === w.slice(1))
+        : byTitle(text(m)).includes(w)
     )
 export const download = (name: string, content: string, mime = 'text/markdown') => {
   const uri = URL.createObjectURL(new Blob([content], { type: mime + ';charset=utf-8' }))
@@ -258,7 +272,10 @@ export const download = (name: string, content: string, mime = 'text/markdown') 
 export const savePref = (key: string, value: string) => {
   try {
     localStorage.setItem('polka.mock.v1.' + key, value)
-  } catch {}
+    return true
+  } catch {
+    return false
+  }
 }
 export const pref = (key: string) => {
   try {

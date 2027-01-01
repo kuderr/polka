@@ -31,9 +31,34 @@ let done = 0
 try {
   const { page, open, errors } = await fresh(browser)
   page.setDefaultTimeout(16000)
-  for (const name of ['search', 'reader', 'menu', 'look', 'pin', 'ocr', 'smart']) {
-    await open(name === 'pin' ? 'look' : name)
+  for (const name of [
+    'search',
+    'reader',
+    'menu',
+    'look',
+    'pin',
+    'picker',
+    'boardref',
+    'ocr',
+    'smart',
+    'tabs',
+    'three',
+    'camera',
+    'both',
+  ]) {
+    const places = ['three', 'camera', 'both'].includes(name)
+    await open(
+      name === 'pin' ? 'look' : ['picker', 'boardref'].includes(name) ? 'menu' : places ? 'tabs' : name
+    )
     if (name === 'pin') await page.locator('.look .primary').click()
+    if (['picker', 'boardref'].includes(name)) await page.keyboard.press('Shift+q')
+    if (name === 'boardref') await page.locator('.refrow').nth(1).click()
+    if (places) {
+      for (const title of ['Разбор освещения', 'Референсы'])
+        await page.getByRole('button', { name: 'Открыть в новой вкладке · ' + title }).click()
+      if (name !== 'three') await page.getByRole('tab', { name: 'Разбор освещения' }).click()
+      if (name === 'both') await page.getByRole('button', { name: 'Закрепить доску' }).click()
+    }
     for (const [width, height] of sizes) {
       await page.setViewportSize({ width, height })
       await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
@@ -44,7 +69,7 @@ try {
       const problems = await page.evaluate(() => {
         const r = []
         for (const n of document.querySelectorAll(
-          'body,.lab,.window,.panel,.appbar,.labhead,.labfoot,.readheader,.readerbody,.photofoot,.dragfoot,.seg,.smarttitle,.smartbody,.dialog[open],.smartgrid,.menustage,.filters,.cardcommands,.canvas,.ocrbody,.docarea,.scope,.resulttitle,.examplequeries,.resultnav,.zoomset,.ocrnote,.simcontrols,.mobileNav,.labtabs,.smartgrid button,.paperheading'
+          'body,.lab,.window,.panel,.appbar,.labhead,.labfoot,.readheader,.readerbody,.photofoot,.dragfoot,.seg,.smarttitle,.smartbody,.dialog[open],.smartgrid,.menustage,.filters,.cardcommands,.canvas,.ocrbody,.docarea,.scope,.resulttitle,.examplequeries,.resultnav,.zoomset,.ocrnote,.simcontrols,.mobileNav,.labtabs,.smartgrid button,.paperheading,.refwindow,.refpicker,.refrow,.reftabs,.refboard,.placepanel,.placebar,.placetree,.placesnav,.placetab,.placebody,.placegrid,.placerow'
         )) {
           if (!n.offsetWidth) continue
           if (n.scrollWidth > n.clientWidth + 3)
@@ -53,9 +78,13 @@ try {
         const pin = document.querySelector('.refwindow')
         if (pin) {
           const a = pin.getBoundingClientRect(),
-            b = document.querySelector('.canvas').getBoundingClientRect()
+            b = document
+              .querySelector(document.querySelector('.lab-look') ? '.canvas' : '.window')
+              .getBoundingClientRect()
           if (a.left < b.left || a.top < b.top || a.right > b.right + 2 || a.bottom > b.bottom + 2)
             r.push('reference outside')
+          const strip = document.querySelector('.placetabs')
+          if (strip && a.top < strip.getBoundingClientRect().bottom) r.push('reference covers tab strip')
         }
         const hit = document.querySelector('.notescroll mark.current')
         if (hit) {

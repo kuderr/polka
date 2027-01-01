@@ -157,6 +157,13 @@ export function Menus() {
     setCopy(false)
     show(k)
   }
+  function backToParent() {
+    const old = submenu
+    expand(undefined)
+    requestAnimationFrame(() =>
+      menu.current?.querySelector<HTMLButtonElement>('[data-key=' + old + ']')?.focus()
+    )
+  }
   useKey((e) => {
     if (modified(e) || editing(e)) return
     const number = Number(e.key)
@@ -166,6 +173,15 @@ export function Menus() {
     }
     if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
       e.preventDefault()
+      if (submenu) {
+        if (e.key === 'ArrowLeft') backToParent()
+        return
+      }
+      if (e.target instanceof HTMLButtonElement && menu.current?.contains(e.target)) {
+        const key = e.target.dataset.key
+        if (e.key === 'ArrowRight' && (key === 'share' || key === 'extra' || key === 'full')) expand(key)
+        return
+      }
       flip((index + (e.key === 'ArrowRight' ? 1 : -1) + variants.length) % variants.length)
       return
     }
@@ -174,16 +190,11 @@ export function Menus() {
       return
     }
     if (e.key === 'Escape') {
-      if (submenu) {
-        const old = submenu
-        expand(undefined)
-        requestAnimationFrame(() =>
-          menu.current?.querySelector<HTMLButtonElement>('[data-key=' + old + ']')?.focus()
-        )
-      } else close()
+      if (submenu) backToParent()
+      else close()
       return
     }
-    if (trashed) return
+    if (trashed || (e.repeat && !e.key.startsWith('Arrow'))) return
     if (e.key === 'F10' && e.shiftKey) {
       e.preventDefault()
       open(true)
@@ -194,7 +205,8 @@ export function Menus() {
       e.preventDefault()
       const rows = Array.from(menu.current.querySelectorAll('button'))
       const ix = rows.findIndex((b) => b === document.activeElement)
-      rows[ix === -1 ? 0 : (ix + (e.key === 'ArrowDown' ? 1 : -1) + rows.length) % rows.length]?.focus()
+      const step = e.key === 'ArrowDown' ? 1 : -1
+      rows[ix === -1 ? (step === 1 ? 0 : rows.length - 1) : (ix + step + rows.length) % rows.length]?.focus()
     }
     if (e.code === 'KeyT' && e.shiftKey) action('today')
     if (e.code === 'KeyM' && !e.shiftKey) action('move')
@@ -287,7 +299,7 @@ export function Menus() {
             {opened ? (
               <div key={index + '-' + submenu + '-' + turn} ref={menu} className="cardcommands scroll">
                 {submenu && (
-                  <button className="upmenu" onClick={() => expand(undefined)}>
+                  <button className="upmenu" onClick={backToParent}>
                     <ArrowLeft />
                     {catalog[submenu][0]}
                   </button>

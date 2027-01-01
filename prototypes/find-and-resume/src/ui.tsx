@@ -7,11 +7,18 @@ import {
   type ReactNode,
   type ButtonHTMLAttributes,
 } from 'react'
+import type { Lens } from './picture'
 import { X, ChevronRight, ChevronLeft } from 'lucide-react'
 import { images, type Scene, type Material } from './data'
 export type Board = { name: string; ids: string[] }
-export type Notice = { label: string; action?: string; onClick?: () => void }
+export type Notice = { view?: () => void; label: string; action?: string; onClick?: () => void }
+export type PinRequest = { item?: Material; board?: string; lens?: Lens }
 export type AppConfig = {
+  materials: Material[]
+  addExample: (item: Material) => void
+  pinned: boolean
+  openReference: (r: PinRequest) => void
+  closeReference: () => void
   go: (s: Scene) => void
   notify: (msg: string | Notice) => void
   showBoard: (m: Material, skip?: boolean) => void
@@ -55,10 +62,12 @@ export function Dialog({
   useLayoutEffect(() => {
     const el = ref.current!
     el.showModal()
+    const first = el.querySelector<HTMLElement>('[data-start]')
+    if (first && !(first instanceof HTMLInputElement && matchMedia('(pointer:coarse)').matches)) first.focus()
     return () => {
       el.close()
     }
-  }, [])
+  }, [className])
   return (
     <dialog
       className={'dialog ' + className}

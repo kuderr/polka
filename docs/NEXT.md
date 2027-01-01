@@ -4,9 +4,9 @@ A student saves a lighting lesson, a screenshot of a material graph and a handfu
 
 **Decision to make.** Start with visible search scope and passage navigation in the existing card. These two changes address the same search and need no new index or permanent pane. Consider board placement next because it changes a saved scene. Review local reading positions separately because they add device state. After those three changes, try ordinary work for a week. Stop if people can now return to their material without repeating steps.
 
-**Status.** [Draft review #6](https://github.com/kuderr/polka/pull/6) contains a proposal and six interactive studies. No product feature or release is approved by this document. The baseline is the web client at [Polka 1.5.2, commit 1b0337b](https://github.com/kuderr/polka/tree/1b0337bbc6768e550478d7fe40f1bf7950aa3f7a). Check [current verification results](STATUS.md) and reproduce the relevant task on current main before implementing anything. Skip problems that have already been resolved.
+**Status.** [Draft review #6](https://github.com/kuderr/polka/pull/6) contains a proposal and seven interactive studies. No product feature or release is approved by this document. The baseline is the web client at [Polka 1.5.2, commit 1b0337b](https://github.com/kuderr/polka/tree/1b0337bbc6768e550478d7fe40f1bf7950aa3f7a). Check [current verification results](STATUS.md) and reproduce the relevant task on current main before implementing anything. Skip problems that have already been resolved.
 
-## Why these nine ideas
+## Why these ten ideas
 
 Two existing paths worked well in an isolated library with generated data. Pasting twelve URLs with two repeats added ten cards and reported both duplicates. Completing a Today step with G advanced the queue and survived reload. Keep capture and Today intact. Reuse the shelf, card, board picker and Resume wherever possible. No mandatory classification, background service or extra home screen is needed.
 
@@ -32,13 +32,34 @@ These ideas came from the study workflow. Each needs evidence of a recurring pro
 | 7. Floating reference | While adjusting a scene in another app, switching back and forth can interrupt the comparison. | Compare one pinned image with ordinary side-by-side windows. Stop if it steals focus, obscures work or saves no switching. |
 | 8. Text in screenshots | A student remembers “Multiply”, visible only inside a saved graph. Searching the title or notes cannot find a label nobody typed. | Use screenshots with no matching metadata. Compare retrieval against visual browsing. Stop if quality or local processing cost makes this impractical. |
 | 9. Saved filters | Rebuilding the same tag, type and date query each week takes repeated steps. A manual list also goes stale as new cards arrive. | Confirm someone actually repeats a filter. Save its conditions and add a matching item. Skip the feature if queries are mostly one-offs. |
+| 10. Place tabs | Returning to a folder from a board cleared a search in 1.5.2. A person comparing several destinations may have to repeat it many times. | Compare the existing tree and Resume with two or three deliberately opened places. Prefer a simple return action if it saves the same steps. |
 
 ### How to pick up the work
 
-1. Read the observations above and choose one task. The first proposed implementation covers ideas 1 and 2 only. The other seven can be accepted or dropped independently.
-2. Open `prototypes/find-and-resume/Polka-lab.html` from the draft locally. The Russian demo maps `#search` to ideas 1–3, `#reader` to 4, `#menu` to 5, `#look` to 6–7, `#ocr` to 8 and `#smart` to 9. The adjacent README has the walkthrough and test results. The wider split view is illustrative. The PDF pages, editor window and screenshot labels are simulated.
+1. Read the observations above and choose one task. The first proposed implementation covers ideas 1 and 2 only. The other eight can be accepted or dropped independently.
+2. Open `prototypes/find-and-resume/Polka-lab.html` from the draft locally. The Russian demo maps `#search` to ideas 1–3, `#reader` to 4, `#menu` to 5, `#look` to 6–7, `#ocr` to 8, `#smart` to 9 and `#tabs` to 10. The adjacent README has the walkthrough and test results. The wider split view is illustrative. The PDF pages, editor window and screenshot labels are simulated.
 3. Reproduce the baseline independently in a fresh `POLKA_DATA` directory on a free port. For search, put two notes with the same rare word and tag in sibling projects. Put the word only near the end of a long body in one note. Search from that project with and without the tag, open with Enter and return with Escape. Check the visible scope, paragraph, query, result identity, scroll offset and focus. The demo uses a different, smaller set of examples.
 4. Work from the current product branch after checking overlapping changes in card actions, sharing and board history. Keep draft code outside the product. Record which baseline still reproduces, what changed and which checks passed. Browser checks of the prototype say nothing about native behavior or the production search engine.
+
+## Can an agent do the same work?
+
+Start with the intended result. A person should be able to take the next step without rebuilding a query, finding the same card again or losing a selection. An authorized agent needs the same scope, IDs and outcome. Window placement, keyboard focus and the user's private drafts stay on the device. Match the task to [MCP tools and permissions](MCP.md#tool-reference) and verify the outcome in both clients.
+
+| Idea | What 1.5.2 supports | What to keep local or address with the feature |
+| --- | --- | --- |
+| 1. Search scope | With `read`, call `library_overview`, resolve tags with `list_tags` and use `search_materials`. Omit `folder` for the library, use `0` for Inbox or a folder ID for its subtree. Use `tag_mode: "all"` for multiple required tags. | Direct children need an explicit option. Preserve the existing recursive default. Agree on folder path matches and Unicode normalization. Never silently widen a request. |
+| 2. Passage | `read_material` can page through the complete body with `library_id`, `id`, `expected_version` and `next_offset`. | A page offset does not identify a match. If callers need the same passage, return bounded field and range information tied to the revision. Specify units and preserve the original text. |
+| 3. Board placement | `read_board` exposes `blocks[].item`. Check all pages. `read_add` allows `create_board`. Updating an existing board needs `read_write` and `patch_board` with `add_node`. | Preview the change, check generation and board version, and read back. On conflict, refresh and skip references already present. Do not retry a stale scene or duplicate the source. |
+| 4. Resume | `read_study_list` and `set_study_progress` cover explicit study progress. | Page, zoom and playback time are device preferences. Resuming a file must never mark a step done. |
+| 5. Card menu | Read content with `read_material`. Append a step with `append_to_list` at `read_add`. Use `move_materials` and `set_material_tags` at `read_write`. | Compare the underlying operations individually. Keep the system clipboard, file dialogs and credentials outside the agent interface. |
+| 6–7. Preview and floating window | With `read`, locate materials, inspect a board and request a bounded PNG with `render_board`. | Window visibility, pinning, opacity and shortcuts belong to the person. No arbitrary file reads, focus changes or hidden screen capture. |
+| 8. Screenshot text | Existing authored notes and titles are searchable. | The study uses prepared labels. Keep OCR and derived text outside agent access pending a separate permission decision. |
+| 9. Saved filters | `search_materials` can express kind and tag filters. | No saved filter management or relative date parameter exists here. Define date boundaries and a shared query before offering reusable library rules. |
+| 10. Place tabs | `library_overview` returns the folders and boards. Pass their IDs to scoped search or `read_board` for each task. | Tab order, camera, scroll and selection stay local. An agent should be able to work on two destinations without switching the person's active view. |
+
+**Reproduced differences.** The isolated check in `prototypes/find-and-resume/checks/mcp.mjs` compared three generated notes with a shared tag. Web and MCP returned the same IDs in default order for a word across the library (three) and a tagged subtree (two). Inbox returned one through MCP. The direct folder view showed one. Reconstructing that result required reading both MCP pages and filtering by the exact parent. Only do that when the broader read is authorized. A folder name alone matched two cards in the web client and zero in MCP. A decomposed query for “Café” matched one title in the browser and zero in MCP. Its composed form matched in MCP. Compare [shelf matching](../src/model.ts), [tag parsing](../src/tags.ts) and [agent search](../src-tauri/src/agents/library.rs) before implementing search changes.
+
+**Two-way check.** The word was beyond the excerpt in one note. A versioned paged read recovered it. A reader and an add-only client could not patch the board. A dry run left its version unchanged. The authorized patch added one reference visible in the browser. Reusing the stale version failed. The source retained its version, folder and tags. A sticky edited in the browser then appeared in `read_board`. These checks use the real 1.5.2 server. The HTML demo never connects to it.
 
 ## First implementation
 
@@ -59,6 +80,7 @@ In 1.5.2 the field label in `src/main.tsx` distinguishes only Trash from the res
 - [ ] Use a parent folder and a sibling project with the same tag. Check explicit scope changes, direct and recursive folder modes, Inbox, Trash, tag-only queries and empty results.
 - [ ] Change the query, card, server or revision before a delayed response arrives. Cancel, retry a failed load and close the card during loading. Stale results never move the new view.
 - [ ] Exercise keyboard navigation, IME input, two layouts, remapped keys, eight languages, both themes, reduced motion and widths of 360 and 1,280 pixels. Verify pointer and keyboard focus return.
+- [ ] Repeat the supported queries through MCP at read access with the same fixture. Compare IDs, ordering and the field containing the match. Address direct folder mode, folder path and normalization differences. Keep original IDs and response limits. Update the tool schema, reference and integration checks in the same change.
 - [ ] Compare the initial catalog and search timings on the same generated large library. Keep the existing response size bounds. Run `npm run test:core` and the [long-note](../tests/long-notes.mjs), [keyboard](../tests/keyboard-actions.mjs), [tag](../tests/tag-ui.mjs) and [folder](../tests/folder-view.mjs) scenarios from `test:client` on an isolated server. Extend the long-note test to assert the visible passage and focus return.
 
 ## Next, in independent changes
@@ -67,7 +89,7 @@ In 1.5.2 the field label in `src/main.tsx` distinguishes only Trash from the res
 
 Separate board view eligibility from the placement action. In [useShelf](../src/useShelf.ts), `canBoard` currently excludes a nonempty query. Keep the shelf in search mode. Offer [named destinations](../src/BoardDirectory.tsx) with folder paths, search, the last destination and an explicit choice to create a board. If the card is there, offer to show it. When placing several results, add only missing references in result order. Return to the same query and selection.
 
-Check the action in [card views](../src/views.tsx) and the [board canvas](../src/board/Canvas.tsx). Preserve source folders, unsaved edits, generation and board version checks. Exercise undo, cancellation, a deleted destination and a concurrent edit from a second window. The study demonstrates one card at a time.
+Check the action in [card views](../src/views.tsx) and the [board canvas](../src/board/Canvas.tsx). Preserve source folders, unsaved edits, generation and board version checks. Exercise undo, cancellation, a deleted destination and a concurrent edit from a second window. The study demonstrates one card at a time. Enter on a partial name moves focus to a candidate. Only an explicit choice places a reference. Keep the passage in view with optional Show and Undo.
 
 ### Resume local documents and recordings
 
@@ -93,7 +115,23 @@ Keep compact Markdown, full Markdown, the source address and agent ID distinct. 
 
 **Preview.** Start with images and covers in shelf order. Try physical Q only when free and offer a pointer action. Respect remaps and existing [shortcut conflicts](../src/shortcuts.ts). Keep Space for selection and board controls. Arrows move through the results. Q or Escape returns to the same selection and scroll offset. Discard late image loads and avoid fetching every original.
 
-**Floating reference.** Test one pinned image in a separate Tauri window. Support moving, resizing, zoom, opacity and unpinning. Keep it on a visible display and clear it on loss of access or closing the library. Avoid recent-file entries and extra network access. Check focus, fullscreen, multiple displays, scaling and the tray on each desktop system. Keep web preview within the app.
+**Floating reference.** One person is adjusting a scene in an editor and wants to compare it with a study board, then inspect one material. Let them invoke a single read-only window directly. An explicit pin starts with the selected item or board. With no selection, show the last accessible target, or the library picker on first use. Clicking the title or using the search command inside the window opens the same picker. Search all accessible materials and boards independently of the underlying folder. Show source location and distinguish identically named boards by path. Keep the current window size, position and opacity when changing the target.
+
+A board opens as an overview. Pick a member and step through that board's references in order. Escape cancels the picker, returns from a member to the overview, then hides the window. Closing must restore focus without changing a selection or interrupting the editor. The demo shows covers in a sample layout. A desktop implementation would need a bounded read-only view of the actual board, its saved positions and available assets. Never write scene data from this window.
+
+**Shortcut and window behavior.** The study uses physical Shift+Q to show or hide the window in the active tab. Q still controls quick preview. Both yield to typing, composition and dialogs. The proposed desktop action should also work while another app is active through a separate, opt-in, remappable system binding. Use the existing [shortcut validation](../src/shortcuts.ts) and [desktop registration](../src-tauri/src/main.rs). A global single-letter chord with only Shift fails the existing guard. Keep quick capture independent. Handle conflicts, a failed registration, remapping and disabling without losing the previous working binding. Keep a pointer route through the card, board and tray.
+
+Test one Tauri window with multiple displays, fullscreen, scaling and the tray on each desktop system. Hiding or revealing the last reference should leave the foreground app active. Opening the picker may take focus deliberately. Recover off-screen windows. Clear stale content when the library changes, an item disappears or access ends. Avoid recent-file entries and extra network requests. Keep web preview within the app.
+
+### Optional tabs for folders and boards
+
+**Why try it?** In the isolated 1.5.2 browser check, a folder search for `#Свет Полутень` became empty after a trip to a board and back. [Navigation](../src/useLibrary.ts) clears search, selection and scroll. [Resume](../src/resume.tsx) keeps three recent references to cards, boards or study steps. It does not keep a working folder query. A recurring comparison across two or three destinations could justify a faster path.
+
+**Interaction.** A normal click still navigates in place. Opening a second destination explicitly reveals the strip. Offer the action in the [tree](../src/Sidebar.tsx) with a keyboard and touch route. The demo also supports a modified or middle click for a background tab. Reuse an already open destination. Closing the active tab returns to the last used place. Closing the penultimate tab removes the strip. In the tab list use arrows, Home, End and Delete. Never take over browser tab shortcuts.
+
+**State and cost.** Keep only lightweight local view state per library generation and stable destination ID. Restore the folder query, filters, visible anchor and valid selection, or the board camera and view. A tab is not a second editable copy. Mount only the active canvas, finish or safely retain edits before switching, and isolate undo, Focus and board-link history. Discard late reads. Recheck permissions, renames, deleted objects and a changed library on return. The study models a shelf and a read-only board with sample cards. It has no production save path.
+
+Compare repeated folder → board A → board B → folder trips using the tree, Resume and optional tabs. Count repeated searches, accidental switches and lost positions. Measure memory and the time until a large board is usable again. If a simple return action performs as well, keep the smaller interaction. A floating reference can already solve one-way comparison without switching tabs.
 
 ## Experiments with an explicit stopping point
 

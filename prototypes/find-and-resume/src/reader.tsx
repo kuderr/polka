@@ -13,7 +13,7 @@ import {
   RotateCcw,
   X,
 } from 'lucide-react'
-import { clip, images, pref, savePref, type Picture } from './data'
+import { clip, clipDuration, images, pref, savePref, type Picture } from './data'
 import { Button, Crumb, Icon, editing, modified, useKey } from './ui'
 const pages: [string, string, string, Picture, string][] = [
   [
@@ -69,7 +69,8 @@ function previous() {
       pages[p.page] &&
       [75, 100, 125, 150, 175, 200].includes(p.zoom) &&
       Number.isFinite(p.time) &&
-      p.time >= 0
+      p.time >= 0 &&
+      p.time < clipDuration
     )
       v = p
   } catch {}
@@ -77,22 +78,28 @@ function previous() {
 }
 export function Reader() {
   const [initial] = useState(previous)
+  const [persisted, setPersisted] = useState(true)
   const [page, go] = useState(initial.page)
   const [zoom, rescale] = useState(initial.zoom)
   const [time, tick] = useState(initial.time)
-  const [duration, setDuration] = useState(23.933)
+  const [duration, setDuration] = useState(clipDuration)
   const [mode, choose] = useState<'pdf' | 'video' | 'shelf'>('pdf')
   const video = useRef<HTMLVideoElement>(null)
   const field = useRef<HTMLDivElement>(null)
+  const pageShown = useRef(page)
   const [title, body, task, pic, theme] = pages[page]
   const latest = useRef({ page, zoom, time })
   latest.current = { page, zoom, time }
   function remember() {
-    savePref('place', JSON.stringify(latest.current))
+    return savePref('place', JSON.stringify(latest.current))
   }
   useEffect(() => {
-    remember()
+    setPersisted(remember())
   }, [page, zoom, Math.floor(time)])
+  useLayoutEffect(() => {
+    const player = video.current
+    if (player) return () => player.pause()
+  }, [mode])
   useEffect(() => {
     window.addEventListener('pagehide', remember)
     return () => {
@@ -101,8 +108,9 @@ export function Reader() {
     }
   }, [])
   useLayoutEffect(() => {
-    field.current?.scrollTo(0, 0)
-  }, [page, mode])
+    if (pageShown.current !== page) field.current?.scrollTo(0, 0)
+    pageShown.current = page
+  }, [page])
   useLayoutEffect(() => {
     if (mode === 'pdf')
       document.querySelector('.chapters [aria-current]')?.scrollIntoView({ block: 'nearest' })
@@ -138,7 +146,7 @@ export function Reader() {
           <div className="resumebody">
             <div className="row eyebrow">
               <Clock3 />
-              На этом устройстве
+              {persisted ? 'На этом устройстве' : 'Место сохранится до закрытия демо'}
             </div>
             <h1>Продолжить</h1>
             <div className="readingcards">
@@ -189,8 +197,8 @@ export function Reader() {
   const doc = mode === 'pdf'
   const indicator = (
     <div className="microcopy">
-      <Check />
-      Место сохранено
+      {persisted ? <Check /> : <Clock3 />}
+      {persisted ? 'Место сохранено' : 'До закрытия демо'}
     </div>
   )
   return (

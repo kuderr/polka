@@ -90,14 +90,14 @@ button {
     background 0.14s,
     color 0.14s,
     box-shadow 0.14s,
-    transform 0.15s var(--ease);
+    scale 0.15s var(--ease);
 }
 button:disabled {
   opacity: 0.42;
   cursor: default;
 }
 button:not(:disabled):active {
-  transform: scale(0.977);
+  scale: 0.977;
 }
 button:focus-visible,
 select:focus-visible,
@@ -317,6 +317,11 @@ small,
 .labtools {
   gap: 10px;
 }
+.labtools .reftrigger[aria-pressed='true'] {
+  box-shadow: 0 0 0 1px var(--strong);
+  background: var(--surface);
+  color: var(--accent);
+}
 .planbutton {
   border-color: var(--strong);
   background: transparent;
@@ -445,6 +450,9 @@ small,
   border-bottom: 1px solid var(--line);
 }
 .dialog h2 {
+  min-width: 0;
+  word-break: break-word;
+  overflow-wrap: anywhere;
   font-size: 17px;
 }
 .dialogactions {
@@ -609,12 +617,17 @@ small,
   animation: toast-up 0.19s var(--ease);
 }
 .toast span {
+  min-width: 0;
+  word-break: break-word;
   overflow-wrap: anywhere;
 }
 .toast .icon,
 .toast .icon:hover:not(:disabled) {
   color: inherit;
   background: transparent;
+}
+.toast > button {
+  min-height: 32px;
 }
 .toast > button:not(.icon) {
   text-decoration: underline;
@@ -734,6 +747,9 @@ small,
     gap: 6px;
     position: relative;
   }
+  .mobileNav strong {
+    white-space: nowrap;
+  }
   .mobileNav strong:before {
     content: 'Демо / ';
     color: var(--muted);
@@ -805,10 +821,65 @@ small,
   .foottools > span {
     margin: 0 2px;
   }
+  .mobileNav,
+  .dialogactions .button,
+  .labtools .button,
+  .listrow,
+  .dropdown button,
+  .toast > button {
+    min-height: 40px;
+  }
+  .mobileNav:focus-within {
+    border-radius: 6px;
+    outline: 2px solid var(--focus);
+  }
+  .labhead,
+  .labfoot {
+    gap: 9px;
+  }
+  .dialog > header .icon,
+  .labtools .icon,
+  .toast .icon,
   .foottools button,
   .foottools .button.ghost {
-    width: 30px;
+    width: 40px;
+    height: 40px;
     padding: 0;
+  }
+  .toast {
+    gap: 7px;
+    padding: 4px 6px 4px 13px;
+    max-width: calc(100% - 20px);
+    bottom: 10px;
+  }
+  .toast.placement {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--strong);
+    box-shadow: var(--shadow);
+    display: grid;
+    grid-template-columns: auto 1fr 1fr auto;
+    width: min(390px, calc(100% - 20px));
+    gap: 0 8px;
+  }
+  .toast.placement span {
+    grid-column: 2 / 4;
+  }
+  .toast.placement .icon {
+    grid-column: 4;
+    grid-row: 1;
+  }
+  .toast.placement button:not(.icon) {
+    grid-row: 2;
+    color: var(--accent);
+    font-weight: 580;
+    text-decoration: none;
+  }
+  .toast.placement button:first-of-type {
+    grid-column: 2;
+  }
+  .toast.placement button:nth-of-type(2) {
+    grid-column: 3;
   }
   .footguide {
     line-height: 1.38;
@@ -845,6 +916,14 @@ small,
     font-size: 11px;
   }
 }
+@media (max-width: 467px) {
+  .mobileNav strong:before {
+    content: '';
+  }
+  .labtools {
+    gap: 3px;
+  }
+}
 @media (max-width: 389px) {
   .labtools .planbutton svg {
     display: none;
@@ -860,6 +939,9 @@ small,
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  button:not(:disabled):active {
+    scale: none;
+  }
   *,
   *::before,
   *::after {

@@ -69,10 +69,10 @@ const examples = [
 ] as const
 
 export function Smart() {
-  const { notify, showBoard } = useLab()
+  const { notify, showBoard, materials: all, addExample } = useLab()
   const [savedRules, update] = useState<Collection[]>(saved)
   const [filter, apply] = useState<Rule>(() => savedRules.at(-1) ?? sample)
-  const [newItems, setItems] = useState<Material[]>([])
+  const exampleCount = all.length - library.length
   const [dialog, open] = useState(false)
   const [name, setName] = useState('')
   const [detail, show] = useState<Material>()
@@ -81,7 +81,6 @@ export function Smart() {
   const [pending, change] = useState<Rule>(sample)
   const input = useRef<HTMLInputElement>(null)
   const active = savedRules.find((r) => same(filter, r))
-  const all = [...newItems, ...library]
   const visible = all.filter((m) => where(filter, m))
   const allItems = same(filter, empty)
   const collision = savedRules.some((s) => byTitle(s.name) === byTitle(name))
@@ -90,23 +89,23 @@ export function Smart() {
     if (dialog) input.current?.select()
   }, [dialog])
   const commit = (next: Collection[]) => {
-    savePref('rules', JSON.stringify(next))
     update(next)
+    return savePref('rules', JSON.stringify(next))
   }
   const save = () => {
     if (!name.trim() || collision || limit) return
     const created = { ...filter, name: name.trim() }
-    commit([...savedRules, created])
+    const stored = commit([...savedRules, created])
     apply(created)
     open(false)
-    notify('Подборка сохранена на этом устройстве')
+    notify(stored ? 'Подборка сохранена на этом устройстве' : 'Подборка доступна до закрытия демо')
   }
-  const extra = examples[newItems.length % examples.length]
+  const extra = examples[exampleCount % examples.length]
   const count = (r: Rule) => all.filter((m) => where(r, m)).length
   const candidate: Material = {
     ...library[0],
-    id: 'sample-' + newItems.length,
-    title: extra[0] + (newItems.length >= 5 ? ' · ' + (newItems.length + 1) : ''),
+    id: 'sample-' + exampleCount,
+    title: extra[0] + (exampleCount >= 5 ? ' · ' + (exampleCount + 1) : ''),
     picture: extra[1],
     type: kinds.find((k) => k === pending.type) || 'Изображение',
     days: 0,
@@ -331,7 +330,7 @@ export function Smart() {
             <Button
               className="primary"
               onClick={() => {
-                setItems([candidate, ...newItems])
+                addExample(candidate)
                 add(false)
                 notify(
                   passes && !allItems
@@ -354,16 +353,15 @@ export function Smart() {
             <div className="microcopy">
               {detail.type} · {detail.folder}
             </div>
-            {library.includes(detail) && (
-              <Button
-                onClick={() => {
-                  show(undefined)
-                  showBoard(detail)
-                }}
-              >
-                На доску
-              </Button>
-            )}
+
+            <Button
+              onClick={() => {
+                show(undefined)
+                showBoard(detail)
+              }}
+            >
+              На доску
+            </Button>
           </div>
         </Dialog>
       )}

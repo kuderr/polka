@@ -56,7 +56,7 @@ const {
 } = await bundle.generate({ format: 'iife', minify: true })
 await bundle.close()
 const stage = src(join(here, 'frame.html'))
-const css = ['base', 'shelf', 'viewer', 'workflows']
+const css = ['base', 'shelf', 'viewer', 'workflows', 'places']
   .map((n) => src(join(here, 'src/' + n + '.css')))
   .join('\n')
 // The exported plan may be opened outside a checkout.
@@ -64,8 +64,8 @@ const plan = src(join(root, 'docs/NEXT.md')).replace(
   /\]\(([^)]+)\)/g,
   (_, href) => '](' + new URL(href, 'https://github.com/kuderr/polka/blob/v1.5.2/docs/').href + ')'
 )
-function render(clip) {
-  const payload = { images, clip, plan }
+function render(clip, duration = 0) {
+  const payload = { images, clip, duration, plan }
   return stage
     .replace('%%STYLE%%', () => fonts + css)
     .replace('%%CONTENT%%', () => JSON.stringify(payload).replaceAll('<', '\\u003c'))
@@ -107,6 +107,22 @@ const frame = execFileSync('ffmpeg', [
   '-',
 ])
 images.poster = 'data:image/jpeg;base64,' + frame.toString('base64')
-const html = render(data(recording, 'video/mp4'))
+const duration = Number(
+  execFileSync(
+    'ffprobe',
+    [
+      '-v',
+      'error',
+      '-show_entries',
+      'format=duration',
+      '-of',
+      'default=noprint_wrappers=1:nokey=1',
+      recording,
+    ],
+    { encoding: 'utf8' }
+  )
+)
+if (!Number.isFinite(duration) || duration <= 0) throw Error('Missing reference recording duration')
+const html = render(data(recording, 'video/mp4'), duration)
 save(output, html)
 console.log('Offline demo', output, Math.round(Buffer.byteLength(html) / 1024) + ' KiB')

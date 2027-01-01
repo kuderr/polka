@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Activity, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   ArrowRight,
@@ -14,6 +14,8 @@ import {
   ListChecks,
   Moon,
   PanelTop,
+  PanelsTopLeft,
+  Pin,
   Plus,
   Presentation,
   RotateCcw,
@@ -24,7 +26,7 @@ import {
 } from 'lucide-react'
 import {
   download,
-  findMaterial,
+  library,
   images,
   plan,
   pref,
@@ -34,72 +36,159 @@ import {
   type Material,
   type Scene,
 } from './data'
-import { Button, Icon, Dialog, Lab, type Notice, type Board } from './ui'
+import {
+  Button,
+  Icon,
+  Dialog,
+  Lab,
+  editing,
+  modified,
+  useKey,
+  useLab,
+  type Notice,
+  type Board,
+  type PinRequest,
+} from './ui'
+import { ReferenceWindow } from './reference'
 import { SearchScene } from './search'
 import { Look } from './look'
 import { Reader } from './reader'
 import { Menus } from './menus'
 import { Smart } from './smart'
 import { Ocr } from './ocr'
+import { Places } from './places'
 
-const icons = [Search, BookOpen, Ellipsis, GalleryHorizontalEnd, ScanText, FolderSearch]
-const demos = { search: SearchScene, reader: Reader, menu: Menus, look: Look, smart: Smart, ocr: Ocr }
+const icons = [Search, BookOpen, Ellipsis, GalleryHorizontalEnd, ScanText, FolderSearch, PanelsTopLeft]
+const demos = {
+  search: SearchScene,
+  reader: Reader,
+  menu: Menus,
+  look: Look,
+  smart: Smart,
+  ocr: Ocr,
+  tabs: Places,
+}
 const current = () => scenes.find((s) => s.id === location.hash.slice(1))?.id || 'search'
 const defaultBoards: Board[] = [
   { name: 'Этюд леса', ids: ['morning'] },
   { name: 'Разбор освещения', ids: ['hall', 'shader'] },
   { name: 'Цвет и фактура', ids: ['sketch'] },
 ]
+type Placement = { item: Material; skip?: boolean; destination?: string }
 function App() {
   const [scene, setScene] = useState<Scene>(current)
   const [dark, setDark] = useState(() =>
     pref('theme') ? pref('theme') === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
   )
+  const [materials, setMaterials] = useState(library)
+  const [preview, pin] = useState<PinRequest>()
+  const origin = useRef<HTMLElement | null>(null)
+  function openReference(next: PinRequest) {
+    origin.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    pin(next)
+  }
+  function closeReference() {
+    pin(undefined)
+  }
+  useLayoutEffect(() => {
+    if (preview) return
+    const target = origin.current
+    origin.current = null
+    if (
+      document.activeElement === document.body &&
+      target?.isConnected &&
+      target !== document.body &&
+      target.offsetWidth &&
+      !document.querySelector('dialog[open]')
+    )
+      target.focus({ preventScroll: true })
+  }, [preview])
+  const toggleReference = () => (preview ? closeReference() : openReference({}))
+  useKey((e) => {
+    if (e.code !== 'KeyQ' || !e.shiftKey || modified(e) || e.repeat || editing(e)) return
+    e.preventDefault()
+    toggleReference()
+  })
   const [planOpen, setPlan] = useState(false)
   const [toast, setToast] = useState<Notice>()
+  const [hovering, hover] = useState(false)
+  const [focused, focus] = useState(false)
   const [boards, setBoards] = useState<Board[]>(defaultBoards)
-  const [request, ask] = useState<{ item: Material; skip?: boolean }>()
-  const [rev, reset] = useState(0)
+  const [request, ask] = useState<Placement>()
+  const [revisions, reset] = useState<Partial<Record<Scene, number>>>(() => ({ [scene]: 1 }))
+  function visit(id: Scene) {
+    setScene(id)
+    reset((prev) => (prev[id] ? prev : { ...prev, [id]: 1 }))
+    setToast(undefined)
+    ask(undefined)
+    setPlan(false)
+  }
   const index = scenes.findIndex((s) => s.id === scene)
   const notify = (msg: string | Notice) => setToast(typeof msg === 'string' ? { label: msg } : msg)
   useEffect(() => {
-    const f = () => {
-      setScene(current())
-      setToast(undefined)
-      ask(undefined)
-      setPlan(false)
-    }
+    const f = () => visit(current())
     window.addEventListener('hashchange', f)
     return () => window.removeEventListener('hashchange', f)
   }, [])
   useEffect(() => {
-    if (!toast) return
-    const id = setTimeout(() => setToast(undefined), 5400)
+    if (!toast) {
+      hover(false)
+      focus(false)
+      return
+    }
+    if (hovering || focused || request || planOpen) return
+    const id = setTimeout(() => setToast(undefined), toast.action ? 9000 : 5400)
     return () => clearTimeout(id)
-  }, [toast])
+  }, [toast, hovering, focused, request, planOpen])
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? 'dark' : 'light'
     document.title = 'Polka · ' + scenes[index].name
   }, [dark, index])
   function go(id: Scene) {
-    setScene(id)
+    visit(id)
     setHash(id)
-    setPlan(false)
-    ask(undefined)
-    setToast(undefined)
   }
   function restart() {
     if (scene === 'reader') savePref('place', '')
     if (scene === 'smart') savePref('rules', '')
-    if (scene === 'search' || scene === 'menu') setBoards(defaultBoards)
     setToast(undefined)
     ask(undefined)
-    reset((n) => n + 1)
+    reset((prev) => ({ ...prev, [scene]: (prev[scene] ?? 0) + 1 }))
   }
-  const Component = demos[scene]
+  function place(item: Material, board: Board, created: boolean) {
+    const next = { ...board, ids: [...board.ids, item.id] }
+    setBoards(created ? [...boards, next] : boards.map((b) => (b === board ? next : b)))
+    ask(undefined)
+    notify({
+      label: 'На доске «' + board.name + '»',
+      view: () => ask({ item, destination: board.name }),
+      action: 'Отменить',
+      onClick: () => {
+        setBoards((current) =>
+          created ? current.filter((b) => b !== next) : current.map((b) => (b === next ? board : b))
+        )
+        notify('Добавление отменено')
+      },
+    })
+  }
   const navNext = (by: number) => go(scenes[(index + by + scenes.length) % scenes.length].id)
   return (
-    <Lab.Provider value={{ go, notify, boards, showBoard: (item, skip) => ask({ item, skip }) }}>
+    <Lab.Provider
+      value={{
+        go,
+        notify,
+        boards,
+        materials,
+        addExample: (item) => setMaterials((prev) => [item, ...prev]),
+        pinned: !!preview,
+        openReference,
+        closeReference,
+        showBoard: (item, skip) => {
+          setToast(undefined)
+          ask({ item, skip })
+        },
+      }}
+    >
       <div className={'lab lab-' + scene}>
         <header className="labhead">
           <div className="demomark">
@@ -130,6 +219,17 @@ function App() {
           </div>
           <div className="labtools">
             <Icon
+              className="reftrigger"
+              label="Окно референса"
+              title="Окно референса · Shift+Q"
+              aria-keyshortcuts="Shift+Q"
+              aria-pressed={!!preview}
+              onClick={toggleReference}
+            >
+              <Pin />
+            </Icon>
+            <Icon
+              className="themetoggle"
               label={dark ? 'Светлая тема' : 'Тёмная тема'}
               onClick={() => {
                 setDark(!dark)
@@ -144,12 +244,29 @@ function App() {
             </Button>
           </div>
         </header>
-        <main className="window" key={scene + rev} aria-label={'Polka · ' + scenes[index].name}>
-          <Component />
+        <main className="window" aria-label={'Polka · ' + scenes[index].name}>
+          {scenes.map(({ id }) => {
+            if (!revisions[id]) return null
+            const Component = demos[id]
+            return (
+              <Activity key={id + revisions[id]} mode={id === scene ? 'visible' : 'hidden'}>
+                <Component />
+              </Activity>
+            )
+          })}
+          <ReferenceWindow request={preview} scene={scene} />
           {toast && (
-            <div className="toast" role="status">
+            <div
+              className={toast.view ? 'toast placement' : 'toast'}
+              role="status"
+              onPointerEnter={(e) => hover(e.pointerType === 'mouse')}
+              onPointerLeave={() => hover(false)}
+              onFocus={() => focus(true)}
+              onBlur={() => focus(false)}
+            >
               <Check />
               <span>{toast.label}</span>
+              {toast.view && <button onClick={toast.view}>Показать</button>}
               {toast.action && (
                 <button
                   onClick={() => {
@@ -168,7 +285,9 @@ function App() {
         </main>
         <footer className="labfoot">
           <div className="footguide">
-            <span className="digits">0{index + 1} / 06</span>
+            <span className="digits">
+              0{index + 1} / 0{scenes.length}
+            </span>
             <span>{scenes[index].hint}</span>
           </div>
           <div className="foottools">
@@ -187,7 +306,7 @@ function App() {
         </footer>
         {planOpen && <Plan close={() => setPlan(false)} go={go} />}
         {request && (
-          <BoardDialog boards={boards} change={setBoards} request={request} close={() => ask(undefined)} />
+          <BoardDialog boards={boards} place={place} request={request} close={() => ask(undefined)} />
         )}
       </div>
     </Lab.Provider>
@@ -196,31 +315,35 @@ function App() {
 
 function BoardDialog({
   boards,
-  change,
+  place,
   request,
   close,
 }: {
   boards: Board[]
-  change: (b: Board[]) => void
-  request: { item: Material; skip?: boolean }
+  place: (item: Material, board: Board, created: boolean) => void
+  request: Placement
   close: () => void
 }) {
+  const { materials } = useLab()
   const { item, skip } = request
-  const [target, setTarget] = useState<string>()
-  const [added, mark] = useState(false)
-  const [created, createdHere] = useState(false)
+  const [target, setTarget] = useState(request.destination)
   const [query, filter] = useState('')
   const [focus, choose] = useState(item.id)
+  const list = useRef<HTMLDivElement>(null)
   const picked = boards.find((b) => b.name === target)
   function open(b: Board, newBoard = false) {
-    const has = b.ids.includes(item.id)
-    const next = { ...b, ids: has ? b.ids : [...b.ids, item.id] }
-    change(newBoard ? [...boards, next] : boards.map((row) => (row === b ? next : row)))
-    setTarget(b.name)
-    mark(!has)
-    createdHere(newBoard)
+    if (b.ids.includes(item.id)) setTarget(b.name)
+    else place(item, b, newBoard)
   }
-  const filtered = boards.filter((b) => b.name.toLowerCase().includes(query.trim().toLowerCase()))
+  const normalized = query.trim().toLocaleLowerCase('ru')
+  const filtered = boards.filter((b) => b.name.toLocaleLowerCase('ru').includes(normalized))
+  const exact = filtered.find((b) => b.name.toLocaleLowerCase('ru') === normalized)
+  function step(delta: number) {
+    const choices = Array.from(list.current?.querySelectorAll<HTMLButtonElement>('.listrow') ?? [])
+    const i = choices.findIndex((b) => b === document.activeElement)
+    if (i === 0 && delta === -1) list.current?.querySelector('input')?.focus()
+    else choices[i < 0 ? (delta === 1 ? 0 : choices.length - 1) : (i + delta) % choices.length]?.focus()
+  }
   return (
     <Dialog
       title={picked ? picked.name : skip ? 'Где используется' : 'На доску'}
@@ -232,12 +355,14 @@ function BoardDialog({
           <div className="boardstage">
             <div className="sampleboard">
               {picked.ids.map((id, n) => {
-                const m = findMaterial(id)
+                const m = materials.find((row) => row.id === id)
+                if (!m) return null
                 return (
                   <button
                     key={id}
                     onClick={() => choose(id)}
                     aria-pressed={id === focus}
+                    data-start={id === item.id ? '' : undefined}
                     style={{ transform: 'translateY(' + (n % 2 ? 18 : -12) + 'px)' }}
                   >
                     <img src={images[m.picture]} alt="" />
@@ -250,34 +375,25 @@ function BoardDialog({
           <div className="dialogactions">
             <div className="microcopy">
               <Check />
-              {added ? 'Карточка добавлена' : 'Карточка уже на доске'}
+              Карточка уже на доске
             </div>
-            {added && (
-              <Button
-                className="ghost"
-                onClick={() => {
-                  change(
-                    created
-                      ? boards.filter((b) => b !== picked)
-                      : boards.map((b) =>
-                          b === picked ? { ...b, ids: b.ids.filter((id) => id !== item.id) } : b
-                        )
-                  )
-                  setTarget(undefined)
-                  mark(false)
-                  filter('')
-                }}
-              >
-                Отменить
-              </Button>
-            )}
             <Button className="primary" onClick={close}>
-              Назад
+              Готово
             </Button>
           </div>
         </>
       ) : (
-        <div className="bodypad">
+        <div
+          className="bodypad"
+          ref={list}
+          onKeyDown={(e) => {
+            if (e.nativeEvent.isComposing || e.ctrlKey || e.metaKey || e.altKey) return
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+              e.preventDefault()
+              step(e.key === 'ArrowDown' ? 1 : -1)
+            }
+          }}
+        >
           <div className="materialrow">
             <img alt="" src={images[item.picture]} />
             <div>
@@ -298,7 +414,7 @@ function BoardDialog({
                 .map((b) => (
                   <button key={b.name} className="listrow" onClick={() => open(b)}>
                     <Presentation />
-                    {b.name}
+                    <span>{b.name}</span>
                     <ArrowRight />
                   </button>
                 ))}
@@ -310,13 +426,15 @@ function BoardDialog({
                 <input
                   placeholder="Найти или создать доску"
                   aria-label="Название доски"
+                  data-start=""
                   maxLength={54}
                   value={query}
                   onChange={(e) => filter(e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
-                      if (filtered.length) open(filtered[0])
-                      else if (query.trim()) open({ name: query.trim(), ids: [] }, true)
+                      e.preventDefault()
+                      if (exact) open(exact)
+                      else step(1)
                     }
                   }}
                 />
@@ -332,10 +450,10 @@ function BoardDialog({
                   </button>
                 )
               })}
-              {query.trim() && !boards.some((b) => b.name.toLowerCase() === query.trim().toLowerCase()) && (
+              {query.trim() && !exact && (
                 <button className="listrow" onClick={() => open({ name: query.trim(), ids: [] }, true)}>
                   <Plus />
-                  Создать «{query.trim()}»
+                  <span>Создать «{query.trim()}»</span>
                 </button>
               )}
             </>
@@ -348,8 +466,14 @@ function BoardDialog({
 const roadmap = [
   [
     'Первый шаг',
-    'Поиск по тексту',
-    'Показывать область, фрагмент и совпадения. Возвращать фокус и позицию после закрытия.',
+    'Область поиска',
+    'Сразу видно, где ищем. Если в папке пусто, можно продолжить поиск по всей библиотеке с тем же запросом.',
+    'search',
+  ],
+  [
+    'Первый шаг',
+    'К нужному фрагменту',
+    'Открыть текст на совпадении. Листать совпадения и вернуться к той же карточке в выдаче.',
     'search',
   ],
   [
@@ -379,7 +503,7 @@ const roadmap = [
   [
     'Отдельно',
     'Окно референса',
-    'Проверить окно поверх приложений на каждом рабочем столе. Здесь смоделирована рабочая сцена.',
+    'Shift+Q показывает и скрывает окно. В заголовке выбери доску или материал из библиотеки. В демо окно остаётся внутри вкладки.',
     'look',
   ],
   [
@@ -394,14 +518,20 @@ const roadmap = [
     'Сначала проверить, какие запросы действительно повторяются. Хранить условия без копирования карточек.',
     'smart',
   ],
+  [
+    'Эксперимент',
+    'Вкладки папок и досок',
+    'Открыть второе место рядом. Вернуться к прежнему поиску, выделению и масштабу без повторной настройки.',
+    'tabs',
+  ],
 ] as const
 function Plan({ go, close }: { go: (id: Scene) => void; close: () => void }) {
   return (
     <Dialog title="План работы" close={close} className="plandialog">
       <div className="planlist">
         <p>
-          Шесть сценариев на учебных материалах. Изменения остаются в демо. Выбери пункт, чтобы его
-          попробовать.
+          Десять идей в семи сценариях. Выбери идею, чтобы попробовать её на учебных материалах. Изменения
+          останутся в демо.
         </p>
         {roadmap.map(([phase, label, detail, id]) => (
           <button key={label} onClick={() => go(id)}>

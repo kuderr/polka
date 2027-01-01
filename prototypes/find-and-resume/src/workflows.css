@@ -261,7 +261,18 @@
     flex-shrink: 1;
   }
   .menustage {
-    padding: 12px 11px 65px;
+    padding: 12px 11px 68px;
+  }
+  .variants button,
+  .filter,
+  .smarttitle .button,
+  .smartscene .barend button,
+  .examplequeries button {
+    min-height: 40px;
+  }
+  .resultnav .arrows .icon {
+    width: 40px;
+    height: 40px;
   }
   .menuex .countlabel {
     font-size: 11px;
@@ -831,7 +842,8 @@
     padding: 6px 7px;
   }
   .filters .icon {
-    width: 23px;
+    width: 36px;
+    height: 40px;
   }
   .smartscene .brand {
     display: none;

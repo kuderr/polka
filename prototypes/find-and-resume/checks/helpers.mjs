@@ -39,6 +39,7 @@ export async function fresh(browser, w = 1280, h = 835, theme = 'light', more = 
   })
   page.setDefaultTimeout(4500)
   const open = async (scene) => {
+    if (page.url() !== 'about:blank') await page.goto('about:blank')
     await page.goto(dest + '#' + scene)
     await page.locator('.lab-' + scene).waitFor()
     await page.evaluate(() => document.fonts.ready)

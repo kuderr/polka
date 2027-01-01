@@ -270,7 +270,28 @@ input[type='range'] {
   background-size: 33.333% 33.333%;
   pointer-events: none;
 }
+.lab-look {
+  --ref-top: 108px;
+  --ref-bottom: 60px;
+}
+.pinned .appbar {
+  height: 60px;
+  min-height: 60px;
+}
+.pinned .simbar {
+  height: 48px;
+}
+.pinned .simcontrols {
+  height: var(--ref-bottom);
+}
+.refstage {
+  position: absolute;
+  pointer-events: none;
+  inset: var(--ref-top, 0px) 0 var(--ref-bottom, 0px);
+  z-index: 45;
+}
 .refwindow {
+  pointer-events: auto;
   position: absolute;
   display: flex;
   flex-direction: column;
@@ -286,10 +307,12 @@ input[type='range'] {
 .refcontent {
   position: relative;
   width: 100%;
-  aspect-ratio: 1.6;
+  flex: 1;
+  min-height: 0;
 }
 .refcontent .zoomarea img {
-  object-fit: cover;
+  object-fit: contain;
+  background: #141819;
 }
 .refcontent .icon.prev,
 .refcontent .icon.next {
@@ -341,7 +364,17 @@ input[type='range'] {
 }
 .draghandle:active:not(:disabled) {
   cursor: grabbing;
-  transform: none;
+  scale: none;
+}
+.draghandle:focus-visible,
+.refwindow button:focus-visible {
+  outline-offset: -2px;
+}
+.draghandle {
+  border-radius: 7px;
+}
+.draghandle:hover {
+  background: var(--soft);
 }
 .draghandle span {
   font-size: 12px;
@@ -405,6 +438,195 @@ input[type='range'] {
     transparent 55%
   );
 }
+.refpicker {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+  padding: 4px 8px 8px;
+  background: var(--surface);
+  color: var(--text);
+  gap: 5px;
+}
+.refpicker .inputline {
+  flex-shrink: 0;
+  height: 34px;
+  padding: 0 6px 0 10px;
+  gap: 7px;
+}
+.refpicker .inputline input {
+  font-size: 13px;
+}
+.refpicker .inputline .icon {
+  width: 28px;
+  height: 28px;
+}
+.reftabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+}
+.reftabs button {
+  font-size: 12px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 7px;
+}
+.reftabs button:hover,
+.refrow:hover,
+.refrow:focus-visible {
+  background: var(--faint);
+  color: var(--text);
+}
+.reftabs [aria-pressed='true'],
+.refrow[aria-pressed='true'] {
+  background: var(--soft);
+  color: var(--text);
+}
+.reflist {
+  flex: 1;
+  scroll-padding: 4px;
+}
+.refrow {
+  display: flex;
+  width: 100%;
+  text-align: left;
+  justify-content: flex-start;
+  border-radius: 8px;
+  padding: 5px;
+  gap: 9px;
+}
+.refrow div:not(.refthumb) {
+  min-width: 0;
+  flex: 1;
+}
+.refrow strong,
+.refrow small {
+  display: block;
+  font-size: 12px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.refrow small {
+  font-size: 11px;
+  font-weight: 440;
+  margin-top: 1px;
+  color: var(--muted);
+}
+.refrow small svg {
+  width: 12px;
+  height: 12px;
+  display: inline-block;
+  vertical-align: -2px;
+  margin-right: 4px;
+}
+.refrow > svg {
+  color: var(--accent);
+  margin-right: 4px;
+}
+.refthumb {
+  display: flex;
+  gap: 2px;
+  width: 51px;
+  height: 36px;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.refthumb img {
+  flex: 1;
+  width: 0;
+  object-fit: cover;
+}
+.no-refs {
+  display: grid;
+  place-content: center;
+  text-align: center;
+  gap: 7px;
+  color: var(--muted);
+  height: 100%;
+  min-height: 60px;
+  font-size: 12px;
+}
+.no-refs button {
+  color: var(--accent);
+  font-size: 12px;
+}
+.refboard {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  gap: 9px;
+  padding: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(85px, 1fr);
+  background: radial-gradient(var(--strong) 0.8px, transparent 1px) var(--faint) 0 0/14px 14px;
+}
+.refboard button {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  background: var(--surface);
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--app-shadow);
+}
+.refboard button:hover {
+  box-shadow: 0 0 0 2px var(--focus);
+}
+.refboard button:only-child {
+  grid-column: span 2;
+}
+.refboard img {
+  width: 100%;
+  object-fit: cover;
+  flex: 1;
+  height: 0;
+  min-height: 0;
+}
+.refboard span {
+  font-size: 11px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  text-align: left;
+  padding: 6px;
+}
+.browseboard {
+  font-size: 12px;
+  height: 34px;
+  padding-inline: 5px;
+  border-radius: 6px;
+}
+.browseboard:hover {
+  background: var(--soft);
+}
+@media (max-width: 660px) {
+  .lab-look {
+    --ref-bottom: 70px;
+  }
+  .refpicker .inputline {
+    height: 40px;
+  }
+  .refpicker .inputline input {
+    font-size: 16px;
+  }
+  .reftabs button {
+    height: 34px;
+    padding-inline: 8px;
+  }
+  .refrow {
+    min-height: 46px;
+  }
+  .refboard {
+    padding: 8px;
+    gap: 7px;
+  }
+}
 @media (max-width: 850px) {
   .photogrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -434,6 +656,44 @@ input[type='range'] {
   .look .button.primary > span,
   .simcontrols > svg {
     display: none;
+  }
+  .look .barend .icon,
+  .simbar .icon,
+  .refcontent .icon.prev,
+  .refcontent .icon.next,
+  .photofoot .zoomset .icon {
+    height: 40px;
+    width: 40px;
+  }
+  .refcontent .icon.prev,
+  .refcontent .icon.next {
+    top: calc(50% - 20px);
+  }
+  .look .barend .button,
+  .pinned .barend .button,
+  .photofoot .zoomlabel {
+    min-height: 40px;
+  }
+  .dragbar .icon,
+  .dragfoot .zoomset .icon {
+    width: 36px;
+    height: 36px;
+  }
+  .dragfoot {
+    gap: 3px;
+    padding-inline: 8px 4px;
+  }
+  .dragfoot .zoomlabel,
+  .dragfoot label input {
+    height: 36px;
+  }
+  .dragfoot .resize {
+    width: 31px;
+    height: 36px;
+  }
+  .dragfoot .resize::before {
+    bottom: 5px;
+    right: 4px;
   }
   .lightbox {
     padding: 8px 0 20px;
@@ -831,6 +1091,25 @@ progress::-moz-progress-bar {
   }
   .readscene .seg button {
     padding-inline: 8px;
+    min-height: 38px;
+  }
+  .readscene .barend .icon,
+  .readtools .icon {
+    width: 40px;
+    height: 40px;
+  }
+  .readtools {
+    padding: 6px 10px;
+    gap: 6px;
+  }
+  .pager {
+    gap: 5px;
+  }
+  .readtools .zoomlabel {
+    height: 40px;
+  }
+  .readingcards .button {
+    min-height: 40px;
   }
   .readscene .barend {
     gap: 4px;

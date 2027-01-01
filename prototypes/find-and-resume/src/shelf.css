@@ -19,11 +19,20 @@
   width: 14px;
 }
 .scope {
-  border-left: 1px solid var(--strong);
+  position: relative;
+  min-height: 34px;
   padding-left: 12px;
   gap: 7px;
   line-height: 20px;
   font-size: 12px;
+}
+.scope::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  width: 1px;
+  height: 20px;
+  background: var(--strong);
 }
 .scope svg:last-child {
   width: 14px;
@@ -83,6 +92,9 @@
   align-items: flex-start;
   justify-content: flex-start;
 }
+.resultlist button:focus-visible {
+  outline-offset: -2px;
+}
 .resultlist button:hover {
   background: var(--faint);
 }
@@ -107,6 +119,7 @@
 }
 .resultlist button > div > span {
   display: -webkit-box;
+  overflow-wrap: anywhere;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
@@ -209,6 +222,44 @@ mark.current {
   line-height: 1.68;
   font-size: 15px;
 }
+.notescroll:focus-visible {
+  outline-offset: -2px;
+  border-radius: 6px;
+}
+.sourcefield {
+  width: 100%;
+  margin: 18px 0 0;
+  padding: 12px;
+  text-align: left;
+  justify-content: flex-start;
+  background: var(--faint);
+  color: var(--muted);
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.sourcefield > span {
+  min-width: 0;
+  word-break: break-word;
+}
+.sourcefield:hover {
+  background: var(--soft);
+  color: var(--text);
+}
+.sourceaddress textarea {
+  display: block;
+  width: 100%;
+  padding: 10px 12px;
+  margin: 12px 0;
+  background: var(--faint);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  resize: vertical;
+  overflow-wrap: anywhere;
+}
+.sourceaddress p {
+  font-size: 13px;
+  color: var(--muted);
+}
 .notescroll p {
   max-width: 76ch;
   color: color-mix(in srgb, var(--text) 88%, var(--muted));
@@ -225,6 +276,7 @@ mark.current {
   color: var(--light);
 }
 .mobileBoard,
+.foldermatch,
 .backresults {
   display: none;
 }
@@ -232,6 +284,9 @@ mark.current {
   margin-bottom: 10px;
 }
 .boardchoices .listrow span {
+  min-width: 0;
+  word-break: break-word;
+  overflow-wrap: anywhere;
   flex: 1;
 }
 .boarddialog {
@@ -376,6 +431,17 @@ mark.current {
   .readheader {
     padding: 10px 0;
   }
+  .foldermatch {
+    display: block;
+    width: 100%;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .foldermatch svg {
+    display: inline-block;
+    vertical-align: text-bottom;
+    margin-right: 6px;
+  }
   .mobileBoard,
   .backresults {
     display: flex;
@@ -393,6 +459,9 @@ mark.current {
   }
   .resultlist button[aria-pressed='true'] {
     background: var(--surface);
+  }
+  .resultlist button:focus-visible {
+    outline-offset: -2px;
   }
   .resultlist button:hover {
     background: var(--faint);
@@ -435,8 +504,39 @@ mark.current {
   .reading {
     height: 100%;
   }
-  .findbox .clear {
-    width: 25px;
+  .findbox {
+    height: 46px;
+  }
+  .scopes button,
+  .resultfoot button,
+  .findbox .scope,
+  .mobileBoard {
+    min-height: 44px;
+  }
+  .findbox .clear,
+  .readheader .icon {
+    width: 40px;
+    height: 44px;
+  }
+  .readheader {
+    gap: 5px;
+    padding-block: 6px;
+  }
+  .readheader .arrows {
+    gap: 0;
+  }
+  .scope {
+    border-radius: 4px;
+  }
+  .scope:focus-visible {
+    outline-offset: -2px;
+  }
+  .sourceaddress textarea {
+    font-size: 16px;
+  }
+  .notescroll {
+    padding-right: 12px;
+    margin-right: -12px;
   }
 }
 @media (max-width: 395px) {
@@ -460,11 +560,20 @@ mark.current {
     font-size: 12px;
     padding-inline: 9px;
   }
-  .readheader .icon {
-    width: 26px;
+  .boardchoices .listrow {
+    padding-inline: 5px;
+    gap: 6px;
   }
   .arrows > span {
     margin-right: 2px;
+  }
+}
+@media (max-width: 350px) {
+  .mobileBoard svg {
+    display: none;
+  }
+  .findbox > svg {
+    display: none;
   }
 }
 .notescroll {

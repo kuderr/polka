@@ -2,13 +2,18 @@ import { strict as assert } from 'node:assert'
 import { fileURLToPath } from 'node:url'
 import { fresh, launch } from './helpers.mjs'
 
-// Render the six review illustrations from sample content in disposable contexts.
+// Render the review illustrations from sample content in disposable contexts.
 const browser = await launch()
 try {
-  for (const scene of ['search', 'reader', 'menu', 'look', 'ocr', 'smart']) {
-    const theme = ['look', 'reader', 'ocr'].includes(scene) ? 'dark' : 'light'
-    const { ctx, page, open, btn, errors } = await fresh(browser, 1140, 780, theme)
-    await open(scene)
+  for (const scene of ['search', 'reader', 'menu', 'look', 'picker', 'tabs', 'compare', 'ocr', 'smart']) {
+    const theme = ['look', 'picker', 'reader', 'ocr'].includes(scene) ? 'dark' : 'light'
+    const { ctx, page, open, btn, errors } = await fresh(
+      browser,
+      scene === 'compare' ? 1280 : 1140,
+      scene === 'compare' ? 900 : 780,
+      theme
+    )
+    await open(scene === 'picker' ? 'look' : scene === 'compare' ? 'tabs' : scene)
     if (scene === 'reader') {
       await btn('Следующая страница').click()
       await btn('Увеличить').click()
@@ -27,6 +32,23 @@ try {
     if (scene === 'look') {
       await page.locator('.look .primary').click()
       await page.locator('.dragfoot input').fill('87')
+    }
+    if (scene === 'picker') {
+      await page.locator('.look .primary').click()
+      await btn('Выбрать доску или материал').click()
+    }
+    if (scene === 'tabs' || scene === 'compare') {
+      await page.locator('.placebar input').fill('туман')
+      await page.locator('.placegrid button').first().click()
+      for (const name of ['Разбор освещения', 'Референсы'])
+        await btn('Открыть в новой вкладке · ' + name).click()
+      await page.getByRole('tab', { name: 'Разбор освещения' }).click()
+      if (scene === 'compare') {
+        await btn('Закрепить доску').click()
+        await page.getByRole('tab', { name: 'Свет и атмосфера' }).click()
+        for (let step = 0; step < 16; step++) await page.locator('.draghandle').press('Shift+ArrowDown')
+        await page.locator('.draghandle').evaluate((el) => el.blur())
+      }
     }
     if (scene === 'ocr') await btn('Multiply').click()
     if (scene === 'smart') {
