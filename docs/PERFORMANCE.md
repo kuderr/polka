@@ -131,8 +131,27 @@ The embedded Turso 0.8.4 probe failed on `WITHOUT ROWID` in `item_tags`. Enablin
 
 The original 100,000-row comparison used a simplified schema on **both** engines. A warm seven-field projection took 44.89 ms with SQLite via rusqlite 0.44.0 and 66.98 ms with Turso. A filtered folder page of 100 rows took 18.38 versus 13.69 ms. A reversible edit took 0.574 versus 0.736 ms. These are medians from the recorded engine probe. The recheck reviewed the raw results without rerunning the engine benchmark. The folder query gain does not resolve the schema incompatibility. Ordinary reopen and matching settings cannot establish crash recovery or power-loss durability.
 
+## Release comparison on one machine
+
+Four local pairs compared the optimized standalone servers and embedded clients from [1.4.0](https://github.com/kuderr/polka/tree/v1.4.0) and [the 1.5.0 candidate](https://github.com/kuderr/polka/tree/417fc5f403786f75f97aec71f24ea964473cb2ce). Each ran in a fresh directory with Chromium. The order was AB, BA, AB, BA. Both used the same `tests/benchmark.mjs --large` workload with 100,000 short cards. The only change to the 1.4.0 driver was to use the platform search shortcut on macOS. These figures are medians of four runs per version.
+
+| Operation, ms | 1.4.0 | 1.5.0 candidate |
+| --- | ---: | ---: |
+| Full state request | 185.15 | 184.90 |
+| Open to first card | 244.65 | 183.35 |
+| Search to visible result | 66.90 | 50.40 |
+| Paste to visible note | 50.00 | 49.95 |
+| Batch write, median of per-run p95 values | 4.40 | 6.50 |
+| Concurrent writes and delta checks | 48.45 | 70.80 |
+| Download ZIP | 318.70 | 320.65 |
+| Restore ZIP | 1,033.25 | 1,102.45 |
+
+Opening and visible search improved by about a quarter. Concurrent writing took longer in all four pairs. Each of ten rounds used eight writers adding 25 notes and one shared URL each, plus a reader polling incremental changes. All 2,010 distinct additions reached the reader exactly once. After a further 200 extension additions, all 102,215 cards matched after ZIP restore. The p95 difference is 2.1 ms per batch locally. These runs do not isolate the cost of any one feature.
+
+The hosted Ubuntu results were much more variable. For the same application tree, write p95 was 26.5 ms in [the first main CI attempt](https://github.com/kuderr/polka/actions/runs/53123903894/attempts/1), 426.8 ms in [the documentation run](https://github.com/kuderr/polka/actions/runs/53123916901) and 717.8 ms in [the packaging trial](https://github.com/kuderr/polka/actions/runs/53123903448). All three load stages completed their checks. The first run later timed out in a separate WebKit motion test. Before changing the writer, capture the individual round times, writer lock waits, reader requests and SQLite checkpoint activity on a reproducible slow run.
+
 ## Scope and next checks
 
-The timings describe synthetic local fixtures on one machine. Tests used independent candidates and fresh data copies. No user library was sampled. The standard `npm run test:load` and `npm run test:large` checks exercise different workloads. Do not compare their absolute times with these profiles. The experimental binaries and custom fixtures are separate from the release.
+The timings describe synthetic local fixtures on one machine. Tests used independent candidates and fresh data copies. No user library was sampled. The standard `npm run test:load` and `npm run test:large` checks use short cards. Compare them separately from the mixed long-note profiles. The experimental binaries and custom fixtures are separate from the release.
 
 Prioritize a fitted-board renderer that keeps focused text visible, an adaptive mask trial across several library sizes and a dedicated reader for the catalog. For each change, compare alternating builds on identical data, verify exact results after writes and measure first use, repeated use, memory and the slowest interactions. Repeat on native WebViews before drawing platform-wide conclusions.
