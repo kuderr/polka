@@ -309,9 +309,7 @@ function page(lang, entry = false, kind = '', content = null) {
     ${sections.speed}
     <section id="downloads" class="downloads wrap" aria-labelledby="download-title">
       <div class="intro">
-        <p class="release-label">${downloads.available.replace('{version}', version)}</p>
-        <h2 id="download-title">${downloads.title}</h2>
-        <p>${downloads.lead}</p>
+        <h2 id="download-title">${downloads.title}&nbsp;<small>v${version}</small></h2>
         <div class="sub-links">${link(releases, downloads.releases)} ${link(changelog, footer.changes)} ${link(download + 'SHA256SUMS.txt', 'SHA-256')}</div>
       </div>
       <div class="systems">

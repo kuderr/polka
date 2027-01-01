@@ -681,13 +681,20 @@ try {
         .locator('a')
         .evaluateAll((as) => as.filter((a) => /\.md$/i.test(new URL(a.href).pathname)).map((a) => a.href))
       assert.deepEqual(new Set(markdown), new Set([report, changelog]))
-      assert.equal(await page.locator('#development, #downloads details, #method table').count(), 0)
+      assert.equal(
+        await page
+          .locator(
+            '#development, #downloads details, #downloads .intro p, #speed details, #method :is(p, table)'
+          )
+          .count(),
+        0
+      )
       assert.deepEqual(await hrefs(page, '#downloads .sub-links a'), [
         repo + '/releases',
         changelog,
         repo + '/releases/latest/download/SHA256SUMS.txt',
       ])
-      assert.deepEqual(await page.locator('#method p').allTextContents(), [guide[lang].speed.notes])
+      assert.equal(await page.locator('#method a:visible').count(), 3)
       const measurements = page.locator('#method a[download]')
       const href = await measurements.getAttribute('href')
       assert.match(href, /^measurements\.json\?v=[a-f0-9]{12}$/)
@@ -755,7 +762,7 @@ try {
       )
       assert.deepEqual(await page.locator('#connect li').allTextContents(), guide[lang].connect)
       assert.doesNotMatch(await page.locator('#connect').textContent(), /library_overview|POLKA_DATA/)
-      assert.equal(await page.locator('details.explain').count(), 9)
+      assert.equal(await page.locator('details.explain').count(), 8)
       assert.deepEqual(
         await page.locator('.storage .switcher span').allTextContents(),
         guide[lang].storage.modes
@@ -772,17 +779,7 @@ try {
       )
       await checkHeader(page, lang)
       await checkPosters(page, lang, '.stage', galleryTours)
-      for (const id of [
-        'sync',
-        'move',
-        'hosting',
-        'connect',
-        'method',
-        'install',
-        'begin',
-        'clipper',
-        'web',
-      ]) {
+      for (const id of ['sync', 'move', 'hosting', 'connect', 'install', 'begin', 'clipper', 'web']) {
         await page.locator('#' + id + ' summary').click()
         await page.locator('#' + id + '[open] > div').waitFor()
       }

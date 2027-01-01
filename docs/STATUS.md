@@ -35,7 +35,7 @@ The separate ZIP test started without attachments and added five pasted notes, 2
 | 52,215 | 166.1 | 603.2 |
 | 102,215 | 330.8 | 1,180.3 |
 
-The local website passed Chromium, Firefox and WebKit in all eight languages at 19 widths. One WebKit run reported “The provided value is non-finite” without a source location. The same pages passed on the next full run. The cause remains unconfirmed. The test now includes the page URL and JavaScript stack for future errors.
+The local website passed Chromium, Firefox and WebKit in all eight languages at 19 widths. An intermittent WebKit error, “The provided value is non-finite”, recurred on the Spanish feature page. The captured stack points to Playwright’s click check in `expectHitTarget`. The triggering event remains unknown. The same pages passed on a full rerun.
 
 ### Candidate checks
 

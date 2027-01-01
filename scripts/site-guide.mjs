@@ -34,9 +34,6 @@ export const guide = {
       label: 'Карточек в библиотеке',
       metrics: ['Полка с обложками', 'Первый поиск', 'Вставка заметки'],
       ms: 'мс',
-      method: 'Как измеряли',
-      notes:
-        'Браузер и локальный сервер уже работали. Измеряли время до появления обложек, результатов поиска или вставленной заметки.',
       report: 'Все замеры',
       test: 'Код теста',
     },
@@ -97,9 +94,6 @@ export const guide = {
       label: 'Cards in the library',
       metrics: ['Shelf with covers', 'First search', 'Paste a note'],
       ms: 'ms',
-      method: 'How we measured',
-      notes:
-        'The browser and local server were already running. We timed how long it took for covers, search results or a pasted note to appear.',
       report: 'Full results',
       test: 'Test code',
     },
@@ -160,9 +154,6 @@ export const guide = {
       label: 'Tarjetas en la biblioteca',
       metrics: ['Estante con portadas', 'Primera búsqueda', 'Pegar una nota'],
       ms: 'ms',
-      method: 'Cómo medimos',
-      notes:
-        'El navegador y el servidor local ya estaban en marcha. Medimos cuánto tardaron en aparecer las portadas, los resultados de búsqueda o la nota pegada.',
       report: 'Resultados',
       test: 'Código',
     },
@@ -223,9 +214,6 @@ export const guide = {
       label: 'Cartões na biblioteca',
       metrics: ['Estante com capas', 'Primeira busca', 'Colar uma nota'],
       ms: 'ms',
-      method: 'Como medimos',
-      notes:
-        'O navegador e o servidor local já estavam em execução. Medimos quanto tempo as capas, os resultados da busca ou a nota colada levaram para aparecer.',
       report: 'Resultados',
       test: 'Código',
     },
@@ -286,9 +274,6 @@ export const guide = {
       label: 'Karten in der Bibliothek',
       metrics: ['Regal mit Titelbildern', 'Erste Suche', 'Notiz einfügen'],
       ms: 'ms',
-      method: 'So haben wir gemessen',
-      notes:
-        'Browser und lokaler Server liefen bereits. Wir haben gemessen, wie lange es dauerte, bis die Titelbilder, die Suchergebnisse oder die eingefügte Notiz zu sehen waren.',
       report: 'Ergebnisse',
       test: 'Testcode',
     },
@@ -349,9 +334,6 @@ export const guide = {
       label: 'Fiches dans la bibliothèque',
       metrics: ['Étagère avec couvertures', 'Première recherche', 'Coller une note'],
       ms: 'ms',
-      method: 'Méthode de mesure',
-      notes:
-        'Le navigateur et le serveur local fonctionnaient déjà. Nous avons mesuré le délai d’affichage des couvertures, des résultats de recherche et de la note collée.',
       report: 'Résultats',
       test: 'Code du test',
     },
@@ -412,9 +394,6 @@ export const guide = {
       label: 'ライブラリのカード数',
       metrics: ['カバー付きの棚', '初回検索', 'メモの貼り付け'],
       ms: 'ミリ秒',
-      method: '測定方法',
-      notes:
-        'ブラウザーとローカルサーバーを起動した状態で、カバー画像、検索結果、貼り付けたメモがそれぞれ表示されるまでの時間を測りました。',
       report: '測定結果',
       test: 'テストコード',
     },
@@ -475,8 +454,6 @@ export const guide = {
       label: '资料库中的卡片数',
       metrics: ['显示带封面的书架', '首次搜索', '粘贴笔记'],
       ms: '毫秒',
-      method: '测试方法',
-      notes: '浏览器和本地服务器均已启动。我们分别测量了显示封面、搜索结果和粘贴的笔记所需的时间。',
       report: '完整结果',
       test: '测试代码',
     },

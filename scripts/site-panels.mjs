@@ -106,19 +106,17 @@ function speed({ speed: s }, lang, icon, repo) {
         .join('')}</div>
     </article>`
   }
-  const method = `<p>${s.notes}</p>
-    <div class="test-links">
-      <a class="text-link" href="${repo}/blob/main/docs/STATUS.md#website-measurements">${s.report} ${icon('arrow', 16)}</a>
-      <a class="text-link" href="${repo}/blob/v${results.polka}/tests/benchmark.mjs">${s.test} ${icon('arrow', 16)}</a>
-      <a class="text-link" href="measurements.json" download="Polka-${results.polka}-measurements.json">JSON ${icon('download', 16)}</a>
-    </div>`
   return `<section id="speed" class="speed wrap" aria-labelledby="speed-title">
     <div class="speed-heading">
       <div><h2 id="speed-title">${s.title}</h2><p>${s.lead.replace('{version}', results.polka).replace('{cpu}', results.cpu)}</p></div>
       ${chooser('size', groups, s.label, 2)}
     </div>
     <div class="bench-grid" aria-live="polite" aria-atomic="true">${s.metrics.map(stat).join('\n    ')}</div>
-    ${context('method', s.method, method, icon)}
+    <div class="test-links" id="method">
+      <a class="text-link" href="${repo}/blob/main/docs/STATUS.md#website-measurements">${s.report} ${icon('arrow', 16)}</a>
+      <a class="text-link" href="${repo}/blob/v${results.polka}/tests/benchmark.mjs">${s.test} ${icon('arrow', 16)}</a>
+      <a class="text-link" href="measurements.json" download="Polka-${results.polka}-measurements.json">JSON ${icon('download', 16)}</a>
+    </div>
   </section>`
 }
 

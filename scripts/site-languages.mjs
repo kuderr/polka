@@ -102,7 +102,6 @@ export const copy = {
     },
     downloads: {
       title: 'Скачать Polka',
-      lead: 'Polka поддерживает восемь языков. На одном устройстве достаточно приложения. Для двух компьютеров выбери одну и ту же папку в облаке или подключи оба к своему серверу.',
       available: 'Для скачивания · Polka {version}',
       demos: 'Демонстрации Polka {version}',
       releases: 'Релизы',
@@ -228,7 +227,6 @@ export const copy = {
     },
     downloads: {
       title: 'Download Polka',
-      lead: 'Polka supports eight languages. On one computer, the app is all you need. To sync two computers, choose the same cloud folder on both or connect them to your own server.',
       available: 'Available to download · Polka {version}',
       demos: 'Polka {version} demos',
       releases: 'Releases',
@@ -354,7 +352,6 @@ export const copy = {
     },
     downloads: {
       title: 'Descargar Polka',
-      lead: 'Polka está disponible en ocho idiomas. En un equipo basta con la aplicación. Para usar dos, elige la misma carpeta en la nube en ambos o conéctalos a tu propio servidor.',
       available: 'Disponible para descargar · Polka {version}',
       demos: 'Demos de Polka {version}',
       releases: 'Versiones',
@@ -480,7 +477,6 @@ export const copy = {
     },
     downloads: {
       title: 'Baixar o Polka',
-      lead: 'O Polka está disponível em oito idiomas. Em um computador, basta o aplicativo. Para usar dois, selecione a mesma pasta na nuvem em ambos ou conecte-os ao seu servidor.',
       available: 'Disponível para download · Polka {version}',
       demos: 'Demonstrações do Polka {version}',
       releases: 'Versões',
@@ -606,7 +602,6 @@ export const copy = {
     },
     downloads: {
       title: 'Polka herunterladen',
-      lead: 'Polka ist in acht Sprachen verfügbar. Für einen Computer reicht die App. Wähle auf beiden Rechnern denselben Cloud-Ordner oder verbinde sie mit deinem eigenen Server.',
       available: 'Zum Download verfügbar · Polka {version}',
       demos: 'Demos von Polka {version}',
       releases: 'Releases',
@@ -732,7 +727,6 @@ export const copy = {
     },
     downloads: {
       title: 'Télécharger Polka',
-      lead: 'Polka est disponible en huit langues. Sur un seul ordinateur, l’application suffit. Pour en utiliser deux, choisissez le même dossier cloud sur les deux ou connectez-les à votre serveur.',
       available: 'Disponible au téléchargement · Polka {version}',
       demos: 'Démos de Polka {version}',
       releases: 'Versions',
@@ -858,7 +852,6 @@ export const copy = {
     },
     downloads: {
       title: 'Polka をダウンロード',
-      lead: 'Polka は 8 言語に対応しています。1 台ならアプリだけで使えます。2 台で使うには、両方で同じクラウドフォルダを選ぶか、ご自身のサーバーに接続してください。',
       available: 'ダウンロード可能なバージョン · Polka {version}',
       demos: 'Polka {version} のデモ',
       releases: 'リリース',
@@ -978,7 +971,6 @@ export const copy = {
     },
     downloads: {
       title: '下载 Polka',
-      lead: 'Polka 支持八种语言。在一台电脑上只需安装应用。在两台电脑上使用时，可在两端选择同一个云盘文件夹，也可以连接自己的服务器。',
       available: '可下载版本 · Polka {version}',
       demos: 'Polka {version} 演示',
       releases: '发布版本',

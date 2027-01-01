@@ -412,17 +412,7 @@ h1:is(:lang(ja), :lang(zh)) em {
     'Yu Mincho', 'Hiragino Mincho ProN', 'Songti SC', 'Noto Serif CJK JP', 'Noto Serif CJK SC', SimSun, serif;
 }
 :is(:lang(ja), :lang(zh))
-  :is(
-    .lead p,
-    .keys h2,
-    .keys p,
-    .intro p,
-    .agent-text p,
-    .agents h2,
-    .downloads h2,
-    .prompt-text,
-    figcaption
-  ) {
+  :is(.lead p, .keys h2, .keys p, .agent-text p, .agents h2, .downloads h2, .prompt-text, figcaption) {
   letter-spacing: normal;
   line-height: 1.55;
 }
@@ -783,7 +773,6 @@ kbd {
   margin-bottom: 13px;
 }
 .keys p,
-.intro p,
 .agent-text p {
   font-size: 16px;
   letter-spacing: -0.017em;
@@ -972,13 +961,8 @@ kbd {
 .intro {
   padding-top: 17px;
 }
-.intro p {
-  max-width: 365px;
-}
-.release-label,
-.intro > .release-label,
+.downloads h2 small,
 .article-intro > .release-label {
-  margin: 0 0 14px;
   font-size: 13px;
   font-weight: 540;
   line-height: 1.6;
@@ -1204,7 +1188,6 @@ kbd {
     font-size: 21px;
   }
   .keys p,
-  .intro p,
   .agent-text p {
     font-size: 15px;
   }
@@ -1217,9 +1200,6 @@ kbd {
   }
   .intro {
     padding-top: 0;
-  }
-  .intro p {
-    max-width: 520px;
   }
   .files a {
     font-size: 14px;
@@ -2306,15 +2286,11 @@ kbd {
     transform: none;
   }
 }
-.speed .explain > div {
-  max-width: 760px;
-}
 .test-links {
   display: flex;
   gap: 14px 26px;
   flex-wrap: wrap;
   color: var(--green);
-  margin-top: 16px;
 }
 .guide {
   grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.22fr);
