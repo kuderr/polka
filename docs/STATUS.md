@@ -25,6 +25,8 @@ The tables give medians in milliseconds over five trials per size. Each short ca
 | 50,000 | 140.8 | 185.7 | 382.4 | 99.6 | 49.3 | 50.5 |
 | 100,000 | 202.5 | 243.1 | 446.6 | 133.3 | 65.7 | 50.0 |
 
+On the 100,000-card shelf, the browser received 1.54 MB of covers from navigation through four seconds of scrolling at 3,000 CSS pixels per second and a 220 ms wait. The median physical footprints at that point were 35 MiB for the server, 220 MiB for the largest renderer and 396 MiB for Chromium’s GPU process. See the [transfer and memory comparison](PERFORMANCE.md#transfer-and-memory) for longer runs and high-density displays.
+
 The separate ZIP test started without attachments and added five pasted notes, 2,010 concurrent writes and 200 extension cards. Each restore used a fresh profile and verified the cards, order and folders.
 
 | Cards in ZIP | Download | Restore |

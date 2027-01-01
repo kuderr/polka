@@ -35,6 +35,9 @@ const browser = await engine.launch({
 })
 console.log(engineName, browser.version())
 const publicBase = 'https://kuderr.github.io/polka/'
+const repo = 'https://github.com/kuderr/polka'
+const changelog = repo + '/blob/main/CHANGELOG.md'
+const report = repo + '/blob/main/docs/STATUS.md#website-measurements'
 // WebKit can request video ranges outside Playwright's routing. Keep this server
 // restricted to the media directory. Other local files come from the route below.
 const mediaPath = /^tours\/[a-z-]+\.(?:mp4|webm)$/
@@ -155,18 +158,20 @@ function checkLinks() {
   }
 }
 
+function hrefs(page, selector) {
+  return page.locator(selector).evaluateAll((links) => links.map((a) => a.getAttribute('href')))
+}
+
 async function checkHeader(page, lang, kind = '') {
   const home = kind ? pagePath(lang) : ''
-  const hrefs = (selector) =>
-    page.locator(selector).evaluateAll((links) => links.map((a) => a.getAttribute('href')))
   assert.deepEqual(
-    await hrefs('#nav > a'),
+    await hrefs(page, '#nav > a'),
     ['demo', 'storage', 'agents', 'downloads'].map((id) => home + '#' + id)
   )
   const entries = ['features', 'server'].map((name) => name + '-' + pagePath(lang))
-  assert.deepEqual(await hrefs('.resources .resource-links a'), entries)
+  assert.deepEqual(await hrefs(page, '.resources .resource-links a'), entries)
   assert.deepEqual(
-    await hrefs('.resource-links [aria-current="page"]'),
+    await hrefs(page, '.resource-links [aria-current="page"]'),
     kind ? [kind + '-' + pagePath(lang)] : []
   )
   const trigger = page.locator('summary.resources-toggle')
@@ -529,6 +534,7 @@ async function checkArticles(page, lang, widths) {
     await page.evaluate(() => document.fonts.ready)
     await rememberLinks(page)
     await checkHeader(page, lang, kind)
+    assert.equal(await page.locator('.article-intro .release-label a').getAttribute('href'), changelog)
     assert.equal(await page.locator('html').getAttribute('lang'), lang)
     assert.equal(await page.locator('.contents a').count(), kind === 'features' ? 9 : 6)
     assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'), publicBase + file)
@@ -671,12 +677,17 @@ try {
           .filter((id) => !document.getElementById(id))
       )
       assert.deepEqual(broken, [])
-      assert.deepEqual(
-        await page
-          .locator('a')
-          .evaluateAll((as) => as.filter((a) => /\.md$/i.test(new URL(a.href).pathname)).map((a) => a.href)),
-        []
-      )
+      const markdown = await page
+        .locator('a')
+        .evaluateAll((as) => as.filter((a) => /\.md$/i.test(new URL(a.href).pathname)).map((a) => a.href))
+      assert.deepEqual(new Set(markdown), new Set([report, changelog]))
+      assert.equal(await page.locator('#development, #downloads details, #method table').count(), 0)
+      assert.deepEqual(await hrefs(page, '#downloads .sub-links a'), [
+        repo + '/releases',
+        changelog,
+        repo + '/releases/latest/download/SHA256SUMS.txt',
+      ])
+      assert.deepEqual(await page.locator('#method p').allTextContents(), [guide[lang].speed.notes])
       const measurements = page.locator('#method a[download]')
       const href = await measurements.getAttribute('href')
       assert.match(href, /^measurements\.json\?v=[a-f0-9]{12}$/)
@@ -685,7 +696,12 @@ try {
       assert.equal(await measurements.getAttribute('download'), `Polka-${data.polka}-measurements.json`)
       const lead = await page.locator('.speed-heading p').textContent()
       assert(lead.includes(data.polka) && lead.includes(data.cpu))
-      assert((await page.locator('#method .machine').textContent()).includes(data.os))
+      assert.deepEqual(await hrefs(page, '#method a'), [
+        report,
+        repo + '/blob/v' + data.polka + '/tests/benchmark.mjs',
+        href,
+      ])
+      assert.ok(data.os && data.chromium && data.memoryGiB > 0)
       assert.equal(data.runs.length, 15)
       assert.equal(data.command, 'npm run test:covers')
       assert.equal(data.archiveCommand, 'npm run test:load')
@@ -705,24 +721,31 @@ try {
       assert.equal(scroll.durationMs, 4000)
       assert.equal(scroll.deviceScaleFactor, data.deviceScaleFactor)
       assert.equal(scroll.cssPixelsPerSecond, 3000)
-      const footprint = await page.locator('#method .footprint').textContent()
-      assert.doesNotMatch(footprint, /[{}]/)
-      const measurementsFor = (read) => scroll.runs.map(read).sort((a, b) => a - b)[2]
-      const mb = measurementsFor((run) => run.mediaBytes) / 1e6
-      assert.ok(footprint.includes(new Intl.NumberFormat(lang, { maximumFractionDigits: 2 }).format(mb)))
-      for (const key of ['serverMiB', 'rendererMiB', 'gpuMiB']) {
-        const mib = measurementsFor((run) => run.scrolled[key])
-        assert.ok(mib > 0 && footprint.includes(new Intl.NumberFormat(lang).format(Math.round(mib))))
+      const positive = (n) => Number.isFinite(n) && n > 0
+      for (const run of scroll.runs) {
+        assert.ok(positive(run.mediaBytes))
+        for (const key of ['serverMiB', 'rendererMiB', 'gpuMiB']) {
+          assert.ok(positive(run.opened[key]) && positive(run.scrolled[key]), key)
+        }
       }
-      assert.ok(
-        data.runs.every(
-          (run) =>
-            run.covers > 0 &&
-            run.mediaRequests >= run.covers &&
-            run.mediaBytes > 0 &&
-            run.settledMs >= run.visibleCoversMs
-        )
-      )
+      const added = data.runs[0].archiveItems - data.runs[0].items
+      assert.ok(Number.isSafeInteger(added) && added > 0)
+      for (const run of data.runs) {
+        assert.ok(run.covers > 0 && run.mediaRequests >= run.covers && run.mediaBytes > 0)
+        assert.ok(run.settledMs >= run.visibleCoversMs)
+        assert.equal(run.archiveItems, run.items + added)
+        for (const key of [
+          'openToFirstCardMs',
+          'visibleCoversMs',
+          'settledMs',
+          'firstQueryEndToEndMs',
+          'repeatSearchEndToEndMs',
+          'newNoteEndToEndMs',
+          'backupMs',
+          'restoreMs',
+        ])
+          assert.ok(positive(run[key]), key)
+      }
       assert.equal(await page.locator('#connect li').count(), 2)
       assert.equal(await page.locator('#sync li').count(), 3)
       assert.equal(await page.locator('#install dt').count(), 3)
@@ -822,14 +845,11 @@ try {
           const headline = document.querySelector('h1')
           if (headline.clientHeight / parseFloat(getComputedStyle(headline).lineHeight) > 2.15)
             problems.push('headline wraps')
-          for (const cell of document.querySelectorAll('#method tbody th,#method tbody td')) {
-            const text = document.createRange()
-            text.selectNodeContents(cell)
-            const lines = new Set([...text.getClientRects()].map((rect) => Math.round(rect.top)))
-            if (lines.size > 1) problems.push('wrapped measurement ' + cell.textContent)
-          }
+          const serverLink = document.querySelector('#web .text-link').getBoundingClientRect()
+          const webText = document.querySelector('#web p').getBoundingClientRect()
+          if (serverLink.top - webText.bottom < 8) problems.push('server link too close to text')
           for (const el of document.querySelectorAll(
-            'h1,h2,.primary,.platforms,.files a,.platform,.prompts button,.chooser button,.demo-toolbar,.tour,.tour-buttons,.sample,.keys kbd,.key-guide dd,.agents,.agent-text,.header a,.resources-toggle,.hero p,.language summary,.meta,.prompt-text code,.copy,.explain,.explain summary,.highlights,.key-guide dt,.features-link,.switcher,.switcher label span,.storage-demo,.reading,.timing h3,.bars,.bars span,#method table,#method th,#method td,.route-description p,.sync-point span'
+            'h1,h2,.primary,.platforms,.files a,.platform,.prompts button,.chooser button,.demo-toolbar,.tour,.tour-buttons,.sample,.keys kbd,.key-guide dd,.agents,.agent-text,.header a,.resources-toggle,.hero p,.language summary,.meta,.prompt-text code,.copy,.explain,.explain summary,.highlights,.key-guide dt,.features-link,.switcher,.switcher label span,.storage-demo,.reading,.timing h3,.bars,.bars span,.test-links a,.sub-links a,#web .text-link,.route-description p,.sync-point span'
           )) {
             // Closed details can retain stale link geometry from a prior viewport.
             // checkHeader measures the resource picker while it is open.
@@ -878,19 +898,6 @@ try {
         maximumFractionDigits: 1,
         useGrouping: 'always',
       })
-      const details = page.locator('#method [data-count="items"]')
-      const archives = page.locator('#method [data-count="archiveItems"]')
-      assert.deepEqual(await details.locator('thead th').allTextContents(), guide[lang].speed.detailColumns)
-      assert.equal(
-        await details.locator('caption').textContent(),
-        guide[lang].speed.detail + '\u00a0·\u00a0' + guide[lang].speed.ms
-      )
-      assert.deepEqual(await archives.locator('thead th').allTextContents(), guide[lang].speed.columns)
-      const added = data.runs[0].archiveItems - data.runs[0].items
-      assert.equal(
-        await archives.locator('caption').textContent(),
-        guide[lang].speed.archive.replace('{added}', cardCount.format(added))
-      )
       for (const [k, count] of [10000, 50000, 100000].entries()) {
         if (k === 1) {
           await page.locator('#size-0').focus()
@@ -913,18 +920,6 @@ try {
             cardCount.format(count) + ' · ' + time(key)
           )
         }
-        assert.deepEqual(await details.locator('tbody tr').nth(k).locator('th,td').allTextContents(), [
-          cardCount.format(count),
-          number('openToFirstCardMs'),
-          number('settledMs'),
-          number('repeatSearchEndToEndMs'),
-        ])
-        const archive = archives.locator('tbody tr').nth(k)
-        assert.deepEqual(await archive.locator('th,td').allTextContents(), [
-          cardCount.format(rows[0].archiveItems),
-          time('backupMs'),
-          time('restoreMs'),
-        ])
       }
       await page.locator('.explain[open]').evaluateAll((ds) =>
         ds.forEach((d) => {

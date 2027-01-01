@@ -103,7 +103,9 @@ export const copy = {
     downloads: {
       title: 'Скачать Polka',
       lead: 'Polka поддерживает восемь языков. На одном устройстве достаточно приложения. Для двух компьютеров выбери одну и ту же папку в облаке или подключи оба к своему серверу.',
-      release: 'Страница релиза',
+      available: 'Для скачивания · Polka {version}',
+      demos: 'Демонстрации Polka {version}',
+      releases: 'Релизы',
       portable: 'Без установки',
       installer: 'Установщик',
       extension: 'Расширение',
@@ -116,7 +118,7 @@ export const copy = {
     footer: {
       label: 'Дополнительно',
       guide: 'Руководство',
-      changes: 'Что нового',
+      changes: 'Изменения',
       issues: 'Сообщить об ошибке',
       license: 'Лицензия MIT',
     },
@@ -227,7 +229,9 @@ export const copy = {
     downloads: {
       title: 'Download Polka',
       lead: 'Polka supports eight languages. On one computer, the app is all you need. To sync two computers, choose the same cloud folder on both or connect them to your own server.',
-      release: 'Latest release',
+      available: 'Available to download · Polka {version}',
+      demos: 'Polka {version} demos',
+      releases: 'Releases',
       portable: 'Portable',
       installer: 'Installer',
       extension: 'Extension',
@@ -351,7 +355,9 @@ export const copy = {
     downloads: {
       title: 'Descargar Polka',
       lead: 'Polka está disponible en ocho idiomas. En un equipo basta con la aplicación. Para usar dos, elige la misma carpeta en la nube en ambos o conéctalos a tu propio servidor.',
-      release: 'Última versión',
+      available: 'Disponible para descargar · Polka {version}',
+      demos: 'Demos de Polka {version}',
+      releases: 'Versiones',
       portable: 'Portátil',
       installer: 'Instalador',
       extension: 'Extensión',
@@ -364,7 +370,7 @@ export const copy = {
     footer: {
       label: 'Recursos',
       guide: 'Guía',
-      changes: 'Novedades',
+      changes: 'Cambios',
       issues: 'Informar de un error',
       license: 'Licencia MIT',
     },
@@ -475,7 +481,9 @@ export const copy = {
     downloads: {
       title: 'Baixar o Polka',
       lead: 'O Polka está disponível em oito idiomas. Em um computador, basta o aplicativo. Para usar dois, selecione a mesma pasta na nuvem em ambos ou conecte-os ao seu servidor.',
-      release: 'Última versão',
+      available: 'Disponível para download · Polka {version}',
+      demos: 'Demonstrações do Polka {version}',
+      releases: 'Versões',
       portable: 'Portátil',
       installer: 'Instalador',
       extension: 'Extensão',
@@ -488,7 +496,7 @@ export const copy = {
     footer: {
       label: 'Recursos',
       guide: 'Guia',
-      changes: 'Novidades',
+      changes: 'Alterações',
       issues: 'Relatar um erro',
       license: 'Licença MIT',
     },
@@ -599,7 +607,9 @@ export const copy = {
     downloads: {
       title: 'Polka herunterladen',
       lead: 'Polka ist in acht Sprachen verfügbar. Für einen Computer reicht die App. Wähle auf beiden Rechnern denselben Cloud-Ordner oder verbinde sie mit deinem eigenen Server.',
-      release: 'Aktuelle Version',
+      available: 'Zum Download verfügbar · Polka {version}',
+      demos: 'Demos von Polka {version}',
+      releases: 'Releases',
       portable: 'Portabel',
       installer: 'Installer',
       extension: 'Erweiterung',
@@ -612,7 +622,7 @@ export const copy = {
     footer: {
       label: 'Weitere Links',
       guide: 'Anleitung',
-      changes: 'Neuigkeiten',
+      changes: 'Änderungen',
       issues: 'Fehler melden',
       license: 'MIT-Lizenz',
     },
@@ -723,7 +733,9 @@ export const copy = {
     downloads: {
       title: 'Télécharger Polka',
       lead: 'Polka est disponible en huit langues. Sur un seul ordinateur, l’application suffit. Pour en utiliser deux, choisissez le même dossier cloud sur les deux ou connectez-les à votre serveur.',
-      release: 'Dernière version',
+      available: 'Disponible au téléchargement · Polka {version}',
+      demos: 'Démos de Polka {version}',
+      releases: 'Versions',
       portable: 'Portable',
       installer: 'Installateur',
       extension: 'Extension',
@@ -847,7 +859,9 @@ export const copy = {
     downloads: {
       title: 'Polka をダウンロード',
       lead: 'Polka は 8 言語に対応しています。1 台ならアプリだけで使えます。2 台で使うには、両方で同じクラウドフォルダを選ぶか、ご自身のサーバーに接続してください。',
-      release: '最新リリース',
+      available: 'ダウンロード可能なバージョン · Polka {version}',
+      demos: 'Polka {version} のデモ',
+      releases: 'リリース',
       portable: 'ポータブル版',
       installer: 'インストーラー',
       extension: '拡張機能',
@@ -965,7 +979,9 @@ export const copy = {
     downloads: {
       title: '下载 Polka',
       lead: 'Polka 支持八种语言。在一台电脑上只需安装应用。在两台电脑上使用时，可在两端选择同一个云盘文件夹，也可以连接自己的服务器。',
-      release: '最新版本',
+      available: '可下载版本 · Polka {version}',
+      demos: 'Polka {version} 演示',
+      releases: '发布版本',
       portable: '便携版',
       installer: '安装程序',
       extension: '浏览器扩展',
@@ -997,123 +1013,6 @@ export const header = {
   fr: 'Explorer',
   ja: '詳しく見る',
   'zh-CN': '深入了解',
-}
-// Keep the upgrade notice beside the downloads in every language.
-export const development = {
-  ru: {
-    release: 'Для скачивания · Polka {version}',
-    title: 'Что нового',
-    status: 'Polka {version}',
-    lead: 'С версии 1.5.0 формат библиотеки не менялся. Если у тебя более старая версия, сохрани ZIP-копию и обнови Polka на всех устройствах.',
-    items: [
-      'Polka быстрее ищет по полному тексту длинных заметок. Для показа карточек хватает коротких отрывков.',
-      'Для небольших карточек Polka подбирает обложку с учётом плотности пикселей экрана. Оригиналы остаются без изменений.',
-      'При удалённом подключении сервер может сжать каталог перед отправкой.',
-    ],
-    warning: 'Polka 1.4.0 не откроет обновлённую библиотеку или резервную копию формата 4.',
-    demos: 'Демонстрации Polka {version}',
-    explore: 'Что нового',
-  },
-  en: {
-    release: 'Available to download · Polka {version}',
-    title: 'What’s new',
-    status: 'Polka {version}',
-    lead: 'The library format is unchanged from Polka 1.5.0. If you use an earlier version, save a ZIP backup and update all devices before syncing.',
-    items: [
-      'Search long notes faster. The shelf loads shorter excerpts while search still checks the full text.',
-      'Small cards load covers sized for the display’s pixel density. The original files stay untouched.',
-      'Remote servers can compress the catalog on the first shelf load.',
-    ],
-    warning: 'Polka 1.4.0 cannot open an upgraded library or restore a format 4 backup.',
-    demos: 'Polka {version} demos',
-    explore: 'What’s new',
-  },
-  es: {
-    release: 'Disponible para descargar · Polka {version}',
-    title: 'Novedades',
-    status: 'Polka {version}',
-    lead: 'El formato de la biblioteca es el mismo que en Polka 1.5.0. Si usas una versión anterior, guarda una copia ZIP y actualiza todos los dispositivos antes de sincronizar.',
-    items: [
-      'Las búsquedas en notas largas son más rápidas. El estante carga fragmentos más breves y la búsqueda sigue abarcando todo el texto.',
-      'Las tarjetas pequeñas cargan portadas adaptadas a la densidad de píxeles de la pantalla. Los archivos originales se conservan intactos.',
-      'Los servidores remotos pueden comprimir el catálogo al abrir el estante.',
-    ],
-    warning: 'Polka 1.4.0 no puede abrir una biblioteca actualizada ni restaurar una copia de formato 4.',
-    demos: 'Demos de Polka {version}',
-    explore: 'Ver novedades',
-  },
-  'pt-BR': {
-    release: 'Disponível para download · Polka {version}',
-    title: 'Novidades',
-    status: 'Polka {version}',
-    lead: 'O formato da biblioteca é o mesmo do Polka 1.5.0. Se você usa uma versão anterior, salve um backup ZIP e atualize todos os dispositivos antes de sincronizar.',
-    items: [
-      'A busca em notas longas ficou mais rápida. A estante carrega trechos menores e a busca continua a verificar o texto completo.',
-      'Os cartões pequenos carregam capas de acordo com a densidade de pixels da tela. Os arquivos originais permanecem intactos.',
-      'Servidores remotos podem compactar o catálogo ao abrir a estante.',
-    ],
-    warning: 'O Polka 1.4.0 não abre uma biblioteca atualizada nem restaura backups no formato 4.',
-    demos: 'Demonstrações do Polka {version}',
-    explore: 'Ver novidades',
-  },
-  de: {
-    release: 'Zum Download verfügbar · Polka {version}',
-    title: 'Neu in Polka',
-    status: 'Polka {version}',
-    lead: 'Das Bibliotheksformat entspricht Polka 1.5.0. Bei älteren Versionen zuerst eine ZIP-Sicherung erstellen und vor dem Synchronisieren alle Geräte aktualisieren.',
-    items: [
-      'Die Suche in langen Notizen ist schneller. Das Regal lädt kürzere Auszüge, die Suche berücksichtigt weiterhin den ganzen Text.',
-      'Kleine Karten laden Titelbilder passend zur Pixeldichte des Bildschirms. Die Originaldateien bleiben unverändert.',
-      'Bei einem Fernzugriff kann der Server den Katalog beim Öffnen des Regals komprimieren.',
-    ],
-    warning:
-      'Polka 1.4.0 kann aktualisierte Bibliotheken nicht öffnen und Backups im Format 4 nicht wiederherstellen.',
-    demos: 'Demos von Polka {version}',
-    explore: 'Neuerungen ansehen',
-  },
-  fr: {
-    release: 'Disponible au téléchargement · Polka {version}',
-    title: 'Nouveautés',
-    status: 'Polka {version}',
-    lead: 'Le format de la bibliothèque reste celui de Polka 1.5.0. Si vous utilisez une version antérieure, enregistrez une sauvegarde ZIP et mettez à jour tous vos appareils avant de synchroniser.',
-    items: [
-      'Les recherches dans les longues notes sont plus rapides. L’étagère charge des extraits plus courts, mais la recherche porte toujours sur le texte intégral.',
-      'Les petites fiches chargent des couvertures adaptées à la densité de pixels de l’écran. Les fichiers d’origine restent intacts.',
-      'Un serveur distant peut compresser le catalogue à l’ouverture de l’étagère.',
-    ],
-    warning:
-      'Polka 1.4.0 ne peut ni ouvrir une bibliothèque mise à niveau ni restaurer une sauvegarde au format 4.',
-    demos: 'Démos de Polka {version}',
-    explore: 'Voir les nouveautés',
-  },
-  ja: {
-    release: 'ダウンロード可能なバージョン · Polka {version}',
-    title: '新機能',
-    status: 'Polka {version}',
-    lead: 'ライブラリの形式は Polka 1.5.0 と同じです。それより古いバージョンをお使いの場合は、ZIP バックアップを保存し、同期する前にすべての端末を更新してください。',
-    items: [
-      '長いメモの検索が速くなりました。棚に読み込む抜粋は短くなりましたが、検索対象は全文です。',
-      '小さなカードには画面の画素密度に合わせたカバー画像を読み込みます。元のファイルは変更しません。',
-      'リモートサーバーでは棚を開く際にカタログを圧縮して送信できます。',
-    ],
-    warning: 'Polka 1.4.0 では更新後のライブラリを開いたり、形式 4 のバックアップを復元したりできません。',
-    demos: 'Polka {version} のデモ',
-    explore: '新機能を見る',
-  },
-  'zh-CN': {
-    release: '可下载版本 · Polka {version}',
-    title: '新增功能',
-    status: 'Polka {version}',
-    lead: '资料库格式与 Polka 1.5.0 相同。如果使用更早的版本，请先保存 ZIP 备份，并在同步前更新所有设备。',
-    items: [
-      '长笔记搜索更快。书架加载的摘要更短，搜索仍会检查全文。',
-      '小卡片会按屏幕像素密度加载合适的封面，原始文件保持不变。',
-      '连接远程服务器时，首次打开书架可压缩传输目录。',
-    ],
-    warning: 'Polka 1.4.0 无法打开升级后的资料库，也无法恢复格式 4 的备份。',
-    demos: 'Polka {version} 演示',
-    explore: '查看新增功能',
-  },
 }
 export const locales = Object.keys(copy)
 export const pagePath = (lang) => lang.toLowerCase() + '.html'

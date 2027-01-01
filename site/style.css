@@ -994,64 +994,6 @@ kbd {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.development-preview {
-  margin-top: 28px;
-  border-block: 1px solid var(--rule);
-  font-size: 14px;
-  line-height: 1.6;
-  color: var(--mid);
-  scroll-margin-top: 24px;
-}
-.development-preview > summary {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 60px;
-  padding: 14px 0;
-  cursor: pointer;
-  list-style: none;
-}
-.development-preview > summary::-webkit-details-marker {
-  display: none;
-}
-.development-preview > summary > span {
-  min-width: 0;
-  flex: 1;
-}
-.development-preview .preview-title {
-  display: block;
-  color: var(--ink);
-  font-weight: 580;
-}
-.development-preview .preview-status {
-  display: block;
-  font-size: 12px;
-  color: var(--quiet);
-}
-.development-preview > summary > svg {
-  flex: none;
-}
-.development-preview[open] > summary > svg {
-  transform: rotate(180deg);
-}
-.development-preview .preview-content {
-  padding: 12px 0 18px;
-}
-.development-preview .preview-content p {
-  font-size: inherit;
-  line-height: inherit;
-}
-.development-preview ul {
-  padding-left: 18px;
-  margin: 14px 0;
-  list-style: disc;
-}
-.development-preview li + li {
-  margin-top: 7px;
-}
-.development-preview .preview-warning {
-  font-size: 13px;
-}
 .sub-links {
   flex-wrap: wrap;
   gap: 12px 24px;
@@ -2098,7 +2040,7 @@ kbd {
   text-align: center;
 }
 .server-caption .text-link,
-#hosting .text-link {
+.explain p + .text-link {
   margin-top: 12px;
 }
 .storage:has(#where-2:checked) #hosting .text-link {
@@ -2367,43 +2309,6 @@ kbd {
 .speed .explain > div {
   max-width: 760px;
 }
-.speed table {
-  width: 100%;
-  margin: 20px 0;
-  border-collapse: collapse;
-  overflow-wrap: normal;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
-.speed caption {
-  margin-bottom: 8px;
-  text-align: left;
-}
-.speed th,
-.speed td {
-  padding: 8px 0 8px 8px;
-  border-bottom: 1px solid var(--rule);
-}
-.speed th {
-  font-weight: 550;
-  color: var(--ink);
-}
-.speed table[data-count='items'] caption,
-.speed thead th {
-  text-wrap: balance;
-}
-.speed th:first-child {
-  padding-left: 0;
-  text-align: left;
-}
-.speed tbody th,
-.speed td {
-  white-space: nowrap;
-}
-.speed .machine {
-  font-size: 13px;
-  color: var(--quiet);
-}
 .test-links {
   display: flex;
   gap: 14px 26px;
@@ -2612,10 +2517,6 @@ kbd {
     font-size: clamp(28px, 7.8vw, 48px);
     margin: 9px 0 0;
   }
-  .speed th,
-  .speed td {
-    font-size: 13px;
-  }
   .timing h3 {
     align-self: end;
     font-size: 15px;
@@ -2680,6 +2581,13 @@ kbd {
   }
 }
 @media (max-width: 380px) {
+  .sub-links,
+  .test-links {
+    column-gap: 10px;
+  }
+  :is(.sub-links, .test-links) .text-link {
+    font-size: 14px;
+  }
   .storage .switcher label span {
     font-size: 12px;
     padding: 8px 5px;
@@ -2692,13 +2600,6 @@ kbd {
   }
   .timing h3 {
     font-size: 14px;
-  }
-  .speed [data-count='items'] th {
-    font-size: 12px;
-    letter-spacing: -0.02em;
-  }
-  .speed [data-count='items'] :is(th, td):not(:first-child) {
-    padding-left: 4px;
   }
   .sync-point {
     font-size: 10px;

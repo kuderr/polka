@@ -29,12 +29,6 @@ function median(runs, metric) {
 const timings = ['visibleCoversMs', 'firstQueryEndToEndMs', 'newNoteEndToEndMs'].map((metric) =>
   samples.map((runs) => median(runs, metric))
 )
-const { scroll } = results
-assert.equal(scroll.runs.length, 5)
-assert.equal(scroll.durationMs, 4000)
-assert.equal(scroll.deviceScaleFactor, results.deviceScaleFactor)
-const footprints = scroll.runs.map((run) => run.scrolled)
-
 const inline = (s) =>
   s.replace(
     /access\.key|Polka(?:-Setup)?\.exe|Polka\.app|manifest\.json|(?:chrome|edge):\/\/extensions|sudo apt install \.\/Polka-linux-amd64\.deb/g,
@@ -98,17 +92,6 @@ function speed({ speed: s }, lang, icon, repo) {
   })
   const groups = sizes.map((n) => count.format(n))
   const time = (ms) => `${duration.format(ms)} ${s.ms}`
-  const memory = s.memory
-    .replace('{cards}', count.format(scroll.items))
-    .replace(
-      '{images}',
-      new Intl.NumberFormat(lang, { maximumFractionDigits: 2 }).format(
-        median(scroll.runs, 'mediaBytes') / 1e6
-      )
-    )
-    .replace('{server}', count.format(Math.round(median(footprints, 'serverMiB'))))
-    .replace('{renderer}', count.format(Math.round(median(footprints, 'rendererMiB'))))
-    .replace('{gpu}', count.format(Math.round(median(footprints, 'gpuMiB'))))
   const stat = (label, i) => {
     const row = timings[i]
     const max = Math.max(...row)
@@ -123,25 +106,9 @@ function speed({ speed: s }, lang, icon, repo) {
         .join('')}</div>
     </article>`
   }
-  const table = (key, caption, columns, metrics, format = time) => `<table data-count="${key}">
-      <caption>${caption}</caption>
-      <thead><tr>${columns.map((label) => `<th scope="col">${label}</th>`).join('')}</tr></thead>
-      <tbody>${samples
-        .map(
-          (runs) => `<tr>
-        <th scope="row">${count.format(runs[0][key])}</th>
-        ${metrics.map((metric) => `<td>${format(median(runs, metric))}</td>`).join('')}
-      </tr>`
-        )
-        .join('')}</tbody>
-    </table>`
-  const method = `<p>${s.notes[0]}</p>
-    <p>${s.notes[1]} ${s.scale}</p>
-    ${table('items', s.detail + '\u00a0·\u00a0' + s.ms, s.detailColumns, ['openToFirstCardMs', 'settledMs', 'repeatSearchEndToEndMs'], duration.format)}
-    <p class="footprint">${memory}</p>
-    ${table('archiveItems', s.archive.replace('{added}', count.format(added)), s.columns, ['backupMs', 'restoreMs'])}
-    <p class="machine">Polka ${results.polka} · ${results.os} · ${results.cpu} · ${results.memoryGiB} GiB · Chromium ${results.chromium} · ${results.viewport.join(' × ')} · ${results.deviceScaleFactor}×</p>
+  const method = `<p>${s.notes}</p>
     <div class="test-links">
+      <a class="text-link" href="${repo}/blob/main/docs/STATUS.md#website-measurements">${s.report} ${icon('arrow', 16)}</a>
       <a class="text-link" href="${repo}/blob/v${results.polka}/tests/benchmark.mjs">${s.test} ${icon('arrow', 16)}</a>
       <a class="text-link" href="measurements.json" download="Polka-${results.polka}-measurements.json">JSON ${icon('download', 16)}</a>
     </div>`

@@ -90,7 +90,7 @@ Edit the copy in [site-languages.mjs](../scripts/site-languages.mjs) and [site-g
 
 Rebuild the entry pages and all eight translations of each page with `npm run site`. The generator adds a content hash to local script and stylesheet URLs, so a refreshed page loads the matching player and layout. Rebuild the pages after editing CSS or JavaScript as well. Local tests use the same `/polka/` prefix as GitHub Pages.
 
-Keep the download version and release links tied to the public release. The localized upgrade notes in `site-languages.mjs` appear in Downloads. Update all eight translations together with the [feature guide](PREVIEW.md). Keep the recording version in `site-articles.mjs` and the measurements tied to the builds used to produce them. Use generated demo data for every public image or video.
+Keep the download version and release links tied to the public release. The download section links to [releases](https://github.com/kuderr/polka/releases) and the [changelog](../CHANGELOG.md). Keep upgrade instructions in the release notes and the [feature guide](PREVIEW.md). Keep the recording version in `site-articles.mjs` and the measurements tied to the builds used to produce them. Use generated demo data for every public image or video.
 
 ```sh
 npm run site
@@ -107,7 +107,7 @@ For a real service check, use a disposable Linux x64 account with `systemd --use
 
 ### Update the measurements
 
-The storage diagram, charts and ZIP table work without JavaScript. For published measurements, check out the release tag in a separate worktree and run `npm ci`. Download `Polka-Server.zip` and `SHA256SUMS.txt` from the [matching release](https://github.com/kuderr/polka/releases). Verify the archive, then put the executable for your platform in the [test fixture](../tests/fixture.mjs) directory, `src-tauri/target/release/` by default. Record the version, full commit SHA, archive URL, path inside the archive, SHA-256 digests of the ZIP and executable, both test commands, date and test environment in [site/measurements.json](../site/measurements.json).
+The storage diagram and charts work without JavaScript. Keep the short method on the site and the detailed timings, memory and ZIP results in the [measurement report](STATUS.md#website-measurements). For published measurements, check out the release tag in a separate worktree and run `npm ci`. Download `Polka-Server.zip` and `SHA256SUMS.txt` from the [matching release](https://github.com/kuderr/polka/releases). Verify the archive, then put the executable for your platform in the [test fixture](../tests/fixture.mjs) directory, `src-tauri/target/release/` by default. Record the version, full commit SHA, archive URL, path inside the archive, SHA-256 digests of the ZIP and executable, both test commands, date and test environment in [site/measurements.json](../site/measurements.json).
 
 Use two independent profiles. Run each with `POLKA_BENCH_ITEMS` set to `10000`, `50000` and `100000` in turn. Repeat the series five times on the same machine with the same settings. Retain each result under a different name before the next run overwrites it.
 

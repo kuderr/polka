@@ -34,20 +34,11 @@ export const guide = {
       label: 'Карточек в библиотеке',
       metrics: ['Полка с обложками', 'Первый поиск', 'Вставка заметки'],
       ms: 'мс',
-      scale: 'Шкала каждого графика идёт от нуля до наибольшей медианы для этой операции.',
-      method: 'Подробные замеры, память и ZIP',
-      notes: [
-        'Браузер и локальный сервер уже работали. У каждой тестовой карточки был короткий текст и отдельный JPEG на диске. Для обложек взяли пять изображений из примеров Polka.',
-        'При открытии ждали, пока браузер декодирует все обложки на экране. При поиске и вставке ждали появления результата или заметки. Каждый замер на графиках включает ещё два кадра.',
-      ],
-      archive:
-        'ZIP проверили отдельно. В библиотеку без вложений добавили ещё {added} карточек, скачали копию и восстановили её в пустой библиотеке.',
-      columns: ['Карточек', 'Скачивание', 'Восстановление'],
+      method: 'Как измеряли',
+      notes:
+        'Браузер и локальный сервер уже работали. Измеряли время до появления обложек, результатов поиска или вставленной заметки.',
+      report: 'Все замеры',
       test: 'Код теста',
-      detail: 'Открытие полки и повторный поиск',
-      detailColumns: ['Карточек', 'Первая карточка', 'Конец анимации', 'Повторный поиск'],
-      memory:
-        'На полке из {cards} карточек за время открытия и 4 секунды прокрутки браузер получил {images} МБ обложек. В конце теста сервер занимал {server} МиБ памяти, процесс вкладки — {renderer} МиБ, графический процесс Chromium — {gpu} МиБ.',
     },
     connect: [
       'Клиент запускает Polka с флагом --mcp на этом компьютере и общается с ней через stdio. Polka подставляет путь к программе, поэтому HTTP-адрес и путь к базе данных не нужны.',
@@ -106,20 +97,11 @@ export const guide = {
       label: 'Cards in the library',
       metrics: ['Shelf with covers', 'First search', 'Paste a note'],
       ms: 'ms',
-      scale: 'Each chart runs from zero to the longest median time for that action.',
-      method: 'Test setup, memory and ZIP timings',
-      notes: [
-        'The browser and local server were already running. Each test card had short text and its own JPEG on disk, based on one of five bundled images.',
-        'Opening includes decoding all covers in view. Search and paste end when the result or note appears. Each chart includes two more frames for painting.',
-      ],
-      archive:
-        'A separate ZIP test added {added} cards to a library without attachments, downloaded the backup and restored it into an empty library.',
-      columns: ['Cards in ZIP', 'Download', 'Restore'],
+      method: 'How we measured',
+      notes:
+        'The browser and local server were already running. We timed how long it took for covers, search results or a pasted note to appear.',
+      report: 'Full results',
       test: 'Test code',
-      detail: 'Opening the shelf and repeating a search',
-      detailColumns: ['Cards', 'First card', 'End of fade', 'Repeat search'],
-      memory:
-        'In a separate test with {cards} cards, opening the shelf and scrolling for 4 seconds transferred {images} MB of covers. At the end, the server used {server} MiB of memory, the renderer {renderer} MiB and the Chromium GPU process {gpu} MiB.',
     },
     connect: [
       'The client starts Polka locally with --mcp and communicates with it over stdio. Polka fills in the path to the app, so you don’t need an HTTP URL or a database path.',
@@ -178,20 +160,11 @@ export const guide = {
       label: 'Tarjetas en la biblioteca',
       metrics: ['Estante con portadas', 'Primera búsqueda', 'Pegar una nota'],
       ms: 'ms',
-      scale: 'Cada gráfico va de cero a la mediana más alta de esa acción.',
-      method: 'Pruebas, uso de memoria y tiempos del ZIP',
-      notes: [
-        'El navegador y el servidor local ya estaban en ejecución. Cada tarjeta de prueba tenía un texto breve y su propio archivo JPEG en el disco, basado en una de las cinco imágenes de ejemplo.',
-        'Al abrir el estante esperamos a que el navegador decodificara todas las portadas visibles. Al buscar o pegar esperamos a que apareciera el resultado o la nota. Cada tiempo del gráfico incluye dos fotogramas más.',
-      ],
-      archive:
-        'En otra prueba, añadimos {added} tarjetas a una biblioteca sin adjuntos, descargamos la copia ZIP y la restauramos en una biblioteca vacía.',
-      columns: ['Tarjetas en el ZIP', 'Descarga', 'Restauración'],
-      test: 'Código de la prueba',
-      detail: 'Apertura del estante y búsqueda repetida',
-      detailColumns: ['Tarjetas', 'Primera tarjeta', 'Fin de la animación', 'Búsqueda repetida'],
-      memory:
-        'En otra prueba con {cards} tarjetas, al abrir el estante y desplazarnos durante 4 segundos se transfirieron {images} MB de portadas. Al final, el servidor usaba {server} MiB de memoria, el proceso de renderizado {renderer} MiB y el proceso de GPU de Chromium {gpu} MiB.',
+      method: 'Cómo medimos',
+      notes:
+        'El navegador y el servidor local ya estaban en marcha. Medimos cuánto tardaron en aparecer las portadas, los resultados de búsqueda o la nota pegada.',
+      report: 'Resultados',
+      test: 'Código',
     },
     connect: [
       'El cliente inicia Polka en tu equipo con --mcp y se comunica con la aplicación por stdio. Polka incluye la ruta del programa, así que no necesitas una URL HTTP ni la ruta de la base de datos.',
@@ -250,20 +223,11 @@ export const guide = {
       label: 'Cartões na biblioteca',
       metrics: ['Estante com capas', 'Primeira busca', 'Colar uma nota'],
       ms: 'ms',
-      scale: 'Cada gráfico vai de zero à maior mediana daquela ação.',
-      method: 'Testes, uso de memória e tempos do ZIP',
-      notes: [
-        'O navegador e o servidor local já estavam em execução. Cada cartão de teste tinha um texto curto e um JPEG próprio no disco, baseado em uma das cinco imagens de exemplo.',
-        'Ao abrir a estante, esperamos a decodificação de todas as capas visíveis. Na busca e na colagem, esperamos o resultado ou a nota aparecer. Cada tempo nos gráficos inclui mais dois quadros.',
-      ],
-      archive:
-        'Em um teste separado, adicionamos {added} cartões a uma biblioteca sem anexos, baixamos a cópia ZIP e a restauramos em uma biblioteca vazia.',
-      columns: ['Cartões no ZIP', 'Download', 'Restauração'],
-      test: 'Código do teste',
-      detail: 'Abertura da estante e busca repetida',
-      detailColumns: ['Cartões', 'Primeiro cartão', 'Fim da animação', 'Busca repetida'],
-      memory:
-        'Em outro teste com {cards} cartões, abrir a estante e rolar por 4 segundos transferiu {images} MB de capas. Ao final, o servidor usava {server} MiB de memória, o processo de renderização {renderer} MiB e o processo de GPU do Chromium {gpu} MiB.',
+      method: 'Como medimos',
+      notes:
+        'O navegador e o servidor local já estavam em execução. Medimos quanto tempo as capas, os resultados da busca ou a nota colada levaram para aparecer.',
+      report: 'Resultados',
+      test: 'Código',
     },
     connect: [
       'O cliente inicia o Polka no seu computador com --mcp e se comunica com ele via stdio. O Polka preenche o caminho do aplicativo, então você não precisa de uma URL HTTP nem do caminho do banco de dados.',
@@ -322,20 +286,11 @@ export const guide = {
       label: 'Karten in der Bibliothek',
       metrics: ['Regal mit Titelbildern', 'Erste Suche', 'Notiz einfügen'],
       ms: 'ms',
-      scale: 'Jedes Diagramm reicht von null bis zum höchsten Median für diesen Vorgang.',
-      method: 'Testaufbau, Speicherbedarf und ZIP-Zeiten',
-      notes: [
-        'Browser und lokaler Server liefen bereits. Jede Testkarte enthielt einen kurzen Text und eine eigene lokale JPEG-Datei aus einem von fünf Beispielbildern.',
-        'Beim Öffnen warteten wir, bis der Browser alle sichtbaren Titelbilder dekodiert hatte. Beim Suchen und Einfügen warteten wir auf das Ergebnis oder die Notiz. Die Diagramme enthalten jeweils zwei weitere Bilder für die Darstellung.',
-      ],
-      archive:
-        'In einem separaten Test fügten wir einer Bibliothek ohne Anhänge {added} weitere Karten hinzu, luden die ZIP-Sicherung herunter und stellten sie in einer leeren Bibliothek wieder her.',
-      columns: ['Karten im ZIP', 'Download', 'Wiederherstellung'],
+      method: 'So haben wir gemessen',
+      notes:
+        'Browser und lokaler Server liefen bereits. Wir haben gemessen, wie lange es dauerte, bis die Titelbilder, die Suchergebnisse oder die eingefügte Notiz zu sehen waren.',
+      report: 'Ergebnisse',
       test: 'Testcode',
-      detail: 'Regal öffnen und Suche wiederholen',
-      detailColumns: ['Karten', 'Erste Karte', 'Ende der Animation', 'Erneute Suche'],
-      memory:
-        'In einem separaten Test mit {cards} Karten wurden beim Öffnen und bei 4 Sekunden Scrollen {images} MB an Titelbildern übertragen. Am Ende belegte der Server {server} MiB Arbeitsspeicher, der Renderer {renderer} MiB und der GPU-Prozess von Chromium {gpu} MiB.',
     },
     connect: [
       'Der Client startet Polka lokal mit --mcp und kommuniziert über stdio mit der App. Polka trägt den Programmpfad ein, daher brauchst du weder eine HTTP-URL noch den Pfad zur Datenbank.',
@@ -394,20 +349,11 @@ export const guide = {
       label: 'Fiches dans la bibliothèque',
       metrics: ['Étagère avec couvertures', 'Première recherche', 'Coller une note'],
       ms: 'ms',
-      scale: 'Chaque graphique va de zéro à la médiane la plus élevée pour cette action.',
-      method: 'Mesures détaillées, mémoire et archives ZIP',
-      notes: [
-        'Le navigateur et le serveur local étaient déjà ouverts. Chaque fiche de test contenait un texte court et son propre fichier JPEG sur le disque, issu de l’une des cinq images d’exemple.',
-        'À l’ouverture, nous avons attendu le décodage de toutes les couvertures visibles. Pour la recherche et le collage, nous avons attendu l’affichage du résultat ou de la note. Les graphiques incluent deux images supplémentaires pour le rendu.',
-      ],
-      archive:
-        'Pour tester le ZIP séparément, nous avons ajouté {added} fiches à une bibliothèque sans pièces jointes, téléchargé la sauvegarde et restauré son contenu dans une bibliothèque vide.',
-      columns: ['Fiches', 'Téléchargement', 'Restauration'],
+      method: 'Méthode de mesure',
+      notes:
+        'Le navigateur et le serveur local fonctionnaient déjà. Nous avons mesuré le délai d’affichage des couvertures, des résultats de recherche et de la note collée.',
+      report: 'Résultats',
       test: 'Code du test',
-      detail: 'Ouverture de l’étagère et recherche répétée',
-      detailColumns: ['Fiches', 'Première fiche', 'Fin du fondu', 'Recherche répétée'],
-      memory:
-        'Lors d’un autre essai avec {cards} fiches, l’ouverture de l’étagère et 4 secondes de défilement ont transféré {images} Mo de couvertures. À la fin, le serveur occupait {server} Mio de mémoire, le processus de rendu {renderer} Mio et le processus GPU de Chromium {gpu} Mio.',
     },
     connect: [
       'Le client lance Polka sur cet ordinateur avec --mcp et communique avec l’application via stdio. Polka renseigne le chemin du programme, sans avoir besoin de l’URL HTTP ni du chemin de la base de données.',
@@ -466,20 +412,11 @@ export const guide = {
       label: 'ライブラリのカード数',
       metrics: ['カバー付きの棚', '初回検索', 'メモの貼り付け'],
       ms: 'ミリ秒',
-      scale: '各グラフの縦軸はゼロから、その操作の中央値のうち最大の値までを示します。',
-      method: '測定条件、メモリ使用量、ZIP の処理時間',
-      notes: [
-        'ブラウザとローカルサーバーは起動済みです。各テストカードには短いテキストと、5 種類のサンプル画像から作った個別の JPEG ファイルを用意しました。',
-        '棚を開くときは画面内のすべてのカバー画像のデコードが終わるまで、検索と貼り付けでは結果やメモが表示されるまで測定しました。各グラフの値にはさらに描画 2 フレーム分を含めています。',
-      ],
-      archive:
-        'ZIP は別に測定しました。添付ファイルのないライブラリにカードをさらに {added} 枚追加し、ZIP をダウンロードして空のライブラリに復元しました。',
-      columns: ['カード数', 'ダウンロード', '復元'],
+      method: '測定方法',
+      notes:
+        'ブラウザーとローカルサーバーを起動した状態で、カバー画像、検索結果、貼り付けたメモがそれぞれ表示されるまでの時間を測りました。',
+      report: '測定結果',
       test: 'テストコード',
-      detail: '棚を開く時間と再検索の時間',
-      detailColumns: ['カード数', '最初のカード', 'フェード終了', '再検索'],
-      memory:
-        '別のテストでは、カード {cards} 枚の棚を開き、4 秒間スクロールしました。カバー画像の転送量は {images} MB でした。終了時のメモリ使用量はサーバーが {server} MiB、レンダラーが {renderer} MiB、Chromium の GPU プロセスが {gpu} MiB でした。',
     },
     connect: [
       'クライアントはこのパソコンで Polka を --mcp 付きで起動し、stdio で通信します。Polka がアプリのパスを自動入力するので、HTTP の URL やデータベースのパスは不要です。',
@@ -538,19 +475,10 @@ export const guide = {
       label: '资料库中的卡片数',
       metrics: ['显示带封面的书架', '首次搜索', '粘贴笔记'],
       ms: '毫秒',
-      scale: '每张图表的纵轴从零开始，上限为该操作耗时中位数的最大值。',
-      method: '测试条件、内存占用和 ZIP 处理时间',
-      notes: [
-        '浏览器和本地服务器已在运行。每张测试卡片都有简短的文字和独立的本地 JPEG 文件，图片取自五张示例图。',
-        '打开书架时，计时到屏幕内的封面全部解码完成。搜索和粘贴时，计时到结果或笔记出现。图表中的每项时间还包含两个渲染帧。',
-      ],
-      archive: 'ZIP 单独测试。我们在没有附件的资料库里再添加 {added} 张卡片，下载 ZIP 备份并恢复到空资料库。',
-      columns: ['ZIP 内卡片数', '下载', '恢复'],
+      method: '测试方法',
+      notes: '浏览器和本地服务器均已启动。我们分别测量了显示封面、搜索结果和粘贴的笔记所需的时间。',
+      report: '完整结果',
       test: '测试代码',
-      detail: '打开书架和重复搜索',
-      detailColumns: ['卡片数', '首张卡片', '淡入结束', '重复搜索'],
-      memory:
-        '在另一项测试中，打开含 {cards} 张卡片的书架并滚动 4 秒，共传输了 {images} MB 的封面。测试结束时，服务器占用 {server} MiB 内存，渲染进程占用 {renderer} MiB，Chromium 的 GPU 进程占用 {gpu} MiB。',
     },
     connect: [
       '客户端在本机用 --mcp 参数启动 Polka，通过 stdio 与其通信。Polka 会自动填入程序路径，无需提供 HTTP URL 或数据库路径。',
