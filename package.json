@@ -1,7 +1,7 @@
 {
   "name": "polka-desktop",
   "productName": "Polka",
-  "version": "1.5.1",
+  "version": "1.5.2",
   "description": "A personal library for links, notes and files",
   "private": true,
   "license": "MIT",

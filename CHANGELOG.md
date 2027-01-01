@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.5.2
+
+- Pan a board or the expanded overview with two fingers on a trackpad. Pinch to zoom around the pointer.
+- Drag the eraser from empty space to remove several blocks and their connections. Check the highlighted objects before releasing. One undo restores the entire selection.
+- Drop a new connection or move either end of a line onto a block. Polka highlights the nearest connection point and snaps the line to it.
+
+[Release notes and downloads](docs/releases/v1.5.2.md) · [Board controls](docs/GUIDE.md#boards)
+
 ## 1.5.1
 
 - Shortened shelf excerpts for notes over 2,048 characters. Search, editing and export still use the full text.

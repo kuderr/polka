@@ -1,5 +1,13 @@
 # Polka verification
 
+## Polka 1.5.2
+
+The macOS arm64 release candidate based on `5f85766` passed the production frontend, server and desktop builds, 189 JavaScript tests, 226 Rust library tests, 10 desktop tests, rustfmt and server Clippy with warnings denied. The opt-in installer download test was skipped. The desktop executable passed the isolated stdio MCP test. The server, transfer, browser extension, concurrent clients, capture, folder, keyboard and language checks also passed. npm and RustSec reported no known vulnerabilities in the locked dependencies. RustSec flagged four unmaintained transitive crates (`ttf-parser`, `zbus_names`, `zvariant` and `zvariant_derive`).
+
+The full board suite passed in Chromium. The [board input scenario](../tests/board-input.mjs) passed in Chromium, Firefox and WebKit. It covers two-axis scrolling, wheel and pinch events, drawing, note editing, camera persistence, snapping, reconnecting either endpoint, Focus, area erasure, cancellation, undo and a 360 px dark layout. With animations enabled, a separate local check verified off-center zoom in both views, all four snap points, cancellation on window blur, undo, redo and reload. These tests use Playwright wheel input and simulated pinch events. A physical trackpad and native pinch delivery in WKWebView remain unverified.
+
+The local website passed in all three engines at 19 widths across eight languages. The [published measurements](#website-measurements) still describe the 1.5.1 build used for that test.
+
 ## Polka 1.5.1
 
 The [trial](https://github.com/kuderr/polka/actions/runs/53170287612) and [release](https://github.com/kuderr/polka/actions/runs/53177871103) both passed on `0fff7e7`. The [public downloads](https://github.com/kuderr/polka/releases/tag/v1.5.1) matched the release notes, all nine GitHub asset digests and the eight entries in `SHA256SUMS.txt`. Anonymous downloads also passed verification. The source ZIP matched all 861 tracked files byte for byte. The extension ZIP matched the unchanged extension and its license.
