@@ -6,6 +6,12 @@ On 1 January 2027, a separate macOS ARM64 checkout of PR #1 with the phone menu 
 
 [CI on 738c14c](https://github.com/kuderr/polka/actions/runs/53039059622) passed board links but timed out opening the Markdown command in Chromium after resizing to 360 pixels. Nine local repeats and 35 isolated resize cycles did not reproduce that failure. The phone copy test now uses the visible actions button. Desktop coverage retains right-click, and both export suites record error stacks. Copy, export, board links, incoming links and folder/list Trash passed in Chromium, Firefox and WebKit on the candidate. The earlier CI failure's exact cause remains unconfirmed.
 
+The [first trial on main](https://github.com/kuderr/polka/actions/runs/53120016252) exposed a quick-capture timeout after choosing a tag. A regression test reproduced the picker taking focus back from the URL field during delayed dismissal. Preserving the newer focus passed the capture scenario in Chromium, Firefox and WebKit on macOS, along with all 189 core tests. The desktop bridge in this scenario is simulated.
+
+Windows ran both NSIS probes after separating the PowerShell switch name from the uninstaller path. The WebView2 test also requires an explicit pass for preserving an unsaved draft while setup runs. The trial missed that scenario, so the isolated Windows launcher now passes those settings through a Node environment file.
+
+Firefox also lost focus after restoring the last study list in Trash. An early animation frame reproduced the loss. Focus restoration now runs in the surviving shelf after React commits the updated rows. The early-frame case and 288 Trash layout cases passed in Firefox. Folder, study list and board recovery and removal passed in Chromium, Firefox and WebKit.
+
 The local Chromium site test passed for all eight languages. These checks do not establish native installation or publication. See [GitHub Actions](https://github.com/kuderr/polka/actions/workflows/release.yml) for the corresponding package builds.
 
 ## Development after 1.4.0

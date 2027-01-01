@@ -275,6 +275,7 @@ export function TagPicker({ capture, ...props }: Options & { capture?: boolean }
         <PopoverContent
           className="tag-popover"
           data-capture-tags={capture || undefined}
+          onCloseAutoFocus={keepActiveFocus}
           align="start"
           collisionPadding={10}
           aria-label={action}

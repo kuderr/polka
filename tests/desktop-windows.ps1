@@ -36,16 +36,18 @@ try {
     Copy-Item -LiteralPath 'build/packages/Polka-Setup.exe' -Destination "$workspace/Polka-Setup.exe"
     Copy-Item -LiteralPath 'build/packages/Polka.exe' -Destination "$workspace/src-tauri/target/release/polka.exe"
     Copy-Item -LiteralPath 'build/packages/server-windows.exe' -Destination "$workspace/src-tauri/target/release/polka-server.exe"
+    # Pass the required probe settings directly to Node. Start-Process under
+    # alternate credentials can start with just the new user's environment.
+    @('GITHUB_ACTIONS=true', "POLKA_GUARD_TEST=$workspace\Polka-Setup.exe") |
+        Set-Content -LiteralPath "$workspace\hosted.env" -Encoding utf8NoBOM
     $options = @{
         FilePath = $node
-        ArgumentList = 'tests/desktop.mjs --folder-picker'
+        ArgumentList = '--env-file=hosted.env tests/desktop.mjs --folder-picker'
         WorkingDirectory = $workspace
         Credential = [PSCredential]::new("$env:COMPUTERNAME\$name", $secret)
         LoadUserProfile = $true
         UseNewEnvironment = $true
         Environment = @{
-            GITHUB_ACTIONS = 'true'
-            POLKA_GUARD_TEST = "$workspace\Polka-Setup.exe"
             CARGO_TARGET_DIR = "$workspace\src-tauri\target"
             USERPROFILE = "$workspace\profile"
             LOCALAPPDATA = "$workspace\profile\AppData\Local"

@@ -141,13 +141,13 @@ try {
       console.error(
         'TRASH FOCUS DIAGNOSTICS',
         await page.evaluate(() => ({
-          active: document.activeElement?.outerHTML,
+          active: document.activeElement?.outerHTML.slice(0, 240),
           buttons: [...document.querySelectorAll('.board-trash button')].map((button) => ({
             kind: button.closest('[data-kind]')?.dataset.kind,
             label: button.getAttribute('aria-label'),
             disabled: button.disabled,
           })),
-          trace: window.trashFocusTrace,
+          trace: JSON.stringify(window.trashFocusTrace),
         }))
       )
       throw error
@@ -156,7 +156,7 @@ try {
   await restoredFocus(button('Восстановить', planRow))
   await button('Восстановить', planRow).click()
   await groupTab.waitFor({ state: 'detached' })
-  await tabs.locator('button[aria-pressed=true]:focus').waitFor()
+  await restoredFocus(tabs.locator('button[aria-pressed=true]'))
   const after = await db.rpc('state')
   assert.equal(after.folders.find((f) => f.id === child).parent, project)
   assert.equal(after.boards.find((b) => b.id === board.id).scope, project)
@@ -174,7 +174,7 @@ try {
   const purged = await db.rpc('state')
   assert.equal(purged.items.length, 3)
   assert.ok(!purged.plans.some((p) => p.id === list) && !purged.hasEntityTrash)
-  await tabs.locator('button[aria-pressed=true]:focus').waitFor()
+  await restoredFocus(tabs.locator('button[aria-pressed=true]'))
   // When the final non-material object goes away, the section switch itself
   // disappears. Return focus to the surviving shelf view control instead.
   await button('Доски', tabs).click()

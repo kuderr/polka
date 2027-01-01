@@ -137,10 +137,26 @@ async function desktop() {
   const field = page.getByLabel('Ссылки или заметка')
   await field.fill('https://capture.invalid/quick')
   await pick(topic, true)
+  // Reopen the picker and focus the URL just before Radix runs its delayed
+  // close handler. Enter must still reach the textarea, not the tag button.
+  await page.locator('[data-capture-tags] .tag-picker-trigger').click()
+  await page.locator('.tag-popover').evaluate((menu) => {
+    menu.addEventListener(
+      'focusScope.autoFocusOnUnmount',
+      () => {
+        document.querySelector('.quick textarea').focus()
+        window.sample.refocused = true
+      },
+      { once: true }
+    )
+  })
+  await page.locator('[data-capture-tags] input').press('Escape')
+  await page.waitForFunction(() => window.sample.refocused)
+  assert.ok(await field.evaluate((el) => document.activeElement === el), 'Tag picker stole URL focus')
   await page.setViewportSize({ width: 530, height: 292 })
   assert.equal(await page.evaluate(() => window.sample.closes), 0)
   assert(!keys.includes('state') && keys.includes('navigation'))
-  await field.press('Enter')
+  await page.keyboard.press('Enter')
   await page.waitForFunction(() => window.sample.closes === 1)
   assert.equal(await page.locator('.tag-chip').count(), 0)
   assert.equal(await field.inputValue(), '')

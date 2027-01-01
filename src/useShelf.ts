@@ -1,7 +1,7 @@
 import { shelfSearch } from './shelfSearch'
 import { useBodyQuery } from './useBodyQuery'
 import { tr, language } from './i18n.ts'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { explain } from './api'
 import { type Place, type BoardInfo } from './model'
@@ -35,6 +35,22 @@ export function useShelf(s: Store) {
   // An old server with no board trash must never offer the new operations.
   const [trashView, setTrashView] = useState<{ place: Place; generation?: string; tab: TrashTab }>()
   const generation = lib.generation ?? lib.identity
+  // Restoring the last row can unmount both the row and its section.
+  // Resolve the target in the surviving shelf, after React commits the refresh.
+  const [trashFocus, setTrashFocus] = useState<{ place: Place; generation?: string; restore: () => void }>()
+  function restoreTrashFocus(restore: () => void) {
+    setTrashFocus({ place: p, generation, restore })
+  }
+  useLayoutEffect(() => {
+    if (!trashFocus) return
+    setTrashFocus(undefined)
+    if (
+      trashFocus.place === p &&
+      trashFocus.generation === generation &&
+      document.activeElement === document.body
+    )
+      trashFocus.restore()
+  }, [trashFocus, p, generation])
   const hasDeletedBoards = isTrash && !!lib.trashedBoards?.length
   const trashCount = useMemo(
     () => (isTrash ? lib.items.reduce((n, item) => n + (item.trashed ? 1 : 0), 0) : 0),
@@ -405,6 +421,7 @@ export function useShelf(s: Store) {
     nonCardTrash,
     groupCount,
     showTrashTab,
+    restoreTrashFocus,
     trashCount,
     canArrange,
     arranging: !!optimistic,
