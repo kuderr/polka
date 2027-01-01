@@ -1,0 +1,138 @@
+# Performance experiments on large libraries
+
+[PR #2](https://github.com/kuderr/polka/pull/2) · 1 January 2027 · macOS ARM64, Apple M4 Pro, 24 GiB RAM, Node 25.6.1
+
+**Keep the current SQLite engine and cache settings for this release.** Smaller search masks helped on long documents when the cache ran out of space. The 2 KiB cap deserves a follow-up. Sharing a single database reader between search and initial loading made the two operations wait for each other. The board measurements point to rendering costs when the whole scene is visible.
+
+This report changes no application code. [PR #1](https://github.com/kuderr/polka/pull/1) already includes compact catalog rows, 2,048-character previews, loading complete notes on demand, a bounded search cache, visibility-aware updates, batched MCP reads and board viewport culling. Its keyboard focus fix is independent of these experiments.
+
+## Where the time went
+
+The baseline used the application tree at `45ce642` and generated notes with two tags each, 50 tags in total and 10% long bodies. The catalog measurements include the short previews and tag assignments. The reference sent all catalog rows even when the browser mounted just 63 cards.
+
+| Cards | Compact response, bytes | Catalog API, ms | Shelf opening, ms | Full-body search, ms |
+| ---: | ---: | ---: | ---: | ---: |
+| 10,000 | 5,064,623 | 25.99 | 115.20 | 115.88 |
+| 100,000 | 50,995,326 | 258.51 | 394.68 | 1,816.26 |
+| 500,000 | 256,731,426 | 1,414.61 | 1,839.73 | 10,582.60 |
+
+The first two rows are medians. The last row is a single scale check without covers or PDFs. At 500,000 cards Chromium sampled 814,710,784 bytes of renderer RSS and 358,728,188 bytes of JavaScript heap after garbage collection. Neither is a peak across processes. The response size measures uncompressed RPC data. This run did not test the ZIP catalog limit or native WebView memory.
+
+A separate 100,000-card profile measured 407.5 ms to a visible card plus two animation frames, including 321.0 ms to receive and parse the catalog. In an instrumented server run, producing rows and memberships took 294.6 ms and metadata took 5.5 ms. The writer lock stays held during serialization. Reducing the number of mounted cards alone leaves the cost of sending every row.
+
+## Searching long notes
+
+A lookup normalizes text, then checks exact substrings. The cache keeps some normalized bodies and uses bit masks of overlapping UTF-8 byte triples for more rows. A missing bit can rule out a match. A possible match still needs exact verification. Rows past the roughly 16 MiB budget are read and normalized again. Edits invalidate the cache and idle entries expire after 30 seconds.
+
+In one instrumented 100,000-card run the cache held 260 complete normalized texts and 1,998 masks. Another 7,742 long notes needed a scan. A repeated rare query read 249,284,658 bytes and spent 1,480.6 of 1,650.4 ms normalizing them. No masked rows needed verification for that query.
+
+### Smaller masks
+
+Each alternative changed only the upper limit on bytes per mask. These are elapsed milliseconds from the request through JSON parsing on loopback. Each arrow compares the reference with its candidate in the same experiment. The repeated-text fixture contained 100,000 notes, including 10,000 long notes with a small vocabulary. Five pairs alternated execution order. Cold means the first query in a fresh process with a warm filesystem cache.
+
+| Repeated text | 512 B cap | 2 KiB cap |
+| --- | ---: | ---: |
+| First rare query | 2,093 → 2,253 | 2,098 → 2,143 |
+| Warm rare query | 1,583 → 1.78 | 1,595 → 1,228 |
+| Warm absent query | 1,567 → 1.51 | 1,582 → 1,194 |
+| Warm common Cyrillic word | 1,952 → 1,947 | 1,968 → 1,952 |
+| Rare query after an edit | 2,085 → 2,235 | 2,112 → 2,141 |
+
+With the 512 B cap, warm rare queries on a separate diverse set of 10,000 long notes took 366.52 → 420.41 ms, slower in every one of three pairs. Absent queries took 331.70 → 3.79 ms. Smaller masks cover more notes but can also send more false matches to the verifier. **Reject a blanket 512 B limit.**
+
+### Correction to the original 2 KiB comparison
+
+The original diverse-text comparison measured almost identical times. It could not test the effect of this cap. The reference computes `next_power_of_two(floor(normalized_bytes / 8))` clamped to 256–8,192 bytes. All 10,000 normalized notes were 8,302–15,205 bytes long. Every row that used a mask already requested 2,048 bytes. The two caps first differ at 16,392 normalized bytes.
+
+For a new comparison, join each generated body to the body five positions ahead with a newline, wrapping at the end. This preserves the 80/20 split between shuffled multilingual passages with URLs and high-entropy stress cases. The resulting 10,000 notes contained 232,044,718 normalized bytes. Each was 16,978–29,951 bytes long and would request a 4 KiB mask in the reference implementation.
+
+Each of the six possible orders of three binaries ran once. Each start used a byte-checked database copy and six queries. The first rare query primed the cache. All 108 replies matched an independent full scan for card IDs and original term indices, with the expected generation and revision.
+
+| Extended diverse text, median ms | Reference | 2 KiB cap | 512 B cap |
+| --- | ---: | ---: | ---: |
+| First rare query | 1,306.32 | 1,333.44 | 1,408.41 |
+| Warm rare query, 2 hits | 1,040.23 | 869.25 | 1,143.90 |
+| Warm absent query | 984.84 | 742.64 | 55.36 |
+| Warm common Cyrillic word | 1,129.05 | 1,047.36 | 999.44 |
+| Warm `C++` | 1,124.86 | 1,060.76 | 906.84 |
+| Mixed terms including Unicode, duplicates and NUL | 1,348.37 | 1,351.81 | 1,345.57 |
+
+The 2 KiB cap improved all six warm rare trials and all six warm absent trials. Median improvements were 16.4% and 24.6%. The first query cost 2.1% more at the median. Mixed results varied by less than 1%. These findings apply to these queries on one synthetic corpus.
+
+### When more masks do not help
+
+A second run kept only the final 2,000 joined notes (46,589,638 normalized bytes). Both configurations could cover the corpus. Six pairs used three starts per order. All 108 replies matched the full scan.
+
+| Smaller set, warm median ms | Reference | 2 KiB cap |
+| --- | ---: | ---: |
+| Rare | 60.97 | 61.04 |
+| Absent | 1.39 | 1.56 |
+| Three ASCII letters, `qzq` | 27.08 | 32.69 |
+| Three Cyrillic letters, `пен` | 78.08 | 77.51 |
+| `C++` | 134.88 | 148.69 |
+| Two letters, `UI` | 206.88 | 205.63 |
+
+The 2 KiB cap lost all six pairs on `qzq` and `C++`. Saving mask space has little value when there is no uncached tail. Keep the existing maximum of 8 KiB. A useful next test would shrink masks only under memory pressure and record how many rows need exact verification, including during incremental typing and after edits.
+
+### Caching one exact answer
+
+A separate prototype reserves up to 256 KiB from the existing budget for one serialized response. It checks the library generation, revision, normalized terms and their original indices. Board subsets bypass the entry. Oversized responses do not enter the cache. An edit invalidates it and the same 30-second idle timeout applies.
+
+The prototype was ported to the 1.5.0 candidate at `85df04e` in isolation. All 224 Rust library tests passed. Four pairs of optimized servers alternated order on the 100,000-card repeated-text fixture. All 56 replies matched the expected IDs, term indices, generation and revision.
+
+| Request in sequence, median ms | Reference | One cached answer |
+| --- | ---: | ---: |
+| First rare query | 2,120.52 | 2,107.96 |
+| Repeat immediately | 1,623.04 | 0.72 |
+| Absent term | 1,607.44 | 1,613.60 |
+| Return to the rare query | 1,610.50 | 1,591.16 |
+| Common word `освещение` | 1,974.53 | 1,975.60 |
+| Repeat the common word | 1,955.36 | 3.65 |
+| Rare query after editing a title | 2,100.59 | 2,106.82 |
+
+The gain requires the same answer to be requested again. The shelf already reuses its current search result and waits 60 ms before starting a new request. Typing normally changes the terms. A changed tag filter could reuse the same words, but the frequency of such requests is unknown. Measure hits, bytes displaced from the document cache and end-to-end search time during scripted shelf use before adding this cache. A general cache for cards, folders and inactive boards was not tested.
+
+### SQLite full-text search
+
+The FTS5 check used 40 generated long notes and 14 cases including partial words, Cyrillic, URL fragments, punctuation, short terms, accents, Greek sigma, duplicate indices and NUL. The default `unicode61` tokenizer missed Russian substrings. Trigram candidates followed by exact verification and a fallback scan for short or NUL-containing terms matched the oracle on rerun. The trigram index added 393,216 bytes to a fixture with 211,024 source bytes, plus 245,760 bytes for normalized storage. Test larger libraries, edits, import, rebuild time, disk space and rollback before introducing an index.
+
+## Loading while editing or searching
+
+Moving catalog reads to the existing shared SQLite WAL reader let an edit finish sooner. A full-body search could then occupy the same reader and delay the entire catalog. Four alternating pairs on 100,000 cards reproduced the trade-off.
+
+| Operation, median ms | Reference | Shared reader |
+| --- | ---: | ---: |
+| Catalog alone | 366.44 | 385.23 |
+| Edit started during catalog load | 363.48 | 0.95 |
+| Catalog started during warm search | 366.01 | 1,970.89 |
+
+The client waited 10 ms after dispatching the first request before starting the second operation. This approximates overlap without proving server scheduling. The overlapping catalog matched the full pre-edit snapshot. The next revision contained the edit. The search and concurrent catalog also returned the expected data. The 5.4× slowdown on the latter request rules out using this shared reader. A dedicated reader would need its own memory, concurrency and write-latency checks.
+
+A separate paged endpoint prototype used an older base. It lacks a stable revision across pages, a response byte limit and equivalent manual ordering. Before switching the shelf, define how it will handle changes between pages, selection across unloaded rows, sorting, filters and accurate counts. Small SQL pages alone do not measure those costs.
+
+## Boards, idle windows and media
+
+Five runs per camera opened the same 3,000-block board in Chromium at 1,250 × 840. Each pan trial used six hand drags with verified translations. Pan values are the medians of the five per-run 95th percentiles.
+
+| Camera | Mounted blocks / lines | Board RPC, ms | Selection to stable view, ms | Pan frame gap, ms |
+| --- | ---: | ---: | ---: | ---: |
+| Fit all, zoom 0.04629 | 3,000 / 2,999 | 13.7 | 1,137.1 | 116.6 |
+| Center, zoom 1 | 16 / 25 | 13.5 | 130.4 | 16.7 |
+
+Culling already skips offscreen blocks. Fitting the entire board leaves everything visible. A separate trace recorded 334.4 ms of layout and 215.8 ms of paint in the fitted view. Timing categories may overlap. The low-detail prototype replaces text with icons at low zoom, including on an unselected block that receives keyboard focus. Preserve readable text on focus and test keyboard navigation before comparing the two renderers at identical cameras.
+
+Sixteen idle-watch and catalog-memory tests passed in the original investigation. The proposed visibility change duplicates behavior already on the current branch. Tray memory, CPU, wake-up latency and the cost of unloading a WebView remain unmeasured.
+
+Polka keeps original media and fits covers within 780 × 620. Eight synthetic media and PDF checks passed in Chromium on macOS, but the source revision of the tested binary was unconfirmed. There is no paired memory measurement for a thumbnail pyramid or a shared disk budget. Compare peak memory across the app and renderer processes with the same files before choosing thumbnail sizes.
+
+## Storage engine
+
+The embedded Turso 0.8.4 probe failed on `WITHOUT ROWID` in `item_tags`. Enabling experimental support allowed table creation but failed on the existing secondary index `boards_by_card ON board_cards(item)`. Enabling experimental index methods did not resolve this. The corresponding SQLite schema checks passed.
+
+The original 100,000-row comparison used a simplified schema on **both** engines. A warm seven-field projection took 44.89 ms with SQLite via rusqlite 0.44.0 and 66.98 ms with Turso. A filtered folder page of 100 rows took 18.38 versus 13.69 ms. A reversible edit took 0.574 versus 0.736 ms. These are medians from the recorded engine probe. The recheck reviewed the raw results without rerunning the engine benchmark. The folder query gain does not resolve the schema incompatibility. Ordinary reopen and matching settings cannot establish crash recovery or power-loss durability.
+
+## Scope and next checks
+
+The timings describe synthetic local fixtures on one machine. Tests used independent candidates and fresh data copies. No user library was sampled. The standard `npm run test:load` and `npm run test:large` checks exercise different workloads. Do not compare their absolute times with these profiles. The experimental binaries and custom fixtures are separate from the release.
+
+Prioritize a fitted-board renderer that keeps focused text visible, an adaptive mask trial across several library sizes and a dedicated reader for the catalog. For each change, compare alternating builds on identical data, verify exact results after writes and measure first use, repeated use, memory and the slowest interactions. Repeat on native WebViews before drawing platform-wide conclusions.
