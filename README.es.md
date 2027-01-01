@@ -85,6 +85,8 @@ Para abrir la biblioteca de escritorio en el navegador, ve a **Ajustes → Bibli
 
 **`Alt+Shift+V`** guarda un enlace al momento actual del vídeo en YouTube, en reproductores de Vimeo compatibles y en archivos de vídeo abiertos directamente en el navegador. En macOS, usa `Option` en lugar de `Alt`. Puedes cambiar los atajos de la extensión en el navegador.
 
+**Extensión en desarrollo** · `Alt+Shift+H` guardar la página o las pestañas seleccionadas · `Alt+Shift+J` guardar con etiquetas · `Alt+Shift+K` guardar con captura · `Alt+Shift+L` guardar el momento actual del vídeo.
+
 ## Conecta un agente
 
 En la aplicación de escritorio, abre **Ajustes → Agentes · MCP** y elige tu agente en la lista. Verás dos bloques, cada uno con un icono para copiar el contenido.

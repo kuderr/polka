@@ -27,7 +27,7 @@
     "message": "从当前播放位置保存视频"
   },
   "collection": {
-    "message": "从列表中选择标签页"
+    "message": "为网页或选中的标签页添加标签并保存"
   },
   "quote": {
     "message": "保存选中内容和来源链接"

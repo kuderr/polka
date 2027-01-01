@@ -135,11 +135,7 @@ test('tagged page action carries only a tab ID and rejects an old connection wit
   await actions.startup()
   assert(menus.includes('tagged'))
   await actions.menu({ menuItemId: 'tagged' }, { ...items[0], id: 8 })
-  await actions.command('tagged', { ...items[0], id: 9 })
-  assert.deepEqual(urls, [
-    'chrome-extension://polka/options.html?save=8',
-    'chrome-extension://polka/options.html?save=9',
-  ])
+  assert.deepEqual(urls, ['chrome-extension://polka/options.html?save=8'])
   await assert.rejects(sendCurrent(items, { ...cfg, clip: 'b'.repeat(64) }, ['One']), /connectionChanged/)
   assert.equal(fetch.mock.callCount(), 0)
 })

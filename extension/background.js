@@ -29,7 +29,6 @@ async function menus() {
     ['link', 'link', ['link']],
     ['image', 'image', ['image']],
     ['shot', 'screenshot', ['page', 'selection']],
-    ['batch', 'collection', ['page']],
     ['settings', 'settings', ['page']],
   ]) {
     chrome.contextMenus.create({ id, title: message(key), contexts, documentUrlPatterns })
@@ -77,47 +76,50 @@ chrome.runtime.onMessage.addListener((request, sender, reply) => {
   if (!review || sender.tab?.windowId !== review.windowId) return
   reviews.delete(request.review)
   currentConnection(review.cfg).then(
-    () => reply({ records: review.records, error: review.error }),
+    () => reply({ records: review.records, error: review.error, warning: review.warning }),
     (err) => reply({ error: err.message })
   )
   return true
 })
 
-async function openReview(windowId, cfg, records, error) {
+async function openReview(windowId, cfg, records, error, warning) {
   const id = crypto.randomUUID()
-  reviews.set(id, { windowId, cfg, records, error })
+  reviews.set(id, { windowId, cfg, records, error, warning })
   setTimeout(() => reviews.delete(id), 30000)
   await chrome.tabs.create({ windowId, url: chrome.runtime.getURL('options.html?review=' + id) })
 }
 
-async function collect(tab, cfg, selected) {
+async function collect(tab, cfg, selected, review) {
   const windowId = tab.windowId
   let tabs
   try {
-    tabs = await readTabs(selected ? { windowId, highlighted: true } : { windowId })
+    tabs = await readTabs(review ? { windowId } : { windowId, highlighted: true })
   } catch (err) {
-    if (selected) throw err
+    if (!review) throw err
     return openReview(windowId, cfg, [], err.message)
   }
   // Never send a different selection if the user switched tabs at the prompt.
-  if (selected && (tabs.length !== selected.size || tabs.some((t) => !selected.has(t.id))))
+  const highlighted = review ? tabs.filter((t) => t.highlighted) : tabs
+  if (highlighted.length !== selected.size || highlighted.some((t) => !selected.has(t.id)))
     throw Error(message('changedPage'))
   const skipped = { protectedTabs: 0, unsupported: 0 }
   const safe = tabs.filter((tab) => {
     const reason = skipReason(tab)
-    if (reason) skipped[reason]++
+    if (reason && selected.has(tab.id)) skipped[reason]++
     return !reason
   })
-  if (!selected)
-    return openReview(
-      windowId,
-      cfg,
-      safe.map(({ title, url, highlighted }) => ({ title, url, highlighted }))
-    )
-
   const reasons = Object.entries(skipped)
     .filter(([, count]) => count)
     .map(([reason, count]) => message(reason, String(count)))
+  if (review)
+    return openReview(
+      windowId,
+      cfg,
+      safe.map(({ title, url, highlighted }) => ({ title, url, highlighted })),
+      undefined,
+      reasons.join('\n')
+    )
+
   if (!safe.length) throw Error(reasons.join('\n'))
   const result = await sendBatches(
     safe.map(({ title, url }) => ({ title, url })),
@@ -137,28 +139,26 @@ function tabAction(tab, review = false) {
   let settings, highlighted
   function ready() {
     if (chrome.runtime.lastError) return failure(tab, Error(chrome.runtime.lastError.message))
-    if (!settings || (!review && !highlighted)) return
+    if (!settings || !highlighted) return
     if (!settings.cfg) return options()
-    const selected = review ? null : new Set(highlighted.map((t) => t.id))
-    if (selected && !selected.has(tab.id)) return failure(tab, Error(message('changedPage')))
-    if (selected?.size === 1) return clip(tab, 'save', {}, settings.cfg)
-    return collect(tab, settings.cfg, selected).catch((err) => failure(tab, err))
+    const selected = new Set(highlighted.map((t) => t.id))
+    if (!selected.has(tab.id)) return failure(tab, Error(message('changedPage')))
+    if (selected.size === 1) return clip(tab, review ? 'tagged' : 'save', {}, settings.cfg)
+    return collect(tab, settings.cfg, selected, review).catch((err) => failure(tab, err))
   }
   chrome.storage.local.get('cfg', (result) => {
     settings = result
     ready()
   })
-  if (!review)
-    chrome.tabs.query({ windowId: tab.windowId, highlighted: true }, (tabs) => {
-      highlighted = tabs
-      ready()
-    })
+  chrome.tabs.query({ windowId: tab.windowId, highlighted: true }, (tabs) => {
+    highlighted = tabs
+    ready()
+  })
 }
 
 async function clip(tab, kind = 'save', info = {}, connection) {
   if (!tab) return
   if (kind === 'settings') return options()
-  if (kind === 'batch') return tabAction(tab, true)
   const cfg = connection || (await chrome.storage.local.get('cfg')).cfg
   if (!cfg) return options()
   try {
@@ -199,6 +199,12 @@ async function clip(tab, kind = 'save', info = {}, connection) {
 chrome.action.onClicked.addListener((tab) => tabAction(tab))
 chrome.contextMenus.onClicked.addListener((i, t) => clip(t, i.menuItemId, i))
 chrome.commands.onCommand.addListener(async (command, tab) => {
-  const kind = { collection: 'batch', moment: 'moment', screenshot: 'shot', tagged: 'tagged' }[command]
+  // Keep the existing command ID so Chromium preserves custom shortcuts on upgrade.
+  if (command === 'collection') {
+    const source = tab || (await chrome.tabs.query({ active: true, currentWindow: true }))[0]
+    if (source) tabAction(source, true)
+    return
+  }
+  const kind = { moment: 'moment', screenshot: 'shot' }[command]
   if (kind) await clip(tab || (await chrome.tabs.query({ active: true, currentWindow: true }))[0], kind)
 })

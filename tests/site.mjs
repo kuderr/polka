@@ -1085,10 +1085,17 @@ try {
     assert((await mac.locator('#get').getAttribute('href')).endsWith('.dmg'))
     assert.equal(await mac.locator('.ctrl').first().innerText(), '⌘')
     const shortcuts = mac.locator('#shortcuts dd')
-    assert.deepEqual(await shortcuts.nth(7).locator('kbd').allTextContents(), ['⌥', 'Shift', 'V'])
+    for (const [i, key] of [...'HJKL'].entries()) {
+      assert.deepEqual(
+        await shortcuts
+          .nth(i + 5)
+          .locator('kbd')
+          .allTextContents(),
+        ['⌥', 'Shift', key]
+      )
+    }
     assert.deepEqual(await shortcuts.first().locator('kbd').allTextContents(), ['⌘', 'Shift', 'Space'])
     assert.deepEqual(await shortcuts.nth(4).locator('kbd').allTextContents(), ['⌘', '1–4'])
-    assert.deepEqual(await shortcuts.nth(6).locator('kbd').allTextContents(), ['⌥', 'Shift', 'U'])
     await mac.locator('.storage .switcher label').last().click()
     await mac.waitForFunction(
       () =>

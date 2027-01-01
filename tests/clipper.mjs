@@ -50,7 +50,7 @@ export async function checkTaggedPage(ctx, page, worker, server, msg) {
     await review.setViewportSize({ width: 360, height: 780 })
     await review.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' })
     await open()
-    assert(await review.locator('#list').isHidden())
+    assert(await review.locator('#list').isVisible())
     assert.equal(await review.locator('#tabs [title]').getAttribute('title'), url)
     assert(await review.locator('#tags').evaluate((input) => input === document.activeElement))
     await review.locator('#tags').fill('x'.repeat(101))
@@ -151,7 +151,6 @@ export async function checkTabActions(ctx, page, worker, server, msg) {
       self.deny = deny
       self.changeSelection = changeSelection
       if (testAction === 'action') chrome.action.onClicked.dispatch(tab)
-      else if (testAction === 'menu') chrome.contextMenus.onClicked.dispatch({ menuItemId: 'batch' }, tab)
       else chrome.commands.onCommand.dispatch(testAction, tab)
     })
   })
@@ -223,7 +222,8 @@ export async function checkTabActions(ctx, page, worker, server, msg) {
   assert.equal((await server.rpc('state')).items.length, before + 3)
   const picker = await open('collection', await select([1, 2, 4]))
   await picker.locator('#search').waitFor()
-  assert(await picker.locator('#search').evaluate((el) => document.activeElement === el))
+  assert(await picker.locator('#tags').evaluate((el) => document.activeElement === el))
+  await picker.getByText(await msg('protectedTabs', '1'), { exact: true }).waitFor()
   assert(await picker.locator('#account').isHidden())
   assert(await picker.locator('#shortcuts').isHidden())
   assert(await picker.locator('#list').isHidden())
@@ -262,10 +262,40 @@ export async function checkTabActions(ctx, page, worker, server, msg) {
   await trigger('action', explicit)
   await badge(explicit, '✓')
   assert.ok((await server.rpc('state')).items.some((item) => item.url === urls[4]))
-  const denied = await open('menu', await select([0]), { deny: true })
+  const denied = await open('collection', await select([0, 1]), { deny: true })
   await denied.getByText(await msg('noTabPermission'), { exact: true }).waitFor()
   assert(await denied.locator('#list').evaluate((el) => document.activeElement === el))
   await Promise.all([denied.waitForEvent('close'), denied.keyboard.down('Escape')])
+  const requests = await worker.evaluate(() => self.access.requests)
+  const single = await open('collection', await select([0]))
+  await single.locator('#tags').waitFor()
+  assert(await single.locator('#tags').evaluate((el) => el === document.activeElement))
+  assert.equal(await worker.evaluate(() => self.access.requests), requests)
+  await single.locator('#tags').fill('stay here')
+  await single.evaluate(() => {
+    chrome.permissions.request = async ({ permissions }) => permissions.join(',') === 'tabs'
+  })
+  await single.locator('#list').click()
+  await single.locator('#search').waitFor()
+  assert.equal(await single.locator('#tags').inputValue(), 'stay here')
+  assert.equal(await single.locator('#tabs label:has(:checked)').getAttribute('title'), urls[0])
+  await single.close()
+  for (const i of [1, 2]) {
+    urls[i] = server.base + '/?sharedTag=' + i
+    await pages[i].goto(urls[i])
+  }
+  const both = await open('collection', await select([1, 2]))
+  await both.locator('#tags').fill('Shared batch')
+  await both.locator('#tags').press('Enter')
+  await both.getByText(await msg('added', '2'), { exact: true }).waitFor()
+  const state = await server.rpc('state')
+  const tag = state.tags.find((t) => t.name === 'Shared batch')
+  assert.ok(tag)
+  for (const i of [1, 2]) {
+    const item = state.items.find((t) => t.url === urls[i])
+    assert(state.itemTags.some(([id, t]) => id === item.id && t === tag.id))
+  }
+  await both.close()
   await Promise.all(pages.map((p) => p.close()))
   await page.bringToFront()
 }
@@ -527,8 +557,10 @@ export async function checkLocales(ext) {
   )
   const manifest = JSON.parse(await fs.readFile(path.join(ext, 'manifest.json'), 'utf8'))
   assert.equal(manifest.default_locale, 'en')
-  assert.equal(manifest.commands.moment.suggested_key.default, 'Alt+Shift+V')
-  assert.equal(manifest.commands.collection.suggested_key.default, 'Alt+Shift+O')
+  assert.deepEqual(
+    Object.values(manifest.commands).map((c) => c.suggested_key.default),
+    [...'HJKL'].map((key) => 'Alt+Shift+' + key)
+  )
   assert.deepEqual(manifest.host_permissions, ['http://127.0.0.1/*', 'http://localhost/*'])
   assert(!manifest.content_scripts)
   const keys = Object.keys(all[0]).sort()
@@ -568,7 +600,11 @@ export async function checkOptions(ctx, page, worker, msg) {
     await worker.evaluate(() => chrome.i18n.getUILanguage())
   )
   const commands = await worker.evaluate(() => chrome.commands.getAll())
-  const expected = new Set(['_execute_action', 'screenshot', 'moment', 'collection', 'tagged'])
+  const expected = new Set(['_execute_action', 'collection', 'screenshot', 'moment'])
+  assert.deepEqual(
+    await page.locator('[data-command]').evaluateAll((els) => els.map((el) => el.dataset.command)),
+    [...expected]
+  )
   assert.deepEqual(new Set(commands.map((c) => c.name)), expected)
   const unassigned = await msg('unassigned')
   for (const c of commands) {

@@ -85,6 +85,8 @@ Open your desktop library in a browser via **Settings → Library → Open in br
 
 **`Alt+Shift+V`** saves a link to the current playback time on YouTube, supported Vimeo players and video files opened directly in the browser. On macOS, use `Option` instead of `Alt`. Change extension shortcuts in the browser.
 
+**Development extension** · `Alt+Shift+H` save the page or selected tabs · `Alt+Shift+J` save them with tags · `Alt+Shift+K` save with a screenshot · `Alt+Shift+L` save a video at the current time.
+
 ## Connect an agent
 
 In the desktop app, open **Settings → Agents · MCP** and choose your agent from the list. You’ll see two blocks, each with a copy icon.

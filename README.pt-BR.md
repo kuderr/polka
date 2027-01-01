@@ -85,6 +85,8 @@ Para abrir a biblioteca do aplicativo no navegador, acesse **Configurações →
 
 **`Alt+Shift+V`** salva um link para o ponto atual do vídeo no YouTube, em players compatíveis do Vimeo e em arquivos de vídeo abertos diretamente no navegador. No macOS, use `Option` no lugar de `Alt`. Você pode alterar os atalhos da extensão no navegador.
 
+**Extensão em desenvolvimento** · `Alt+Shift+H` salvar a página ou as abas selecionadas · `Alt+Shift+J` salvar com tags · `Alt+Shift+K` salvar com captura de tela · `Alt+Shift+L` salvar o ponto atual do vídeo.
+
 ## Conecte um agente
 
 No aplicativo para desktop, abra **Configurações → Agentes · MCP** e escolha seu agente na lista. Você verá dois blocos, cada um com um ícone para copiar o conteúdo.

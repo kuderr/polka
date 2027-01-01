@@ -60,7 +60,7 @@ test('All default shortcuts have a single owner on desktop and web', () => {
     'Mod+KeyN',
     'Mod+Digit3',
     'Mod+KeyW',
-    'Alt+Shift+KeyV',
+    ...[...'HJKL'].map((key) => 'Alt+Shift+Key' + key),
     'Mod+Shift+KeyC',
     'Mod+KeyV',
     'Mod+Space',
@@ -91,6 +91,7 @@ test('Preferences validate the final map, including swaps, unbound actions and d
   const read = (edits) => decodeBindings(JSON.stringify(edits), false)
   const edits = { search: 'Shift+KeyK', select: 'KeyH', pan: 'KeyV', zoomIn: '', picker: 'Shift+Equal' }
   assert.deepEqual(read(edits), { ...keys, ...edits })
+  assert.deepEqual(read({ ...edits, search: 'Alt+Shift+KeyJ' }), { ...keys, ...edits, search: '' })
   assert.equal(bindingIssue('search', 'Shift+F10', keys, '', false).issue, 'reserved')
   assert.deepEqual(read({ ...edits, search: 'Shift+F10' }), { ...keys, ...edits, search: '' })
   const freedAlias = read({ redo: 'KeyJ', picker: 'Mod+KeyY' })

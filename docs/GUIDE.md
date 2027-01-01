@@ -156,12 +156,14 @@ A system-wide shortcut needs two modifiers, such as `Ctrl` and `Shift`, plus a m
 
 The extension remembers the connection. When Polka is closed, you can reopen it and retry the save without pairing again. Failed saves are not queued. While the settings tab is visible it checks local availability. For connections approved by code, the extension also checks that the same key is in use before sending a capture.
 
+**Development extension defaults.** On macOS use `Option` for `Alt`. The browser may keep existing assignments on upgrade. Open the extension settings for the actual bindings and choose **Edit shortcuts** to change them.
+
 | Save to Inbox | Action |
 | --- | --- |
-| Current page or highlighted tabs | Click the Polka icon or press `Alt+Shift+L` (`Option+Shift+L` on macOS). |
-| Page with a screenshot of the visible area | Press `Alt+Shift+U`. |
-| Current moment in a video | Press `Alt+Shift+V` at the desired time. |
-| Review tabs and apply shared tags | Press `Alt+Shift+O` in the development extension. |
+| Current page or highlighted tabs | Click the Polka icon or press `Alt+Shift+H`. |
+| Page or highlighted tabs with tags | Press `Alt+Shift+J`, enter comma-separated tags and press `Enter`. |
+| Page with a screenshot of the visible area | Press `Alt+Shift+K`. |
+| Current moment in a video | Press `Alt+Shift+L` at the desired time. |
 | Quote with its source URL | Select text, right-click and choose **Save selection with source link**. |
 
 **Video timestamps** work on YouTube, supported Vimeo players and video files opened directly over HTTP or HTTPS. Polka saves a link to the current second. The video stays on its original site. Open embedded videos in their own tabs and wait for ads to finish. Live streams are unsupported. If the extension detects a key or temporary signature in the URL or tab title, it skips the timestamp. Try the video’s public page.
@@ -170,9 +172,7 @@ For the same YouTube video, `t=94s`, `t=1m34s` and `t=94` all identify the same 
 
 **Save highlighted tabs directly (in development).** Use `Ctrl`-click (`⌘`-click on macOS) or `Shift`-click in the browser tab strip, then use the usual page shortcut. Polka saves the highlighted pages in this window directly to Inbox. Allow temporary tab access if prompted. An amber badge such as `1/2` means a page was skipped. Hover over the icon to see the counts for new pages, duplicates, possible credentials and unavailable addresses. The tooltip keeps URLs and titles private. Saving a single page directly or pasting its address into Quick capture can save the full link, including any embedded key.
 
-**Review tabs first.** Right-click a page and choose **Choose tabs from a list**, or press `Alt+Shift+O` (`Option+Shift+O` on macOS). The development extension opens a picker with the browser selection already checked. You can also use **Choose tabs** in the extension settings. Filter by title or URL. **Select all** applies to the visible results. Review the total, including any checked tabs hidden by the filter, then click **Add selected**. In the dedicated picker, `Ctrl+Enter` (`⌘+Enter` on macOS) submits the selection. Both batch actions skip detected credentials in URLs and titles and release tab access before sending.
-
-**Save with tags (in development).** Assign an optional shortcut to **Save page with tags…** to review one page. Enter tags separated by commas and press `Enter`. Tagging requires Polka 1.5 or later.
+**Save with tags.** Press `Alt+Shift+J` to focus the tag field. One page uses only the active tab. With several tabs highlighted, the list opens with those pages checked. Search by title or URL and adjust the selection. **Choose tabs** expands the single-page form without losing draft tags. It is also available in the extension settings. **Select all** applies to visible results. Review the total, including any checked tabs hidden by the filter, then click **Add selected** or press `Ctrl+Enter` (`⌘+Enter` on macOS). Both batch actions skip detected credentials in URLs and titles and release tab access before sending. Only new cards get tags. Tagging requires Polka 1.5 or later.
 
 **Switch libraries.** Connect the extension separately when you change libraries in Polka. In the extension settings, click **Disconnect** and pair again or paste the new library’s **Copy connection** details. A connection change clears the pending tab selection, so choose the tabs again after connecting.
 

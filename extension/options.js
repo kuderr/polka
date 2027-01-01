@@ -17,7 +17,12 @@ const params = new URLSearchParams(location.search)
 const sourceId = params.get('save')
 const review = params.get('review')
 if (sourceId !== null || review) history.replaceState(null, '', location.pathname)
-if (review) $('account').hidden = $('shortcuts').hidden = true
+const dedicated = !!(review || sourceId)
+if (dedicated) $('account').hidden = $('shortcuts').hidden = true
+if (dedicated) {
+  $('filters').before($('selection'))
+  $('tabs').after($('list'))
+}
 document.documentElement.lang = chrome.i18n.getUILanguage()
 for (const el of document.querySelectorAll('[data-msg]')) el.textContent = message(el.dataset.msg)
 for (const el of document.querySelectorAll('[data-label]'))
@@ -119,7 +124,7 @@ async function checkHealth() {
   const revision = ++healthRevision
   const cfg = connection
   if (document.hidden && revealed) displayKey()
-  if (document.hidden || !cfg || sourceId || review) return
+  if (document.hidden || !cfg || dedicated) return
   const permission = serverPermission(cfg)
   if (permission) {
     const allowed = await chrome.permissions.contains(permission)
@@ -161,8 +166,8 @@ function showConnection(cfg) {
   displayKey()
   $('unlink').hidden = $('batch').hidden = !cfg
   $('connect').hidden = $('connectHelp').hidden = !!cfg
-  $('account').hidden = !!(review && cfg)
-  $('destination').textContent = review && cfg ? cfg.base : ''
+  $('account').hidden = !!(dedicated && cfg)
+  $('destination').textContent = dedicated && cfg ? cfg.base : ''
   void checkHealth()
 }
 const read = async () => {
@@ -259,10 +264,12 @@ function clearTabs(single = false) {
   $('tabs').replaceChildren()
   tabs.length = 0
   $('filters').hidden = $('selection').hidden = true
-  $('shortcuts').hidden = single || !!review
+  $('shortcuts').hidden = dedicated
   $('list').hidden = $('tabHelp').hidden = single
-  $('reviewClose').hidden = !single && !review
-  $('tabTitle').textContent = single ? message('saveTagged').replace(/…$/, '') : message('tabs')
+  $('reviewClose').hidden = !dedicated
+  $('tabTitle').textContent = dedicated
+    ? message(single ? 'saveTagged' : 'collection').replace(/…$/, '')
+    : message('tabs')
   $('send').textContent = message(single ? 'save' : 'send')
   $('tags').value = ''
   $('tags').removeAttribute('aria-invalid')
@@ -344,8 +351,8 @@ function listPages(records, single = false) {
     if (review) $('list').focus()
     return
   }
-  if (review) $('list').hidden = true
-  if (single) $('tags').focus()
+  if (dedicated) $('list').hidden = !single
+  if (single || (dedicated && !$('send').disabled)) $('tags').focus()
   else $('search').focus()
 }
 $('list').onclick = async () => {
@@ -355,7 +362,12 @@ $('list').onclick = async () => {
   try {
     const records = await readTabs({ currentWindow: true })
     if (target !== connection) return
+    const draft = $('tags').value
+    if (sourceId) {
+      for (const tab of records) tab.highlighted = String(tab.id) === sourceId
+    }
     listPages(records)
+    if (sourceId) $('tags').value = draft
   } catch (err) {
     if (target === connection) report('status', err.message, true)
   } finally {
@@ -382,7 +394,7 @@ $('selection').onsubmit = async (e) => {
       }
     )
     if (target !== connection) return
-    clearTabs(!$('reviewClose').hidden && !review)
+    clearTabs(!!sourceId)
     report('status', summary(result))
   } catch (err) {
     if (target === connection) {
@@ -414,11 +426,13 @@ if (connection && review) {
   $('list').disabled = false
   if (target === connection && result?.records && !result.error) {
     listPages(result.records)
+    if (result.warning) report('status', result.warning, true)
   } else if (target === connection) {
     report('status', result?.error || message('pageUnavailable'), true)
     $('list').focus()
   }
 } else if (connection && sourceId && /^\d+$/.test(sourceId)) {
+  document.title = message('saveTagged') + ' · Polka'
   const target = connection
   try {
     const tab = await chrome.tabs.get(Number(sourceId))
