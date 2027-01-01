@@ -47,6 +47,11 @@ try {
     // No extra Escape masks a stale layer; dismissal must release the body lock.
     const title = page.locator('.page-title')
     await title.waitFor({ state: 'visible' })
+    // Radix attaches its outside-pointer listener in a later task. Let a
+    // reopened menu finish entering before the single cleanup click.
+    await page.getByRole('menu').evaluateAll(async (menus) => {
+      await Promise.allSettled(menus.flatMap((menu) => menu.getAnimations().map((a) => a.finished)))
+    })
     const bounds = await title.boundingBox()
     assert.ok(bounds, 'The outside-pointer target has no visible bounds')
     await page.mouse.click(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2)
