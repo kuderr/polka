@@ -27,7 +27,7 @@ $work = Join-Path ([IO.Path]::GetTempPath()) $identity
 $null = New-Item -ItemType Directory -Path $work
 $script = Join-Path $work 'probe.nsi'
 $binary = Join-Path $work 'probe.exe'
-$uninstall = Join-Path $work 'probe-uninstall.exe'
+$uninstallerPath = Join-Path $work 'probe-uninstall.exe'
 $targetDir = Join-Path $work 'New installed'
 $targetBinary = Join-Path $targetDir 'Polka.exe'
 $oldSource = Join-Path $work 'portable.nsi'
@@ -82,7 +82,10 @@ Section
   SetErrorLevel 0
 SectionEnd
 Section Uninstall
-  StrCpy $INSTDIR "$EXEDIR\New installed"
+  ; Use the target NSIS received from _?=, as in the actual uninstaller.
+  IfFileExists "$INSTDIR\Polka.exe" +3
+  SetErrorLevel 78
+  Quit
   !insertmacro NSIS_HOOK_PREUNINSTALL
   SetErrorLevel 0
 SectionEnd
@@ -131,9 +134,11 @@ function Test-PolkaInstallerGuard([string]$Mode, [int]$Expected, [Threading.Mute
     $target = $binary
     if ($Uninstall) {
         # Keep the no-op uninstaller in this process so its exit code is observable.
-        $target = $uninstall
-        $Mode = "$Mode _?=$work"
+        $target = $uninstallerPath
+        $Mode = "$Mode _?=$targetDir"
     }
+    if (!(Test-Path -LiteralPath $target -PathType Leaf)) { throw "Missing NSIS probe $target." }
+    Write-Output "NSIS probe $(Split-Path -Leaf $target) $Mode (expected $Expected)"
     $process = Start-Process -FilePath $target -ArgumentList $Mode -WorkingDirectory $work -PassThru -WindowStyle Hidden
     if ($ReleaseDuringWait) {
         if ($process.WaitForExit(500)) { throw "$Mode did not wait for Polka to exit." }
@@ -252,7 +257,7 @@ try {
         [IO.File]::WriteAllText($quit, '')
         if (!$oldProcess.WaitForExit(5000)) { throw 'Portable probe is still running.' }
     }
-    foreach ($file in @($ready,$quit,$saved,$oldBinary,$oldSource,$script,$binary,$uninstall,$targetBinary)) {
+    foreach ($file in @($ready,$quit,$saved,$oldBinary,$oldSource,$script,$binary,$uninstallerPath,$targetBinary)) {
         if (Test-Path -LiteralPath $file -PathType Leaf) { Remove-Item -LiteralPath $file }
     }
     if (Test-Path -LiteralPath $targetDir -PathType Container) { [IO.Directory]::Delete($targetDir,$false) }

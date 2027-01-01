@@ -35,6 +35,17 @@ jobs:
         with:
           node-version: 24
       - run: npm.cmd run test:install:windows
+      - name: Check NSIS install and uninstall guards
+        shell: pwsh
+        run: |
+          # Use the same compiler as the Tauri Windows package.
+          $zip = Join-Path $env:RUNNER_TEMP 'nsis.zip'
+          Invoke-WebRequest 'https://github.com/tauri-apps/binary-releases/releases/download/nsis-3.13/nsis-3.13.zip' -OutFile $zip
+          if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne 'ba63dffc4410ee89193e1cb5a41989991bd77c61068da17e3156d136b7b0b3d8') {
+            throw 'Unexpected NSIS compiler archive'
+          }
+          Expand-Archive -LiteralPath $zip -DestinationPath $env:RUNNER_TEMP
+          ./tests/installer-guard.ps1 -Compiler (Join-Path $env:RUNNER_TEMP 'nsis-3.13/makensis.exe')
 
   checks:
     name: Rust, React, MCP and three browsers
