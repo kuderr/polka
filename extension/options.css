@@ -63,6 +63,23 @@ button:disabled {
   flex: 1;
   min-width: 0;
 }
+#localLink {
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+#localLink label {
+  border: none;
+  gap: 5px;
+  font-variant-numeric: tabular-nums;
+}
+#port {
+  width: 7em;
+}
+summary {
+  cursor: pointer;
+  margin: 8px 0;
+  font-size: 14px;
+}
 #selection {
   display: block;
 }

@@ -4,8 +4,10 @@ import {
   sendBatches,
   summary,
   parseAddress,
+  pairLocal,
+  probe,
   readTabs,
-  reviewable,
+  skipReason,
   tagNames,
 } from './bridge.js'
 const $ = (id) => document.getElementById(id)
@@ -57,8 +59,29 @@ document.addEventListener('visibilitychange', () => {
 void bindings()
 
 let connection
+let healthTimer
+let healthRevision = 0
+async function checkHealth() {
+  clearTimeout(healthTimer)
+  const revision = ++healthRevision
+  const cfg = connection
+  if (document.hidden || !cfg || sourceId || review || cfg.base.startsWith('https://')) return
+  const failure = await probe(cfg).then(
+    () => null,
+    (err) => err.message
+  )
+  if (revision !== healthRevision) return
+  if (
+    failure ||
+    !$('connection').textContent ||
+    [message('unavailable'), message('invalidKey')].includes($('connection').textContent)
+  )
+    report('connection', failure || message('connected'), !!failure)
+  healthTimer = setTimeout(checkHealth, 2500)
+}
+document.addEventListener('visibilitychange', checkHealth)
 function showConnection(cfg) {
-  if (connection?.base !== cfg?.base || connection?.clip !== cfg?.clip) {
+  if (connection?.base !== cfg?.base || connection?.clip !== cfg?.clip || connection?.local !== cfg?.local) {
     clearTabs()
     $('key').value = ''
     connection = cfg
@@ -68,6 +91,7 @@ function showConnection(cfg) {
   $('account').hidden = !!(review && cfg)
   $('destination').textContent = review && cfg ? cfg.base : ''
   report('server', cfg?.base || '')
+  void checkHealth()
 }
 const read = async () => {
   const { cfg, lastError } = await chrome.storage.local.get(['cfg', 'lastError'])
@@ -75,23 +99,30 @@ const read = async () => {
   if (lastError) report('connection', lastError, true)
 }
 function connecting(busy) {
-  for (const id of ['key', 'connect', 'unlink', 'list']) $(id).disabled = busy
-  $('link').setAttribute('aria-busy', String(busy))
+  for (const id of ['key', 'connect', 'unlink', 'list', 'pair', 'port']) $(id).disabled = busy
+  $('pairing').setAttribute('aria-busy', String(busy))
 }
-$('link').onsubmit = async (e) => {
+$('localLink').onsubmit = $('link').onsubmit = async (e) => {
   e.preventDefault()
   if ($('connect').disabled) return
   connecting(true)
   report('connection', message('checking'))
   let cfg
   try {
-    cfg = parseAddress($('key').value)
+    if (e.currentTarget === $('localLink')) {
+      const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, '0')
+      report('connection', message('confirmPair', code))
+      cfg = await pairLocal($('port').valueAsNumber, code)
+    } else {
+      cfg = parseAddress($('key').value)
+    }
     if (
       cfg.base.startsWith('https://') &&
       !(await chrome.permissions.request({ origins: [cfg.base + '/*'] }))
     )
       throw Error(message('noServerPermission'))
     await send([], cfg)
+    if ((await chrome.storage.local.get('cfg')).cfg) throw Error(message('connectionChanged'))
     await chrome.storage.local.set({ cfg, lastError: '' })
     cfg = undefined
     $('key').value = ''
@@ -117,7 +148,7 @@ $('unlink').onclick = async () => {
     report('connection', err.message, true)
   } finally {
     connecting(false)
-    if (!$('pairing').hidden) $('key').focus()
+    if (!$('pairing').hidden) $('pair').focus()
   }
 }
 async function forget(cfg) {
@@ -189,7 +220,7 @@ $('search').oninput = () => {
 function listPages(records, single = false) {
   clearTabs(single)
   for (const tab of records) {
-    if (!reviewable(tab)) continue
+    if (skipReason(tab)) continue
     const hostName = new URL(tab.url).hostname
     const l = document.createElement(single ? 'div' : 'label'),
       box = document.createElement('input')
@@ -304,4 +335,4 @@ if (connection && review) {
   }
 }
 connecting(false)
-if (!$('pairing').hidden) $('key').focus()
+if (!$('pairing').hidden) $('pair').focus()

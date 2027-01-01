@@ -27,7 +27,7 @@
     "message": "Enregistrer la vidéo à cet instant"
   },
   "collection": {
-    "message": "Sélectionner plusieurs onglets"
+    "message": "Choisir des onglets dans une liste"
   },
   "quote": {
     "message": "Enregistrer la sélection avec sa source"
@@ -154,14 +154,6 @@
       }
     }
   },
-  "skipped": {
-    "message": "Ignorés · $count$",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
   "updated": {
     "message": "Fiche mise à jour"
   },
@@ -227,5 +219,41 @@
   },
   "privateVideo": {
     "message": "Le lien ou le titre de la vidéo peut contenir des identifiants. Ouvrez un lien public et réessayez."
+  },
+  "protectedTabs": {
+    "message": "Ignorés pour identifiants possibles dans l’adresse ou le titre · $count$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "unsupported": {
+    "message": "Adresses incompatibles ou indisponibles ignorées · $count$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "port": {
+    "message": "Port de Polka"
+  },
+  "manual": {
+    "message": "Saisir les informations de connexion"
+  },
+  "confirmPair": {
+    "message": "Vérifiez que Polka affiche $code$ et confirmez la connexion dans l’application.",
+    "placeholders": {
+      "code": {
+        "content": "$1"
+      }
+    }
+  },
+  "pairDeclined": {
+    "message": "Connexion non confirmée. Réessayez."
+  },
+  "manualHelp": {
+    "message": "Pour cette version, copiez les informations de connexion de Polka et saisissez-les manuellement."
   }
 }

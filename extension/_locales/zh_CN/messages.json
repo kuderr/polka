@@ -27,7 +27,7 @@
     "message": "从当前播放位置保存视频"
   },
   "collection": {
-    "message": "选择多个标签页"
+    "message": "从列表中选择标签页"
   },
   "quote": {
     "message": "保存选中内容和来源链接"
@@ -154,14 +154,6 @@
       }
     }
   },
-  "skipped": {
-    "message": "已跳过 · $count$",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
   "updated": {
     "message": "卡片已更新"
   },
@@ -227,5 +219,41 @@
   },
   "privateVideo": {
     "message": "视频链接或标题中可能包含访问凭据。请打开公开链接后重试。"
+  },
+  "protectedTabs": {
+    "message": "已跳过网址或标题中可能有访问凭据的标签页 · $count$ 项",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "unsupported": {
+    "message": "已跳过不支持或无法访问的网址 · $count$ 项",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "port": {
+    "message": "Polka 端口"
+  },
+  "manual": {
+    "message": "手动输入连接信息"
+  },
+  "confirmPair": {
+    "message": "请确认 Polka 显示的代码为 $code$，然后在应用中允许连接。",
+    "placeholders": {
+      "code": {
+        "content": "$1"
+      }
+    }
+  },
+  "pairDeclined": {
+    "message": "未确认连接，请重试。"
+  },
+  "manualHelp": {
+    "message": "使用此版本时，请从 Polka 复制连接信息并手动输入。"
   }
 }

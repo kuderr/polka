@@ -157,6 +157,7 @@ function page(lang, entry = false, kind = '', content = null) {
     ['Alt', 'Shift', 'L'],
     ['Alt', 'Shift', 'U'],
     ['Alt', 'Shift', 'V'],
+    ['Alt', 'Shift', 'O'],
     ['Shift', 'M'],
     ['Ctrl', 'Enter'],
   ]

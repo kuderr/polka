@@ -55,6 +55,7 @@ export const guide = {
       steps: [
         'Распакуй ZIP расширения. В chrome://extensions или edge://extensions включи режим разработчика и загрузи распакованную папку с manifest.json.',
         'В Polka открой «Настройки → Расширение», скопируй подключение и вставь его в параметры расширения. Нажми «Подключить».',
+        'В тестовой сборке можно подключиться по коду и выбрать вкладки из списка для поиска и добавления общих тегов.',
       ],
       server: 'Нужен ли сервер?',
       web: 'Веб-версия уже встроена в приложение. Выбери «Настройки → Библиотека → Открыть сайт». По одноразовой ссылке откроется та же библиотека. Для доступа с нескольких устройств можно запустить Polka на своём сервере с Linux.',
@@ -115,6 +116,7 @@ export const guide = {
       steps: [
         'Extract the extension ZIP file. Go to chrome://extensions or edge://extensions, turn on developer mode and load the unpacked folder containing manifest.json.',
         'In Polka, open Settings → Extension. Click Copy connection, paste the details into the extension options and click Connect.',
+        'In the development build, confirm a code to connect locally. The tab list lets you search and add shared tags.',
       ],
       server: 'Do I need a server?',
       web: 'The desktop app includes the web version. Choose Settings → Library → Open in browser to open the same library with a one-time sign-in link. For access from multiple devices, you can run Polka on a Linux server.',
@@ -175,6 +177,7 @@ export const guide = {
       steps: [
         'Descomprime el ZIP de la extensión. En chrome://extensions o edge://extensions, activa el modo de desarrollador y carga la carpeta descomprimida que contiene manifest.json.',
         'En Polka, abre Ajustes → Extensión. Pulsa «Copiar datos de conexión», pega los datos en las opciones de la extensión y pulsa «Conectar».',
+        'En la versión en desarrollo, confirma un código para conectarte en local. La lista permite buscar pestañas y añadir etiquetas comunes.',
       ],
       server: '¿Necesito un servidor?',
       web: 'La aplicación de escritorio incluye la versión web. Elige Ajustes → Biblioteca → Abrir sitio web para acceder a la misma biblioteca con un enlace de un solo uso. Para acceder desde varios dispositivos, puedes ejecutar Polka en un servidor Linux.',
@@ -235,6 +238,7 @@ export const guide = {
       steps: [
         'Descompacte o ZIP da extensão. Em chrome://extensions ou edge://extensions, ative o modo do desenvolvedor e carregue a pasta descompactada que contém manifest.json.',
         'No Polka, abra Configurações → Extensão. Clique em “Copiar dados de conexão”, cole os dados nas opções da extensão e clique em “Conectar”.',
+        'Na versão em desenvolvimento, confirme um código para se conectar localmente. Use a lista para buscar abas e adicionar tags em comum.',
       ],
       server: 'Preciso de um servidor?',
       web: 'O aplicativo já inclui a versão web. Acesse Configurações → Biblioteca → Abrir site para entrar na mesma biblioteca com um link de uso único. Para acessar de vários dispositivos, você pode executar o Polka em um servidor Linux.',
@@ -295,6 +299,7 @@ export const guide = {
       steps: [
         'Entpacke die ZIP-Datei der Erweiterung. Aktiviere unter chrome://extensions oder edge://extensions den Entwicklermodus und lade den entpackten Ordner mit der Datei manifest.json.',
         'Öffne in Polka Einstellungen → Erweiterung. Klicke auf „Verbindungsdaten kopieren“, füge die Daten in den Optionen der Erweiterung ein und klicke auf „Verbinden“.',
+        'In der Entwicklungsversion kannst du die lokale Verbindung per Code bestätigen. In der Liste kannst du Tabs suchen und gemeinsame Tags vergeben.',
       ],
       server: 'Brauche ich einen Server?',
       web: 'Die Desktop-App enthält die Webversion. Unter Einstellungen → Bibliothek → Website öffnen gelangst du über einen Einmallink zur selben Bibliothek. Für den Zugriff von mehreren Geräten kannst du Polka auf einem Linux-Server ausführen.',
@@ -355,6 +360,7 @@ export const guide = {
       steps: [
         'Décompressez le ZIP de l’extension. Dans chrome://extensions ou edge://extensions, activez le mode développeur et chargez le dossier décompressé qui contient manifest.json.',
         'Dans Polka, ouvrez Réglages → Extension. Cliquez sur « Copier les infos de connexion », collez-les dans les options de l’extension et cliquez sur « Connecter ».',
+        'Dans la version en développement, confirmez un code pour la connexion locale. La liste permet de chercher des onglets et d’ajouter des étiquettes communes.',
       ],
       server: 'Faut-il un serveur ?',
       web: 'L’application de bureau intègre la version web. Choisissez Réglages → Bibliothèque → Ouvrir le site pour accéder à la même bibliothèque via un lien à usage unique. Pour y accéder depuis plusieurs appareils, vous pouvez lancer Polka sur un serveur Linux.',
@@ -415,6 +421,7 @@ export const guide = {
       steps: [
         '拡張機能の ZIP を展開します。chrome://extensions または edge://extensions でデベロッパーモードを有効にし、展開先で manifest.json を含むフォルダを読み込みます。',
         'Polka の「設定 → 拡張機能」で「接続情報をコピー」をクリックします。拡張機能のオプションに貼り付け、「接続」をクリックします。',
+        '開発版ではコードを確認してローカル接続できます。一覧でタブを検索して共通のタグを追加できます。',
       ],
       server: 'サーバーは必要ですか？',
       web: 'デスクトップアプリにはウェブ版が組み込まれています。「設定 → ライブラリ → ウェブ版を開く」を選ぶと、1 回限りのログインリンクで同じライブラリが開きます。複数の端末から利用する場合は、Linux サーバーで Polka を実行できます。',
@@ -475,6 +482,7 @@ export const guide = {
       steps: [
         '解压扩展程序的 ZIP 文件。打开 chrome://extensions 或 edge://extensions，启用开发者模式，加载解压后包含 manifest.json 的文件夹。',
         '在 Polka 中打开“设置 → 扩展程序”，点击“复制连接信息”。将信息粘贴到扩展程序的选项中，点击“连接”。',
+        '开发版支持核对代码后在本机连接。你可以从列表中搜索标签页并添加共同的标签。',
       ],
       server: '需要服务器吗？',
       web: '桌面应用已内置网页版。选择“设置 → 资料库 → 打开网页版”，即可通过一次性登录链接打开同一个资料库。如需从多台设备访问，可以在 Linux 服务器上运行 Polka。',

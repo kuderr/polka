@@ -24,6 +24,68 @@ export function parseAddress(text) {
   }
   return { base: u.origin, clip }
 }
+
+async function localRequest(base, route, body, timeout) {
+  try {
+    return await fetch(base + '/api/extension/' + route, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      cache: 'no-store',
+      credentials: 'omit',
+      redirect: 'error',
+      signal: AbortSignal.timeout(timeout),
+    })
+  } catch {
+    throw Error(message('unavailable'))
+  }
+}
+
+export async function pairLocal(port, code) {
+  if (!Number.isInteger(port) || port < 1024 || port > 65535) throw Error(message('invalidAddress'))
+  const base = 'http://127.0.0.1:' + port
+  const response = await localRequest(base, 'pair', { code }, 65000)
+  if ([403, 409].includes(response.status)) throw Error(message('pairDeclined'))
+  const data = await response.json().catch(() => null)
+  if (!response.ok || !/^[a-f0-9]{64}$/.test(data?.clip)) throw Error(message('manualHelp'))
+  return { base, clip: data.clip, local: true }
+}
+
+export async function probe(cfg) {
+  // Legacy connections have no proof endpoint. Check reachability without
+  // sending the stored credential on a timer.
+  if (!cfg.local) {
+    const r = await fetch(cfg.base + '/api/connection', {
+      method: 'HEAD',
+      credentials: 'omit',
+      cache: 'no-store',
+      redirect: 'error',
+      signal: AbortSignal.timeout(2000),
+    }).catch(() => null)
+    if (r?.status !== 401) throw Error(message('unavailable'))
+    return
+  }
+  const nonce = Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) =>
+    b.toString(16).padStart(2, '0')
+  ).join('')
+  const response = await localRequest(cfg.base, 'probe', { nonce }, 2500)
+  const data = await response.json().catch(() => null)
+  const encoder = new TextEncoder()
+  const key = await crypto.subtle.importKey(
+    'raw',
+    encoder.encode(cfg.clip),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['verify']
+  )
+  if (
+    !response.ok ||
+    !Array.isArray(data?.proof) ||
+    data.proof.length !== 32 ||
+    !(await crypto.subtle.verify('HMAC', key, Uint8Array.from(data.proof), encoder.encode(nonce)))
+  )
+    throw Error(message('invalidKey'))
+}
 export function usable(url) {
   try {
     const u = new URL(url)
@@ -33,10 +95,10 @@ export function usable(url) {
   }
 }
 
-export function reviewable(tab) {
-  if (!usable(tab.url)) return false
+export function skipReason(tab) {
+  if (!usable(tab.url)) return 'unsupported'
   const vimeo = /(^|\.)vimeo\.com$/i.test(new URL(tab.url).hostname)
-  return !containsAccessData(tab.url, vimeo) && !containsAccessData(tab.title || '', vimeo)
+  if (containsAccessData(tab.url, vimeo) || containsAccessData(tab.title || '', vimeo)) return 'protectedTabs'
 }
 
 // Request access in the initiating user gesture, then release it before
@@ -82,7 +144,13 @@ export function tagNames(text) {
 // Check the destination again and keep that exact pair for the request.
 export async function currentConnection(expected) {
   const { cfg } = await chrome.storage.local.get('cfg')
-  if (!cfg || !expected || cfg.base !== expected.base || cfg.clip !== expected.clip)
+  if (
+    !cfg ||
+    !expected ||
+    cfg.base !== expected.base ||
+    cfg.clip !== expected.clip ||
+    cfg.local !== expected.local
+  )
     throw Error(message('connectionChanged'))
   return cfg
 }
@@ -135,6 +203,7 @@ function failure(status, reason) {
 export async function send(items, settings, tags = []) {
   const cfg = settings || (await chrome.storage.local.get('cfg')).cfg
   if (!cfg) throw Error(message('connectFirst'))
+  if (cfg.local) await probe(cfg)
   // An older server treats any request containing `items` as an ordinary
   // capture. Use a distinct field so a tagged save cannot lose its tags.
   const payload = !items.length

@@ -376,9 +376,11 @@ export function ExtensionShortcuts() {
     <>
       <dl className="keys shortcut-static">
         {[
-          [tr('Добавить страницу'), prettyKey('Alt+Shift+L')],
+          [tr('Сохранить страницу или выделенные вкладки'), prettyKey('Alt+Shift+L')],
           [tr('Сохранить со снимком'), prettyKey('Alt+Shift+U')],
           [tr('Видео с текущей секунды'), prettyKey('Alt+Shift+V')],
+          [tr('Выбрать вкладки из списка'), prettyKey('Alt+Shift+O')],
+          [tr('Сохранить страницу с тегами'), tr('Не назначено')],
         ].map(([label, hint]) => (
           <div key={label}>
             <dt>{label}</dt>

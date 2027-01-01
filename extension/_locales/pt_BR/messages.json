@@ -27,7 +27,7 @@
     "message": "Salvar vídeo a partir deste ponto"
   },
   "collection": {
-    "message": "Selecionar várias abas"
+    "message": "Escolher abas em uma lista"
   },
   "quote": {
     "message": "Salvar seleção com link da fonte"
@@ -154,14 +154,6 @@
       }
     }
   },
-  "skipped": {
-    "message": "Ignoradas · $count$",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
   "updated": {
     "message": "Cartão atualizado"
   },
@@ -227,5 +219,41 @@
   },
   "privateVideo": {
     "message": "O link ou o título do vídeo pode conter dados de acesso. Abra um link público e tente de novo."
+  },
+  "protectedTabs": {
+    "message": "Ignoradas por possíveis credenciais no endereço ou título · $count$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "unsupported": {
+    "message": "Endereços incompatíveis ou inacessíveis ignorados · $count$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "port": {
+    "message": "Porta do Polka"
+  },
+  "manual": {
+    "message": "Inserir dados de conexão manualmente"
+  },
+  "confirmPair": {
+    "message": "Confira se o Polka mostra $code$ e aprove a conexão no aplicativo.",
+    "placeholders": {
+      "code": {
+        "content": "$1"
+      }
+    }
+  },
+  "pairDeclined": {
+    "message": "Conexão não confirmada. Tente de novo."
+  },
+  "manualHelp": {
+    "message": "Nesta versão, copie os dados de conexão do Polka e insira-os manualmente."
   }
 }

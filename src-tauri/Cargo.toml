@@ -59,6 +59,7 @@ rust-embed = { version = "8", features = ["debug-embed"] }
 mime_guess = "2"
 base64 = "0.22"
 sha2 = "0.10"
+ring = "0.17"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "gif", "bmp"] }
 zip = { version = "9.10.1", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 fs2 = "0.4"
@@ -74,11 +75,7 @@ objc2-app-kit = { version = "0.3", optional = true, default-features = false, fe
 windows-sys = { version = "0.61.2", features = ["Win32_Storage_FileSystem", "Win32_Foundation", "Win32_Globalization", "Win32_System_Threading", "Win32_UI_WindowsAndMessaging", "Win32_UI_Shell", "Win32_System_Registry", "Win32_System_Com"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
-ring = "0.17"
 rustix = { version = "1", features = ["process", "fs"] }
-
-[dev-dependencies]
-ring = "0.17"
 
 [profile.dev]
 debug = 0

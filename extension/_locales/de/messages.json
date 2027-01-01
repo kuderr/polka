@@ -27,7 +27,7 @@
     "message": "Video ab aktueller Position speichern"
   },
   "collection": {
-    "message": "Mehrere Tabs auswählen"
+    "message": "Tabs aus einer Liste auswählen"
   },
   "quote": {
     "message": "Auswahl mit Quelllink speichern"
@@ -154,14 +154,6 @@
       }
     }
   },
-  "skipped": {
-    "message": "Übersprungen · $count$",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
   "updated": {
     "message": "Karte aktualisiert"
   },
@@ -227,5 +219,41 @@
   },
   "privateVideo": {
     "message": "Der Videolink oder der Titel enthält möglicherweise Zugangsdaten. Öffne einen öffentlichen Link und versuche es erneut."
+  },
+  "protectedTabs": {
+    "message": "Übersprungen wegen möglicher Zugangsdaten in URL oder Titel · $count$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "unsupported": {
+    "message": "Nicht unterstützte oder unzugängliche Adressen übersprungen · $count$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "port": {
+    "message": "Polka-Port"
+  },
+  "manual": {
+    "message": "Verbindungsdaten manuell eingeben"
+  },
+  "confirmPair": {
+    "message": "Prüfe, ob Polka $code$ anzeigt, und bestätige die Verbindung in der App.",
+    "placeholders": {
+      "code": {
+        "content": "$1"
+      }
+    }
+  },
+  "pairDeclined": {
+    "message": "Verbindung nicht bestätigt. Bitte erneut versuchen."
+  },
+  "manualHelp": {
+    "message": "Kopiere für diese Version die Verbindungsdaten aus Polka und gib sie manuell ein."
   }
 }

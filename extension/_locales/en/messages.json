@@ -27,7 +27,7 @@
     "message": "Save video at current time"
   },
   "collection": {
-    "message": "Select multiple tabs"
+    "message": "Choose tabs from a list"
   },
   "quote": {
     "message": "Save selection with source link"
@@ -154,14 +154,6 @@
       }
     }
   },
-  "skipped": {
-    "message": "Skipped · $count$",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
   "updated": {
     "message": "Card updated"
   },
@@ -227,5 +219,41 @@
   },
   "privateVideo": {
     "message": "The video link or title may contain access credentials. Open a public link and try again."
+  },
+  "protectedTabs": {
+    "message": "Skipped for possible credentials in URL or title · $count$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "unsupported": {
+    "message": "Skipped unsupported or inaccessible URLs · $count$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "port": {
+    "message": "Polka port"
+  },
+  "manual": {
+    "message": "Enter connection details manually"
+  },
+  "confirmPair": {
+    "message": "Check that Polka shows $code$ and approve the connection in the app.",
+    "placeholders": {
+      "code": {
+        "content": "$1"
+      }
+    }
+  },
+  "pairDeclined": {
+    "message": "Connection not approved. Try again."
+  },
+  "manualHelp": {
+    "message": "For this version, copy the connection from Polka and enter it manually."
   }
 }

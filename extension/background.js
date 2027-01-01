@@ -3,7 +3,7 @@ import {
   message,
   pageEntry,
   readTabs,
-  reviewable,
+  skipReason,
   sendBatches,
   sendCurrent,
   summary,
@@ -43,13 +43,16 @@ chrome.runtime.onInstalled.addListener(async ({ reason }) => {
 chrome.runtime.onStartup.addListener(menus)
 
 const badges = new Map()
-async function badge(tabId, ok, label, title) {
+async function badge(tabId, ok, label, title, warning = false) {
   if (tabId === undefined) return
   clearTimeout(badges.get(tabId))
   try {
-    await chrome.action.setBadgeBackgroundColor({ tabId, color: ok ? '#256c4b' : '#b83729' })
-    await chrome.action.setBadgeText({ tabId, text: label })
+    await chrome.action.setBadgeBackgroundColor({
+      tabId,
+      color: warning ? '#956000' : ok ? '#256c4b' : '#b83729',
+    })
     await chrome.action.setTitle({ tabId, title })
+    await chrome.action.setBadgeText({ tabId, text: label })
     badges.set(
       tabId,
       setTimeout(() => {
@@ -99,7 +102,12 @@ async function collect(tab, cfg, selected) {
   // Never send a different selection if the user switched tabs at the prompt.
   if (selected && (tabs.length !== selected.size || tabs.some((t) => !selected.has(t.id))))
     throw Error(message('changedPage'))
-  const safe = tabs.filter(reviewable)
+  const skipped = { protectedTabs: 0, unsupported: 0 }
+  const safe = tabs.filter((tab) => {
+    const reason = skipReason(tab)
+    if (reason) skipped[reason]++
+    return !reason
+  })
   if (!selected)
     return openReview(
       windowId,
@@ -107,15 +115,20 @@ async function collect(tab, cfg, selected) {
       safe.map(({ title, url, highlighted }) => ({ title, url, highlighted }))
     )
 
-  if (!safe.length) throw Error(message('pageUnavailable'))
+  const reasons = Object.entries(skipped)
+    .filter(([, count]) => count)
+    .map(([reason, count]) => message(reason, String(count)))
+  if (!safe.length) throw Error(reasons.join('\n'))
   const result = await sendBatches(
     safe.map(({ title, url }) => ({ title, url })),
     cfg
   )
   await chrome.storage.local.remove('lastError')
-  const skipped = tabs.length - safe.length
-  const title = summary(result) + (skipped ? '   ' + message('skipped', String(skipped)) : '')
-  await badge(tab.id, true, result.count ? String(result.count) : '=', title)
+  const title = [summary(result), ...reasons].join('\n')
+  const partial = reasons.length > 0 || (result.count > 0 && result.repeated > 0)
+  let label = result.count ? String(result.count) : '='
+  if (partial) label = tabs.length < 10 ? result.count + '/' + tabs.length : '!'
+  await badge(tab.id, true, label, title, partial)
 }
 
 function tabAction(tab, review = false) {

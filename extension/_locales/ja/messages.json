@@ -27,7 +27,7 @@
     "message": "現在の再生位置で動画を保存"
   },
   "collection": {
-    "message": "複数のタブを選択"
+    "message": "一覧からタブを選ぶ"
   },
   "quote": {
     "message": "選択したテキストをリンク付きで保存"
@@ -154,14 +154,6 @@
       }
     }
   },
-  "skipped": {
-    "message": "スキップ · $count$",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
   "updated": {
     "message": "カードを更新しました"
   },
@@ -227,5 +219,41 @@
   },
   "privateVideo": {
     "message": "動画のリンクまたはタイトルにアクセス情報が含まれている可能性があります。公開リンクを開いてもう一度お試しください。"
+  },
+  "protectedTabs": {
+    "message": "URL またはタイトルに認証情報の可能性があるためスキップ · $count$ 件",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "unsupported": {
+    "message": "未対応または利用できない URL をスキップ · $count$ 件",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "port": {
+    "message": "Polka のポート"
+  },
+  "manual": {
+    "message": "接続情報を手動で入力"
+  },
+  "confirmPair": {
+    "message": "Polka のコードが $code$ と一致することを確認し、アプリで接続を許可してください。",
+    "placeholders": {
+      "code": {
+        "content": "$1"
+      }
+    }
+  },
+  "pairDeclined": {
+    "message": "接続が承認されませんでした。もう一度お試しください。"
+  },
+  "manualHelp": {
+    "message": "このバージョンでは Polka から接続情報をコピーして手動で入力してください。"
   }
 }

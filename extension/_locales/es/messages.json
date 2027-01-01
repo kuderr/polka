@@ -27,7 +27,7 @@
     "message": "Guardar vídeo desde este momento"
   },
   "collection": {
-    "message": "Seleccionar varias pestañas"
+    "message": "Elegir pestañas de una lista"
   },
   "quote": {
     "message": "Guardar selección con enlace a la fuente"
@@ -154,14 +154,6 @@
       }
     }
   },
-  "skipped": {
-    "message": "Omitidas · $count$",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
   "updated": {
     "message": "Tarjeta actualizada"
   },
@@ -227,5 +219,41 @@
   },
   "privateVideo": {
     "message": "El enlace o el título del vídeo puede contener credenciales. Abre un enlace público y vuelve a intentarlo."
+  },
+  "protectedTabs": {
+    "message": "Omitidas por posibles credenciales en la URL o el título · $count$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "unsupported": {
+    "message": "Direcciones no compatibles o inaccesibles omitidas · $count$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "port": {
+    "message": "Puerto de Polka"
+  },
+  "manual": {
+    "message": "Introducir los datos de conexión manualmente"
+  },
+  "confirmPair": {
+    "message": "Comprueba que Polka muestra $code$ y aprueba la conexión en la aplicación.",
+    "placeholders": {
+      "code": {
+        "content": "$1"
+      }
+    }
+  },
+  "pairDeclined": {
+    "message": "Conexión sin confirmar. Vuelve a intentarlo."
+  },
+  "manualHelp": {
+    "message": "Para esta versión, copia los datos de conexión de Polka e introdúcelos manualmente."
   }
 }

@@ -9,6 +9,7 @@ import {
   checkReconnect,
   checkTaggedPage,
   checkTabActions,
+  checkPairing,
 } from './clipper.mjs'
 import fs from 'node:fs/promises'
 import path from 'node:path'
@@ -54,12 +55,14 @@ try {
   await page.reload({ waitUntil: 'commit' })
   await page.waitForFunction(() => !!window.finishInitialRead)
   assert.ok(await page.locator('#key').isDisabled(), 'The connection input was editable before init')
+  assert.ok(await page.locator('#pair').isDisabled())
   assert.ok(await page.locator('#link button').isDisabled())
   await page.evaluate(() => window.finishInitialRead())
   await page.waitForFunction(() => !document.getElementById('key').disabled)
   const msg = (key, values) =>
     worker.evaluate(([id, args]) => chrome.i18n.getMessage(id, args), [key, values])
   await checkOptions(ctx, page, worker, msg)
+  await page.locator('#manual summary').click()
   const use = async (v) => {
     await page.locator('#key').fill(v)
     await page.locator('#link button').click()
@@ -159,6 +162,7 @@ try {
   await checkVideo(ctx, page, worker, server)
   await checkTabActions(ctx, page, worker, server, msg)
   await checkReconnect(ctx, page, server, msg)
+  await checkPairing(page, msg)
   await page.getByText(await msg('disconnected')).waitFor()
   assert.equal(await worker.evaluate(async () => !!(await chrome.storage.local.get('cfg')).cfg), false)
   assert.deepEqual(messages, [])

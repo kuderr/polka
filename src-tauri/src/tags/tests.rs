@@ -713,7 +713,7 @@ async fn color_groups_enforce_batch_and_http_limits_before_writing() -> Result<(
     let mut huge = serde_json::to_vec(&valid)?;
     huge.resize(16 * MB + 1, b' ');
     let app = crate::router(lib.clone());
-    let socket = crate::listener("127.0.0.1:0", false).await?;
+    let socket = crate::listener("127.0.0.1:0").await?;
     let url = format!("http://{}/api/rpc", socket.local_addr()?);
     let task = tokio::spawn(async move { axum::serve(socket, app).await });
     let client = reqwest::Client::builder()

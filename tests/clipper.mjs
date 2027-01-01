@@ -1,11 +1,13 @@
 // All playheads, URLs and responses here are synthetic. Previews are disabled on the test server.
 import path from 'node:path'
+import { createHmac, randomBytes } from 'node:crypto'
+import { createServer } from 'node:http'
 import fs from 'node:fs/promises'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 import { pageEntry } from '../extension/bridge.js'
 import { atTime, readTime } from '../extension/video.js'
-import { fresh, start, wait, result } from './fixture.mjs'
+import { fresh, freePort, start, wait, result } from './fixture.mjs'
 
 export function checkSelection() {
   const tab = { title: 'Page', url: 'https://demo.example.test/page' }
@@ -187,7 +189,7 @@ export async function checkTabActions(ctx, page, worker, server, msg) {
   await badge(first, '✓')
   assert.deepEqual(await worker.evaluate(() => self.access), { requests: 0, releases: 0 })
   const count = ctx.pages().length
-  const multi = await select([1, 2, 4])
+  const multi = await select([1, 2])
   await trigger('action', multi, { deny: true })
   await badge(multi, '!')
   assert.equal((await server.rpc('state')).items.length, before + 1)
@@ -202,6 +204,20 @@ export async function checkTabActions(ctx, page, worker, server, msg) {
     urls.slice(0, 3).sort()
   )
   assert.deepEqual(await worker.evaluate(() => self.access), { requests: 2, releases: 1 })
+  const title = (tab) => worker.evaluate((tabId) => chrome.action.getTitle({ tabId }), tab.id)
+  await trigger('action', await select([1, 2, 4]))
+  await badge(multi, '0/3')
+  assert.equal(
+    await title(multi),
+    (await msg('added', '0')) +
+      '   ' +
+      (await msg('repeated', '2')) +
+      '\n' +
+      (await msg('protectedTabs', '1'))
+  )
+  await trigger('action', await select([1, 2]))
+  await badge(multi, '=')
+  assert.ok((await title(multi)).includes(await msg('repeated', '2')))
   await trigger('action', multi, { changeSelection: other.id })
   await badge(multi, '!')
   assert.equal((await server.rpc('state')).items.length, before + 3)
@@ -234,6 +250,18 @@ export async function checkTabActions(ctx, page, worker, server, msg) {
     .waitFor()
   assert.equal((await server.rpc('state')).items.length, before + 4)
   await picker.close()
+  urls[3] = server.base + '/?multi=fresh'
+  await pages[3].goto(urls[3])
+  const mixed = await select([3, 4])
+  await trigger('action', mixed)
+  await badge(mixed, '1/2')
+  assert.equal(await title(mixed), (await msg('added', '1')) + '\n' + (await msg('protectedTabs', '1')))
+  assert.equal((await server.rpc('state')).items.length, before + 5)
+  // An explicit single-page save is still possible after a batch skipped it.
+  const explicit = await select([4])
+  await trigger('action', explicit)
+  await badge(explicit, '✓')
+  assert.ok((await server.rpc('state')).items.some((item) => item.url === urls[4]))
   const denied = await open('menu', await select([0]), { deny: true })
   await denied.getByText(await msg('noTabPermission'), { exact: true }).waitFor()
   assert(await denied.locator('#list').evaluate((el) => document.activeElement === el))
@@ -257,6 +285,7 @@ export async function checkReconnect(ctx, page, server, msg) {
     await page.locator('#pairing').waitFor()
     assert.equal(await page.locator('#tabs input').count(), 0)
     assert.equal(await page.locator('#tags').inputValue(), '')
+    await settings.locator('#manual summary').click()
     await settings.locator('#key').fill(other.base + '/#clip=' + other.clip)
     await settings.locator('#connect').click()
     await page.getByText(other.base, { exact: true }).waitFor()
@@ -300,6 +329,87 @@ export async function checkReconnect(ctx, page, server, msg) {
   }
 }
 
+export async function checkPairing(page, msg) {
+  const port = await freePort()
+  const clip = randomBytes(32).toString('hex')
+  let approved = false,
+    wrongKey = false,
+    captures = 0,
+    requests = 0
+  const server = createServer(async (req, res) => {
+    assert.equal(req.headers.origin, new URL(page.url()).protocol + '//' + new URL(page.url()).hostname)
+    let text = ''
+    for await (const chunk of req) text += chunk
+    const body = JSON.parse(text)
+    res.setHeader('content-type', 'application/json')
+    if (req.url === '/api/capture') {
+      captures++
+      assert.equal(req.headers.authorization, 'Bearer ' + clip)
+      res.end(JSON.stringify(body.op === 'verify' ? { ok: true } : { count: 1, repeated: 0 }))
+      return
+    }
+    assert.equal(req.headers.authorization, undefined)
+    if (req.url === '/api/extension/pair') {
+      requests++
+      const code = body.code
+      assert.match(code, /^\d{6}$/)
+      const expected = await msg('confirmPair', code)
+      assert.equal(await page.locator('#connection').innerText(), expected)
+      if (!approved) res.statusCode = 403
+      res.end(JSON.stringify(approved ? { clip } : {}))
+      return
+    }
+    assert.equal(req.url, '/api/extension/probe')
+    assert.deepEqual(Object.keys(body), ['nonce'])
+    assert.match(body.nonce, /^[0-9a-f]{64}$/)
+    const proof = createHmac('sha256', wrongKey ? 'different' : clip)
+      .update(body.nonce)
+      .digest()
+    res.end(JSON.stringify({ proof: [...proof] }))
+  })
+  const start = () => new Promise((resolve) => server.listen(port, '127.0.0.1', resolve))
+  const stop = () => new Promise((resolve) => server.close(resolve))
+  const status = async (id) =>
+    page
+      .locator('#connection')
+      .filter({ hasText: await msg(id) })
+      .waitFor()
+  const capture = () =>
+    page.evaluate(async () => {
+      const { send } = await import('./bridge.js')
+      return send([{ url: 'https://demo.example.test/example' }]).catch((e) => e.message)
+    })
+  await page.bringToFront()
+  await start()
+  try {
+    assert.equal(await page.locator('#port').inputValue(), '37841')
+    await page.locator('#port').fill(String(port))
+    await page.locator('#pair').click()
+    await status('pairDeclined')
+    assert.equal(captures, 0)
+    approved = true
+    await page.locator('#pair').click()
+    await status('connected')
+    assert.equal(captures, 1)
+    await stop()
+    await status('unavailable')
+    assert.equal(await capture(), await msg('unavailable'))
+    wrongKey = true
+    await start()
+    await status('invalidKey')
+    assert.equal(await capture(), await msg('invalidKey'))
+    assert.equal(captures, 1)
+    wrongKey = false
+    await status('connected')
+    assert.deepEqual(await capture(), { count: 1, repeated: 0 })
+    assert.equal(captures, 2)
+    assert.equal(requests, 2)
+    await page.locator('#unlink').click()
+  } finally {
+    if (server.listening) await stop()
+  }
+}
+
 export async function checkLocales(ext) {
   const locales = ['de', 'en', 'es', 'fr', 'ja', 'pt_BR', 'ru', 'zh_CN']
   const all = await Promise.all(
@@ -310,6 +420,7 @@ export async function checkLocales(ext) {
   const manifest = JSON.parse(await fs.readFile(path.join(ext, 'manifest.json'), 'utf8'))
   assert.equal(manifest.default_locale, 'en')
   assert.equal(manifest.commands.moment.suggested_key.default, 'Alt+Shift+V')
+  assert.equal(manifest.commands.collection.suggested_key.default, 'Alt+Shift+O')
   assert.deepEqual(manifest.host_permissions, ['http://127.0.0.1/*', 'http://localhost/*'])
   assert(!manifest.content_scripts)
   const keys = Object.keys(all[0]).sort()

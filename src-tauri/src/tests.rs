@@ -851,19 +851,24 @@ fn cancel_move_group_is_atomic() -> Result<()> {
 }
 
 #[tokio::test]
-async fn busy_desktop_port_falls_back_to_a_browser_compatible_loopback_address() {
-    assert!(!crate::browser_port(10080));
-    assert!(!crate::browser_port(6667));
-    assert!(crate::browser_port(crate::PORT));
+async fn desktop_port_is_stable_and_only_accepts_a_browser_compatible_override() {
+    use crate::pairing::desktop_port;
+    assert_eq!(desktop_port(None).unwrap(), crate::PORT);
+    assert_eq!(desktop_port(Some("37842")).unwrap(), 37842);
+    for invalid in ["", "0", "80", "10080", "6667", "65536", "0.0.0.0:37841"] {
+        assert!(desktop_port(Some(invalid)).is_err());
+    }
     let taken = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let address = taken.local_addr().unwrap();
-    let requested = address.to_string();
-    assert!(crate::listener(&requested, false).await.is_err());
-    let other = crate::listener(&requested, true).await.unwrap();
-    let bound = other.local_addr().unwrap();
-    assert!(bound.ip().is_loopback());
-    assert_ne!(bound.port(), address.port());
-    assert!(crate::browser_port(bound.port()));
+    let port = taken.local_addr().unwrap().port();
+    assert!(crate::pairing::listen(port).await.is_err());
+    drop(taken);
+    let addr = crate::pairing::listen(port)
+        .await
+        .unwrap()
+        .local_addr()
+        .unwrap();
+    assert!(addr.ip().is_loopback());
+    assert_eq!(addr.port(), port);
 }
 
 #[test]

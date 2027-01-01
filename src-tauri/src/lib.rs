@@ -7,6 +7,8 @@ pub mod devices;
 pub mod extension;
 pub mod folder_sync;
 pub mod metadata;
+#[cfg(any(feature = "desktop", test))]
+pub mod pairing;
 mod related;
 mod shelf_images;
 pub mod store;
@@ -40,6 +42,7 @@ pub const PORT: u16 = 37841;
 pub fn local_addr() -> String {
     std::env::var("POLKA_BIND").unwrap_or_else(|_| format!("127.0.0.1:{PORT}"))
 }
+#[cfg(any(feature = "desktop", test))]
 // The non-privileged part of https://fetch.spec.whatwg.org/#port-blocking.
 // Some Windows systems allocate ephemeral ports as low as 1024.
 fn browser_port(port: u16) -> bool {
@@ -50,22 +53,10 @@ fn browser_port(port: u16) -> bool {
     )
 }
 
-pub async fn listener(addr: &str, fallback: bool) -> Result<TcpListener> {
-    match TcpListener::bind(addr).await {
-        Ok(l) => Ok(l),
-        Err(_) if fallback => {
-            let mut skipped = Vec::new();
-            loop {
-                let socket = TcpListener::bind("127.0.0.1:0").await?;
-                if browser_port(socket.local_addr()?.port()) {
-                    return Ok(socket);
-                }
-                // Do not get the same port twice. Drop all skipped sockets on return.
-                skipped.push(socket);
-            }
-        }
-        Err(e) => Err(e).context("Адрес занят. Проверьте POLKA_BIND"),
-    }
+pub async fn listener(addr: &str) -> Result<TcpListener> {
+    TcpListener::bind(addr)
+        .await
+        .context("Адрес занят. Проверьте POLKA_BIND")
 }
 pub async fn serve(listener: TcpListener, lib: Shared) -> Result<()> {
     serve_app(listener, lib.clone(), router(lib)).await
