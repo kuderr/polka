@@ -551,7 +551,7 @@ try {
   assert.equal(await root().getByRole('combobox', { name: 'Расписание' }).getAttribute('data-value'), 'daily')
   assert.equal(await root().getByRole('combobox', { name: 'Хранить' }).getAttribute('data-value'), '1')
   await root().getByText('D:\\Polka\\Polka Backups').waitFor()
-  assert.equal(await button('Открыть из другой папки').count(), 0)
+  assert.equal(await button('Выбрать папку').count(), 1)
   await fit('backups-default')
   await page.evaluate(() => (window.cancel = true))
   await button('Выбрать папку').press('Enter')
