@@ -133,7 +133,10 @@ try {
   await burst([1, -1, 1])
   await atZoom(1.24 ** 3)
 
-  // A real pan interrupts motion and clears the intended zoom accumulator.
+  // Zoom can move block D under the drag origin before pointerdown.
+  // The Hand tool keeps this a pan even on a late animation frame.
+  await button('Рука').click()
+  await page.locator('.work-area.tool-pan').waitFor()
   await reset()
   await burst([1, 1, 1])
   await wait(45)
@@ -155,6 +158,8 @@ try {
   const panned = await matrix()
   await button('Увеличить').click()
   await atZoom(Math.min(3.5, panned.zoom * 1.24))
+  await button('Указатель').click()
+  await page.locator('.work-area.tool-select').waitFor()
 
   // Switching preference mid-flight affects the next command immediately.
   // The zero-duration command must also interrupt the old normal transition.
