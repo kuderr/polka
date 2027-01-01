@@ -6,9 +6,12 @@ import {
   Maximize2,
   Minus,
   MoveUpRight,
+  PaintBucket,
   PenLine,
   Plus,
+  Presentation,
   Redo2,
+  Search,
   Square,
   SquareDashedMousePointer,
   StickyNote,
@@ -43,10 +46,12 @@ export function wireActions(g: GraphActions, wire: Wire): Action[] {
 
 type SelectionCommands = {
   view: Action[]
+  share: (item: number, node: string) => Actions
   ctx: CanvasContext
   source: (url: string) => void
   connect: (id: string) => void
   caption: (wire: Wire) => void
+  background: () => void
   fit: () => void
 }
 export function selectionActions(g: GraphActions, ids: Set<string>, commands: SelectionCommands): Actions {
@@ -62,10 +67,11 @@ export function selectionActions(g: GraphActions, ids: Set<string>, commands: Se
         name: tr('Открыть карточку'),
         icon: <PenLine />,
         shortcut: 'F2',
-        on: () => ctx.open(item.id),
+        on: () => ctx.open(item.id, block.id),
       })
       if (item.url)
         actions.push({ name: tr('Открыть источник'), icon: <ExternalLink />, on: () => source(item.url) })
+      actions.push(...commands.share(item.id, block.id))
     }
   } else if (block && block.kind !== 'ink') {
     actions.push({
@@ -77,6 +83,8 @@ export function selectionActions(g: GraphActions, ids: Set<string>, commands: Se
   }
   if (block && block.kind !== 'ink')
     actions.push({ name: tr('Начать связь'), icon: <MoveUpRight />, on: () => connect(block.id) })
+  if (nodes.some((n) => g.isPhoto(n.data.block)))
+    actions.push({ name: tr('Фон'), icon: <PaintBucket />, on: commands.background })
   if (wire) {
     if (ids.size === 1)
       actions.push({
@@ -118,10 +126,12 @@ type CanvasCommands = {
   add: (kind: 'note' | 'text' | 'rect') => void
   selectAll: () => void
   fit: () => void
+  find: () => void
+  link?: () => void
 }
 export function canvasActions(
   g: GraphActions,
-  { picker, capture, add, selectAll, fit }: CanvasCommands
+  { picker, capture, add, selectAll, fit, find, link }: CanvasCommands
 ): Actions {
   const hasNodes = !!g.current.current.nodes.length
   return [
@@ -129,9 +139,16 @@ export function canvasActions(
       ? { name: tr('Добавить с полки'), icon: <LayoutGrid />, shortcut: shortcutLabel('picker'), on: picker }
       : { name: tr('Добавить материал'), icon: <Plus />, shortcut: shortcutLabel('add'), on: capture },
     { name: tr('Новый стикер'), icon: <StickyNote />, on: () => add('note') },
+    link ? { name: tr('Ссылка на доску'), icon: <Presentation />, on: link } : false,
     { name: tr('Текст'), icon: <Type />, on: () => add('text') },
     { name: tr('Прямоугольник'), icon: <Square />, on: () => add('rect') },
     (hasNodes || g.canUndo || g.canRedo) && 'line',
+    hasNodes && {
+      name: tr('Поиск по доске'),
+      icon: <Search />,
+      shortcut: shortcutLabel('boardFind'),
+      on: find,
+    },
     hasNodes && {
       name: tr('Выделить всё'),
       icon: <SquareDashedMousePointer />,

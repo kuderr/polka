@@ -1,4 +1,4 @@
 interface:
   display_name: "Интерфейс Polka"
-  short_description: "Работай с полкой и учебными списками"
-  default_prompt: "$polka-ui Измени карточки Polka и проверь их в сетке и списке."
+  short_description: "Проверь доски, карточки, меню и горячие клавиши"
+  default_prompt: "$polka-ui Проверь меню и управление фокусом на доске Polka с клавиатуры."

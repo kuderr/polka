@@ -1,3 +1,4 @@
+import { useFullItem } from './useFullItem'
 import { tr } from './i18n.ts'
 import {
   useEffect,
@@ -30,6 +31,7 @@ import {
   Plus,
   Search,
   SquareCheck,
+  Tags,
   Trash2,
   Undo2,
   X,
@@ -39,7 +41,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { cn } from './lib/utils'
 import { IconButton, Menu, Preview, SourceButton, type Show, type Actions } from './ui'
 import { LinkedText } from './Panels'
-import { copy, openLink } from './api'
+import { openLink } from './api'
 import { offerContext } from './ContextActions'
 import { copyPlace } from './copyPlace'
 import { shortcutLabel } from './shortcuts'
@@ -47,21 +49,18 @@ import { copyMarkdown } from './share'
 import type { Draft } from './collect'
 import { source, size, moveOrder, cmdKey, dropped, type Item, type Folder, type Step } from './model'
 import type { Store } from './useLibrary'
-import { toast } from 'sonner'
+import { cardShareActions } from './CardShare'
+import { TagSummary, TagChips, TagFilterButton } from './TagControls'
+import { filteringTags, matchTags, noTagFilter, tagIndex, type TagFilter } from './tags'
 export type Props = { s: Store; show: Show }
-import { range, shortDate, fullDate, type Sort } from './shelf'
+import { shortDate, fullDate, type Sort } from './shelf'
 import { acceptsMaterials, beginDrag, dragKind, dragIds } from './drag'
 import { MotionGrid } from './Motion'
 import { useCardWindow } from './useCardWindow'
+import { StudyKey, useStudyKeys } from './StudyKeys'
 import { imageOnly } from './imageMetrics'
 import './gallery.css'
 import type { Shelf } from './useShelf'
-function toggle(s: Store, id: number) {
-  const n = new Set(s.selected)
-  if (n.has(id)) n.delete(id)
-  else n.add(id)
-  s.select(n)
-}
 export function FolderBar({
   s,
   show,
@@ -100,7 +99,7 @@ export function FolderBar({
               {
                 name: tr('Переименовать или перенести'),
                 icon: <PenLine />,
-                on: () => show({ type: 'folder', parent: f.parent, folder: f }),
+                on: (focusOrigin) => show({ type: 'folder', parent: f.parent, folder: f, focusOrigin }),
               },
               {
                 name: tr('Скопировать как Markdown'),
@@ -269,6 +268,11 @@ export function Selection({ s, show, shelf }: Props & { shelf: Shelf }) {
               <Presentation />
             </IconButton>
           )}
+          {!!s.lib.tags && (
+            <IconButton label={tr('Теги')} onClick={() => show({ type: 'tags', ids: arr })}>
+              <Tags />
+            </IconButton>
+          )}
           <IconButton label={tr('В список')} onClick={() => show({ type: 'pickPlan', ids: arr })}>
             <ClipboardList />
           </IconButton>
@@ -298,7 +302,6 @@ type Controls = {
   groupToday: boolean
   groupFirst: boolean
   shelf: Shelf
-  mark: (id: number, multi: boolean, shift: boolean) => void
   keyboard: (event: KeyboardEvent<HTMLButtonElement>, id: number) => void
   forget: () => void
   over: (event: DragEvent<HTMLElement>, id: number) => void
@@ -312,13 +315,15 @@ function Card({
   controls,
   box,
 }: Props & { i: Item; list: boolean; controls: Controls; box?: CSSProperties }) {
-  const { shelf, mark, keyboard, forget, over, drop } = controls
+  const { shelf, keyboard, forget, over, drop } = controls
   const photo = shelf.mode === 'gallery' && imageOnly(i)
   const id = i.id,
     selected = s.selected.has(id),
     ids = selected && s.selected.size > 1 ? controls.group : [id]
   const [menu, setMenu] = useState(false)
+  const dragNote = useRef<{ source: typeof i; body?: string }>(undefined)
   const single = ids.length === 1
+  const shortcutApplies = selected || !s.selected.size
   const inPlan = single ? controls.today.has(i.id) : controls.groupToday
   const details = () => show({ type: 'detail', id })
   const items: Actions = i.trashed
@@ -338,37 +343,48 @@ function Card({
             icon: <ExternalLink />,
             on: () => void s.run(() => openLink(i.url)),
           },
-        single && { name: tr('Открыть карточку'), icon: <PenLine />, on: details },
+        single && {
+          name: tr('Открыть карточку'),
+          shortcut: shortcutLabel('openItem'),
+          icon: <PenLine />,
+          on: details,
+        },
         single && {
           name: tr('Где используется'),
           icon: <Network />,
           on: () => show({ type: 'uses', id }),
         },
-        {
-          name: tr('Скопировать как Markdown'),
-          shortcut: selected ? shortcutLabel('markdown') : undefined,
-          icon: <Copy />,
-          on: () => void copyMarkdown(single ? [i] : shelf.grid.filter((item) => s.selected.has(item.id))),
+        !!s.lib.tags && {
+          name: tr('Теги'),
+          icon: <Tags />,
+          shortcut: shortcutApplies ? shortcutLabel('tags') : undefined,
+          on: () => show({ type: 'tags', ids }),
         },
-        single &&
-          !!i.url && {
-            name: tr('Скопировать ссылку'),
-            icon: <Copy />,
-            on: () =>
-              void s.run(
-                () => copy(i.url),
-                () => toast.success(tr('Скопировано'))
-              ),
-          },
+        ...(single
+          ? cardShareActions(s, i, undefined, selected ? shortcutLabel('markdown') : undefined)
+          : [
+              {
+                name: tr('Скопировать как Markdown'),
+                shortcut: selected ? shortcutLabel('markdown') : undefined,
+                icon: <Copy />,
+                on: () => void copyMarkdown(shelf.grid.filter((item) => s.selected.has(item.id))),
+              },
+            ]),
         'line',
         {
           name: inPlan ? tr('Убрать из «На сегодня»') : tr('На сегодня'),
+          shortcut: !inPlan && shortcutApplies ? shortcutLabel('shelfToday') : undefined,
           icon: <ClipboardList />,
           on: () => (inPlan ? void s.run(() => s.rpc('removeSteps', { plan: 1, ids })) : void s.addPlan(ids)),
         },
         shelf.canBoard && { name: tr('На доску'), icon: <Presentation />, on: () => shelf.toBoard(ids) },
         { name: tr('В другой список'), icon: <Plus />, on: () => show({ type: 'pickPlan', ids }) },
-        { name: tr('Переместить'), icon: <FolderInput />, on: () => show({ type: 'move', ids }) },
+        {
+          name: tr('Переместить'),
+          shortcut: shortcutApplies ? shortcutLabel('shelfMove') : undefined,
+          icon: <FolderInput />,
+          on: () => show({ type: 'move', ids }),
+        },
         shelf.canArrange &&
           (single ? id !== shelf.ids[0] : !controls.groupFirst) && {
             name: tr('В начало'),
@@ -377,8 +393,9 @@ function Card({
           },
         {
           name: selected ? tr('Снять выделение') : tr('Выбрать'),
+          shortcut: single ? shortcutLabel('shelfSelect') : undefined,
           icon: <SquareCheck />,
-          on: () => (single ? mark(id, true, false) : s.select(new Set())),
+          on: () => (single ? shelf.mark(id) : s.select(new Set())),
         },
         'line',
         {
@@ -409,6 +426,20 @@ function Card({
       <div
         className="material-surface"
         draggable={!i.trashed}
+        onPointerDown={(e) => {
+          if (e.button !== 0 || !i.bodyPartial || i.url || i.trashed) return
+          const record: { source: typeof i; body?: string } = { source: i }
+          dragNote.current = record
+          void s.api.fullItem(i).then(
+            (full) => {
+              if (dragNote.current === record) record.body = full.body
+            },
+            () => {}
+          )
+        }}
+        onPointerUp={() => {
+          dragNote.current = undefined
+        }}
         onDragStart={(e) => {
           const root = e.currentTarget.closest('article')
           e.dataTransfer.effectAllowed = 'copyMove'
@@ -425,17 +456,26 @@ function Card({
             },
             { once: true }
           )
-          e.dataTransfer.setData('text/plain', i.url || i.body || i.title)
+          // Browser drag data is synchronous. Never export a partial document.
+          const text = i.bodyPartial
+            ? dragNote.current?.source === i
+              ? dragNote.current.body
+              : undefined
+            : i.body
+          e.dataTransfer.setData('text/plain', i.url || text || i.title)
+          dragNote.current = undefined
         }}
       >
         <Preview api={s.api} it={i} small={list} />
+        {photo && !!i.tagIds?.length && <TagSummary item={i} tags={s.lib.tags} />}
         {!photo && (
           <span className="caption">
             <span className="mat-title" id={'card-title-' + id}>
               {i.title}
             </span>
             <span className="mat-source" id={'card-source-' + id}>
-              {source(i)}
+              <span>{source(i)}</span>
+              {!!i.tagIds?.length && <TagSummary item={i} tags={s.lib.tags} />}
             </span>
           </span>
         )}
@@ -465,7 +505,7 @@ function Card({
           onKeyDown={(e) => keyboard(e, id)}
           onClick={(e) => {
             if (e.ctrlKey || e.metaKey || e.shiftKey || s.selected.size)
-              mark(id, e.ctrlKey || e.metaKey, e.shiftKey)
+              shelf.mark(id, e.ctrlKey || e.metaKey, e.shiftKey)
             else details()
           }}
         />
@@ -493,7 +533,7 @@ function Card({
           className="select-card"
           aria-label={tr('Выбрать карточку')}
           aria-pressed={selected}
-          onClick={(e) => mark(id, e.ctrlKey || e.metaKey, e.shiftKey)}
+          onClick={(e) => shelf.mark(id, e.ctrlKey || e.metaKey, e.shiftKey)}
         >
           {selected && <Check />}
         </button>
@@ -505,8 +545,7 @@ export function Grid({ s, show, shelf, layout }: Props & { shelf: Shelf; layout:
   const items = shelf.grid,
     list = shelf.mode === 'list',
     ids = shelf.ids
-  const anchor = useRef(0),
-    last = useRef<HTMLElement | null>(null)
+  const last = useRef<HTMLElement | null>(null)
   function forget() {
     if (last.current) delete last.current.dataset.drop
     last.current = null
@@ -517,22 +556,27 @@ export function Grid({ s, show, shelf, layout }: Props & { shelf: Shelf; layout:
     },
     []
   )
-  function mark(id: number, multi: boolean, shift: boolean) {
-    if (shift) {
-      if (!anchor.current || !ids.includes(anchor.current))
-        anchor.current = s.selected.values().next().value || ids[0]
-      s.select(range(ids, anchor.current, id, multi ? s.selected : []))
-    } else {
-      anchor.current = id
-      toggle(s, id)
-    }
-  }
   function keyboard(e: KeyboardEvent<HTMLButtonElement>, id: number) {
+    if (
+      e.nativeEvent.isComposing ||
+      e.keyCode === 229 ||
+      e.defaultPrevented ||
+      e.getModifierState('AltGraph')
+    )
+      return
+    if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey) {
+      e.preventDefault()
+      if (!e.repeat) show({ type: 'detail', id })
+      return
+    }
     const row = e.currentTarget.closest('article')!
     const parent = row.parentElement!
     if (e.code === 'Space') {
       e.preventDefault()
-      mark(id, e.ctrlKey || e.metaKey, e.shiftKey)
+      if (!e.repeat) {
+        shelf.mark(id, e.ctrlKey || e.metaKey, e.shiftKey)
+        s.target(id)
+      }
       return
     }
     const cols = list || gallery ? 1 : getComputedStyle(parent).gridTemplateColumns.split(' ').length
@@ -559,10 +603,7 @@ export function Grid({ s, show, shelf, layout }: Props & { shelf: Shelf; layout:
       s.target(id)
       return
     }
-    if (!anchor.current) anchor.current = id
-    if (e.shiftKey) mark(target, e.ctrlKey || e.metaKey, true)
-    else anchor.current = target
-    s.target(target)
+    shelf.focusCard(target, e.shiftKey ? id : 0, e.ctrlKey || e.metaKey)
   }
   const after = (e: DragEvent<HTMLElement>) => {
     const rect = e.currentTarget.getBoundingClientRect()
@@ -600,7 +641,6 @@ export function Grid({ s, show, shelf, layout }: Props & { shelf: Shelf; layout:
   const controls = {
     today,
     shelf,
-    mark,
     keyboard,
     forget,
     over,
@@ -619,7 +659,19 @@ export function Grid({ s, show, shelf, layout }: Props & { shelf: Shelf; layout:
     )
   }
   const location =
-    s.place.type + '-' + s.place.id + '-' + s.query + '-' + shelf.kind + '-' + shelf.showFolders
+    s.place.type +
+    '-' +
+    s.place.id +
+    '-' +
+    s.query +
+    '-' +
+    shelf.kind +
+    '-' +
+    shelf.showFolders +
+    '-' +
+    shelf.tagFilter.mode +
+    '-' +
+    shelf.tagFilter.ids.join(',')
   const { grid, start, end, viewport, gallery } = useCardWindow(
     ids,
     list,
@@ -631,13 +683,19 @@ export function Grid({ s, show, shelf, layout }: Props & { shelf: Shelf; layout:
     shelf.density
   )
   const visible = useMemo(() => (viewport ? items.slice(start, end) : items), [items, start, end, !!viewport])
-  useEffect(() => {
-    anchor.current = 0
-  }, [location, shelf.mode])
   const empty = !items.length
   return (
     <>
-      {empty && !shelf.showFolders && <Empty s={s} show={show} searching={!!s.query} />}
+      {empty && shelf.hasTagFilter ? (
+        <div className="empty small-empty">
+          <h2>{tr('Ничего не найдено')}</h2>
+          <Button variant="outline" onClick={() => shelf.filterTags(noTagFilter)}>
+            {tr('Сбросить фильтр по тегам')}
+          </Button>
+        </div>
+      ) : (
+        empty && !shelf.showFolders && <Empty s={s} show={show} searching={!!s.query} />
+      )}
       {list && !empty && (
         <div className="list-head">
           <span className="list-title">{heading(tr('Название'), 'title', 'reverse')}</span>
@@ -668,28 +726,66 @@ export function Grid({ s, show, shelf, layout }: Props & { shelf: Shelf; layout:
     </>
   )
 }
-export function Study({ s, show }: Props) {
+export function Study({ s, show, onCurrent }: Props & { onCurrent: (item: number) => void }) {
   const { lib, place } = s,
     plan = place.id
-  const mapping = useMemo(
-    () => new Map(lib.items.filter((i) => !i.trashed).map((i) => [i.id, i])),
-    [lib.items]
+  const steps = useMemo(() => lib.steps.filter((st) => st.plan === plan), [lib.steps, plan])
+  const mapping = useMemo(() => {
+    const wanted = new Set(steps.map((st) => st.item))
+    const result = new Map<number, Item>()
+    for (const item of lib.items) {
+      if (result.size === wanted.size) break
+      if (!item.trashed && wanted.has(item.id)) result.set(item.id, item)
+    }
+    return result
+  }, [lib.items, steps])
+  const generation = lib.generation ?? lib.identity
+  const [pickedFilter, setFilter] = useState<{ generation?: string; value: TagFilter }>()
+  const filter = pickedFilter && pickedFilter.generation === generation ? pickedFilter.value : noTagFilter
+  const tagFilter = { ...filter, ids: filter.ids.filter((id) => tagIndex(lib.tags).byId.has(id)) }
+  const changeFilter = (value: TagFilter) => setFilter({ generation, value })
+  const matches = matchTags(tagFilter, lib.tags)
+  const available = steps.filter((st) => mapping.has(st.item))
+  const visible = filteringTags(tagFilter)
+    ? available.filter((st) => matches(mapping.get(st.item)!))
+    : available
+  const left = available.filter((v) => !v.done).length
+  const queueHeading = (
+    <div className="flex flex-wrap gap-1 justify-between items-center muted px-2 mb-2">
+      <span>
+        {filteringTags(tagFilter)
+          ? tr('{index} из {total}', { index: visible.length, total: available.length })
+          : tr('Порядок изучения')}
+      </span>
+      <TagFilterButton
+        tags={lib.tags}
+        items={available.map((st) => mapping.get(st.item)!)}
+        value={tagFilter}
+        onChange={changeFilter}
+      />
+      <span>{left ? tr('Осталось {count}', { count: left }) : tr('Всё изучено')}</span>
+    </div>
   )
-  const steps = lib.steps.filter((st) => st.plan === plan)
-  const visible = steps.filter((st) => mapping.has(st.item))
   const [pick, set] = useState<number>()
   useEffect(() => {
     if (s.targetItem) {
+      setFilter(undefined)
       set(s.targetItem)
       s.target(0)
     }
   }, [s.targetItem])
   const current = visible.find((v) => v.item === pick) ?? visible.find((v) => !v.done) ?? visible.at(-1)
+  useEffect(() => {
+    if (current && !current.done && !s.targetItem) onCurrent(current.item)
+  }, [current?.item, current?.done, s.targetItem, onCurrent])
   const side = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const column = side.current
     const active = column?.querySelector<HTMLElement>('.study-row.active')
     if (!column || !active) return
+    // Keep keyboard focus with the lesson after completing a step from the queue.
+    if (column.querySelector('[data-study-item]:focus'))
+      active.querySelector<HTMLElement>('[data-study-item]')?.focus()
     if (column.scrollHeight > column.clientHeight) {
       const top = active.offsetTop,
         end = top + active.offsetHeight
@@ -701,8 +797,26 @@ export function Study({ s, show }: Props) {
     set(id)
     window.scrollTo({ top: 0 })
   }
-  if (!current) return <Empty s={s} show={show} />
+  useStudyKeys(visible, current, chooseStep, done, show, !!lib.tags)
+  const full = useFullItem(s.api, current ? mapping.get(current.item) : undefined)
+  if (!current)
+    return filteringTags(tagFilter) ? (
+      <div className="study">
+        <div className="empty small-empty">
+          <h2>{tr('Ничего не найдено')}</h2>
+          <Button variant="outline" onClick={() => changeFilter(noTagFilter)}>
+            {tr('Сбросить фильтр по тегам')}
+          </Button>
+        </div>
+        <div className="study-side" ref={side}>
+          {queueHeading}
+        </div>
+      </div>
+    ) : (
+      <Empty s={s} show={show} />
+    )
   const item = mapping.get(current.item)!
+  const index = visible.indexOf(current)
   function done(st: Step) {
     void s.run(
       () => s.rpc('done', { plan, id: st.item, done: !st.done }),
@@ -717,17 +831,17 @@ export function Study({ s, show }: Props) {
     )
   }
   function reorder(from: number, to: number) {
-    if (from !== to)
-      void s.run(() =>
-        s.rpc('order', {
-          plan,
-          ids: moveOrder(
-            steps.map((v) => v.item),
-            from,
-            to
-          ),
-        })
-      )
+    if (from === to || !visible.some((v) => v.item === from)) return
+    // Reorder only the slots shown in the queue. Hidden and trashed lessons keep their positions.
+    const order = moveOrder(
+      visible.map((v) => v.item),
+      from,
+      to
+    )
+    const shown = new Set(order)
+    let index = 0
+    const ids = steps.map((v) => (shown.has(v.item) ? order[index++] : v.item))
+    void s.run(() => s.rpc('order', { plan, ids }))
   }
   function stepActions(step: Step, i: Item, k: number): Actions {
     return [
@@ -736,12 +850,25 @@ export function Study({ s, show }: Props) {
         icon: <ExternalLink />,
         on: () => void s.run(() => openLink(i.url)),
       },
-      { name: tr('Открыть карточку'), icon: <PenLine />, on: () => show({ type: 'detail', id: i.id }) },
+      {
+        name: tr('Открыть карточку'),
+        icon: <PenLine />,
+        shortcut: step === current ? shortcutLabel('openItem') : undefined,
+        on: () => show({ type: 'detail', id: i.id }),
+      },
       { name: tr('Где используется'), icon: <Network />, on: () => show({ type: 'uses', id: i.id }) },
+      !!lib.tags && {
+        name: tr('Теги'),
+        icon: <Tags />,
+        on: () => show({ type: 'tags', ids: [i.id] }),
+        shortcut: step === current ? shortcutLabel('tags') : undefined,
+      },
+      ...cardShareActions(s, i),
       'line',
       {
         name: step.done ? tr('Вернуть к изучению') : tr('Изучено'),
         icon: step.done ? <Undo2 /> : <Check />,
+        shortcut: step === current ? shortcutLabel('markDone') : undefined,
         on: () => done(step),
       },
 
@@ -764,13 +891,9 @@ export function Study({ s, show }: Props) {
       },
     ]
   }
-  const left = visible.filter((v) => !v.done).length
   return (
     <div className="study">
-      <div
-        className="study-main"
-        onContextMenu={(e) => offerContext(e, stepActions(current, item, visible.indexOf(current)))}
-      >
+      <div className="study-main" onContextMenu={(e) => offerContext(e, stepActions(current, item, index))}>
         {(item.cover || !item.body) && (
           <button
             aria-label={tr('Открыть карточку')}
@@ -780,10 +903,39 @@ export function Study({ s, show }: Props) {
             <Preview it={item} api={s.api} large />
           </button>
         )}
-        <span className="muted truncate" title={item.url}>
-          {source(item)}
-        </span>
+        <div className="flex items-center gap-1">
+          <span className="muted min-w-0 flex-1 truncate" title={item.url}>
+            {source(item)}
+          </span>
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label={tr('Предыдущий шаг')}
+            title={tr('Предыдущий шаг')}
+            disabled={index === 0}
+            onClick={() => chooseStep(visible[index - 1].item)}
+          >
+            <ChevronUp />
+            <StudyKey action="previousItem" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label={tr('Следующий шаг')}
+            title={tr('Следующий шаг')}
+            disabled={index === visible.length - 1}
+            onClick={() => chooseStep(visible[index + 1].item)}
+          >
+            <ChevronDown />
+            <StudyKey action="nextItem" />
+          </Button>
+        </div>
         <h2>{item.title}</h2>
+        <TagChips
+          tags={lib.tags}
+          item={item}
+          onSelect={(tag) => changeFilter({ mode: 'any', ids: [tag.id] })}
+        />
         <div className="flex gap-2 items-center flex-wrap">
           <SourceButton item={item} />
           <Button variant={item.url ? 'outline' : 'default'} onClick={() => done(current)}>
@@ -798,23 +950,33 @@ export function Study({ s, show }: Props) {
                 {tr('Изучено')}
               </>
             )}
+            <StudyKey action="markDone" />
           </Button>
           <Button variant="ghost" onClick={() => show({ type: 'detail', id: item.id })}>
             {item.attachment ? tr('Файл') : tr('Карточка')}
+            <StudyKey action="openItem" />
           </Button>
         </div>
         {item.body && (
           <div key={item.id} tabIndex={0} className="study-text">
-            <LinkedText text={item.body} />
+            {full.item ? (
+              <LinkedText text={full.item.body} />
+            ) : full.error ? (
+              <div role="alert">
+                {full.error}{' '}
+                <Button size="sm" onClick={full.retry}>
+                  {tr('Повторить')}
+                </Button>
+              </div>
+            ) : (
+              <span role="status">{tr('Загружаю заметку…')}</span>
+            )}
           </div>
         )}
         {item.description && <p className="text-sm text-muted-foreground line-clamp-4">{item.description}</p>}
       </div>
       <div className="study-side" ref={side}>
-        <div className="flex justify-between items-center muted px-2 mb-2">
-          <span>{tr('Порядок изучения')}</span>
-          <span>{left ? tr('Осталось {count}', { count: left }) : tr('Всё изучено')}</span>
-        </div>
+        {queueHeading}
         {visible.map((step, k) => {
           const i = mapping.get(step.item)!
           const rowActions = stepActions(step, i, k)
@@ -839,9 +1001,17 @@ export function Study({ s, show }: Props) {
                 checked={!!step.done}
                 onCheckedChange={() => done(step)}
               />
-              <button className="flex-1 text-left py-2 min-w-0" onClick={() => chooseStep(i.id)}>
+              <button
+                className="flex-1 text-left py-2 min-w-0"
+                data-study-item={i.id}
+                aria-current={current.item === i.id ? 'step' : undefined}
+                onClick={() => chooseStep(i.id)}
+              >
                 <span className="mat-title">{i.title}</span>
-                <span className="mat-source">{source(i)}</span>
+                <span className="mat-source">
+                  <span>{source(i)}</span>
+                  <TagSummary tags={lib.tags} item={i} />
+                </span>
               </button>
               <Menu className="size-7" label={tr('Изменить шаг ·') + ' ' + i.title} items={rowActions} />
             </div>

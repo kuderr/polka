@@ -85,7 +85,7 @@ async function showcase(code) {
     await page.waitForFunction(
       () => [...document.querySelectorAll('.preview img')].filter((img) => img.naturalWidth).length === 5
     )
-    await page.keyboard.press('Control+,')
+    await page.keyboard.press('ControlOrMeta+,')
     const dialog = page.getByRole('dialog')
     await button('Библиотека', dialog).click()
     await dialog.getByText(files, { exact: true }).waitFor()

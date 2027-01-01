@@ -18,9 +18,6 @@
 [data-slot='dialog-content'].preferences[data-state='open'] {
   animation: prefs-in 0.22s var(--out);
 }
-[data-slot='dialog-content'].preferences[data-state='closed'] {
-  animation: prefs-in 0.14s ease-in reverse;
-}
 @keyframes prefs-in {
   from {
     transform: translateX(65px);

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { launchBrowser } from './browser.mjs'
+import { launchBrowser, pressTab } from './browser.mjs'
 import { fresh, start } from './fixture.mjs'
 
 const browser = await launchBrowser()
@@ -122,13 +122,15 @@ try {
   const title = dialog.getByLabel('Название', { exact: true })
   await title.selectText()
   assert.equal(await page.evaluate(() => window.copySelection()), false)
-  await title.press('End')
+  // Collapse the selected title to its end. On macOS End can scroll the
+  // document and leave the entire input selected.
+  await title.press('ArrowRight')
   await protectedSelection(c)
   assert.equal(await title.inputValue(), 'План')
   await title.fill('Планы')
   await press('Escape')
   await dialog.waitFor({ state: 'hidden' })
-  await press('Control+k')
+  await press('ControlOrMeta+k')
   await page.locator('.quick-search input').waitFor()
   await protectedSelection(c)
   await button('Закрыть поиск').click()
@@ -162,9 +164,9 @@ try {
   await card(b).press('Space')
   await removeWhileRefreshing(b)
   await checkTrash(b, c, d)
-  await press('Control+z')
+  await press('ControlOrMeta+z')
   await card(b).waitFor()
-  await press('Control+z')
+  await press('ControlOrMeta+z')
   await button('Главное меню').click()
   await action('Корзина').click()
   await card(c).press('Space')
@@ -173,7 +175,7 @@ try {
   await checkTrash(c, d)
   assert.equal(trashWrites, 3, 'Two removals and a single undo')
   async function restoreAll() {
-    await card(d).press('Control+a')
+    await card(d).press('ControlOrMeta+a')
     await selected(d, c)
     await button('Вернуть', bar).click()
     await page.getByText('Корзина пуста', { exact: true }).waitFor()
@@ -193,7 +195,7 @@ try {
       })
       observer.observe(toast, { attributes: true, attributeFilter: ['data-removed'] })
     })
-  await press('Control+z')
+  await press('ControlOrMeta+z')
   await card(c).waitFor()
   await checkTrash(c, d)
   const dismissed = await page.waitForFunction(() => window.dismissedPointerEvents)
@@ -205,7 +207,7 @@ try {
   await db.rpc('edit', { id: b, title: 'Новая сцена', body: 'Вечер' })
   await page.evaluate(() => window.dispatchEvent(new Event('focus')))
   await button('Новая сцена').waitFor()
-  await press('Control+z')
+  await press('ControlOrMeta+z')
   await checkTrash()
 
   for (const [mode, shortcut, arrow] of [
@@ -218,12 +220,12 @@ try {
     await card(d).press('Shift+' + arrow)
     await remove('Backspace', d, c)
     await checkTrash(c, d)
-    await press('Control+z')
+    await press('ControlOrMeta+z')
     await card(c).waitFor()
     await card(a).press('Space')
     await remove('Delete', a)
     await checkTrash(a)
-    await press('Control+z')
+    await press('ControlOrMeta+z')
     await card(a).waitFor()
     await checkTrash()
   }
@@ -234,9 +236,9 @@ try {
   const right = page.locator('.node-card[data-id="right"]')
   // An empty search keeps the board visible but suspends its shortcuts.
   await left.click()
-  await press('Control+k')
+  await press('ControlOrMeta+k')
   await page.locator('.quick-search input').waitFor()
-  await press('Tab')
+  await pressTab(page)
   await press('Backspace')
   await button('Закрыть поиск').click()
   await left.waitFor()
@@ -247,7 +249,7 @@ try {
     await left.waitFor({ state: 'detached' })
     await right.waitFor()
     await checkTrash()
-    await press('Control+z')
+    await press('ControlOrMeta+z')
     await left.locator('.live-card').waitFor()
   }
   await button('Полка', page.locator('.view-options')).click()
@@ -260,7 +262,7 @@ try {
   await card(a).press('Space')
   await protectedSelection(a)
   await remove('Alt+j', a)
-  await press('Control+z')
+  await press('ControlOrMeta+z')
   await checkTrash(a)
   await press('Alt+u')
   await card(a).waitFor()

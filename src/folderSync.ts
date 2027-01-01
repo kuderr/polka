@@ -39,6 +39,8 @@ export function syncProblem(code: string) {
       return tr('Выбери другую папку за пределами рабочей библиотеки.')
     case 'damaged':
       return tr('Не удалось проверить файлы в папке. Твои данные остались на компьютере.')
+    case 'unsupported':
+      return tr('Обнови Polka, чтобы прочитать эту папку. Данные на компьютере остались без изменений.')
     case 'conflict_changed':
       return tr('Список версий изменился. Обнови его и выбери версию заново.')
     case 'busy':
@@ -111,11 +113,23 @@ export function useFolderSync(s: Store, editing: boolean) {
     }
     const check = () => void tick()
     const start = setTimeout(() => void tick(true), 0)
-    const timer = setInterval(check, 15000)
+    let timer: ReturnType<typeof setInterval> | undefined
+    // Keep an active sync running in the tray. A disconnected library
+    // needs no periodic wakeups until a connection or a pending status retry.
+    const watchStatus = () => {
+      if (view.state !== 'off' || view.error === 'busy') timer ??= setInterval(check, 15000)
+      else if (timer !== undefined) {
+        clearInterval(timer)
+        timer = undefined
+      }
+    }
+    const unsubscribe = subscribe(watchStatus)
+    watchStatus()
     window.addEventListener('focus', check)
     return () => {
       disposed = true
       active = undefined
+      unsubscribe()
       clearTimeout(start)
       clearInterval(timer)
       window.removeEventListener('focus', check)

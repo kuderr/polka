@@ -31,6 +31,15 @@ try {
         images.length === n && images.every((im) => im.naturalWidth && im.getBoundingClientRect().height > 0)
       )
     }, count)
+  async function openSavedBoard(name, count) {
+    await page.reload()
+    await page.locator('.board-chooser').click()
+    await menu(name).click()
+    // The chooser switches boards after closing. The preceding board can have
+    // the same three decoded images, so wait for the new workspace first.
+    await button('Выбрать доску · ' + name).waitFor()
+    await ready(count)
+  }
   const palette = ['#e33125', '#04ad62', '#1d50de', '#fecc31']
   // Four distinct edges and a transparent center make cropping, distortion
   // and a matte behind the image observable in the exported pixels.
@@ -172,9 +181,9 @@ try {
         const style = document.querySelector('.node-card[data-id="' + id + '"]')?.style
         return Math.abs(parseFloat(style?.width) - w) < 0.2 && Math.abs(parseFloat(style?.height) - h) < 0.2
       }, frame)
-    await page.keyboard.press('Control+z')
+    await page.keyboard.press('ControlOrMeta+z')
     await restored(n)
-    await page.keyboard.press('Control+Shift+z')
+    await page.keyboard.press('ControlOrMeta+Shift+z')
     await restored(changed)
   }
   await resize(first, 9 / 16, 0)
@@ -183,9 +192,9 @@ try {
     await page.locator('.board-match').filter({ hasText: title }).click()
   await button('Разместить · 3').click()
   await ready(5)
-  await page.keyboard.press('Control+z')
+  await page.keyboard.press('ControlOrMeta+z')
   await ready(2)
-  await page.keyboard.press('Control+Shift+z')
+  await page.keyboard.press('ControlOrMeta+Shift+z')
   await ready(5)
   let placed = await saved((nodes) => nodes.length === 5)
   const captioned = placed.find((n) => n.item === titled)
@@ -214,14 +223,13 @@ try {
   placed = await saved((nodes) => nodes.find((n) => n.item === titled)?.w > captioned.w + 10)
   async function downloadPNG() {
     await button('Действия с доской').click()
-    const download = page.waitForEvent('download')
-    await menu('Сохранить в PNG').click()
-    return (await readFile(await (await download).path())).toString('base64')
+    const [download] = await Promise.all([page.waitForEvent('download'), menu('Сохранить в PNG').click()])
+    return (await readFile(await download.path())).toString('base64')
   }
-  async function checkPNG(nodes) {
+  async function checkPNG(nodes, centers = {}, points = []) {
     const data = await downloadPNG()
     const output = await page.evaluate(
-      async ({ data, box, frames }) => {
+      async ({ data, box, frames, points }) => {
         const img = new Image()
         img.src = 'data:image/png;base64,' + data
         await img.decode()
@@ -236,33 +244,37 @@ try {
             .slice(0, 3)
             .map((v) => v.toString(16).padStart(2, '0'))
             .join('')
-        return frames.map(({ n, ratio, caption }) => {
+        const sample = (x, y) =>
+          pixel(((x - box.x) * img.width) / box.width, ((y - box.y) * img.height) / box.height)
+        const photos = frames.map(({ n, ratio, caption }) => {
           const w = Math.min(n.w, (n.h - caption) * ratio),
             h = w / ratio
-          const read = (x, y) =>
-            pixel(
-              ((n.x - box.x + n.w / 2 + w * x) * img.width) / box.width,
-              ((n.y - box.y + (n.h - caption) / 2 + h * y) * img.height) / box.height
-            )
+          const read = (x, y) => sample(n.x + n.w / 2 + w * x, n.y + (n.h - caption) / 2 + h * y)
           return {
+            id: n.id,
             edges: [read(0, -0.44), read(0.44, 0), read(0, 0.44), read(-0.44, 0)],
-            transparent: caption === 66 || read(0, 0) === pixel(1, 1),
+            center: caption === 66 ? null : read(0, 0),
           }
         })
+        return { photos, canvas: pixel(1, 1), samples: points.map(([x, y]) => sample(x, y)) }
       },
       {
         data,
         box: bounds(nodes, 72),
-        frames: nodes.map((n) => {
-          const [ratio, caption] = specs.get(n.item)
-          return { n, ratio, caption }
-        }),
+        points,
+        frames: nodes
+          .filter((n) => n.kind === 'card')
+          .map((n) => {
+            const [ratio, caption] = specs.get(n.item)
+            return { n, ratio, caption }
+          }),
       }
     )
-    for (const result of output) {
+    for (const result of output.photos) {
       assert.deepEqual(result.edges, palette)
-      assert.equal(result.transparent, true)
+      if (result.center) assert.equal(result.center, centers[result.id] ?? output.canvas, result.id)
     }
+    return output.samples
   }
   await checkPNG(placed)
   const legacy = {
@@ -275,11 +287,35 @@ try {
   }
   const { id } = await db.rpc('saveBoard', { name: 'Старые рамки', scope: 0, scene: legacy })
   const original = await db.rpc('board', { id })
-  await page.reload()
-  await page.locator('.board-chooser').click()
-  await menu('Старые рамки').click()
-  await ready(3)
+  await openSavedBoard('Старые рамки', 3)
   await checkPNG(legacy.nodes)
+
+  // The same images on another board. A lower shape must show through the
+  // unused frame space, and an upper shape must still cover the image.
+  const layers = [
+    { id: 'under', kind: 'rect', tone: 'rose', x: -20, y: -20, w: 880, h: 390 },
+    { ...legacy.nodes[0], tone: 'paper' },
+    { ...legacy.nodes[1], tone: 'ink' },
+    { ...legacy.nodes[2], tone: 'ink' },
+    { id: 'over', kind: 'rect', tone: 'blue', x: 90, y: 40, w: 120, h: 40 },
+  ]
+  await db.rpc('saveBoard', { name: 'Фон картинок', scope: 0, scene: { nodes: layers, edges: [] } })
+  await openSavedBoard('Фон картинок', 3)
+  const [under, left, above, caption, over, beside] = await checkPNG(
+    layers,
+    { [first.id]: '#ffffff', [second.id]: '#000000', [captioned.id]: '#000000' },
+    [
+      [-10, 100], // lower shape
+      [10, 100], // left of portrait
+      [405, 100], // above landscape
+      [650, 124], // below the square, beside the caption
+      [118, 60], // upper shape inside the portrait
+      [195, 60], // same shape outside the portrait
+    ]
+  )
+  assert.deepEqual([left, above, caption], [under, under, under])
+  assert.notEqual(over, under)
+  assert.equal(over, beside)
   assert.deepEqual(await db.rpc('board', { id }), original)
 
   // Fine stripes disappear in the 780 px preview. The full image should
@@ -293,11 +329,16 @@ try {
     ctx.fillRect(0, 0, canvas.width, canvas.height)
     ctx.fillStyle = 'black'
     for (let x = 0; x < canvas.width; x += 4) ctx.fillRect(x, 0, 2, canvas.height)
+    // Half-opaque white over the black matte should export as middle gray
+    // with either the original or the fallback thumbnail.
+    ctx.clearRect(0, 0, 14, 14)
+    ctx.fillStyle = 'rgba(255,255,255,0.5)'
+    ctx.fillRect(0, 0, 14, 14)
     return canvas.toDataURL()
   })
   const item = await upload('chart.png', chart)
   const file = (await db.rpc('state')).items.find((it) => it.id === item)
-  const chartNode = { id: 'chart', item, kind: 'card', x: 0, y: 0, w: 1200, h: 675 }
+  const chartNode = { id: 'chart', item, kind: 'card', tone: 'ink', x: 0, y: 0, w: 1200, h: 675 }
   const marker = { id: 'marker', kind: 'note', text: 'A', x: 2050, y: 0, w: 150, h: 100 }
   await db.rpc('saveBoard', { scope: 0, name: 'Чертёж', scene: { nodes: [chartNode, marker], edges: [] } })
   let previews = 0,
@@ -306,10 +347,7 @@ try {
     if (r.url().endsWith(file.cover)) previews++
     if (r.url().endsWith(file.attachment)) originals++
   })
-  await page.reload()
-  await page.locator('.board-chooser').click()
-  await menu('Чертёж').click()
-  await ready(1)
+  await openSavedBoard('Чертёж', 1)
   assert.equal(
     await node(chartNode)
       .locator('.preview img')
@@ -322,7 +360,7 @@ try {
   await detail.waitFor()
   assert.equal(await detail.evaluate((im) => im.naturalWidth), 2400)
   async function contrast() {
-    return page.evaluate(
+    const [range, gray] = await page.evaluate(
       async (data) => {
         const image = new Image()
         image.src = 'data:image/png;base64,' + data
@@ -330,10 +368,12 @@ try {
         const ctx = document.createElement('canvas').getContext('2d')
         ctx.drawImage(image, 0, 0)
         const values = [...ctx.getImageData(160, 146, 120, 1).data].filter((_, i) => i % 4 === 0)
-        return Math.max(...values) - Math.min(...values)
+        return [Math.max(...values) - Math.min(...values), ctx.getImageData(149, 149, 1, 1).data[0]]
       },
       await downloadPNG()
     )
+    assert.ok(Math.abs(gray - 128) <= 2, 'half-opaque white over black: ' + gray)
+    return range
   }
   assert.ok((await contrast()) > 220)
   assert.equal(originals, 1, 'mounted original should be reused')
@@ -349,7 +389,7 @@ try {
   assert.equal(previews, 1, 'export should reuse mounted previews')
   assert.deepEqual(errors, [])
   console.log(
-    'BOARD IMAGES PASS · drop, paste, picker, fixed captions, resize, undo, PNG edges and unchanged legacy frames'
+    'BOARD IMAGES PASS · drop, paste, picker, captions, resize, undo, PNG edges, backgrounds, layers, legacy frames'
   )
 } finally {
   await browser?.close()

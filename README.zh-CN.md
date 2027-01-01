@@ -49,6 +49,8 @@
 
 如果只在一台电脑上使用，安装桌面应用就够了。应用内置资料库、网页界面和 MCP 服务器。
 
+**打开 Polka 1.5 前，请保存 ZIP 备份并更新所有设备。Polka 1.4 无法打开升级后的资料库。**
+
 | 平台 | 下载 |
 | --- | --- |
 | Windows x64 · WebView2 | [便携版 EXE](https://github.com/kuderr/polka/releases/latest/download/Polka.exe) · [安装程序](https://github.com/kuderr/polka/releases/latest/download/Polka-Setup.exe) |

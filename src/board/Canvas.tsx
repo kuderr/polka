@@ -1,6 +1,6 @@
 import { language, tr } from '../i18n.ts'
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { LayoutGrid, Plus } from 'lucide-react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { LayoutGrid, Plus, Presentation, Tags } from 'lucide-react'
 import {
   ReactFlow,
   useReactFlow,
@@ -15,20 +15,27 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { isEditable, cmdKey } from '../model'
-import { Modal, Preview } from '../ui'
+import { Modal, Preview, type Action } from '../ui'
+import { cardShareActions } from '../CardShare'
+import { copyMarkdown } from '../share'
 import { explain, openLink } from '../api'
 import { coverRatio } from '../imageMetrics'
 import { offerContext } from '../ContextActions'
 import { reduced } from '../Motion'
-import { Context, nodeTypes, edgeTypes, type CardNode, type LinkEdge, pack } from './Flow'
+import { Context, nodeTypes, edgeTypes, type CardNode, type LinkEdge, pack, withPorts } from './Flow'
 import { useBoardView } from './useBoardView'
+import { cameraRequests } from './cameraRequests'
+import { useBoardFind } from './BoardFind'
+import { useBoardLinks } from './BoardLinks'
+import { useNeighbors } from './Neighbors'
+import { DirectionContext, useDirections } from './directions/DirectionControls'
 import { viewActions } from './ViewOptions'
 import { useGraph } from './useGraph'
-import { boardCaption, imageSize } from './images'
+import { boardCaption, boardItemIds, boardItems, imageSize } from './images'
 import { useImageDetails } from './detail'
 import { Tools, ShelfPicker, icons } from './Tools'
 import { canvasActions, selectionActions } from './actions'
-import { resolveShortcut } from '../shortcuts.ts'
+import { resolveShortcut, shortcutLabel } from '../shortcuts.ts'
 import { dragKind, dragIds } from '../drag'
 import { Paint } from './Paint'
 import type { BoardProps } from './Board'
@@ -38,6 +45,7 @@ import {
   makeCards,
   makeBlock,
   isShape,
+  round,
   sides,
   uid,
   type Block,
@@ -50,8 +58,15 @@ import {
 
 type Props = BoardProps & { doc: BoardDocument; snap: boolean }
 const motion = () => (reduced() ? 0 : 225)
-const minZoom = 0.04
+// A 12,000 px board needs less than 4% to show both ends on a phone.
+const minZoom = 0.001
 const maxZoom = 3.5
+const openOverlay = () =>
+  document.querySelector(
+    '[data-state="open"]:is([role=menu],[role=listbox],[role=dialog],[role=alertdialog],[data-slot=popover-content])'
+  )
+const unmodified = (e: Pick<KeyboardEvent, 'shiftKey' | 'ctrlKey' | 'metaKey' | 'altKey'>) =>
+  !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey
 function camera(key: string): Viewport | undefined {
   try {
     const v = JSON.parse(localStorage.getItem(key) || 'null')
@@ -60,11 +75,20 @@ function camera(key: string): Viewport | undefined {
     /* use fit-to-content */
   }
 }
-export function Canvas({ s, shelf, doc, show, blocked, snap }: Props) {
-  const items = useMemo(() => new Map(s.lib.items.map((i) => [i.id, i])), [s.lib.items])
-  const latest = useRef(items)
-  latest.current = items
-  const g = useGraph(doc, items)
+export function Canvas({ s, shelf, doc, show, blocked, snap, findLibrary }: Props) {
+  const nodes = doc.file.scene.nodes
+  const { placed, cardKey } = useMemo(() => {
+    const placed = boardItemIds(nodes)
+    return { placed, cardKey: [...placed].join(',') }
+  }, [nodes])
+  // Moving a block or typing in a note leaves the card IDs unchanged. Avoid
+  // scanning the catalog again and keep only the items referenced by this board.
+  const items = useMemo(() => boardItems(placed, s.lib.items), [s.lib.items, cardKey])
+  const latest = useRef(s.lib.items)
+  latest.current = s.lib.items
+  const links = useBoardLinks()
+  const returning = !s.targetItem ? links.arrival?.position : undefined
+  const g = useGraph(doc, items, returning?.selection)
   const placing = useRef(Promise.resolve())
   const flow = useReactFlow<CardNode, LinkEdge>()
   const surface = useRef<HTMLDivElement>(null)
@@ -73,38 +97,193 @@ export function Canvas({ s, shelf, doc, show, blocked, snap }: Props) {
   const [picker, toggle] = useState<boolean | Point>(false)
   const [connecting, connect] = useState('')
   const [label, caption] = useState<Wire>()
+  const [backgroundOpen, showBackground] = useState(false)
   const [fill, setFill] = useState<Tone>('yellow'),
     [pen, setPen] = useState<Tone>('ink')
   const [weight, penSize] = useState(6)
   const [ready, start] = useState(false)
   const [viewportKey] = useState(() => 'polka.camera.' + s.lib.identity + '.')
-  const [initial] = useState(() => camera(viewportKey + doc.file.id))
+  const [initial] = useState(() => returning?.viewport ?? camera(viewportKey + doc.file.id))
   const [zoom, setZoom] = useState(initial?.zoom || 1)
   const [space, hold] = useState(false)
-  const placed = useMemo(
-    () => new Set(g.graph.nodes.filter((n) => n.data.block.kind === 'card').map((n) => n.data.block.item!)),
-    [g.graph.nodes]
-  )
+  const spaceNode = useRef<HTMLElement | null>(null)
+  const spaceHeld = useRef(false)
+  const dragged = useRef(false)
+  const outsidePress = useRef<{
+    id: string
+    pointer: number
+    x: number
+    y: number
+    released: boolean
+  } | null>(null)
+  const outsideClick = useRef('')
+  const [requests] = useState(cameraRequests)
   const paint = tool === 'ink' || tool === 'note' || tool === 'text' || isShape(tool)
   const darkInk = tool === 'ink' || tool === 'text' || tool === 'connect'
   const tone = darkInk ? pen : fill
   const hand = space || tool === 'pan'
   const noContent = !g.graph.nodes.length && tool === 'select' && !picker && !shelf.queued?.length && !space
   const before = useRef<string>('')
-  const view = useBoardView(s, doc, g, {
-    current: flow.getViewport,
-    restore: (v) => {
-      void flow.setViewport(v, { duration: motion() })
+  const view = useBoardView(
+    s,
+    doc,
+    g,
+    items,
+    {
+      current: flow.getViewport,
+      restore: moveCamera,
+      fit,
+      frame,
     },
-    fit: (nodes) => fit(nodes),
+    returning
+  )
+  const directions = useDirections(s, doc, g, view, items)
+  const find = useBoardFind({
+    api: s.api,
+    view,
+    full: g.graph,
+    items,
+    blocked,
+    fit: (nodes) => fit(nodes, true, true),
+    restore: (v) => moveCamera(v, true),
+    focus: focusCanvas,
+    library: findLibrary,
   })
+  const large = find.graph.nodes.length > 400
+  const flowNodes = useMemo(
+    () => (large ? find.graph.nodes.map(withPorts) : find.graph.nodes),
+    [find.graph.nodes, large]
+  )
+  const selected = useMemo(() => g.selection(), [g.graph])
+  const neighbors = useNeighbors(view, selected, items, reveal)
+  const canFollow =
+    view.focused && tool === 'select' && !picker && !blocked && !label && !g.editing && !find.active
+  function openFind() {
+    choose('select')
+    find.open()
+  }
+  function focusCanvas(id?: string, previous?: HTMLElement | null, current?: () => boolean) {
+    return requestAnimationFrame(() => {
+      const area = surface.current
+      // The next command can already have opened a dialog while the camera
+      // was moving. Its input must keep focus, including for the next Esc.
+      if (
+        !area ||
+        (current && !current()) ||
+        find.origin.current ||
+        openOverlay() ||
+        isEditable(document.activeElement)
+      )
+        return
+      if (id && !g.selection().has(id)) return
+      if (previous?.isConnected && previous !== document.body && previous.getClientRects().length) {
+        previous.focus({ preventScroll: true })
+        return
+      }
+      const target =
+        id &&
+        area.querySelector<HTMLElement | SVGElement>(
+          ':is(.react-flow__node,.react-flow__edge)[data-id="' + CSS.escape(id) + '"]:not(.outside-focus)'
+        )
+      const element = target || area.querySelector<HTMLElement>('.react-flow')
+      element?.focus({ preventScroll: true })
+    })
+  }
+  function moveCamera(viewport: Viewport, instant = false) {
+    requests.begin()
+    // XYFlow's zero-duration path calls D3 zoom.transform on the selection;
+    // D3 interrupts pending transitions before applying the instant transform.
+    void flow.setViewport(viewport, { duration: instant ? 0 : motion() })
+  }
+  function reveal(node: Block, closed?: Promise<void>) {
+    const area = surface.current
+    if (!area) return
+    const request = requests.begin()
+    const origin = document.activeElement
+    const current = () =>
+      requests.current(request) &&
+      (document.activeElement === origin ||
+        (document.activeElement === document.body &&
+          origin instanceof HTMLElement &&
+          (!origin.isConnected || !origin.getClientRects().length)))
+    const v = flow.getViewport()
+    const left = node.x * v.zoom + v.x
+    const top = node.y * v.zoom + v.y
+    if (
+      left < 72 ||
+      top < 104 ||
+      left + node.w * v.zoom > area.clientWidth - 20 ||
+      top + node.h * v.zoom > area.clientHeight - 114
+    ) {
+      const zoom = Math.min(v.zoom, frame([node])?.zoom ?? v.zoom)
+      void Promise.all([
+        flow.setViewport(
+          {
+            x: area.clientWidth / 2 - (node.x + node.w / 2) * zoom,
+            y: area.clientHeight / 2 - (node.y + node.h / 2) * zoom,
+            zoom,
+          },
+          { duration: motion() }
+        ),
+        closed,
+      ]).then(([completed]) => {
+        // A virtualized target is mounted only after it enters the viewport.
+        if (completed && current()) focusCanvas(node.id, undefined, current)
+      })
+      return
+    }
+    // A previous distant reveal may still be moving even though this new
+    // target is already visible. Stop that transition without moving the view.
+    // Wait for the outgoing menu too: Radix's queued Home/End focus must
+    // finish before focus is handed to an already-visible branch target.
+    void Promise.all([flow.setViewport(v, { duration: 0 }), closed]).then(([completed]) => {
+      if (completed && current()) focusCanvas(node.id, undefined, current)
+    })
+  }
+  function materialIds(ids: Set<string>) {
+    const result = new Set<number>()
+    for (const node of g.current.current.nodes) {
+      const item = node.data.block.item
+      if (!ids.has(node.id) || !item) continue
+      const material = items.get(item)
+      if (material && !material.trashed) result.add(item)
+    }
+    return [...result]
+  }
+  function extras(ids: Set<string>) {
+    if (!ids.size) return []
+    const actions: Action[] = []
+    const link = ids.size === 1 && g.current.current.nodes.find((n) => ids.has(n.id))?.data.block.link
+    if (link)
+      actions.push({
+        name: tr('Открыть доску'),
+        icon: <Presentation />,
+        on: () => links.open(link),
+        shortcut: 'Enter',
+      })
+    if (s.lib.tags) {
+      const cards = materialIds(ids)
+      if (cards.length)
+        actions.push({
+          name: tr('Теги'),
+          icon: <Tags />,
+          shortcut: shortcutLabel('tags'),
+          on: () => show({ type: 'tags', ids: cards }),
+        })
+    }
+    actions.push(...directions.actions(ids))
+    return actions
+  }
+  function anchor(node?: string) {
+    return node ? { board: doc.file.id, node } : undefined
+  }
   // The keyboard, toolbar and context menu must all reveal the new selection.
   const commands = {
     ...g,
     clone() {
       const count = g.current.current.nodes.length
       g.clone()
-      if (g.current.current.nodes.length > count) view.stop(false)
+      if (g.current.current.nodes.length > count) view.reset()
     },
   }
   function fitVisible() {
@@ -125,7 +304,7 @@ export function Canvas({ s, shelf, doc, show, blocked, snap }: Props) {
     toggle(next)
   }
   function add(b: Block) {
-    view.stop(false)
+    view.reset()
     const type = b.kind === 'note' || b.kind === 'text'
     if (b.kind !== 'ink') choose('select')
     g.add([b], type)
@@ -138,22 +317,31 @@ export function Canvas({ s, shelf, doc, show, blocked, snap }: Props) {
       { snapToGrid: snap }
     )
   }
-  function fit(nodes = pack(g.current.current).nodes) {
+  function frame(nodes: Block[], preview = false) {
     if (!nodes.length || !surface.current) return
-    const box = bounds(nodes, 52)
-    const area = surface.current!.getBoundingClientRect()
+    const area = surface.current.getBoundingClientRect()
+    const panel = preview && surface.current.querySelector('.board-find')?.getBoundingClientRect()
+    const inset = panel ? Math.min(area.height * 0.6, panel.bottom - area.top + 10) : 0
+    const box = bounds(nodes, preview ? 24 : 52)
     const scale = Math.min(
       1.05,
-      Math.max(minZoom, Math.min((area.width - 70) / box.width, (area.height - 94) / box.height))
+      Math.max(
+        minZoom,
+        Math.min(
+          (area.width - (preview ? 24 : 70)) / box.width,
+          (area.height - inset - (preview ? 32 : 94)) / box.height
+        )
+      )
     )
-    void flow.setViewport(
-      {
-        x: area.width / 2 - (box.x + box.width / 2) * scale,
-        y: area.height / 2 - (box.y + box.height / 2) * scale,
-        zoom: scale,
-      },
-      { duration: motion() }
-    )
+    return {
+      x: area.width / 2 - (box.x + box.width / 2) * scale,
+      y: (area.height + inset) / 2 - (box.y + box.height / 2) * scale,
+      zoom: scale,
+    }
+  }
+  function fit(nodes = pack(g.current.current).nodes, instant = false, preview = false) {
+    const viewport = frame(nodes, preview)
+    if (viewport) moveCamera(viewport, instant)
   }
   function insert(ids: number[], where?: Point) {
     if (!surface.current) return
@@ -161,7 +349,7 @@ export function Canvas({ s, shelf, doc, show, blocked, snap }: Props) {
       toast.error(tr('Выбери до 3000 карточек для одной доски'))
       return
     }
-    view.stop(false)
+    view.reset()
     const point = where ?? center()
     choose('select')
     // Keep batches in user order. A slow cover must not replace a later edit
@@ -175,14 +363,26 @@ export function Canvas({ s, shelf, doc, show, blocked, snap }: Props) {
   }
   async function place(ids: number[], point: Point, dropped: boolean) {
     if (!surface.current) return
+    // Dropped and newly captured cards are not in the board's index yet.
+    // Recheck the batch if a refresh arrives while covers are being measured.
+    const requested = new Set(ids)
+    let catalog = latest.current
+    let batch = boardItems(requested, catalog)
+    function current(id: number) {
+      if (catalog !== latest.current) {
+        catalog = latest.current
+        batch = boardItems(requested, catalog)
+      }
+      return batch.get(id)
+    }
     const existing = new Set(g.current.current.nodes.map((n) => n.data.block.item))
-    const covers = [...new Set(ids)].filter((id) => !existing.has(id) && latest.current.get(id)?.cover)
+    const covers = [...requested].filter((id) => !existing.has(id) && current(id)?.cover)
     const sizes = new Map<number, ReturnType<typeof imageSize>>()
     let index = 0
     async function measure() {
       while (surface.current && index < covers.length) {
         const id = covers[index++]
-        const item = latest.current.get(id)
+        const item = current(id)
         if (!item || item.trashed) continue
         const ratio = await coverRatio(s.api, item.cover)
         if (ratio) sizes.set(id, imageSize(ratio, boardCaption(item).height))
@@ -190,13 +390,16 @@ export function Canvas({ s, shelf, doc, show, blocked, snap }: Props) {
     }
     if (covers.length) await Promise.all(Array.from({ length: Math.min(4, covers.length) }, measure))
     if (!surface.current) return
-    const valid = ids.filter((id) => latest.current.has(id) && !latest.current.get(id)?.trashed)
+    const valid = ids.filter((id) => {
+      const item = current(id)
+      return item && !item.trashed
+    })
     if (!valid.length) return
     const scene = pack(g.current.current)
     const cards = makeCards(scene, valid, point, sizes)
     if (!cards.length) {
-      const requested = new Set(valid)
-      const on = scene.nodes.filter((n) => n.item && requested.has(n.item))
+      const validIds = new Set(valid)
+      const on = scene.nodes.filter((n) => n.item && validIds.has(n.item))
       g.select(new Set(on.map((b) => b.id)))
       fit(on)
       return
@@ -210,6 +413,66 @@ export function Canvas({ s, shelf, doc, show, blocked, snap }: Props) {
       })
     }
   }
+  useLayoutEffect(() => {
+    links.canvas.current = {
+      capture: () => find.origin.current ?? view.snapshot(),
+      visible: view.visible,
+      insert: (block, at) => {
+        const point = at ?? center()
+        choose('select')
+        view.reset()
+        g.add([{ ...block, x: round(point.x - block.w / 2), y: round(point.y - block.h / 2) }])
+      },
+      finish: async () => {
+        g.finish()
+        await placing.current
+      },
+    }
+    return () => {
+      links.canvas.current = null
+    }
+  })
+  useEffect(() => {
+    const arrival = links.arrival
+    if (!ready || !arrival || s.targetItem) return
+    const origin = document.activeElement
+    let id: string | undefined
+    choose('select')
+    if (arrival.position) {
+      view.restore(arrival.position, true)
+      id = arrival.position.selection.values().next().value
+    } else {
+      view.reset()
+      const target = arrival.node && nodes.find((b) => b.id === arrival.node)
+      g.select(new Set(target ? [target.id] : []))
+      fit(target ? [target] : nodes, true)
+      id = target ? target.id : undefined
+    }
+    // Pin after restore/fit: they begin their own camera request. A newer
+    // command or focus change must also invalidate this deferred arrival.
+    const request = requests.begin()
+    let active = true
+    let frame: number | undefined
+    const current = () =>
+      active &&
+      requests.current(request) &&
+      (!arrival.focus || arrival.focus.current()) &&
+      (document.activeElement === origin ||
+        (document.activeElement === document.body &&
+          origin instanceof HTMLElement &&
+          (!origin.isConnected || origin.matches(':disabled') || !origin.getClientRects().length)))
+    const focus = () => {
+      if (current()) frame = focusCanvas(id, undefined, current)
+    }
+    // The outgoing dialog owns its close autofocus even after unmount. Only
+    // schedule the arrival once that exact dialog has handed focus over.
+    if (arrival.focus) void arrival.focus.closed.then(focus)
+    else focus()
+    return () => {
+      active = false
+      if (frame !== undefined) cancelAnimationFrame(frame)
+    }
+  }, [ready, links.arrival])
   useEffect(() => {
     if (!ready || !shelf.queued?.length) return
     // Leave the batch in its board's queue if navigation interrupts measurement.
@@ -222,7 +485,7 @@ export function Canvas({ s, shelf, doc, show, blocked, snap }: Props) {
     if (!ready || !s.targetItem || doc.file.id !== shelf.activeBoard) return
     const node = g.current.current.nodes.find((n) => n.data.block.item === s.targetItem)
     if (node) {
-      view.stop(false)
+      view.reset()
       g.select(new Set([node.id]))
       fit([node.data.block])
     }
@@ -238,13 +501,13 @@ export function Canvas({ s, shelf, doc, show, blocked, snap }: Props) {
       tool,
       editing: g.editing,
       connecting,
-      open: (id: number) => {
+      open: (id: number, node?: string) => {
         const item = items.get(id)
         if (!item || item.trashed) {
           toast(item ? tr('Материал в корзине') : tr('Материал удалён'))
           return
         }
-        show({ type: 'detail', id })
+        show({ type: 'detail', id, anchor: anchor(node) })
       },
       write: g.write,
       finish: g.finish,
@@ -282,8 +545,9 @@ export function Canvas({ s, shelf, doc, show, blocked, snap }: Props) {
     link(c.source, c.target, c.sourceHandle, c.targetHandle, old)
   }
   function zoomBy(n: number) {
-    const z = flow.getZoom()
-    void flow.zoomTo(n ? z * (n > 0 ? 1.24 : 1 / 1.24) : 1, { duration: motion() })
+    const target = requests.zoom(n, flow.getZoom(), minZoom, maxZoom)
+    const request = requests.begin(target)
+    void flow.zoomTo(target, { duration: motion() }).then(() => requests.finish(request))
   }
   function selectAll() {
     if (view.area) {
@@ -304,8 +568,10 @@ export function Canvas({ s, shelf, doc, show, blocked, snap }: Props) {
       e.nativeEvent,
       selectionActions(commands, ids, {
         ctx,
-        view: viewActions(view, ids),
+        view: [...viewActions(view, ids), ...extras(ids)],
+        share: (item, node) => cardShareActions(s, items.get(item)!, anchor(node), shortcutLabel('markdown')),
         caption,
+        background: () => showBackground(true),
         source: (url) => void s.run(() => openLink(url)),
         connect: (start) => {
           choose('connect')
@@ -332,6 +598,8 @@ export function Canvas({ s, shelf, doc, show, blocked, snap }: Props) {
       canvasActions(g, {
         picker: s.lib.items.some((i) => !i.trashed) ? pickHere : null,
         capture: () => show({ type: 'add' }),
+        find: openFind,
+        link: links.enabled ? () => links.pick(at) : undefined,
         add: (kind) => add(makeBlock(kind, at, kind === 'text' ? pen : fill)),
         selectAll: () => {
           choose('select')
@@ -343,37 +611,69 @@ export function Canvas({ s, shelf, doc, show, blocked, snap }: Props) {
   }
   useEffect(() => {
     function key(e: KeyboardEvent) {
-      if (
-        blocked ||
-        label ||
-        e.isComposing ||
-        e.keyCode === 229 ||
-        e.defaultPrevented ||
-        document.querySelector(
-          '[data-state="open"][role="menu"],[data-state="open"][role="dialog"],[data-state="open"][data-slot="popover-content"]'
-        )
-      )
+      if (blocked || label || e.isComposing || e.keyCode === 229 || e.defaultPrevented || openOverlay())
         return
-      if (e.key === 'Escape') {
-        if (g.editing) return
-        if (view.area && !picker && !connecting && tool === 'select') {
-          view.stop()
+      if (find.active) {
+        if (e.key === 'Escape' && !e.repeat) {
           e.preventDefault()
-          return
+          find.cancel()
         }
-        choose('select')
-        g.select(new Set())
         return
       }
       if (isEditable(e.target) || g.editing) return
       const action = resolveShortcut(e)
+      if (
+        !action &&
+        (e.key === 'Enter' || e.key === 'F2') &&
+        e.target instanceof Element &&
+        e.target.closest('.outside-focus')
+      ) {
+        e.preventDefault()
+        return
+      }
+      if (e.key === 'Escape') {
+        if (e.repeat) return
+        if (picker || connecting || tool !== 'select') choose('select')
+        else if (view.focused) view.stop()
+        else if (view.direction) view.setDirection()
+        else g.select(new Set())
+        e.preventDefault()
+        return
+      }
+      if (picker) return
       if (action) {
-        if (action === 'redo' || action === 'undo') g.history(action === 'redo')
+        if (action === 'boardFind') openFind()
+        else if (action === 'boardDirections' && s.lib.tags) directions.open()
+        else if (action === 'boardBack' && links.back) links.back()
+        else if ((action === 'previousNeighbor' || action === 'nextNeighbor') && tool === 'select') {
+          if (!neighbors.go(action)) return
+        } else if (action === 'tags' && s.lib.tags) {
+          const ids = materialIds(g.selection())
+          if (!ids.length) return
+          show({ type: 'tags', ids })
+        } else if (action === 'markdown') {
+          const ids = materialIds(g.selection())
+          if (!ids.length) return
+          void copyMarkdown(ids.map((id) => items.get(id)!))
+        } else if (action === 'redo' || action === 'undo') g.history(action === 'redo')
         else if (action === 'duplicate') commands.clone()
         else if (action === 'save') void doc.flush()
         else if (action === 'selectAll') selectAll()
         else if (action === 'remove') g.remove()
-        else if (action === 'fit') fitVisible()
+        else if (action === 'boardFocus') {
+          if (view.focused) view.stop()
+          else {
+            const ids = g.selection()
+            if (!ids.size) return
+            view.start(ids)
+          }
+        } else if (action === 'boardFocusToggle' && view.area) {
+          view.update({ hide: !view.options.hide })
+        } else if (action === 'markDone') {
+          const progress = view.completion(g.selection())
+          if (!progress) return
+          progress.toggle()
+        } else if (action === 'fit') fitVisible()
         else if (action === 'resetZoom') zoomBy(0)
         else if (action === 'zoomIn' || action === 'zoomOut') zoomBy(action === 'zoomIn' ? 1 : -1)
         else if (action === 'picker') togglePicker()
@@ -396,9 +696,14 @@ export function Canvas({ s, shelf, doc, show, blocked, snap }: Props) {
         return
       }
       if (e.key === 'Enter' || e.key === 'F2') {
-        const first = g.graph.nodes.find((n) => n.selected)?.data.block
-        const edge = g.graph.edges.find((w) => w.selected)
-        if (first?.item) ctx.open(first.item)
+        const target =
+          e.target instanceof Element &&
+          e.target.matches('.react-flow__node,.react-flow__edge') &&
+          e.target.getAttribute('data-id')
+        const first = g.current.current.nodes.find((n) => (target ? n.id === target : n.selected))?.data.block
+        const edge = g.current.current.edges.find((w) => (target ? w.id === target : w.selected))
+        if (first?.link && e.key === 'Enter') links.open(first.link)
+        else if (first?.item) ctx.open(first.item, first.id)
         else if (first && first.kind !== 'ink') g.edit(first.id)
         else if (edge) caption(edge.data?.wire)
         else return
@@ -406,10 +711,27 @@ export function Canvas({ s, shelf, doc, show, blocked, snap }: Props) {
         return
       }
     }
-    const up = (e: KeyboardEvent) => {
-      if (e.code === 'Space') hold(false)
+    const reset = () => {
+      spaceNode.current = null
+      spaceHeld.current = false
+      hold(false)
     }
-    const reset = () => hold(false)
+    const up = (e: KeyboardEvent) => {
+      if (e.code !== 'Space') return
+      const node = spaceNode.current
+      reset()
+      if (
+        canFollow &&
+        !openOverlay() &&
+        node?.dataset.id &&
+        node === document.activeElement &&
+        e.target === node &&
+        unmodified(e) &&
+        !e.isComposing &&
+        e.keyCode !== 229
+      )
+        view.follow(node.dataset.id)
+    }
     window.addEventListener('keydown', key)
     window.addEventListener('keyup', up)
     window.addEventListener('blur', reset)
@@ -419,18 +741,95 @@ export function Canvas({ s, shelf, doc, show, blocked, snap }: Props) {
       window.removeEventListener('blur', reset)
     }
   })
+  function outsideTravel(e: React.PointerEvent) {
+    const press = outsidePress.current
+    if (press && (press.pointer !== e.pointerId || Math.hypot(e.clientX - press.x, e.clientY - press.y) > 3))
+      dragged.current = true
+  }
+  function outsideControl(e: React.MouseEvent, id: string) {
+    // Inert descendants deliberately retarget pointer events to the wrapper.
+    // Their old control hit areas must not become accidental navigation targets.
+    const node = surface.current?.querySelector('.focus-target[data-id="' + CSS.escape(id) + '"]')
+    const controls = node?.querySelectorAll('.nodrag,.port,button,a[href],input,textarea,[role=button]')
+    return [...(controls ?? [])].some((control) => {
+      const r = control.getBoundingClientRect()
+      return (
+        r.width > 0 &&
+        r.height > 0 &&
+        e.clientX >= r.left &&
+        e.clientX <= r.right &&
+        e.clientY >= r.top &&
+        e.clientY <= r.bottom
+      )
+    })
+  }
   return (
     <div
       ref={surface}
-      className={'work-area tool-' + (hand ? 'pan' : tool)}
+      className={
+        'work-area tool-' +
+        (hand ? 'pan' : tool) +
+        (!large ? ' board-motion' : '') +
+        (find.active ? ' finding' : '')
+      }
+      onPointerDownCapture={(e) => {
+        if (!(e.target instanceof Element) || !e.target.closest('.react-flow__node'))
+          outsideClick.current = ''
+        dragged.current = !e.isPrimary || !unmodified(e) || e.button !== 0
+        const target = e.target instanceof Element ? e.target.closest<HTMLElement>('.focus-target') : null
+        outsidePress.current = target?.dataset.id
+          ? { id: target.dataset.id, pointer: e.pointerId, x: e.clientX, y: e.clientY, released: false }
+          : null
+      }}
+      onPointerMoveCapture={outsideTravel}
+      onPointerUpCapture={(e) => {
+        outsideTravel(e)
+        if (outsidePress.current?.pointer === e.pointerId) outsidePress.current.released = true
+      }}
+      onPointerLeave={() => {
+        // Touch ends with pointerout before its compatibility click. Only
+        // leaving during the press cancels an otherwise stationary activation.
+        if (outsidePress.current && !outsidePress.current.released) dragged.current = true
+      }}
+      onPointerCancelCapture={() => {
+        dragged.current = true
+        outsidePress.current = null
+        spaceNode.current = null
+      }}
+      onKeyDownCapture={(e) => {
+        // XYFlow can consume Space on document before our window listener.
+        // Track toolbar presses too, without consuming native button activation.
+        if (
+          e.code === 'Space' &&
+          !isEditable(e.target) &&
+          !e.nativeEvent.isComposing &&
+          e.nativeEvent.keyCode !== 229 &&
+          unmodified(e)
+        )
+          spaceHeld.current = true
+      }}
+      onKeyDown={(e) => {
+        // React Flow selects the node here, then consumes Space on document
+        // for panning. Follow on release unless the user moved the camera.
+        if (
+          canFollow &&
+          !openOverlay() &&
+          e.code === 'Space' &&
+          !e.repeat &&
+          !e.defaultPrevented &&
+          !e.nativeEvent.isComposing &&
+          e.nativeEvent.keyCode !== 229 &&
+          unmodified(e) &&
+          e.target instanceof HTMLElement &&
+          e.target.matches('.react-flow__node')
+        )
+          spaceNode.current = e.target
+      }}
       onLoadCapture={(e) => {
         const image = e.target
-        if (
-          image instanceof HTMLImageElement &&
-          (image.naturalWidth >= 780 || image.naturalHeight >= 620) &&
-          image.classList.contains('remote')
-        )
-          updateImages()
+        if (!(image instanceof HTMLImageElement) || !image.classList.contains('remote')) return
+        image.style.setProperty('--image-ratio', String(image.naturalWidth / image.naturalHeight))
+        if (image.naturalWidth >= 780 || image.naturalHeight >= 620) updateImages()
       }}
       onDragOver={(e) => {
         if (dragKind(e.dataTransfer) !== 'board') return
@@ -447,103 +846,170 @@ export function Canvas({ s, shelf, doc, show, blocked, snap }: Props) {
         insert(ids, pt)
       }}
     >
-      <Context.Provider value={ctx}>
-        <ReactFlow<CardNode, LinkEdge>
-          id="polka-canvas"
-          tabIndex={0}
-          aria-label={tr('Доска')}
-          nodes={view.graph.nodes}
-          edges={view.graph.edges}
-          nodeTypes={nodeTypes}
-          edgeTypes={edgeTypes}
-          onNodesChange={g.onNodesChange}
-          onEdgesChange={g.onEdgesChange}
-          defaultViewport={initial}
-          minZoom={minZoom}
-          maxZoom={maxZoom}
-          onInit={() => {
-            start(true)
-            if (!s.targetItem && (!initial || initial.zoom < minZoom) && doc.file.scene.nodes.length)
-              requestAnimationFrame(() => {
-                if (surface.current) fit()
-              })
-          }}
-          onMove={(_, v) => setZoom(v.zoom)}
-          onMoveEnd={(_, v) => {
-            updateImages()
-            if (!view.original.current && doc.file.id)
-              localStorage.setItem(viewportKey + doc.file.id, JSON.stringify(v))
-          }}
-          onConnect={(c) => connectPair(c)}
-          onReconnect={(edge, c) => connectPair(c, edge.data?.wire)}
-          connectionMode={ConnectionMode.Loose}
-          connectionLineStyle={{ stroke: 'var(--bright)', strokeWidth: 2 }}
-          isValidConnection={(c) => c.source !== c.target}
-          nodeDragThreshold={3}
-          nodesDraggable={tool === 'select' && !hand}
-          nodesConnectable={!hand && (tool === 'select' || tool === 'connect')}
-          elementsSelectable={!hand && tool === 'select'}
-          elevateEdgesOnSelect={false}
-          panOnDrag={hand || tool === 'select' || tool === 'connect'}
-          panActivationKeyCode="Space"
-          selectionKeyCode="Shift"
-          multiSelectionKeyCode={['Meta', 'Control', 'Shift']}
-          selectionMode={SelectionMode.Partial}
-          deleteKeyCode={null}
-          snapToGrid={snap}
-          snapGrid={[20, 20]}
-          zoomOnDoubleClick={false}
-          autoPanOnNodeFocus={false}
-          zoomOnScroll
-          zoomOnPinch
-          onPaneClick={(e) => {
-            if (picker) toggle(false)
-            if (connecting) connect('')
-            if (tool === 'select' && e.detail === 2 && !hand) {
-              add(makeBlock('note', flow.screenToFlowPosition({ x: e.clientX, y: e.clientY }), fill))
-            }
-          }}
-          onNodeClick={(_, n) => {
-            if (tool === 'erase') {
-              g.remove(new Set([n.id]))
-              return
-            }
-            if (tool === 'connect' && n.data.block.kind !== 'ink') {
-              if (!connecting || connecting === n.id) connect(connecting ? '' : n.id)
-              else link(connecting, n.id)
-            }
-          }}
-          onNodeDoubleClick={(_, n) => {
-            if (tool !== 'select') return
-            const b = n.data.block
-            if (b.kind === 'card') {
-              if (b.item) ctx.open(b.item)
-            } else if (b.kind !== 'ink') g.edit(n.id)
-          }}
-          onEdgeClick={(_, w) => {
-            if (tool === 'erase') g.remove(new Set([w.id]))
-          }}
-          onEdgeDoubleClick={(_, w) => caption(w.data!.wire)}
-          onNodeContextMenu={(e, n) => selectionMenu(e, n.id)}
-          onEdgeContextMenu={(e, w) => selectionMenu(e, w.id)}
-          onSelectionContextMenu={(e) => selectionMenu(e)}
-          onPaneContextMenu={canvasMenu}
-          onContextMenu={(e) => {
-            // A keyboard menu on the focused canvas targets the selection or the viewport centre.
-            if (e.target !== e.currentTarget) return
-            if (g.selection().size) selectionMenu(e)
-            else canvasMenu(e, true)
-          }}
-          onError={(code, message) => {
-            if (before.current === code) return
-            before.current = code
-            console.warn('Polka canvas', code, message)
-          }}
-          proOptions={{ hideAttribution: true }}
-        >
-          <Background gap={20} size={1.35} variant={BackgroundVariant.Dots} color="var(--board-dots)" />
-        </ReactFlow>
-      </Context.Provider>
+      <DirectionContext.Provider value={directions.badges}>
+        <Context.Provider value={ctx}>
+          <ReactFlow<CardNode, LinkEdge>
+            id="polka-canvas"
+            tabIndex={0}
+            aria-label={tr('Доска')}
+            inert={find.active}
+            nodes={flowNodes}
+            onlyRenderVisibleElements={large}
+            edges={find.graph.edges}
+            nodeTypes={nodeTypes}
+            edgeTypes={edgeTypes}
+            onNodesChange={g.onNodesChange}
+            onEdgesChange={g.onEdgesChange}
+            defaultViewport={initial}
+            minZoom={minZoom}
+            maxZoom={maxZoom}
+            onInit={() => {
+              start(true)
+              if (
+                !s.targetItem &&
+                !links.arrival &&
+                (!initial || initial.zoom < minZoom) &&
+                doc.file.scene.nodes.length
+              )
+                requestAnimationFrame(() => {
+                  if (surface.current && !find.origin.current) fit(undefined, true)
+                })
+            }}
+            onMove={(event, v) => {
+              // The automatic fit on entry can still be animating when Space is pressed.
+              if (event) {
+                spaceNode.current = null
+                requests.begin()
+              }
+              setZoom(v.zoom)
+            }}
+            onMoveEnd={(_, v) => {
+              updateImages()
+              if (
+                !view.original.current &&
+                !view.directionOriginal.current &&
+                !find.origin.current &&
+                doc.file.id
+              )
+                localStorage.setItem(viewportKey + doc.file.id, JSON.stringify(v))
+            }}
+            onConnect={(c) => connectPair(c)}
+            onReconnect={(edge, c) => connectPair(c, edge.data?.wire)}
+            connectionMode={ConnectionMode.Loose}
+            connectionLineStyle={{ stroke: 'var(--bright)', strokeWidth: 2 }}
+            isValidConnection={(c) => c.source !== c.target}
+            nodeDragThreshold={3}
+            onNodeDragStart={() => {
+              // A short drag inside one snap cell can still produce a click.
+              dragged.current = true
+            }}
+            nodesDraggable={tool === 'select' && !hand}
+            nodesConnectable={!hand && (tool === 'select' || tool === 'connect')}
+            elementsSelectable={!hand && tool === 'select'}
+            elevateEdgesOnSelect={false}
+            panOnDrag={hand || tool === 'select' || tool === 'connect'}
+            panActivationKeyCode="Space"
+            selectionKeyCode="Shift"
+            multiSelectionKeyCode={['Meta', 'Control', 'Shift']}
+            selectionMode={SelectionMode.Partial}
+            deleteKeyCode={null}
+            snapToGrid={snap}
+            snapGrid={[20, 20]}
+            zoomOnDoubleClick={false}
+            autoPanOnNodeFocus={false}
+            zoomOnScroll
+            zoomOnPinch
+            onPaneClick={(e) => {
+              if (picker) toggle(false)
+              if (connecting) connect('')
+              if (tool === 'select' && e.detail === 2 && !hand) {
+                add(makeBlock('note', flow.screenToFlowPosition({ x: e.clientX, y: e.clientY }), fill))
+              }
+            }}
+            onNodeClick={(e, n) => {
+              if (n.data.outside) {
+                outsideClick.current = ''
+                if (
+                  n.className?.includes('focus-target') &&
+                  canFollow &&
+                  !hand &&
+                  !spaceHeld.current &&
+                  !openOverlay() &&
+                  outsidePress.current?.id === n.id &&
+                  !dragged.current &&
+                  e.button === 0 &&
+                  e.detail <= 1 &&
+                  unmodified(e) &&
+                  !outsideControl(e, n.id)
+                ) {
+                  outsideClick.current = n.id
+                  view.follow(n.id)
+                }
+                outsidePress.current = null
+                return
+              }
+              if (e.detail <= 1 || outsideClick.current !== n.id) outsideClick.current = ''
+              if (tool === 'erase') {
+                g.remove(new Set([n.id]))
+                return
+              }
+              if (tool === 'connect' && n.data.block.kind !== 'ink') {
+                if (!connecting || connecting === n.id) connect(connecting ? '' : n.id)
+                else link(connecting, n.id)
+              }
+              if (
+                canFollow &&
+                !hand &&
+                !spaceHeld.current &&
+                !openOverlay() &&
+                (!dragged.current || e.detail === 0) &&
+                e.button === 0 &&
+                e.detail <= 1 &&
+                unmodified(e) &&
+                e.target instanceof Element &&
+                e.target.closest('.board-block') &&
+                !e.target.closest('.nodrag')
+              )
+                view.follow(n.id)
+            }}
+            onNodeDoubleClick={(_, n) => {
+              if (tool !== 'select' || n.data.outside || outsideClick.current === n.id) return
+              const b = n.data.block
+              if (b.link) links.open(b.link)
+              else if (b.kind === 'card') {
+                if (b.item) ctx.open(b.item, b.id)
+              } else if (b.kind !== 'ink') g.edit(n.id)
+            }}
+            onEdgeClick={(_, w) => {
+              if (tool === 'erase') g.remove(new Set([w.id]))
+            }}
+            onEdgeDoubleClick={(_, w) => caption(w.data!.wire)}
+            onNodeContextMenu={(e, n) => {
+              if (n.data.outside) e.preventDefault()
+              else selectionMenu(e, n.id)
+            }}
+            onEdgeContextMenu={(e, w) => selectionMenu(e, w.id)}
+            onSelectionContextMenu={(e) => selectionMenu(e)}
+            onPaneContextMenu={canvasMenu}
+            onContextMenu={(e) => {
+              // A keyboard menu on the focused canvas targets the selection or the viewport centre.
+              if (e.target !== e.currentTarget) return
+              if (g.selection().size) selectionMenu(e)
+              else canvasMenu(e, true)
+            }}
+            onError={(code, message) => {
+              if (before.current === code) return
+              before.current = code
+              console.warn('Polka canvas', code, message)
+            }}
+            proOptions={{ hideAttribution: true }}
+          >
+            <Background gap={20} size={1.35} variant={BackgroundVariant.Dots} color="var(--board-dots)" />
+          </ReactFlow>
+        </Context.Provider>
+      </DirectionContext.Provider>
+      {directions.panels}
+      {find.bar}
       {paint && !hand && (
         <Paint
           key={tool}
@@ -605,7 +1071,14 @@ export function Canvas({ s, shelf, doc, show, blocked, snap }: Props) {
       )}
       <Tools
         {...{ view, tool, choose, tone, weight, penSize, zoom, zoomBy, caption, connecting }}
+        backgroundOpen={backgroundOpen}
+        showBackground={showBackground}
         g={commands}
+        find={openFind}
+        directions={directions.trigger}
+        branches={neighbors.controls}
+        extras={extras(selected)}
+        link={links.enabled ? () => links.pick() : undefined}
         color={darkInk ? setPen : setFill}
         insert={!!picker}
         toggle={togglePicker}

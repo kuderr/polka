@@ -105,7 +105,7 @@ try {
   await folders(children)
   await materials([second, first])
 
-  await card(second).press('Control+a')
+  await card(second).press('ControlOrMeta+a')
   await page.getByText('Выбрано 2', { exact: true }).waitFor()
   await materials([second, first], '.material.selected')
   await page.keyboard.press('Escape')

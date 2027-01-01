@@ -1,5 +1,6 @@
+import { useBodyQuery } from './useBodyQuery'
 import { tr } from './i18n.ts'
-import { useEffect, useState, useMemo } from 'react'
+import { useContext, useEffect, useLayoutEffect, useState, useMemo, useRef } from 'react'
 import { Detail } from './Detail'
 export { LinkedText } from './NoteLink'
 import { Check, ClipboardList, Folder, Presentation, ChevronRight, Plus } from 'lucide-react'
@@ -7,75 +8,111 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Settings } from './Settings'
+import { TrashBoard } from './TrashBoard'
 import { Capture, CollectPanel } from './Capture'
 import { explain } from './api'
-import { tree, descend, source, label, alias, filterItems } from './model'
-import { reduced } from './Motion'
-import { Modal, ModalVisible, FolderSelect, Preview, type Panel, type Show } from './ui'
+import { tree, descend, source, label, alias } from './model'
+import { TagDialog, TagSummary, TagSuggestions } from './TagControls'
+import { filterByTagQuery, parseTagQuery } from './tags.ts'
+import { DialogOwnerContext } from '@/components/ui/dialog'
+import {
+  Modal,
+  ModalVisible,
+  useExitSnapshot,
+  SearchStatus,
+  FolderSelect,
+  Preview,
+  type Panel,
+  type Show,
+  type CardTarget,
+} from './ui'
 import type { Store } from './useLibrary'
 import type { Shelf } from './useShelf'
 
 type Props = { s: Store; show: Show; shelf: Shelf; panel: NonNullable<Panel> }
-// Radix keeps the portal alive until its exit animation ends.
+// Retain the owner only until Radix's deferred close-autofocus has released it.
 export function PanelStack({ panel, s, show, shelf }: { panel: Panel; s: Store; show: Show; shelf: Shelf }) {
   const [last, hold] = useState<Panel>(panel)
   useEffect(() => {
-    if (panel) {
-      hold(panel)
-      return
-    }
-    const timer = setTimeout(() => hold(null), reduced() ? 0 : 160)
-    return () => clearTimeout(timer)
+    if (panel) hold(panel)
   }, [panel])
   const active = panel || last
+  // A library update during exit must not replace the root (including its
+  // generation/item key or the missing-item branch) before close-autofocus.
+  const content = useExitSnapshot(
+    active ? <Panels key={active.type} panel={active} s={s} show={show} shelf={shelf} /> : null,
+    !!active && !panel
+  )
   if (!active) return null
   return (
-    <ModalVisible.Provider value={!!panel}>
-      <Panels key={active.type} panel={active} s={s} show={show} shelf={shelf} />
-    </ModalVisible.Provider>
+    <DialogOwnerContext.Provider value={() => hold((current) => (current === active ? null : current))}>
+      <ModalVisible.Provider value={!!panel}>{content}</ModalVisible.Provider>
+    </DialogOwnerContext.Provider>
   )
 }
 function Panels({ s, show, panel: p, shelf }: Props) {
-  const close = () => show(null)
+  const visible = useContext(ModalVisible)
+  const accepted = useRef({ panel: p, visible, mounted: true })
+  const running = useRef(false)
+  useLayoutEffect(() => {
+    accepted.current = { panel: p, visible, mounted: true }
+  })
+  useLayoutEffect(
+    () => () => {
+      accepted.current.mounted = false
+    },
+    []
+  )
+  const current = () => accepted.current.mounted && accepted.current.visible && accepted.current.panel === p
+  const close = () => {
+    if (current()) show(null)
+  }
   const { lib } = s
   const [name, setName] = useState(
     p.type === 'folder' ? (p.folder?.name ?? '') : p.type === 'plan' ? (p.plan?.name ?? '') : ''
   )
   const [folder, setFolder] = useState(p.type === 'folder' ? p.parent : 0)
-  const [trail, remember] = useState<number[]>([])
+  const [trail, remember] = useState<CardTarget[]>([])
   const [filter, setFilter] = useState('')
   const [busy, work] = useState(false)
   const op = async (f: () => Promise<unknown>) => {
-    if (busy) return
+    if (!current() || running.current) return
+    running.current = true
     work(true)
     try {
       await f()
     } catch (e) {
       toast.error(explain(e))
     } finally {
+      running.current = false
       work(false)
     }
   }
   if (p.type === 'add')
     return (
-      <Modal title={tr('Добавить')} close={close}>
-        <Capture s={s} close={close} collect={() => show({ type: 'collect' })} />
+      <Modal title={tr('Добавить')} close={close} width="grid-cols-1">
+        <Capture s={s} close={close} collect={(tags) => show({ type: 'collect', tags })} />
       </Modal>
     )
-  if (p.type === 'collect') return <CollectPanel s={s} close={close} />
+  if (p.type === 'collect') return <CollectPanel s={s} close={close} initialTags={p.tags} />
+  if (p.type === 'tags')
+    return <TagDialog key={lib.generation ?? lib.identity} s={s} ids={p.ids} close={close} />
   if (p.type === 'settings') return <Settings s={s} close={close} />
+  if (p.type === 'trashBoard')
+    return <TrashBoard key={p.board.id} s={s} shelf={shelf} target={p} close={close} />
   if (p.type === 'pickItems') return <PickItems s={s} close={close} />
   if (p.type === 'uses') return <UsedIn key={p.id} s={s} shelf={shelf} show={show} id={p.id} back={p.back} />
   if (p.type === 'detail') {
     const it = lib.items.find((i) => i.id === p.id)
     return it ? (
       <Detail
-        key={it.id}
+        key={`${lib.generation ?? lib.identity}-${it.id}`}
         item={it}
+        anchor={p.anchor}
         s={s}
         show={show}
         open={(id) => {
-          remember([...trail.slice(-30), it.id])
+          remember([...trail.slice(-30), p])
           show({ type: 'detail', id })
         }}
         back={
@@ -83,7 +120,7 @@ function Panels({ s, show, panel: p, shelf }: Props) {
             ? undefined
             : () => {
                 remember(trail.slice(0, -1))
-                show({ type: 'detail', id: trail.at(-1)! })
+                show(trail.at(-1)!)
               }
         }
       />
@@ -112,7 +149,12 @@ function Panels({ s, show, panel: p, shelf }: Props) {
         close()
       })
     return (
-      <Modal title={title} close={close} width="sm:max-w-sm">
+      <Modal
+        title={title}
+        close={close}
+        width="sm:max-w-sm"
+        focusOrigin={p.type === 'folder' ? p.focusOrigin : undefined}
+      >
         <form
           className="grid gap-4"
           onSubmit={(e) => {
@@ -225,7 +267,11 @@ function Panels({ s, show, panel: p, shelf }: Props) {
             ? tr('Удалить список?')
             : tr('Удалить папку?')
       }
-      description={msg}
+      description={
+        (p.type === 'deleteFolder' || p.type === 'deletePlan') && typeof lib.hasEntityTrash === 'boolean'
+          ? msg + ' ' + tr('Восстановить можно из корзины.')
+          : msg
+      }
       close={close}
       width="sm:max-w-sm"
     >
@@ -255,15 +301,31 @@ function Panels({ s, show, panel: p, shelf }: Props) {
 }
 function PickItems({ s, close }: { s: Store; close: () => void }) {
   const { lib, place } = s
+  const input = useRef<HTMLInputElement>(null)
   const [query, search] = useState(''),
     [choice, choose] = useState<number[]>([])
   const [limit, more] = useState(40),
     [busy, work] = useState(false)
+  const bodies = useBodyQuery(s.api, lib, query)
   const matches = useMemo(() => {
     const existing = new Set(lib.steps.filter((st) => st.plan === place.id).map((st) => st.item))
     const available = lib.items.filter((i) => !i.trashed && !existing.has(i.id))
-    return query.trim() ? filterItems(available, query, lib.folders) : available
-  }, [lib, query, place.id])
+    return filterByTagQuery(available, query, lib, bodies.hits)
+  }, [lib, query, place.id, bodies.hits])
+  const order = useMemo(() => new Map(choice.map((id, index) => [id, index + 1])), [choice])
+  const group =
+    !bodies.pending && !bodies.error && matches.length > 1 && parseTagQuery(query, lib.tags).ids.length > 0
+  const picked = group && matches.every((i) => order.has(i.id))
+  function toggleGroup() {
+    if (picked) {
+      const visible = new Set(matches.map((i) => i.id))
+      choose(choice.filter((id) => !visible.has(id)))
+    } else choose([...choice, ...matches.filter((i) => !order.has(i.id)).map((i) => i.id)])
+  }
+  function changeQuery(value: string) {
+    search(value)
+    more(40)
+  }
   const submit = async (ids: number[]) => {
     if (busy || !ids.length) return
     work(true)
@@ -272,45 +334,79 @@ function PickItems({ s, close }: { s: Store; close: () => void }) {
     work(false)
   }
   return (
-    <Modal title={tr('Добавить в «{name}»', { name: label(lib, place) })} close={close} width="sm:max-w-lg">
-      <Input
-        aria-label={tr('Поиск материалов')}
-        placeholder={tr('Название, папка или заметка')}
-        value={query}
-        autoFocus
-        onChange={(e) => {
-          search(e.target.value)
-          more(40)
-        }}
-        onKeyDown={(e) => {
-          if (e.nativeEvent.isComposing) return
-          if (e.key === 'Enter' && (choice.length || matches.length === 1))
-            void submit(choice.length ? choice : [matches[0].id])
-        }}
-      />
-      <div className="picker-results">
-        {!matches.length && (
-          <p className="muted text-center p-7">
-            {query ? tr('Ничего не найдено') : tr('Здесь появятся материалы, которых ещё нет в списке.')}
-          </p>
+    <Modal
+      title={tr('Добавить в «{name}»', { name: label(lib, place) })}
+      close={close}
+      width="grid-cols-1 sm:max-w-lg"
+    >
+      <div className="relative min-w-0">
+        <Input
+          ref={input}
+          aria-label={tr('Поиск материалов')}
+          placeholder={lib.tags ? tr('Название, #тег или заметка') : tr('Название, папка или заметка')}
+          value={query}
+          autoFocus
+          onChange={(e) => changeQuery(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.defaultPrevented || e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return
+            if (
+              e.key === 'Enter' &&
+              (choice.length || (!bodies.pending && !bodies.error && matches.length === 1))
+            )
+              void submit(choice.length ? choice : [matches[0].id])
+          }}
+        />
+        <TagSuggestions tags={lib.tags} input={input} query={query} onSelect={changeQuery} />
+      </div>
+      {group && (
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          className="justify-self-start"
+          disabled={busy}
+          onClick={toggleGroup}
+        >
+          {picked ? tr('Снять выделение') : tr('Выбрать все')} · {matches.length}
+        </Button>
+      )}
+      <div className="picker-results" aria-busy={bodies.pending}>
+        {bodies.pending || bodies.error ? (
+          <SearchStatus {...bodies} />
+        ) : (
+          !matches.length && (
+            <p className="muted text-center p-7">
+              {query ? tr('Ничего не найдено') : tr('Здесь появятся материалы, которых ещё нет в списке.')}
+            </p>
+          )
         )}
         {matches.slice(0, limit).map((i) => {
-          const index = choice.indexOf(i.id)
+          const index = order.get(i.id)
           return (
             <button
               key={i.id}
               type="button"
               className="picker-row"
-              aria-pressed={index !== -1}
+              aria-pressed={!!index}
               disabled={busy}
-              onClick={() => choose(index !== -1 ? choice.filter((id) => id !== i.id) : [...choice, i.id])}
+              onClick={() => choose(index ? choice.filter((id) => id !== i.id) : [...choice, i.id])}
             >
               <Preview it={i} api={s.api} small />
               <span className="min-w-0 flex-1">
                 <span className="mat-title">{i.title}</span>
-                <span className="mat-source">{source(i)}</span>
+                <span className="mat-source">
+                  <span>{source(i)}</span>
+                  <TagSummary tags={lib.tags} item={i} />
+                </span>
               </span>
-              <span className="picker-index">{index !== -1 ? index + 1 : <Plus />}</span>
+              <span
+                className="picker-index"
+                style={
+                  index && index >= 100 ? { width: 'auto', paddingInline: 5, borderRadius: 99 } : undefined
+                }
+              >
+                {index ?? <Plus />}
+              </span>
             </button>
           )
         })}
@@ -336,7 +432,7 @@ function UsedIn({
   show,
   id,
   back,
-}: Pick<Props, 's' | 'shelf' | 'show'> & { id: number; back?: boolean }) {
+}: Pick<Props, 's' | 'shelf' | 'show'> & { id: number; back?: CardTarget }) {
   const { lib, api } = s
   const [used, setUsed] = useState<Set<number>>()
   const [error, setError] = useState('')
@@ -375,7 +471,7 @@ function UsedIn({
     <Modal
       title={tr('Где используется')}
       description={item?.title}
-      close={() => show(back ? { type: 'detail', id } : null)}
+      close={() => show(back ?? null)}
       width="sm:max-w-md references-panel"
     >
       {!item || item.trashed ? (

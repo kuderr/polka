@@ -52,7 +52,117 @@ async function dismiss() {
 }
 async function closeDialog() {
   await page.keyboard.press('Escape')
-  await dialog.waitFor({ state: 'hidden' })
+  // The mobile drawer and editor can both be exiting. Wait for every dialog
+  // to stop painting without requiring the transient set to have one member.
+  await page.locator('[role=dialog]:visible').first().waitFor({ state: 'hidden' })
+}
+async function checkPinnedBoardMenus(childItem) {
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'no-preference' })
+  await page.setViewportSize({ width: 2560, height: 1416 })
+  async function resize(width) {
+    const handle = await side.locator('.drawer-handle').boundingBox()
+    await page.mouse.move(handle.x + handle.width / 2, handle.y + 30)
+    await page.mouse.down()
+    await page.mouse.move(width, handle.y + 30)
+    await page.mouse.up()
+    await page.waitForFunction((w) => document.querySelector('.desktop-drawer').offsetWidth === w, width)
+  }
+  // Radix may hide the tree from assistive technology while a modal menu
+  // owns focus. It must still be painted beside the board, even after motion ends.
+  async function pinned(width = 242) {
+    const layout = await side.evaluate(async (el) => {
+      await new Promise(requestAnimationFrame)
+      await Promise.allSettled(el.getAnimations().map((animation) => animation.finished))
+      const box = el.getBoundingClientRect()
+      return {
+        expanded: document.querySelector('.drawer-toggle').getAttribute('aria-expanded'),
+        visible: getComputedStyle(el).visibility,
+        opacity: getComputedStyle(el).opacity,
+        inert: el.inert,
+        left: box.left,
+        width: box.width,
+        board: document.querySelector('.main-region').getBoundingClientRect().left,
+      }
+    })
+    assert.deepEqual(layout, {
+      expanded: 'true',
+      visible: 'visible',
+      opacity: '1',
+      inert: false,
+      left: 0,
+      width,
+      board: width,
+    })
+    assert.deepEqual(await current(), ['Кадры'])
+  }
+  await resize(242)
+  await pinned()
+  const dots = button('Действия · Кадры')
+  for (const useDots of [true, false]) {
+    if (useDots) {
+      await button('Кадры').hover()
+      await dots.click()
+    } else await context(button('Кадры'), 'Открыть полку')
+    await item('Открыть').hover()
+    await item('Открыть полку').hover()
+    await pinned()
+    assert.ok(await item('Открыть полку').isVisible())
+    await dismiss()
+    await pinned()
+  }
+  // An immediate dismissal must also leave the tree available to the keyboard.
+  await dots.press('Enter')
+  await item('Открыть').waitFor()
+  await dismiss()
+  await button('Кадры').waitFor()
+  await page.keyboard.press('ControlOrMeta+b')
+  await side.waitFor({ state: 'hidden' })
+  assert.ok(await side.evaluate((el) => el.inert))
+  assert.equal(await side.getAttribute('aria-hidden'), 'true')
+  await page.keyboard.press('ControlOrMeta+b')
+  await side.waitFor()
+  await pinned()
+
+  // The folder and its board both have an ellipsis. Check the entire popup
+  // before hover can scroll a clipped command into view.
+  await resize(398)
+  for (const [name, command] of [
+    ['Монтаж', 'Переименовать или перенести'],
+    ['Кадры', 'Открыть полку'],
+  ]) {
+    await button(name).hover()
+    await button('Действия · ' + name).click()
+    await item(command).waitFor()
+    await pinned(398)
+    const reachable = await menu.evaluate(async (el) => {
+      await Promise.allSettled(el.getAnimations().map((animation) => animation.finished))
+      const box = el.getBoundingClientRect()
+      if (box.left < 0 || box.top < 0 || box.right > innerWidth || box.bottom > innerHeight) return false
+      if (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1) return false
+      return [...el.querySelectorAll('[role=menuitem]')].every((row) => {
+        const r = row.getBoundingClientRect()
+        return row.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2))
+      })
+    })
+    assert.ok(reachable, name)
+    await item(command).hover()
+    await pinned(398)
+    await pick(command)
+    if (name === 'Монтаж') {
+      assert.equal(await dialog.getByLabel('Название', { exact: true }).inputValue(), name)
+      await closeDialog()
+    } else {
+      await page.locator('.board-frame').waitFor({ state: 'hidden' })
+      await page.locator('.material[data-itemid="' + childItem + '"]').waitFor()
+      assert.deepEqual(await current(), ['Монтаж'])
+      await button('Кадры').click()
+      await side.locator('.tree-board [aria-current="page"]').waitFor()
+      await page.locator('.board-frame').waitFor({ timeout: 15000 })
+    }
+    await pinned(398)
+  }
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
+  await page.setViewportSize({ width: 1280, height: 860 })
 }
 async function copied(index, text) {
   await pick(copy)
@@ -110,7 +220,7 @@ try {
   await page.goto(db.url)
   await button('Источник').click()
   const card = page.locator('[data-itemid="' + other + '"] .material-body')
-  await card.click({ modifiers: ['Control'] })
+  await card.click({ modifiers: ['ControlOrMeta'] })
   await page.locator('.selected.material').waitFor()
 
   // Right-clicking an inactive project preserves the current page and selection.
@@ -181,6 +291,7 @@ try {
   await pick('Открыть')
   await page.locator('.board-frame').waitFor()
   assert.deepEqual(await current(), ['Кадры'])
+  await checkPinnedBoardMenus(second)
   for (const [board, label] of [
     ['Схема входящих', 'Входящие'],
     ['Общая схема', 'Все материалы'],

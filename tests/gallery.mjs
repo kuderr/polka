@@ -113,14 +113,19 @@ try {
     (id) => document.querySelector('.mat-gallery article')?.dataset.itemid === String(id),
     link
   )
-  await key('Control+k')
+  await key('ControlOrMeta+k')
   await page.locator('.quick-search input').fill('Вертикальный этюд')
   await page.waitForFunction(() => document.querySelectorAll('.mat-gallery article').length === 1)
   await card(photos[5]).waitFor()
   await key('Escape')
   await page.setViewportSize({ width: 360, height: 800 })
   await page.emulateMedia({ colorScheme: 'dark' })
+  // After clearing a filter Chromium can mount the last image just beyond
+  // the preload margin on a phone. Scroll to it like a reader before
+  // asserting the intrinsic size of every picture in the gallery.
+  await card(photos[0]).scrollIntoViewIfNeeded()
   await ready()
+  await page.evaluate(() => window.scrollTo(0, 0))
   await page.reload()
   await gallery.waitFor()
   await page.setViewportSize({ width: 1280, height: 840 })

@@ -1,6 +1,81 @@
 # Polka verification
 
+## Polka 1.5.0 release candidate
+
+On 1 January 2027, a separate macOS ARM64 checkout of PR #1 with the phone menu test and 1.5.0 version changes passed the frontend build, standalone server build, 189 JavaScript tests, 222 Rust library tests and 10 desktop unit tests. The manual network download test remained ignored. The local server, live clients, capture, extension, folder UI and MCP suites passed. Device CLI requires Linux.
+
+[CI on 738c14c](https://github.com/kuderr/polka/actions/runs/53039059622) passed board links but timed out opening the Markdown command in Chromium after resizing to 360 pixels. Nine local repeats and 35 isolated resize cycles did not reproduce that failure. The phone copy test now uses the visible actions button. Desktop coverage retains right-click, and both export suites record error stacks. Copy, export, board links, incoming links and folder/list Trash passed in Chromium, Firefox and WebKit on the candidate. The earlier CI failure's exact cause remains unconfirmed.
+
+The local Chromium site test passed for all eight languages. These checks do not establish native installation or publication. See [GitHub Actions](https://github.com/kuderr/polka/actions/workflows/release.yml) for the corresponding package builds.
+
+## Development after 1.4.0
+
+Local verification on 31 December 2026 used macOS ARM64 (Apple M4 Pro), commit `6bc8804` plus the block-local incoming-link changes. Development builds still carry version 1.4.0. That version string does not identify the published build. No release, merge, installation over the user's app or website deployment was performed.
+
+The [development preview](PREVIEW.md) describes tags, recovery, full Markdown export, board search, directions, board links and expanded MCP access. Libraries use schema 4 and transfer format 4. Back up before migrating and use compatible clients on every device; the published 1.4.0 client cannot receive these libraries. See [transfer compatibility](FOLDERS.md#before-you-transfer-a-library).
+
+### Build and data checks
+
+The frontend and TypeScript build passed, followed by an optimized standalone server with embedded assets. All 222 Rust library tests and 189 JavaScript core tests passed. Desktop unit tests passed 10 cases; the manual network test that downloads a published package remained ignored. Desktop and server Clippy passed with `-D warnings`; Prettier, Rust formatting and `git diff --check` passed. Vite retained warnings about the main chunk size and a module directive.
+
+The server integration scenario passed scoped-key, concurrent-save, file round-trip, restart, corrupt-archive and restore checks. The Linux-only Device CLI scenario was skipped on macOS. An authorized local archive was restored into an isolated profile, compared field by field, exported and restored again. Every attachment's length and SHA-256 matched. Real covers decoded in Chromium, Firefox and WebKit with external requests blocked. The original archive remained unchanged; no screenshots of personal content were saved.
+
+### Browser and integration checks
+
+The final frozen QA17 matrix ran all 68 distinct argument vectors in Chromium, Firefox and WebKit: 204 jobs, with 199 passed, zero failed and five expected skips. No jobs were cancelled or left unrun. Source/test inputs and the optimized server binary remained unchanged throughout the run. The skips were three Linux-only Device CLI invocations on macOS and two extension invocations outside Chromium.
+
+The preceding incoming-link matrix had 197 passes, two failures and five skips. WebKit's complete Markdown export and copy scenarios each recorded a page error, `The provided value is non-finite`, and failed their empty-error assertions; the original logs did not retain a stack. Both scenarios passed one targeted WebKit repeat with an added stack-error listener, the final targeted batch and the final complete matrix. Their cause remains unknown; successful repeats do not establish a fix.
+
+An earlier complete matrix also had 197 passes, two failures and five skips. Its Chromium dropdown-to-folder-dialog focus failure was reproduced and fixed by retaining the menu trigger before its focused item unmounts and passing that origin into the folder dialog. A subsequent targeted batch passed 21 of 21 jobs: motion surfaces, cancelled-dialog safety, sidebar context, detail context, folder view, folder/list Trash and board links in all three engines. It also checked direct pointer/touch selection on a 180-block spatial preview at desktop and phone widths, with negative coordinates, saved covers and contained dialog layout. Those scenarios passed in the latest complete matrix. The earlier Firefox Trash focus failure did not recur, but its cause remains unknown. Its strict assertion now records focus attempts, DOM state and recent focus events on failure; no speculative application fix was added.
+
+An earlier complete matrix also had 197 passes and two failures. Those failures were diagnosed and fixed: WebKit incorrectly accepted `body` as a dialog focus-return target, and the delayed tag-filter close could blur a newly opened search and dismiss its suggestion. WebKit passed the complete card-layout scenario after rebuilding; a controlled delayed-focus Chromium scenario preserved the input and suggestions through the callback. Both scenarios passed in the latest full matrix. The Firefox Trash failure still needs an established cause.
+
+The rebuilt candidate passed 15 of 15 targeted jobs for incoming links, board links, folder/list Trash, complete Markdown export and copy in all three engines. Review had identified focused-badge removal during a same-board refresh and missing count retry. The focus regression was reproduced against the previous build; keeping the same-board snapshot mounted and retrying failed counts through source-list actions fixed both checks.
+
+Incoming-link checks cover an exact count of 125 sources, three filtered pages, board-wide links, removed anchors, keyboard, pointer, ink and touch controls, Focus/direction inertness, navigation and Back, stale revision/board cancellation, refresh focus, count retry and unchanged scenes, versions and camera. A separate generated-data Chromium pass captured desktop/light and 360-pixel/dark indicators and source dialogs; visual inspection found no dialog overflow or overlap with direction badges. No personal content or host clipboard was used.
+
+A preceding targeted batch passed all 24 jobs: motion surfaces, cancelled-dialog safety, long notes, board directions, board links, incoming links, full Markdown copy and detail context in all three engines. Interactive dialog, popover and menu layers close immediately; entrance effects, shelf movement and board camera motion remain. Closed-dialog activation, consecutive Escape handling, loading-to-detail focus return and asynchronous board-arrival focus have regression checks. Browser automation uses generated profiles and an in-memory clipboard.
+
+The matrix includes tags and Trash across eight languages, both themes and narrow/wide layouts, plus complete long-note search/export, capture, recovery, sharing, shortcuts and boards. Earlier overview-focus, narrow-sidebar and close-search failures did not recur in the latest complete run; their original causes were not established. Successful repeats alone do not explain earlier failures.
+
+MCP scenarios passed with the library owner running and stopped: complete reads, all five permission levels, live access changes, dry runs, retry receipts, generation/version checks, atomic entity and board edits, history, recovery and PNG rendering. Full access exposes 36 tools; the published 1.4.0 release has ten. A real Chromium Manifest V3 extension worker passed page and batch capture with optional tags, quotes, screenshots, reconnect and stale-destination checks. The optional tabs permission grant was simulated.
+
+### Native app and local website
+
+An earlier isolated release-mode ARM64 app with a separate bundle identifier was built, ad hoc signed, verified with strict code signing and actually launched on a temporary profile. Its embedded web client passed a WebKit smoke test for tags, a board and ZIP export. That app predates the final motion and focus changes; a new native candidate remains to be verified. This is not native window-input, tray or system-dialog automation. The app is not notarized.
+
+Documentation checks passed for 33 files, 731 references, eight languages and 144 videos. The local website passed Chromium, Firefox and WebKit checks in all eight languages at 19 widths each. An additional 120 browser/language/width combinations checked the development disclosure, version labels, keyboard, layout and no-JavaScript fallback. A separate synthetic walkthrough recorded nine screenshots and a silent video of Focus navigation, local cover previews, incoming links, reciprocal arrows, tag color and complete Markdown copy. Its source and binary hashes stayed unchanged; it used built-in covers, blocked external requests and an in-memory clipboard. These local artifacts are not published test data. Release download links, existing tours and published timing data were preserved. These pages have not been deployed.
+
+### Matched local timing
+
+A locally built 1.4.0 reference at `8990d6f5` and the earlier QA16 optimized candidate opened identical generated libraries in ten alternating AB/BA pairs per size. The machine was an Apple M4 Pro with 24 GiB RAM, macOS ARM64, Node 25.6.1 and Chromium 161.0.8219.4. No other automated browser suite ran during this comparison. Each version's private copy was migrated before timing; previews were off. Opening runs from navigation to the first visible card and two animation frames, with the server and browser already running. These cases contain no tags, long-note fixtures, covers or boards.
+
+| Materials | Reference median / p95, ms | Candidate median / p95, ms | Candidate faster in paired runs |
+| ---: | ---: | ---: | ---: |
+| 10,000 | 99.02 / 136.85 | 97.13 / 100.31 | 8/10 |
+| 50,000 | 144.32 / 147.45 | 143.58 / 183.98 | 7/10 |
+| 100,000 | 235.30 / 246.04 | 167.45 / 169.11 | 10/10 |
+
+With ten samples, nearest-rank p95 is the maximum. The 50,000-card candidate had a slower maximum despite a similar median. At 100,000 cards, repeated search medians were 49.95 and 49.94 ms, and paste medians were 49.92 and 49.84 ms. Each client mounted 63 cards; the initial decoded response fell from 53,055,890 to 37,256,176 bytes. An earlier 20-pair run overlapped other UI checks and is not the source of this table. These are local comparisons, not a cross-platform speed guarantee. Published website measurements remain unchanged.
+
+### Remaining checks
+
+- Establish the causes of the earlier WebKit non-finite page errors in complete Markdown export/copy and Firefox Trash focus-return timeout. Neither recurred in the final complete matrix; retain failed logs and diagnostics rather than treating successful repeats as a fix.
+- Run the current candidate on disposable native Windows and Linux desktops. Windows upgrade/NSIS, WebView2, tray, NTFS locks and Linux Device CLI are not covered by this macOS session. Historical results below apply to the identified older builds only.
+- Check real native save/folder dialogs, system shortcuts and clipboard flows, Intel macOS, downloaded-app Gatekeeper behavior and assistive technology separately. Browser tests mock the clipboard and several native commands.
+- Measure tag-heavy, long-note, cover-heavy and large-board performance on the final candidate separately. Keep the local timing table separate from the published website measurements.
+
+## Website after 1.4.0
+
+The [Pages deployment](https://github.com/kuderr/polka/actions/runs/52848757387) for `e99ddf8` includes nine 60 fps tours per language, three on the home page. Each tour has H.264 and VP9 versions. The storage diagram includes hosting on Linux. The desktop downloads still point to the tagged release.
+
 ## Version 1.4
+
+### Published builds
+
+The [trial run](https://github.com/kuderr/polka/actions/runs/52830169702), [CI](https://github.com/kuderr/polka/actions/runs/52830169659) and [tagged release](https://github.com/kuderr/polka/actions/runs/52834192246) passed for [v1.4.0](https://github.com/kuderr/polka/releases/tag/v1.4.0). Linux CI ran 75 Rust tests. The Windows runner launched the app in WebView2, checked quick capture and tray restore and exercised the installer. The macOS runner checked the DMG and signature and launched the app and its WebKit client. A Debian 12 environment installed the DEB and ran the WebKitGTK app under X11. The Windows binaries are unsigned. The Mac app has an ad hoc signature and lacks notarization.
+
+The nine public downloads matched the release metadata and SHA-256 manifest. The source archive matched all 621 tracked files in the tagged commit. The extension and server archives contained 19 and seven files respectively.
 
 ### Local release checks on Windows x64
 
@@ -10,8 +85,8 @@ The release candidate passed 74 Rust tests and 93 JavaScript unit tests. A clean
 - **Keyboard and accessibility.** Tab skipped dimmed blocks and focus returned after closing cards and menus. In 64 Chromium scans with axe-core 4.14.1 across two widths and both themes, 50 returned no violations. The other 14 flagged open menus and panels for landmarks, document headings or focusable elements under `aria-hidden`. Manual assistive technology testing remains open.
 - **Data.** The server, two clients, browser extension, MCP and concurrent writes ran against temporary profiles. Restore tests covered older archives, a ZIP from 1.3, a 1.4 round trip, ordering, attachments and 100,000 generated cards. A 1.3 reader skips the optional board completion marks. Upgrade receiving clients before restoring or syncing.
 - **SQLite.** In five paired rounds with 100,000 synthetic links, a sparse recursive folder query through MCP took a median 9.05 ms with the covering index and 46.69 ms with the old index. The index used 1.06 MiB more space. On shuffled URL inserts, raising the writer cache target from 2 to 4 MiB reduced SQLite page writes from 66,581 to 19,698 and used about 2.1 MiB more cache. Ordered inserts changed little. Restore timings varied under load, so these results do not establish a wall-clock speedup.
-- **Installers.** The shell installer ran in a Debian 12 guest. Windows PowerShell 5.1 and PowerShell 7 ran the PowerShell installer. Tests used the published 1.3 server archive and temporary directories, checked repeat installation and preserved existing Codex entries. Offline fixtures exercise checksum failures. In a Debian 12 virtual machine with systemd, the Linux service started, served a test library, survived a restart of the user manager and was removed without losing the test note. Conflicts with a busy port, an open library and an unrelated unit were rejected. These tests used a local archive with the actual Linux server. SSH and lingering were outside that test. The public scripts are checked separately after deployment.
-- **Website.** The eight localized editions each include nine GIFs recorded with the built-in demo, including three on the landing page. Settings scenes use a simulated desktop bridge. Chromium, Firefox and WebKit passed the website checks in all eight languages at 19 widths per language. The tests cover the three landing page tours, nine feature tours, nine copyable server commands and static fallbacks without JavaScript. Tests covered pause, replay, zoom, reduced motion, keyboard focus on the folder and opening and closing the eight disclosure panels.
+- **Installers.** The shell installer ran in a Debian 12 guest. Windows PowerShell 5.1 and PowerShell 7 ran the PowerShell installer. Tests used the published 1.3 server archive and temporary directories, checked repeat installation and preserved existing Codex entries. Offline fixtures exercise checksum failures. In a Debian 12 virtual machine with systemd, the Linux service started, served a test library, survived a restart of the user manager and was removed without losing the test note. Conflicts with a busy port, an open library and an unrelated unit were rejected. These tests used a local archive with the actual Linux server. In a separate isolated Debian guest, a real OpenSSH session and local port forwarding opened a test note. After enabling lingering, the service stayed up following the last logout. Disabling lingering restored shutdown on logout. A separate boot reproduced the user unit and linger setting and started the service before any SSH login. These checks used loopback networking and a local archive.
+- **Website at the 1.4.0 tag.** The eight localized editions each included nine GIFs recorded with the built-in demo, including three on the landing page. Settings scenes use a simulated desktop bridge. Chromium, Firefox and WebKit passed the website checks in all eight languages at 19 widths per language. The tests cover the three landing page tours, nine feature tours, nine copyable server commands and static fallbacks without JavaScript. Tests covered pause, replay, zoom, reduced motion, keyboard focus on the folder and opening and closing the eight disclosure panels.
 - **Dependencies.** npm and RustSec audits found no known vulnerabilities in the locked dependencies. RustSec still lists three unmaintained transitive Linux dependencies (`zbus_names`, `zvariant` and `zvariant_derive`).
 
 ### Local timing
@@ -26,9 +101,11 @@ Each of five rounds opened 10,000, 50,000 and 100,000 generated cards in sequenc
 
 The [chart data](../site/measurements.json) records all 15 opening, search and paste measurements from [the load test](../tests/benchmark.mjs). Timings vary with other activity on the machine.
 
-In the current web build, the initial library request runs alongside UI loading. In five alternating pairs at 10,000 cards the median fell from 350 ms to 309 ms. The new build was faster in four pairs. With the library already open, 24 switches between two folders of 5,000 cards took a median 30.4 ms from click through two frames (p95 34.1 ms). No server requests were made during these switches.
+In the 1.4.0 web build, the initial library request runs alongside UI loading. In five alternating pairs at 10,000 cards the median fell from 350 ms to 309 ms. The new build was faster in four pairs. With the library already open, 24 switches between two folders of 5,000 cards took a median 30.4 ms from click through two frames (p95 34.1 ms). No server requests were made during these switches.
 
-Before the startup optimization, a separate comparison alternated the published 1.3 server and a local 1.4 release build over five rounds at 100,000 cards. The first card appeared in 837.8 ms on 1.3 and 866.8 ms on 1.4. Search took 62.3 ms on both. Paste took 84.3 and 84.4 ms respectively. ZIP restore took 2,860.8 and 2,850.4 ms. These two builds were tested on the same host during the same session.
+For a matched comparison, the same Windows machine alternated the public 1.3.0 server and the local 1.4.0 release build five times at each library size. At 10,000 cards, median opening time went from 328.7 to 289.3 ms. At 100,000 it went from 609.1 to 507.6 ms. The 1.4 build opened faster in each of the ten pairs. Search and paste at 100,000 were within one millisecond of 1.3. ZIP restore at 100,000 took 1,443.9 and 1,467.6 ms respectively.
+
+GitHub runner times varied more. The [1.3.0 reference](https://github.com/kuderr/polka/actions/runs/52805298978) opened 100,000 cards in 678.4 ms. The 1.4.0 tagged build measured 644.7 ms. The trial measured 776.1 ms and the separate CI run on the same commit measured 1,044.4 ms. Those runs were on different machines. The website reports the local five-round medians above.
 
 ## Version 1.3
 

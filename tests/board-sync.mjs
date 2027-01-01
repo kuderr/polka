@@ -24,7 +24,7 @@ async function change(page, text) {
   await page.locator('.node-note').first().dblclick()
   const editor = page.getByLabel('Текст на доске')
   await editor.fill(text)
-  await editor.press('Control+Enter')
+  await editor.press('ControlOrMeta+Enter')
 }
 async function check(id, fn) {
   for (let i = 0; i < 80; i++) {

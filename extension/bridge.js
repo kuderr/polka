@@ -41,13 +41,30 @@ export function pageEntry(tab, kind, info = {}) {
   return entry
 }
 
+// Tags are supplied explicitly. Keep spaces inside a name and leave Unicode
+// normalization and matching against the library to Polka.
+export function tagNames(text) {
+  const names = text
+    .split(/[,，、]/u)
+    .map((part) => part.trim())
+    .filter(Boolean)
+  if (text.trim() && !names.length) throw Error(message('invalidTags'))
+  if (names.length > 128) throw Error(message('invalidTags'))
+  return names.map((value) => {
+    const name = value.replace(/^#+/u, '').trim()
+    if (!name || name.startsWith('#') || Array.from(name).length > 100 || /[\p{Cc}]/u.test(name))
+      throw Error(message('invalidTags'))
+    return name
+  })
+}
+
 // A picker, screenshot or video lookup may outlive its original connection.
 // Check the destination again and keep that exact pair for the request.
-export async function sendCurrent(items, expected) {
+export async function sendCurrent(items, expected, tags) {
   const { cfg } = await chrome.storage.local.get('cfg')
   if (!cfg || !expected || cfg.base !== expected.base || cfg.clip !== expected.clip)
     throw Error(message('connectionChanged'))
-  return send(items, cfg)
+  return send(items, cfg, tags)
 }
 
 // Translate errors sent by older local servers. Preserve unexpected details for troubleshooting.
@@ -61,6 +78,8 @@ function failure(status, reason) {
       return message('tooLarge')
     case 'В заметке не хватает места для новой цитаты. Добавьте её отдельно':
       return message('quoteFull')
+    case 'Проверьте теги для сохранения':
+      return message('invalidTags')
     case 'Слишком длинный адрес':
     case 'Нужна ссылка HTTP или HTTPS без логина и пароля':
     case 'Проверьте ссылку':
@@ -71,10 +90,16 @@ function failure(status, reason) {
       return typeof reason === 'string' && reason ? reason : message('notConfirmed')
   }
 }
-export async function send(items, settings) {
+export async function send(items, settings, tags = []) {
   const cfg = settings || (await chrome.storage.local.get('cfg')).cfg
   if (!cfg) throw Error(message('connectFirst'))
-  const payload = items.length ? { items } : { op: 'verify' }
+  // An older server treats any request containing `items` as an ordinary
+  // capture. Use a distinct field so a tagged save cannot lose its tags.
+  const payload = !items.length
+    ? { op: 'verify' }
+    : tags.length
+      ? { op: 'addTagged', tagged_items: items, tag_names: tags }
+      : { items }
   let r
   try {
     r = await fetch(cfg.base + '/api/capture', {
@@ -90,6 +115,8 @@ export async function send(items, settings) {
     throw Error(message('unavailable'))
   }
   const j = await r.json().catch(() => null)
+  if (tags.length && r.status === 400 && j?.error === 'Нужно от 1 до 250 материалов')
+    throw Error(message('tagsUnsupported'))
   const confirmed = items.length
     ? Number.isSafeInteger(j?.count) &&
       j.count >= 0 &&

@@ -1,26 +1,30 @@
 pub mod agents;
 pub mod backup;
 pub mod board;
+mod catalog_response;
+#[cfg(any(test, all(target_os = "linux", feature = "server")))]
+pub mod devices;
 pub mod extension;
 pub mod folder_sync;
 pub mod metadata;
 mod related;
 pub mod store;
+mod tags;
 #[cfg(test)]
 mod tests;
 use anyhow::{Context, Result};
 use axum::{
     body::{Body, Bytes},
-    extract::{DefaultBodyLimit, Path, Query, State},
+    extract::{DefaultBodyLimit, Multipart, Path, Query, State},
     http::{header, HeaderValue, Method, StatusCode, Uri},
     middleware::{from_fn_with_state, Next},
     response::{IntoResponse, Response},
     routing::{get, post},
-    Json, Router,
+    Extension, Json, Router,
 };
 use serde::Deserialize;
 use serde_json::{json, Value};
-use store::{Request, Shared, MB};
+use store::{Request, Shared, Upload, MB};
 use subtle::ConstantTimeEq;
 use tokio::{net::TcpListener, task::spawn_blocking};
 use tower_http::{
@@ -63,13 +67,25 @@ pub async fn listener(addr: &str, fallback: bool) -> Result<TcpListener> {
     }
 }
 pub async fn serve(listener: TcpListener, lib: Shared) -> Result<()> {
+    serve_app(listener, lib.clone(), router(lib)).await
+}
+#[cfg(all(target_os = "linux", feature = "server"))]
+pub async fn serve_standalone(listener: TcpListener, lib: Shared) -> Result<()> {
+    serve_app(
+        listener,
+        lib.clone(),
+        router(lib).layer(Extension(Standalone)),
+    )
+    .await
+}
+async fn serve_app(listener: TcpListener, lib: Shared, app: Router) -> Result<()> {
     let _ = backup::clean_orphans(&lib);
     // A locked session file can block MCP additions, but must never take down the library.
     if agents::announce(&lib, listener.local_addr()?).is_err() {
         eprintln!("Не удалось открыть сеанс MCP. Проверьте права на polka-mcp.session.");
     }
     metadata::start(lib.clone());
-    axum::serve(listener, router(lib)).await?;
+    axum::serve(listener, app).await?;
     Ok(())
 }
 fn router(lib: Shared) -> Router {
@@ -90,7 +106,7 @@ fn router(lib: Shared) -> Router {
         )
         .route(
             "/api/agent",
-            post(agent).layer(DefaultBodyLimit::max(2 * MB)),
+            post(agent).layer(DefaultBodyLimit::max(agents::MAX_REQUEST)),
         )
         .route(
             "/api/capture",
@@ -100,6 +116,10 @@ fn router(lib: Shared) -> Router {
         .route(
             "/api/file",
             post(upload).layer(DefaultBodyLimit::max(128 * MB)),
+        )
+        .route(
+            "/api/tagged-file",
+            post(tagged_upload).layer(DefaultBodyLimit::max(129 * MB)),
         )
         .route("/api/media/{name}", get(media))
         .route("/api/backup", get(archive))
@@ -124,40 +144,141 @@ fn router(lib: Shared) -> Router {
             "default-src 'self'; worker-src 'self' blob:; connect-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; frame-src 'none'; script-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")))
         .with_state(lib)
 }
-async fn auth(State(lib): State<Shared>, req: axum::extract::Request, next: Next) -> Response {
+#[derive(Clone)]
+struct Standalone;
+
+#[derive(Clone)]
+enum Login {
+    Owner,
+    Capture,
+    Agent,
+    #[cfg(any(test, all(target_os = "linux", feature = "server")))]
+    Device {
+        secret: String,
+        capture: bool,
+    },
+}
+impl Login {
+    async fn active(&self, _lib: &Shared) -> bool {
+        match self {
+            #[cfg(any(test, all(target_os = "linux", feature = "server")))]
+            Self::Device { secret, capture } => devices::active(&_lib.root, secret, *capture).await,
+            _ => true,
+        }
+    }
+    fn key<'a>(&'a self, lib: &'a Shared) -> Option<&'a str> {
+        match self {
+            Self::Owner => Some(&lib.key),
+            #[cfg(any(test, all(target_os = "linux", feature = "server")))]
+            Self::Device {
+                secret,
+                capture: false,
+            } => Some(secret),
+            _ => None,
+        }
+    }
+}
+fn unauthorized() -> Response {
+    (
+        StatusCode::UNAUTHORIZED,
+        Json(json!({"error":"Проверьте ключ подключения"})),
+    )
+        .into_response()
+}
+fn forbidden() -> Response {
+    (
+        StatusCode::FORBIDDEN,
+        Json(json!({"error":"Для этой операции нужен ключ владельца"})),
+    )
+        .into_response()
+}
+async fn auth(State(lib): State<Shared>, mut req: axum::extract::Request, next: Next) -> Response {
     let key = req
         .headers()
         .get(header::AUTHORIZATION)
         .and_then(|v| v.to_str().ok())
         .and_then(|s| s.strip_prefix("Bearer "))
         .unwrap_or("");
-    let expected = match req.uri().path() {
-        "/api/capture" => &lib.clip,
-        "/api/agent" => &lib.agent_key,
-        _ => &lib.key,
-    };
-    if key.len() != 64 || !bool::from(key.as_bytes().ct_eq(expected.as_bytes())) {
-        return (
-            StatusCode::UNAUTHORIZED,
-            Json(json!({"error":"Проверьте ключ подключения"})),
-        )
-            .into_response();
+    let path = req.uri().path();
+    if key.len() != 64 {
+        return unauthorized();
     }
+    // The local session credential selects the maximum capability. A
+    // request body may never promote a read-only or legacy connection.
+    if path == "/api/agent" {
+        let Some(access) = agents::authenticate(&lib, key) else {
+            return unauthorized();
+        };
+        req.extensions_mut().insert(access);
+        req.extensions_mut().insert(Login::Agent);
+        return next.run(req).await;
+    }
+    let (expected, role) = match path {
+        "/api/capture" => (&lib.clip, Login::Capture),
+        _ => (&lib.key, Login::Owner),
+    };
+    let login = if bool::from(key.as_bytes().ct_eq(expected.as_bytes())) {
+        role
+    } else {
+        #[cfg(any(test, all(target_os = "linux", feature = "server")))]
+        {
+            if req.extensions().get::<Standalone>().is_none() || !store::valid_hash(key) {
+                return unauthorized();
+            }
+            let login = Login::Device {
+                secret: key.to_owned(),
+                capture: path == "/api/capture",
+            };
+            if !login.active(&lib).await {
+                return unauthorized();
+            }
+            if !matches!(
+                path,
+                "/api/rpc"
+                    | "/api/link-preview"
+                    | "/api/connection"
+                    | "/api/capture"
+                    | "/api/file"
+                    | "/api/tagged-file"
+                    | "/api/backup"
+            ) && !path.starts_with("/api/media/")
+            {
+                return forbidden();
+            }
+            login
+        }
+        #[cfg(not(any(test, all(target_os = "linux", feature = "server"))))]
+        return unauthorized();
+    };
+    req.extensions_mut().insert(login);
     next.run(req).await
 }
 #[derive(Deserialize)]
 struct Pass {
     pass: String,
 }
-async fn unlock(State(lib): State<Shared>, Json(data): Json<Pass>) -> Response {
-    let response = if lib.redeem(&data.pass) {
-        Json(json!({"key":lib.key})).into_response()
-    } else {
-        (
+async fn unlock(
+    State(lib): State<Shared>,
+    standalone: Option<Extension<Standalone>>,
+    Json(data): Json<Pass>,
+) -> Response {
+    let login = lib.redeem(&data.pass);
+    let key = match &login {
+        Some(login)
+            if (matches!(login, Login::Owner) || standalone.is_some())
+                && login.active(&lib).await =>
+        {
+            login.key(&lib)
+        }
+        _ => None,
+    };
+    let response = match key {
+        Some(key) => Json(json!({"key":key})).into_response(),
+        None => (
             StatusCode::UNAUTHORIZED,
             Json(json!({"error":"Ссылка устарела. Откройте сайт заново из настроек Polka."})),
         )
-            .into_response()
+            .into_response(),
     };
     ([(header::CACHE_CONTROL, "no-store")], response).into_response()
 }
@@ -224,52 +345,162 @@ where
         Err(_) => error("Не удалось выполнить операцию"),
     }
 }
-async fn agent(State(lib): State<Shared>, Json(data): Json<agents::Action>) -> Response {
-    run(move || agents::execute(&lib, data)).await
+async fn agent(
+    State(lib): State<Shared>,
+    Extension(access): Extension<agents::Access>,
+    Json(data): Json<agents::Action>,
+) -> Response {
+    match spawn_blocking(move || agents::execute_with_access(&lib, data, access)).await {
+        Ok(Ok(result)) => Json(result).into_response(),
+        Ok(Err(err)) => (StatusCode::BAD_REQUEST, Json(agents::error(&err))).into_response(),
+        Err(_) => error("Не удалось выполнить операцию"),
+    }
 }
-async fn rpc(State(lib): State<Shared>, Json(data): Json<Request>) -> Response {
+async fn rpc(
+    State(lib): State<Shared>,
+    Extension(login): Extension<Login>,
+    Json(data): Json<Request>,
+) -> Response {
+    // Recheck after receiving a body and after long polling. A connection
+    // established before revocation must not authorize later requests.
+    if !login.active(&lib).await {
+        return unauthorized();
+    }
+    if !matches!(login, Login::Owner)
+        && !matches!(
+            data.op.as_str(),
+            "state"
+                | "navigation"
+                | "watch"
+                | "openWeb"
+                | "usages"
+                | "bodySearch"
+                | "cardBody"
+                | "board"
+                | "boardBacklinks"
+                | "arrange"
+                | "saveBoard"
+                | "renameBoard"
+                | "deleteBoard"
+                | "trashBoard"
+                | "restoreBoard"
+                | "purgeBoard"
+                | "add"
+                | "folder"
+                | "deleteFolder"
+                | "restoreGroup"
+                | "purgeGroup"
+                | "createTag"
+                | "setMaterialTags"
+                | "addMaterialTagGroups"
+                | "updateTag"
+                | "mergeTags"
+                | "deleteTag"
+                | "restoreTag"
+                | "edit"
+                | "move"
+                | "moveBack"
+                | "trash"
+                | "purge"
+                | "missingCovers"
+                | "retry"
+                | "plan"
+                | "deletePlan"
+                | "addSteps"
+                | "removeSteps"
+                | "done"
+                | "order"
+        )
+    {
+        return forbidden();
+    }
+    if data.op == "openWeb" {
+        return run(move || lib.open_web(login)).await;
+    }
     if data.op == "watch" {
-        return Json(lib.watch(data.since, &data.instance).await).into_response();
+        let response = lib.watch(data.since, &data.instance).await;
+        if !login.active(&lib).await {
+            return unauthorized();
+        }
+        return Json(response).into_response();
     }
     if matches!(data.op.as_str(), "state" | "navigation") {
-        return run_json(move || lib.catalog_bytes(&data)).await;
+        return catalog_response::serve(lib, data, login).await;
     }
     run(move || lib.execute(data)).await
 }
-async fn connection(State(lib): State<Shared>) -> Json<Value> {
-    Json(json!({"clip":&lib.clip,"app":"polka","v":1}))
+async fn connection(State(lib): State<Shared>, Extension(login): Extension<Login>) -> Response {
+    let clip = match login {
+        Login::Owner => lib.clip.clone(),
+        #[cfg(any(test, all(target_os = "linux", feature = "server")))]
+        Login::Device {
+            secret,
+            capture: false,
+        } => devices::clip_key(&secret),
+        _ => return unauthorized(),
+    };
+    Json(json!({"clip":clip,"app":"polka","v":1})).into_response()
 }
-async fn capture(State(lib): State<Shared>, Json(data): Json<Request>) -> Response {
-    if data.op == "verify" {
-        return Json(json!({"ok":true})).into_response();
+async fn capture(
+    State(lib): State<Shared>,
+    Extension(login): Extension<Login>,
+    Json(data): Json<extension::Capture>,
+) -> Response {
+    if !login.active(&lib).await {
+        return unauthorized();
     }
-    run(move||{
-        anyhow::ensure!(!data.items.is_empty()&&data.items.len()<=250,"Нужно от 1 до 250 материалов");
-        let value=lib.execute(Request{op:"add".into(),items:data.items,..Default::default()})?;
-        Ok(json!({"count":value["count"],"repeated":value["duplicates"].as_array().map(|a|a.len()).unwrap_or_default()}))
-    }).await
+    run(move || extension::save(&lib, data)).await
 }
-#[derive(Default, Deserialize)]
-#[serde(default)]
-struct Upload {
-    folder: i64,
-    plan: i64,
-    name: String,
-    cover: i64,
-    generation: String,
+async fn upload(
+    State(app): State<Shared>,
+    Extension(login): Extension<Login>,
+    Query(query): Query<Upload>,
+    data: Bytes,
+) -> Response {
+    if !login.active(&app).await {
+        return unauthorized();
+    }
+    run(move || app.upload_to(&query, &data)).await
 }
-async fn upload(State(app): State<Shared>, Query(query): Query<Upload>, data: Bytes) -> Response {
-    run(move || {
-        app.upload_checked(
-            query.folder,
-            &query.name,
-            query.cover,
-            &data,
-            query.plan,
-            &query.generation,
-        )
-    })
-    .await
+
+// Keep tag names out of the URL. The separate endpoint makes an older
+// server fail the upload, so it cannot save a file without the chosen tags.
+async fn tagged_upload(
+    State(app): State<Shared>,
+    Extension(login): Extension<Login>,
+    mut form: Multipart,
+) -> Response {
+    let Ok(Some(meta)) = form.next_field().await else {
+        return error("Проверьте список тегов");
+    };
+    if meta.name() != Some("metadata") {
+        return error("Проверьте список тегов");
+    }
+    let Ok(body) = meta.bytes().await else {
+        return error("Проверьте список тегов");
+    };
+    if body.len() > 128 * 1024 {
+        return error("Проверьте список тегов");
+    }
+    let Ok(destination) = serde_json::from_slice::<Upload>(&body) else {
+        return error("Проверьте список тегов");
+    };
+    let Ok(Some(file)) = form.next_field().await else {
+        return error("Нужен непустой файл до 128 МБ");
+    };
+    if file.name() != Some("file") {
+        return error("Нужен непустой файл до 128 МБ");
+    }
+    let Ok(data) = file.bytes().await else {
+        return error("Нужен непустой файл до 128 МБ");
+    };
+    if !matches!(form.next_field().await, Ok(None)) {
+        return error("Неверная команда");
+    }
+    if !login.active(&app).await {
+        return unauthorized();
+    }
+    run(move || app.upload_to(&destination, &data)).await
 }
 async fn media(State(lib): State<Shared>, Path(name): Path<String>) -> Response {
     let Ok(path) = lib.file(&name) else {

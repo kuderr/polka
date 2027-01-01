@@ -13,10 +13,12 @@ export const clients = {
   json: 'JSON',
 }
 export type McpClient = keyof typeof clients
+export const accessLevels = ['read', 'read_add', 'read_write', 'full'] as const
 export type Launcher = {
   command: string
   windows: boolean
   readOnly: boolean
+  access?: (typeof accessLevels)[number]
   profile?: string
 }
 
@@ -41,8 +43,13 @@ export const checkPrompt = () =>
 export function clientName(id: string | null): McpClient {
   return id && Object.hasOwn(clients, id) ? (id as McpClient) : 'codex'
 }
-export function connectionFor(client: McpClient, { command, windows, readOnly, profile }: Launcher) {
-  const args = ['--mcp', ...(readOnly ? ['--read-only'] : [])]
+export function connectionFor(client: McpClient, { command, windows, readOnly, access, profile }: Launcher) {
+  const args = ['--mcp']
+  if (readOnly) args.push('--read-only')
+  else if (access !== undefined) {
+    if (!accessLevels.includes(access)) throw new Error('Invalid MCP access')
+    args.push('--access', access)
+  }
   const env = profile ? { POLKA_DATA: profile } : undefined
   const server = { command, args, ...(env && { env }) }
   const value = { mcpServers: { polka: server } }

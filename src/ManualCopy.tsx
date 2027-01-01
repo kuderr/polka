@@ -7,12 +7,14 @@ import { tr } from './i18n.ts'
 // Only explicitly requested exports use this fallback. Never put a connection
 // key in this dialog, and discard the temporary text as soon as it closes.
 const eventName = 'polka-copy-manually'
-export async function copyOrSelect(text: string) {
+export async function copyOrSelect(text: string, active: () => boolean = () => true) {
+  if (!active()) return false
   try {
     await copy(text)
-    return true
+    // An accepted clipboard write cannot be recalled; only its UI is gated.
+    return active()
   } catch {
-    window.dispatchEvent(new CustomEvent(eventName, { detail: text }))
+    if (active()) window.dispatchEvent(new CustomEvent(eventName, { detail: text }))
     return false
   }
 }

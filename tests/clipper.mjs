@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 import { pageEntry } from '../extension/bridge.js'
 import { atTime, readTime } from '../extension/video.js'
-import { fresh, start, wait } from './fixture.mjs'
+import { fresh, start, wait, result } from './fixture.mjs'
 
 export function checkSelection() {
   const tab = { title: 'Page', url: 'https://demo.example.test/page' }
@@ -20,10 +20,109 @@ export function checkSelection() {
   assert.deepEqual(pageEntry(tab, 'image', info), { url: info.srcUrl })
 }
 
+// Exercise the real options page with a localhost tab (covered by the built-in
+// host permission). The context-menu handler is exercised by the Node tests.
+export async function checkTaggedPage(ctx, page, worker, server, msg) {
+  const source = await ctx.newPage()
+  const review = await ctx.newPage()
+  const url = server.base + '/?tagged=one'
+  try {
+    await source.goto(url)
+    await source.evaluate(() => {
+      document.title = 'Lighting lesson'
+    })
+    const tabId = await worker.evaluate(
+      async (url) => (await chrome.tabs.query({ currentWindow: true })).find((tab) => tab.url === url)?.id,
+      url
+    )
+    assert(Number.isInteger(tabId))
+    const sends = []
+    review.on('request', (r) => {
+      if (r.url().startsWith(server.base + '/api/')) sends.push(new URL(r.url()).pathname)
+    })
+    const open = async () => {
+      await review.goto(page.url() + '?save=' + tabId)
+      await review.locator('#tags').waitFor()
+      assert.equal(review.url(), page.url())
+    }
+    await review.setViewportSize({ width: 360, height: 780 })
+    await review.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' })
+    await open()
+    assert(await review.locator('#list').isHidden())
+    assert.equal(await review.locator('#tabs [title]').getAttribute('title'), url)
+    assert(await review.locator('#tags').evaluate((input) => input === document.activeElement))
+    await review.locator('#tags').fill('x'.repeat(101))
+    await review.locator('#send').click()
+    await review.getByText(await msg('invalidTags'), { exact: true }).waitFor()
+    assert.equal(await review.locator('#tags').inputValue(), 'x'.repeat(101))
+    assert.deepEqual(sends, [])
+    await review.locator('#tags').fill('world, #３Ｄ')
+    assert(await review.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    await review.screenshot({ path: path.join(result, 'extension-tags-mobile.png') })
+    await review.locator('#tags').press('Enter')
+    await review.getByText(await msg('added', '1'), { exact: true }).waitFor()
+    await open()
+    await review.locator('#tags').fill('Never add to duplicates')
+    await review.locator('#send').click()
+    await review
+      .locator('#status')
+      .filter({ hasText: await msg('repeated', '1') })
+      .waitFor()
+    assert.deepEqual(sends, ['/api/capture', '/api/capture'])
+    const state = await server.rpc('state')
+    const id = state.items.find((i) => i.url === url)?.id
+    const tags = state.itemTags.filter(([item]) => item === id).map(([, tag]) => tag)
+    assert.deepEqual(
+      state.tags
+        .filter((t) => tags.includes(t.id))
+        .map((t) => t.name)
+        .sort(),
+      ['World', '３Ｄ']
+    )
+    assert.equal(state.tags.length, 3)
+    const request = (path, data) =>
+      fetch(server.base + '/api/' + path, {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + server.clip, 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      })
+    assert.deepEqual(await (await request('capture', { op: 'verify' })).json(), { ok: true })
+    for (const [path, data] of [
+      ['rpc', { op: 'navigation' }],
+      ['rpc', { op: 'setMaterialTags', ids: [id], mode: 'remove', tag_ids: tags }],
+      ['tagged-file', {}],
+    ])
+      assert.equal((await request(path, data)).status, 401)
+    for (const data of [
+      { items: [{ url, tag_ids: tags }] },
+      { op: 'addTagged', tag_names: ['World'], tagged_items: [{ url }], tag_ids: tags },
+      { op: 'addTagged', tag_names: ['X'], tagged_items: [{ url, tag_names: ['Y'] }] },
+      { op: 'addTagged', tag_names: ['#'], tagged_items: [{ url }] },
+    ]) {
+      const r = await request('capture', data)
+      assert([400, 422].includes(r.status))
+      assert(!(await r.text()).includes('Свет и тень'))
+    }
+    assert.equal((await server.rpc('state')).rev, state.rev)
+    assert(!(await worker.evaluate(() => chrome.permissions.getAll())).permissions.includes('tabs'))
+    assert.equal(
+      await worker.evaluate(async () =>
+        JSON.stringify(await chrome.storage.local.get(null)).includes('３Ｄ')
+      ),
+      false
+    )
+  } finally {
+    await review.close()
+    await source.close()
+    await page.bringToFront()
+  }
+}
+
 export async function checkReconnect(ctx, page, server, msg) {
   const before = (await server.rpc('state')).items.length
   await page.locator('#list').click()
   await page.locator('#tabs input').first().check()
+  await page.locator('#tags').fill('Do not cross libraries')
   const other = await start(await fresh())
   let settings
   try {
@@ -33,6 +132,7 @@ export async function checkReconnect(ctx, page, server, msg) {
     await settings.locator('#unlink').click()
     await page.locator('#pairing').waitFor()
     assert.equal(await page.locator('#tabs input').count(), 0)
+    assert.equal(await page.locator('#tags').inputValue(), '')
     await settings.locator('#key').fill(other.base + '/#clip=' + other.clip)
     await settings.locator('#connect').click()
     await page.getByText(other.base, { exact: true }).waitFor()
@@ -66,6 +166,7 @@ export async function checkReconnect(ctx, page, server, msg) {
     await page.locator('#send').click()
     await page.getByText(await msg('added', '1'), { exact: true }).waitFor()
     assert.equal((await other.rpc('state')).items.length, 1)
+    assert.deepEqual((await other.rpc('state')).tags, [])
     assert.equal((await server.rpc('state')).items.length, before)
     await page.locator('#unlink').click()
     await settings.locator('#pairing').waitFor()

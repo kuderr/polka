@@ -975,6 +975,83 @@ kbd {
 .intro p {
   max-width: 365px;
 }
+.release-label,
+.intro > .release-label,
+.article-intro > .release-label {
+  margin: 0 0 14px;
+  font-size: 13px;
+  font-weight: 540;
+  line-height: 1.6;
+  letter-spacing: -0.01em;
+  color: var(--green);
+}
+.article-intro > .release-label {
+  margin: 22px 0 0;
+}
+.release-label a {
+  display: inline-block;
+  margin-left: 10px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.development-preview {
+  margin-top: 28px;
+  border-block: 1px solid var(--rule);
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--mid);
+  scroll-margin-top: 24px;
+}
+.development-preview > summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 14px 0;
+  cursor: pointer;
+  list-style: none;
+}
+.development-preview > summary::-webkit-details-marker {
+  display: none;
+}
+.development-preview > summary > span {
+  min-width: 0;
+  flex: 1;
+}
+.development-preview .preview-title {
+  display: block;
+  color: var(--ink);
+  font-weight: 580;
+}
+.development-preview .preview-status {
+  display: block;
+  font-size: 12px;
+  color: var(--quiet);
+}
+.development-preview > summary > svg {
+  flex: none;
+}
+.development-preview[open] > summary > svg {
+  transform: rotate(180deg);
+}
+.development-preview .preview-content {
+  padding: 12px 0 18px;
+}
+.development-preview .preview-content p {
+  font-size: inherit;
+  line-height: inherit;
+}
+.development-preview ul {
+  padding-left: 18px;
+  margin: 14px 0;
+  list-style: disc;
+}
+.development-preview li + li {
+  margin-top: 7px;
+}
+.development-preview .preview-warning {
+  font-size: 13px;
+}
 .sub-links {
   flex-wrap: wrap;
   gap: 12px 24px;

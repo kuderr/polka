@@ -142,7 +142,7 @@ async function resizeTree() {
   await page.reload()
   await grid.waitFor()
   assert.equal(await toggle.getAttribute('aria-expanded'), 'false')
-  await key('Control+b')
+  await key('ControlOrMeta+b')
   await desktop.waitFor()
 }
 
@@ -210,7 +210,7 @@ try {
   await resizeTree()
   const checkAnchor = await anchor()
   await checkAnchor()
-  await key('Control+b')
+  await key('ControlOrMeta+b')
   await desktop.waitFor({ state: 'hidden' })
   await checkAnchor()
   await toggle.click()

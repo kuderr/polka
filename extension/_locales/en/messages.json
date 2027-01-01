@@ -11,6 +11,12 @@
   "save": {
     "message": "Save page"
   },
+  "saveTagged": {
+    "message": "Save page with tags…"
+  },
+  "close": {
+    "message": "Close"
+  },
   "screenshot": {
     "message": "Save page with screenshot"
   },
@@ -93,6 +99,21 @@
   },
   "send": {
     "message": "Add selected"
+  },
+  "tags": {
+    "message": "Tags (optional)"
+  },
+  "tagHelp": {
+    "message": "Separate tags with commas. Only new cards get these tags."
+  },
+  "invalidTags": {
+    "message": "Check the names. Use up to 128 tags with up to 100 characters each."
+  },
+  "tagsUnsupported": {
+    "message": "This version of Polka doesn’t support tags. Update Polka or clear the tags and try again."
+  },
+  "pageUnavailable": {
+    "message": "This page is unavailable or may contain sign-in details."
   },
   "checking": {
     "message": "Checking connection…"

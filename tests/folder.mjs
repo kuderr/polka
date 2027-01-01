@@ -15,7 +15,7 @@ const button = (label, root = dialog()) => root.getByRole('button', { name: tr(l
 const shot = (label) => page.screenshot({ path: path.join(result, 'folder-' + label + '.png') })
 async function settings() {
   await button('Попробовать на примере Unreal Engine', page).waitFor()
-  await page.keyboard.press('Control+,')
+  await page.keyboard.press('ControlOrMeta+,')
   await button('Библиотека').click()
 }
 async function fit() {
@@ -62,6 +62,7 @@ async function desktop(language, width) {
             if (args.action === 'disconnect') return (saved = { state: 'off' })
             if (args.action === 'connect' && window.step === 'cancel') return null
             if (window.step === 'missing') throw 'folder_missing'
+            if (window.step === 'unsupported') throw 'unsupported'
             if (window.step === 'changed' && args.action === 'resolve') throw 'conflict_changed'
             if (window.step === 'resolve' && args.action === 'resolve') {
               if (args.id !== '328946dfa' || !args.allowPull) throw Error('unexpected branch')
@@ -125,6 +126,14 @@ try {
     await dialog()
       .getByText(/sync-conflicts/)
       .waitFor()
+    await step('unsupported')
+    await button('Проверить сейчас').click()
+    await dialog()
+      .getByRole('alert')
+      .filter({
+        hasText: tr('Обнови Polka, чтобы прочитать эту папку. Данные на компьютере остались без изменений.'),
+      })
+      .waitFor()
     await fit()
     if (language === 'ru') {
       await step('missing')
@@ -156,9 +165,52 @@ try {
     assert.ok(calls.some((c) => c.action === 'resolve' && c.allowPull && c.id === '328946dfa'))
     await page.close()
   }
+  // An otherwise empty library may still own recoverable boards or tags.
+  await chooseLanguage('ru', false)
+  page = await browser.newPage({
+    locale: 'ru-RU',
+    reducedMotion: 'reduce',
+    viewport: { width: 360, height: 760 },
+  })
+  page.setDefaultTimeout(7500)
+  page.on('pageerror', (e) => errors.push(e.message))
+  const backupPage = async () => {
+    if (page.url() === 'about:blank') await page.goto(await db.link())
+    else await page.reload()
+    await button('Попробовать на примере Unreal Engine', page).waitFor()
+    await page.keyboard.press('ControlOrMeta+,')
+    await button('Резервная копия').click()
+    await dialog()
+      .getByText(/нужен формат 4/)
+      .waitFor()
+    await fit()
+  }
+  await backupPage()
+  const restore = button('Восстановить')
+  assert.ok(await restore.isEnabled())
+  const state = await db.rpc('state', { incremental: true })
+  const generation = state.generation ?? state.identity
+  const board = await db.rpc('saveBoard', { generation, name: 'Проба', scene: { nodes: [], edges: [] } })
+  await db.rpc('trashBoard', { generation, id: board.id, version: board.version })
+  await backupPage()
+  assert.ok(await restore.isDisabled())
+  const [removed] = (await db.rpc('state')).trashedBoards
+  await db.rpc('purgeBoard', { generation, id: removed.id, version: removed.version })
+  await restore.and(page.locator(':enabled')).waitFor()
+  const group = await db.rpc('folder', { name: 'Проект', generation })
+  await db.rpc('deleteFolder', { id: group.id, generation })
+  await backupPage()
+  assert.ok(await restore.isDisabled())
+  const [folder] = (await db.rpc('state')).entityTrash.folders
+  await db.rpc('purgeGroup', { generation, mode: 'folder', id: folder.id, version: folder.version })
+  await restore.and(page.locator(':enabled')).waitFor()
+  await db.rpc('createTag', { generation, name: 'Практика' })
+  await restore.and(page.locator(':disabled')).waitFor()
+  assert.ok(await button('Сохранить ZIP').isEnabled())
+  await page.close()
   assert.deepEqual(errors, [])
   console.log(
-    'FOLDER UI PASS · 8 languages, native-only picker, cancel, conflict, stale choice, missing disk and disconnect'
+    'FOLDER UI PASS · 8 languages, native-only picker, cancel, conflict, stale choice, missing disk, incompatible version, disconnect and ZIP restore guard'
   )
 } catch (error) {
   await shot('error')

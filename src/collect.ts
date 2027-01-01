@@ -1,5 +1,5 @@
 import { tr } from './i18n.ts'
-import { parseInput, sensitive, type Entry } from './model.ts'
+import { parseInput, sensitive, type Entry, type TagAssignment } from './model.ts'
 
 export type Draft = Entry | File
 export type Session = { until: number; mode: 'links' | 'all'; drafts: Draft[]; status: string }
@@ -15,6 +15,9 @@ async function fingerprint(input: string | File) {
 // The only clock that calls the reader is owned by an explicit, time-limited session.
 export class Collector {
   value: Session = initialSession
+  // Closing the review panel can leave capture running. Keep its choices in
+  // the same volatile session as the drafts, never in editor recovery.
+  review?: { generation?: string; folder: number; excluded: number[]; tags: TagAssignment }
   private timer?: ReturnType<typeof setTimeout>
   private guard = 0
   private seen = new Set<string>()
@@ -34,16 +37,22 @@ export class Collector {
     this.guard++
     clearTimeout(this.timer)
     this.seen.clear()
+    if (!this.value.drafts.length) this.review = undefined
     this.put({ until: 0, status: reason })
   }
   clear() {
     this.stop('')
+    this.review = undefined
     this.bytes = 0
     this.put({ drafts: [] })
   }
   remove(i: number) {
     const d = this.value.drafts[i]
-    if (d && isFile(d)) this.bytes -= d.size
+    if (!d) return
+    if (isFile(d)) this.bytes -= d.size
+    if (!this.value.until && this.value.drafts.length === 1) this.review = undefined
+    else if (this.review)
+      this.review.excluded = this.review.excluded.filter((k) => k !== i).map((k) => (k > i ? k - 1 : k))
     this.put({ drafts: this.value.drafts.filter((_, k) => k !== i) })
   }
   start(mode: 'links' | 'all', duration = 5 * 60 * 1000) {

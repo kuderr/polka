@@ -55,3 +55,24 @@ export function markDone(scene: Scene, ids: ReadonlySet<string>, done: boolean):
   }
   return nodes ? { ...scene, nodes } : scene
 }
+
+// A plain connector can be walked either way. Multiple ports between the
+// same two blocks still represent one choice, with all distinct captions.
+export function neighbors(scene: Scene, root: string, previous: boolean) {
+  const links = new Map<string, Set<string>>()
+  for (const edge of scene.edges) {
+    const source = previous ? edge.to : edge.from
+    const target = previous ? edge.from : edge.to
+    const id =
+      source === root || edge.id === root ? target : edge.plain && target === root ? source : undefined
+    if (!id || id === root) continue
+    const labels = links.get(id) ?? new Set<string>()
+    if (edge.text?.trim()) labels.add(edge.text.trim())
+    links.set(id, labels)
+  }
+  if (!links.size) return []
+  return scene.nodes
+    .filter((node) => links.has(node.id) && node.kind !== 'ink')
+    .sort((a, b) => a.y - b.y || a.x - b.x || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+    .map((node) => ({ node, label: [...links.get(node.id)!].join(' · ') }))
+}

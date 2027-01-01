@@ -17,6 +17,7 @@ import {
   all,
   label,
   applyChanges,
+  releaseSearchText,
   type Destination,
   type Place,
   type Library,
@@ -25,8 +26,9 @@ import {
 } from './model'
 import { Collector, initialSession, type Draft, isFile } from './collect'
 import { resumeOrder } from './shelfOrder'
-import { watchLibrary } from './watchLibrary'
+import { LibraryActivity, watchLibrary } from './watchLibrary'
 import type { Startup } from './prefetch'
+import type { BoardDocument } from './board/document'
 
 export const HOTKEY = 'CommandOrControl+Shift+Space'
 export const savedKey = () => localStorage.getItem('polka.shortcut') ?? HOTKEY
@@ -50,9 +52,11 @@ export function useLibrary(
   reveal: (id: number) => void,
   relocate: (ids: number[]) => void,
   added?: (ids: number[], d: Destination, point?: DropPoint) => void,
-  initial?: Startup
+  initial?: Startup,
+  assignTags?: (ids: number[]) => void
 ) {
   const [connection, setApi] = useState<Api>()
+  const [activity] = useState(() => new LibraryActivity())
   const [paused, pause] = useState(false)
   const [error, setError] = useState('')
   const [offline, setOffline] = useState('')
@@ -60,6 +64,7 @@ export function useLibrary(
   // Bind callbacks, queued board saves and upload batches to their original
   // generation. Switching a folder must never silently retarget an edit.
   const generation = lib.generation ?? lib.identity
+  useEffect(() => activity.whileVisible(() => releaseSearchText), [activity, generation])
   const api = useMemo(
     () => connection && (generation ? client(connection.conn, generation) : connection),
     [connection, generation]
@@ -72,6 +77,7 @@ export function useLibrary(
   const [hotkeyError, setHotkeyError] = useState('')
   const [uploading, setUploading] = useState('')
   const current = useRef(empty)
+  const activeBoardDocument = useRef<BoardDocument | null>(null)
   // A one-shot navigation target. It is intentionally not persisted with the place.
   const [targetItem, target] = useState(0)
   const go = useCallback((p: Place, focus = 0) => {
@@ -164,31 +170,38 @@ export function useLibrary(
     if (paused) {
       // Preserve the draft in a connected browser where the desktop cannot
       // inspect the open editor. Resume as soon as the user closes it.
-      const id = setInterval(() => {
-        if (canReplaceLibrary()) {
-          clearInterval(id)
-          pause(false)
-          void refresh(api, true)
+      return activity.whileVisible((resumed) => {
+        const check = () => {
+          if (canReplaceLibrary()) {
+            clearInterval(id)
+            pause(false)
+            void refresh(api, true)
+          }
         }
-      }, 700)
-      return () => clearInterval(id)
+        const id = setInterval(check, 700)
+        if (resumed) check()
+        return () => clearInterval(id)
+      })
     }
     return watchLibrary(
       api,
       () => current.current,
       () => refresh(api),
-      queued ? 1200 : 3800
+      queued ? 1200 : 3800,
+      activity
     )
-  }, [api, queued, !!lib.rev, lib.instance, refresh, paused, openingDemo])
+  }, [api, queued, !!lib.rev, lib.instance, refresh, paused, openingDemo, activity])
   useEffect(() => {
     if (!native || quickMode) return
     void registerKey(savedKey()).catch(() => setHotkeyError('Сочетание занято. Выбери другое в настройках.'))
     const listeners = import('@tauri-apps/api/event').then(({ listen }) =>
       Promise.all([
         listen('polka-pause', () => {
+          activity.setTray(true)
           if (collector.value.until) collector.stop(tr('Сбор приостановлен при закрытии окна'))
         }),
         listen('polka-refresh', () => {
+          activity.setTray(false)
           window.dispatchEvent(new Event('focus'))
         }),
       ])
@@ -221,13 +234,20 @@ export function useLibrary(
       onClick: () => void run(() => rpc('trash', { ids, trashed: true })),
     }
     const organize = ids.length > 0 && !destination.folder && !destination.plan && lib.folders.length > 0
+    const tag =
+      ids.length &&
+      !organize &&
+      lib.tags &&
+      assignTags &&
+      !destination.tag_ids?.length &&
+      !destination.tag_names?.length
+        ? { label: tr('Теги'), onClick: () => assignTags(ids) }
+        : undefined
     savedToast.current = toast.success(message, {
-      cancel: organize ? discard : undefined,
+      cancel: organize || tag ? discard : undefined,
       action: organize
         ? { label: tr('В папку'), onClick: () => relocate(ids) }
-        : ids.length
-          ? discard
-          : undefined,
+        : (tag ?? (ids.length ? discard : undefined)),
     })
   }
   async function submit(data: Draft[], d = dest(place), silent = false, point?: DropPoint) {
@@ -452,6 +472,7 @@ export function useLibrary(
   )
   return {
     api: api!,
+    activity,
     error: translatedError(error),
     offline,
     lib: view,
@@ -476,6 +497,7 @@ export function useLibrary(
     trash,
     undoTrash,
     latest: () => current.current,
+    activeBoardDocument,
     addPlan,
     example,
     openingDemo,

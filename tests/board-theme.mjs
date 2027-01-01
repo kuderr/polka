@@ -187,7 +187,7 @@ try {
   await page.mouse.up()
   assert.deepEqual(await read(), initial, 'Changing the theme or exporting must not edit a saved board')
 
-  await page.keyboard.press('Control+a')
+  await page.keyboard.press('ControlOrMeta+a')
   await button('Фиолетовый').click()
   const updated = await after(initial.version)
   const [note, title, stroke, card] = updated.scene.nodes

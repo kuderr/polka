@@ -1,6 +1,8 @@
+import { useBodyQuery } from '../useBodyQuery'
 import { tr } from '../i18n.ts'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
+  ChevronDown,
   Circle,
   Copy,
   Diamond,
@@ -14,6 +16,7 @@ import {
   PenLine,
   Pencil,
   Plus,
+  Presentation,
   Redo2,
   Search,
   Square,
@@ -25,12 +28,21 @@ import {
   Check,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover'
-import { Hint, IconButton, Preview } from '../ui'
-import { filterItems, source, type Item } from '../model'
+import { Hint, IconButton, Preview, SearchStatus, type Action } from '../ui'
+import { source, type Item } from '../model'
 import { shortcutLabel, withShortcut } from '../shortcuts.ts'
 import type { Store } from '../useLibrary'
+import { filterByTagQuery } from '../tags'
+import { TagSuggestions } from '../TagControls'
 import {
   fills,
   pens,
@@ -51,6 +63,7 @@ import type { GraphActions } from './useGraph'
 import type { Shelf } from '../useShelf'
 import { beginDrag } from '../drag'
 import { wireActions } from './actions'
+import { imageBackground, type ImageBackground } from './images'
 
 export const icons: Record<Tool, ReactNode> = {
   select: <MousePointer2 />,
@@ -125,6 +138,48 @@ function ToolButton({
     </Hint>
   )
 }
+function BackgroundMenu({
+  value,
+  open,
+  change,
+  choose,
+}: {
+  value: ImageBackground | 'transparent' | 'mixed'
+  open: boolean
+  change: (open: boolean) => void
+  choose: (color?: ImageBackground) => void
+}) {
+  const options = [
+    ['transparent', tr('Прозрачный')],
+    ['white', tr('Белый')],
+    ['black', tr('Чёрный')],
+  ] as const
+  return (
+    <DropdownMenu open={open} onOpenChange={change}>
+      <DropdownMenuTrigger asChild>
+        <button className="board-action board-background" aria-label={tr('Фон')}>
+          <span className="board-swatch" data-color={value} />
+          <span>{tr('Фон')}</span>
+          <ChevronDown />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent side="top" sideOffset={10} aria-label={tr('Фон')}>
+        <DropdownMenuRadioGroup value={value}>
+          {options.map(([color, label]) => (
+            <DropdownMenuRadioItem
+              key={color}
+              value={color}
+              onSelect={() => choose(color === 'transparent' ? undefined : color)}
+            >
+              <span className="board-swatch" data-color={color} />
+              {label}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
 function Palette({ kind, tone, choose }: { kind: Kind | 'wire'; tone?: Tone; choose: (v: Tone) => void }) {
   const colors = usesPen(kind) ? pens : fills
   return (
@@ -158,6 +213,13 @@ type Props = {
   zoomBy: (k: number) => void
   caption: (e: Wire) => void
   connecting: string
+  backgroundOpen: boolean
+  showBackground: (open: boolean) => void
+  find: () => void
+  directions: ReactNode
+  branches: ReactNode
+  link?: () => void
+  extras: Action[]
 }
 export function Tools({
   view,
@@ -175,15 +237,25 @@ export function Tools({
   zoomBy,
   caption,
   connecting,
+  backgroundOpen,
+  showBackground,
+  find,
+  directions,
+  branches,
+  link,
+  extras,
 }: Props) {
+  const percent = zoom < 0.01 ? '<1' : Math.round(zoom * 100)
   const [shapes, pop] = useState(false)
   const [shape, pick] = useState<Shape>('rect')
-  const nodes = g.graph.nodes.filter((n) => n.selected)
-  const edges = g.graph.edges.filter((e) => e.selected)
+  const nodes = view.graph.nodes.filter((n) => n.selected)
+  const edges = view.graph.edges.filter((e) => e.selected)
   const wire = edges[0]?.data?.wire
   const block = nodes.find((n) => n.data.block.kind !== 'card')?.data.block
   const none = !nodes.length && !edges.length
   const editable = tool === 'select' && !g.editing && !none
+  const photos = editable ? nodes.filter((n) => g.isPhoto(n.data.block)) : []
+  const background = photos.length ? imageBackground(photos[0].data.block) : undefined
   let appearance: { kind: Kind | 'wire'; tone?: Tone } | undefined
   if (editable) {
     appearance = selectionPaint(
@@ -222,6 +294,11 @@ export function Tools({
         >
           <LayoutGrid />
         </ToolButton>
+        {link && (
+          <ToolButton name={tr('Ссылка на доску')} click={link}>
+            <Presentation />
+          </ToolButton>
+        )}
         {toolButton('note')}
         {toolButton('text')}
         <Popover open={shapes} onOpenChange={pop}>
@@ -256,8 +333,12 @@ export function Tools({
         {toolButton('ink')}
         {toolButton('erase')}
       </div>
-      {!insert && <FocusOptions view={view} />}
+      {!insert && <FocusOptions view={view} branches={branches} fit={fit} />}
       <div className="board-history glass-bar">
+        <ToolButton name={tr('Поиск по доске')} shortcut={shortcutLabel('boardFind')} click={find}>
+          <Search />
+        </ToolButton>
+        {directions}
         <ViewOptions view={view} />
         <i />
         <ToolButton
@@ -284,10 +365,10 @@ export function Tools({
         <button
           className="zoom-value"
           title={withShortcut(tr('Вернуть масштаб 100%'), 'resetZoom')}
-          aria-label={tr('Масштаб {zoom}%. Вернуть 100%', { zoom: Math.round(zoom * 100) })}
+          aria-label={tr('Масштаб {zoom}%. Вернуть 100%', { zoom: percent })}
           onClick={() => zoomBy(0)}
         >
-          {Math.round(zoom * 100)}%
+          {percent}%
         </button>
         <ToolButton name={tr('Увеличить')} shortcut={shortcutLabel('zoomIn')} click={() => zoomBy(1)}>
           <Plus />
@@ -299,7 +380,20 @@ export function Tools({
       </div>
       {(appearance || editable) && !insert && (
         <div className="board-options glass-bar">
+          {editable && !view.focused && branches}
           {appearance && <Palette {...appearance} choose={setTone} />}
+          {!!photos.length && (
+            <BackgroundMenu
+              value={
+                photos.every((n) => imageBackground(n.data.block) === background)
+                  ? (background ?? 'transparent')
+                  : 'mixed'
+              }
+              open={backgroundOpen}
+              change={showBackground}
+              choose={g.background}
+            />
+          )}
           {tool === 'ink' && (
             <>
               <i />
@@ -336,8 +430,8 @@ export function Tools({
                   <PenLine />
                 </ToolButton>
               )}
-              {viewActions(view, g.selection()).map((action) => (
-                <ToolButton key={action.name} name={action.name} click={action.on}>
+              {[...viewActions(view, g.selection()), ...extras].map((action) => (
+                <ToolButton key={action.name} name={action.name} shortcut={action.shortcut} click={action.on}>
                   {action.icon}
                 </ToolButton>
               ))}
@@ -389,10 +483,11 @@ export function ShelfPicker({
   useEffect(() => {
     if (matchMedia('(pointer:fine)').matches) input.current?.focus({ preventScroll: true })
   }, [])
+  const bodies = useBodyQuery(s.api, s.lib, query)
   const found = useMemo(() => {
     const from = all || !shelf.grid.length ? s.lib.items.filter((i) => !i.trashed) : shelf.grid
-    return query ? filterItems(from, query, s.lib.folders) : from
-  }, [s.lib.items, s.lib.folders, shelf.grid, query, all])
+    return query ? filterByTagQuery(from, query, s.lib, bodies.hits) : from
+  }, [s.lib.items, s.lib.folders, s.lib.tags, shelf.grid, query, all, bodies.hits])
   function choose(i: Item) {
     if (placed.has(i.id)) {
       add([i.id])
@@ -408,12 +503,18 @@ export function ShelfPicker({
       className="board-picker glass-bar"
       aria-label={tr('Материалы для доски')}
       onKeyDown={(e) => {
+        if (e.defaultPrevented || e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229 || e.repeat)
+          return
         if (e.key === 'Escape') {
           e.preventDefault()
           e.stopPropagation()
           close()
         }
-        if (e.key === 'Enter' && e.target === input.current && (checked.size || found.length)) {
+        if (
+          e.key === 'Enter' &&
+          e.target === input.current &&
+          (checked.size || (!bodies.pending && !bodies.error && found.length))
+        ) {
           e.preventDefault()
           add(checked.size ? [...checked] : [found[0].id])
         }
@@ -437,6 +538,15 @@ export function ShelfPicker({
             limit(48)
           }}
         />
+        <TagSuggestions
+          query={query}
+          input={input}
+          tags={s.lib.tags}
+          onSelect={(value) => {
+            search(value)
+            limit(48)
+          }}
+        />
       </div>
       {shelf.scope !== 0 && !!shelf.grid.length && (
         <div className="picker-switch">
@@ -450,14 +560,19 @@ export function ShelfPicker({
       )}
       <div
         className="board-results"
+        aria-busy={bodies.pending}
         onScroll={(e) => {
           const box = e.currentTarget
           if (box.scrollTop + box.clientHeight > box.scrollHeight - 200 && found.length > count)
             limit((n) => n + 48)
         }}
       >
-        {!found.length && (
-          <span className="muted">{query ? tr('Ничего не найдено') : tr('На полке пока пусто')}</span>
+        {bodies.pending || bodies.error ? (
+          <SearchStatus {...bodies} />
+        ) : (
+          !found.length && (
+            <span className="muted">{query ? tr('Ничего не найдено') : tr('На полке пока пусто')}</span>
+          )
         )}
         {found.slice(0, count).map((i) => (
           <button

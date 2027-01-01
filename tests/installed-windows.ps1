@@ -20,6 +20,8 @@ $installed = Join-Path $env:LOCALAPPDATA 'Polka\polka.exe'
 if ((Test-Path -LiteralPath $installed) -or (Get-Process -Name polka -ErrorAction SilentlyContinue)) {
     throw 'Polka is already installed or running.'
 }
+$expected = [version](Get-Content -LiteralPath 'package.json' -Raw | ConvertFrom-Json).version
+$before = (Get-FileHash -LiteralPath $portable -Algorithm SHA256).Hash
 
 $version = Get-PolkaWebViewVersion
 Write-Host "WebView2 before setup: $($version ?? 'not detected')"
@@ -27,11 +29,18 @@ $setup = Start-Process -FilePath $installer -ArgumentList '/S' -WindowStyle Hidd
 if (!$setup.WaitForExit(240000)) { throw 'NSIS setup timed out.' }
 if ($setup.ExitCode -ne 0) { throw "NSIS setup returned $($setup.ExitCode)." }
 if (!(Test-Path -LiteralPath $installed)) { throw 'No executable in the installation directory.' }
+if ((Get-FileHash -LiteralPath $portable -Algorithm SHA256).Hash -ne $before) {
+    throw 'The separate portable binary changed during setup.'
+}
 $version = Get-PolkaWebViewVersion
 if (!$version) { throw 'WebView2 not found after setup.' }
 Write-Host "Windows setup installed Polka. WebView2 $version"
 foreach ($app in $installed, $portable) {
+    # Match the three PE version fields queried by windows_instance.rs.
+    $info = [Diagnostics.FileVersionInfo]::GetVersionInfo($app)
+    $actual = [version]::new($info.FileMajorPart, $info.FileMinorPart, $info.FileBuildPart)
+    if ($actual -ne $expected) { throw "Expected Polka $expected at $app. Found $actual." }
     $env:POLKA_TEST_EXE = $app
-    Write-Host "Verifying $app"
+    Write-Host "Verifying Polka $actual at $app"
     python tests/packaged.py
 }

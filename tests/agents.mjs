@@ -17,7 +17,7 @@ page.on('pageerror', (e) => errors.push(e.message))
 const dialog = page.getByRole('dialog')
 const button = (name, root = dialog) => root.getByRole('button', { name, exact: true })
 const shot = async (name) => page.screenshot({ path: path.join(result, 'agent-' + name + '.png') })
-const picker = dialog.getByRole('combobox')
+const picker = dialog.locator('.agent-picker')
 const option = (name) => page.getByRole('option', { name, exact: true })
 async function select(name) {
   await picker.click()
@@ -26,6 +26,16 @@ async function select(name) {
   assert.equal(await picker.textContent(), name)
 }
 const code = dialog.locator('.connection-code')
+const owner = dialog.getByRole('combobox', { name: 'Доступ к библиотеке', exact: true })
+const clientAccess = dialog.getByRole('combobox', { name: 'Права подключения', exact: true })
+async function setOwner(mode) {
+  await owner.selectOption(String(mode))
+  await page.waitForFunction((mode) => {
+    const field = document.querySelector('.agent-connect select')
+    return field && !field.disabled && field.value === String(mode)
+  }, mode)
+  assert.equal((await db.rpc('state')).agentMode, mode)
+}
 const clipboard = () => page.evaluate(() => window.copiedText)
 // Do not change the computer clipboard, including on an interactive machine.
 await page.addInitScript(() => {
@@ -45,20 +55,25 @@ async function fits() {
     [
       document.documentElement,
       ...document.querySelectorAll(
-        '.settings, .settings-page, .agent-connect, .agent-picker, .client-snippet, .prompt-code, .connection-code, .client-target'
+        '.settings, .settings-page, .agent-connect, .agent-connect label, .agent-picker, .client-snippet, .prompt-code, .connection-code, .client-target'
       ),
     ]
       .filter((el) => el.scrollWidth > el.clientWidth + 1)
       .map((el) => el.className || el.tagName)
   )
   assert.deepEqual(overflow, [])
+  const heights = await dialog
+    .locator('.agent-connect select')
+    .evaluateAll((fields) => fields.map((el) => el.getBoundingClientRect().height))
+  const minimum = page.viewportSize().width <= 680 ? 42 : 38
+  assert.ok(heights.length === 2 && heights.every((height) => height >= minimum), String(heights))
 }
 try {
   await db.rpc('previews', { done: false })
   const rev = (await db.rpc('state')).rev
   await page.goto(db.url)
   await button('Попробовать на примере Unreal Engine', page).waitFor()
-  await page.keyboard.press('Control+,')
+  await page.keyboard.press('ControlOrMeta+,')
   await button('Агенты · MCP').click()
   const windows = await page.evaluate(() => /Win/.test(navigator.platform))
   await code.waitFor()
@@ -123,10 +138,33 @@ try {
     window.refuseCopy = false
   })
   assert.equal((await db.rpc('state')).rev, rev)
+  // Changing the command does not change library access. A privileged
+  // recipe is never inherited by a different client or persisted on reopen.
+  assert.equal(await owner.inputValue(), '2')
+  assert.equal(await clientAccess.locator('option').count(), 2)
+  await clientAccess.selectOption('1')
+  assert.deepEqual(JSON.parse(await code.textContent()).mcpServers.polka.args, ['--mcp', '--access', 'read'])
+  assert.equal((await db.rpc('state')).rev, rev)
+  await setOwner(4)
+  await clientAccess.selectOption('4')
+  assert.deepEqual(JSON.parse(await code.textContent()).mcpServers.polka.args, ['--mcp', '--access', 'full'])
+  await button('Скопировать промпт').click()
+  assert.equal(await clipboard(), setupPrompt('json', { ...config, access: 'full' }))
   await select('Claude Code')
+  assert.equal(await clientAccess.inputValue(), '2')
+  assert.ok(!(await code.textContent()).includes('--access'))
+  await clientAccess.selectOption('3')
+  assert.ok((await code.textContent()).endsWith('--mcp --access read_write'))
+  assert.equal((await db.rpc('state')).agentMode, 4)
+  await setOwner(1)
+  assert.equal(await clientAccess.locator('option').count(), 1)
+  assert.ok((await code.textContent()).endsWith('--mcp --access read'))
+  await setOwner(0)
+  assert.equal(await clientAccess.isDisabled(), true)
+  await setOwner(2)
   await page.keyboard.press('Escape')
   await dialog.waitFor({ state: 'hidden' })
-  await page.keyboard.press('Control+,')
+  await page.keyboard.press('ControlOrMeta+,')
   await button('Агенты · MCP').click()
   await code.waitFor()
   assert.equal(await picker.textContent(), 'Claude Code')
@@ -153,7 +191,7 @@ try {
   }
   assert.deepEqual(errors, [])
   console.log(
-    'AGENTS UI PASS · 9 icons and presets, two copyable blocks, keyboard, saved choice, no writes, 12 widths, both themes'
+    'AGENTS UI PASS · 9 presets, command and prompt copy, keyboard, saved choice, owner and client limits, 12 widths, both themes'
   )
 } catch (error) {
   await shot('error')
