@@ -54,12 +54,17 @@ try {
       // Camera snapshots must observe completion, not just a close zoom frame.
       return (
         v &&
-        renderer &&
+        renderer?.__zoom &&
         !renderer.__transition &&
+        Math.abs(renderer.__zoom.k - zoom) < 1e-8 &&
         Math.abs(new DOMMatrix(getComputedStyle(v).transform).a - zoom) < 0.00001
       )
     }, expected)
   }
+  // Firefox rounds the CSS matrix to six significant digits. Multiplying
+  // that value and rounding again can exceed the rendering tolerance even
+  // when the camera is exactly right. Derive the target from its full scale.
+  const cameraZoom = () => page.locator('.react-flow__renderer').evaluate((el) => el.__zoom.k)
   async function burst(steps) {
     await page.evaluate((steps) => {
       for (const n of steps)
@@ -155,9 +160,9 @@ try {
       Math.abs(new DOMMatrix(getComputedStyle(viewport).transform).a - renderer.__zoom.k) < 0.00001
     )
   })
-  const panned = await matrix()
+  const panned = await cameraZoom()
   await button('Увеличить').click()
-  await atZoom(Math.min(3.5, panned.zoom * 1.24))
+  await atZoom(Math.min(3.5, panned * 1.24))
   await button('Указатель').click()
   await page.locator('.work-area.tool-select').waitFor()
 
@@ -180,9 +185,9 @@ try {
   await page.keyboard.press('f')
   await focus.waitFor()
   await wait(260)
-  const fitted = await matrix()
+  const fitted = await cameraZoom()
   await burst([-1, -1, -1])
-  await atZoom(fitted.zoom / 1.24 ** 3)
+  await atZoom(fitted / 1.24 ** 3)
   const focusedCamera = await matrix()
   await node('d').click()
   assert.equal(await node('a').evaluate((el) => getComputedStyle(el).transitionDuration), '0.16s')
@@ -225,35 +230,36 @@ try {
     },
   })
   const beforeFar = await db.rpc('board', { id: far.id })
-  await page.evaluate((small) => {
+  const cameraPrefix = await page.evaluate((small) => {
     const key = Object.keys(localStorage).find(
       (key) => key.startsWith('polka.camera.') && key.endsWith('.' + small)
     )
     if (!key) throw Error('Missing fixture camera key')
     const identity = key.slice('polka.camera.'.length, -String(small).length - 1)
     localStorage.setItem('polka.board.' + identity + '.0', String(small))
+    return 'polka.camera.' + identity + '.'
   }, small.id)
   await page.reload()
   await node('a').waitFor()
-  async function positionFar(reload = false) {
-    await page.evaluate(
-      ({ small, far }) => {
-        const key = Object.keys(localStorage).find(
-          (key) => key.startsWith('polka.camera.') && key.endsWith('.' + small)
-        )
-        if (!key) throw Error('Missing fixture camera key')
-        localStorage.setItem(
-          key.slice(0, -String(small).length) + far,
-          JSON.stringify({ x: 160, y: 240, zoom: 1 })
-        )
-      },
-      { small: small.id, far: far.id }
-    )
-    if (reload) await page.reload()
-    else {
+  async function openFixture(id, name, reload) {
+    // Set the starting position in the incoming document. An outgoing camera
+    // animation can still save its final viewport while that page unloads.
+    const place = (key) => localStorage.setItem(key, JSON.stringify({ x: 160, y: 240, zoom: 1 }))
+    if (reload) {
+      const fixture = await page.addInitScript(place, cameraPrefix + id)
+      try {
+        await page.reload()
+      } finally {
+        await fixture.dispose()
+      }
+    } else {
+      await page.evaluate(place, cameraPrefix + id)
       await page.locator('.board-chooser').click()
-      await page.locator('.board-switcher').getByRole('menuitem', { name: 'Distant', exact: true }).click()
+      await page.locator('.board-switcher').getByRole('menuitem', { name, exact: true }).click()
     }
+  }
+  async function positionFar(reload = false) {
+    await openFixture(far.id, 'Distant', reload)
     await node('origin').waitFor()
     await node('origin').click()
   }
@@ -261,7 +267,22 @@ try {
   // The new visible reveal is instant and must stop the old distant transition.
   await page.keyboard.press(']')
   await page.keyboard.press('[')
-  await page.waitForFunction(() => document.activeElement?.getAttribute('data-id') === 'origin')
+  // Origin can already have focus while the camera is completing a return.
+  await page.waitForFunction(() => {
+    const renderer = document.querySelector('.react-flow__renderer')
+    return (
+      document.activeElement?.getAttribute('data-id') === 'origin' &&
+      renderer?.__zoom &&
+      !renderer.__transition
+    )
+  })
+  assert.ok(
+    await node('origin').evaluate((el) => {
+      const { left, right, top, bottom } = el.getBoundingClientRect()
+      return left >= 0 && right <= innerWidth && top >= 0 && bottom <= innerHeight
+    }),
+    'the interrupted reveal must leave Origin in view'
+  )
   const stopped = await matrix()
   await wait(280)
   assert.deepEqual(await matrix(), stopped)
@@ -330,24 +351,7 @@ try {
     )
   }
   async function branchStart(reload = false) {
-    await page.evaluate(
-      ({ small, branching }) => {
-        const key = Object.keys(localStorage).find(
-          (key) => key.startsWith('polka.camera.') && key.endsWith('.' + small)
-        )
-        if (!key) throw Error('Missing fixture camera key')
-        localStorage.setItem(
-          key.slice(0, -String(small).length) + branching,
-          JSON.stringify({ x: 160, y: 240, zoom: 1 })
-        )
-      },
-      { small: small.id, branching: branching.id }
-    )
-    if (reload) await page.reload()
-    else {
-      await page.locator('.board-chooser').click()
-      await page.locator('.board-switcher').getByRole('menuitem', { name: 'Branches', exact: true }).click()
-    }
+    await openFixture(branching.id, 'Branches', reload)
     await node('fork-root').waitFor()
     await node('fork-root').click()
     await cameraDone()
