@@ -49,7 +49,7 @@ try {
   page.setDefaultTimeout(7500)
   const errors = []
   let downloads = 0
-  page.on('pageerror', (error) => errors.push(error.message))
+  page.on('pageerror', (error) => errors.push(error.stack || error.message))
   page.on('download', () => downloads++)
   await page.route(
     (address) => address.protocol !== 'blob:' && address.origin !== db.base,
@@ -110,11 +110,18 @@ try {
     assert.equal(downloads, 0, 'Copy must not request a file download')
   }
   async function ask(id, ready = true) {
-    // Playwright can scroll before a secondary click but deliver its scroll
-    // event after the menu opens. Let that event dismiss the old UI first.
-    await card(id).scrollIntoViewIfNeeded()
-    await settle()
-    await card(id).click({ button: 'right' })
+    if (page.viewportSize().width === 360) {
+      // Use the phone's visible actions button. A right-click after reflow
+      // can open a context menu just before the resize scroll dismisses it.
+      await page
+        .locator(`[data-itemid="${id}"] .item-actions`)
+        .getByRole('button', { name: /^Действия ·/ })
+        .click()
+    } else {
+      await card(id).scrollIntoViewIfNeeded()
+      await settle()
+      await card(id).click({ button: 'right' })
+    }
     await command('Сохранить как Markdown…').click()
     await dialog.waitFor()
     if (ready) await button('Скопировать').waitFor()

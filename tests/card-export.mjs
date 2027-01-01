@@ -81,7 +81,7 @@ async function launch(desktop = false) {
     reducedMotion: 'reduce',
     viewport: { width: 1280, height: 840 },
   })
-  page.on('pageerror', (e) => errors.push(e.message))
+  page.on('pageerror', (e) => errors.push(e.stack || e.message))
   page.setDefaultTimeout(9000)
   await page.route(
     (url) => url.protocol !== 'blob:' && url.origin !== db.base,
