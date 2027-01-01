@@ -148,7 +148,7 @@ try {
   await click(page.locator('.refboard button').first())
   await click(btn('Следующее фото'))
   await hold(12)
-  await click(btn('К обзору доски'))
+  await click(btn('Вернуться к доске'))
   await hold(10)
   await click(btn('Открепить'))
   await hold(12)

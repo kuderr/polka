@@ -30,6 +30,8 @@ On a wide screen, use the tabs above the example. On a narrow screen, open the s
 
 ## Comparing a folder with a board
 
+Leave the window overview to the operating system. The tab strip switches between open places. The **+** picker closes when you choose a destination or cancel. There is no separate overview to manage.
+
 1. Open **Вкладки**. With one destination the tab strip stays hidden. Search for `туман` in Свет и атмосфера and select the forest card.
 2. Press **+** near the upper right. Type `освещения` and press Enter. Try ↑ and ↓, or filter by Папки or Доски. Escape cancels the choice. Open destinations are marked and reused.
 3. Pan the board by dragging the background or using the arrows while it has focus. Zoom to 125%. Open Референсы in another tab. Return to the board and check the same view. Only the active destination renders its contents.
@@ -69,7 +71,7 @@ Use **Shift+Q** or the pin by the theme control in any scene. The first invocati
 | --- | --- |
 | ![Search boards and materials inside the window](images/picker.jpg) | ![Folder query and selection retained while a board remains visible](images/compare.jpg) |
 
-The demo stays in the active browser tab. It registers no system shortcuts. The desktop proposal calls for an optional configurable shortcut that can reveal one window while another app is active. The existing shortcut guard accepts Shift+Q for an in-app command and rejects it as a global binding.
+The panel inside the demo represents one shared desktop window. A pin, a tray action and one configurable shortcut should all address the same window over Polka and other apps. Switching tabs should leave it in place. The browser demo registers no system shortcuts. A second in-app overlay is out of scope. The existing shortcut guard accepts Shift+Q for an in-app command and rejects it as a global binding.
 
 ## What changed during the review
 
@@ -120,11 +122,11 @@ Local results on macOS with Node 25.6.1 and separate Playwright contexts follow.
 
 | Engine | 1,280 × 835, light | 360 × 760, dark |
 | --- | --- | --- |
-| Chromium 161.0.8219.4 | 190 × 2 passed | 190 × 2 passed |
-| Firefox 162.0.1 | 190 × 2 passed | 190 × 2 passed |
-| WebKit 27.2 | 190 × 2 passed | 190 × 2 passed |
+| Chromium 161.0.8219.4 | 193 × 2 passed | 193 × 2 passed |
+| Firefox 162.0.1 | 193 × 2 passed | 193 × 2 passed |
+| WebKit 27.2 | 193 × 2 passed | 193 × 2 passed |
 
-The responsive check covered 15 states at 22 widths from 320 to 1,680 pixels in each browser. All 990 combinations passed. The interaction runs passed all 2,280 assertions across the twelve configurations. The runs covered scope, highlights, keyboard focus, board placement and undo, reading and playback, menu variants, selection, resizing, the reference picker, board browsing, choosing and reopening tabs, stable search field position, labelled nodes, saved filters, denied storage, theme switching and the exported plan. These checks cover the demo. System overlays, physical phones, production search and platform-specific media handling need separate validation. The separate [shortcut check](checks/shortcuts.mjs) records the release’s binding restrictions without registering keys.
+The responsive check covered 15 states at 22 widths from 320 to 1,680 pixels in each browser. All 990 combinations passed. The interaction runs passed all 2,316 assertions across the twelve configurations. The runs covered scope, highlights, keyboard focus, board placement and undo, reading and playback, menu variants, selection, resizing, the reference picker, board browsing, reuse of one reference across tabs and target changes, choosing and reopening tabs, stable search field position, labelled nodes, saved filters, denied storage, theme switching and the exported plan. These checks cover the demo. System overlays, physical phones, production search and platform-specific media handling need separate validation. The separate [shortcut check](checks/shortcuts.mjs) records the release’s binding restrictions without registering keys.
 
 ## Compare the released UI with MCP
 

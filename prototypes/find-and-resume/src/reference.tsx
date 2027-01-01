@@ -279,7 +279,7 @@ export function ReferenceWindow({ request, scene }: { request?: PinRequest; scen
       >
         <div className="dragbar">
           {board && item && !picker && (
-            <Icon label="К обзору доски" onClick={() => select({ board: board.name })}>
+            <Icon label="Вернуться к доске" onClick={() => select({ board: board.name })}>
               <ArrowLeft />
             </Icon>
           )}

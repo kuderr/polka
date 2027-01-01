@@ -337,7 +337,7 @@ export function Places() {
               className="placecanvas"
               tabIndex={0}
               role="region"
-              aria-label="Обзор доски"
+              aria-label="Холст доски"
               onKeyDown={(e) => {
                 if (e.target !== e.currentTarget || !e.key.startsWith('Arrow')) return
                 e.preventDefault()

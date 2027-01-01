@@ -329,11 +329,33 @@ const run = async (w, h, theme) => {
     await view('three-tabs')
     await click('Закрепить доску')
     equal(await l('.refboard button').count(), 2, 'board in floating window')
+    const reference = await l('.refwindow').elementHandle()
+    const sameReference = (node, title) =>
+      node.isConnected &&
+      document.querySelectorAll('.refwindow').length === 1 &&
+      node.querySelector('.draghandle span')?.innerText === title
     await click(location(project))
     await view('tabs-plus-reference')
     equal(await where.inputValue(), 'туман', 'switching with a floating board preserves query')
     equal(await l('.refboard button').count(), 2, 'board stays visible above second tab')
+    await check(reference.evaluate(sameReference, board), 'switching tabs keeps the same reference window')
+    await click(newTab)
+    await chooser.press('Escape')
+    await l('.placepicker').waitFor({ state: 'hidden' })
+    await check(
+      reference.evaluate(sameReference, board),
+      'canceling the tab picker keeps the same reference window'
+    )
+    await click('Закрепить выбранный материал')
+    await check(
+      reference.evaluate(sameReference, 'Утро в хвойном лесу'),
+      'pinning another target reuses the same reference window'
+    )
+    await click(location(board))
+    await click('Закрепить доску')
+    await click(location(project))
     await click('Открепить')
+    await reference.dispose()
     await location(project).press('Delete')
     equal(await location(board).getAttribute('aria-selected'), 'true', 'close returns to previous place')
     await click('Закрыть вкладку · Референсы')
