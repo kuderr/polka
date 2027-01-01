@@ -6,6 +6,7 @@
 - Sped up searches in long notes and reduced the cost of Unicode normalization.
 - Added smaller covers for compact shelf tiles. Polka generates them on demand in a bounded memory cache and keeps originals unchanged.
 - Enabled Zstandard and gzip on the initial compact catalog for remote clients.
+- Fixed keyboard focus returning to Settings after quickly opening and closing Add.
 - Updated the Linux D-Bus dependency to address a potential deadlock.
 
 [Release notes and downloads](docs/releases/v1.5.1.md) · [Performance checks](docs/PERFORMANCE.md)

@@ -10,6 +10,8 @@ All four combinations of 1.5.0 and candidate web client and server code opened a
 
 The [performance report](PERFORMANCE.md) separates local candidate measurements from the earlier experiments. The test libraries contained generated content only.
 
+[CI on the merge commit](https://github.com/kuderr/polka/actions/runs/53168036551/attempts/1) timed out waiting for focus to return to Add in Chromium. With reduced motion, opening Add from a closing Settings panel and closing both before the first deferred focus callback let Settings reclaim focus. Holding the callbacks in order reproduced the failure. A replaced panel now ignores that callback. The regression scenario passed in Chromium, WebKit and Firefox, along with 32 Chromium cycles at 4× CPU slowdown and 128 ms timer delay.
+
 ## Polka 1.5.0
 
 The [release workflow](https://github.com/kuderr/polka/actions/runs/53137293915) published [Polka 1.5.0](https://github.com/kuderr/polka/releases/tag/v1.5.0) from `728f511`. The downloaded packages matched the published checksums.

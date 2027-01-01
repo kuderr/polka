@@ -228,9 +228,27 @@ async function ownerDisposal(page, surface) {
 
 // Open a different panel after the old content unmounts but before Radix's
 // deferred close-autofocus callback. The old owner must not dispose the new one.
-async function replacementOwner(page) {
+async function replacementOwner(page, lateClose = false) {
   const [dialog, preferences] = surfaces
   await open(page, preferences)
+  if (lateClose) {
+    // Let both portals disappear before Radix runs the first deferred close.
+    // Queue the callbacks in order instead of racing a fixed delay on CI.
+    await page.evaluate(() => {
+      const schedule = window.setTimeout
+      const closed = new Promise((resolve) => {
+        window.finishClose = () => {
+          window.setTimeout = schedule
+          delete window.finishClose
+          resolve()
+        }
+      })
+      window.setTimeout = (fn, ms, ...args) =>
+        ms === 0 && typeof fn === 'function'
+          ? schedule(() => closed.then(() => fn(...args)), 0)
+          : schedule(fn, ms, ...args)
+    })
+  }
   await page.locator(preferences.selector).evaluate((node) => {
     const observer = new MutationObserver(() => {
       if (node.isConnected) return
@@ -253,6 +271,10 @@ async function replacementOwner(page) {
   assert.equal(await field.evaluate((node) => document.activeElement === node), true)
   assert.equal(await page.locator(overlay).count(), 1)
   await page.keyboard.press('Escape')
+  if (lateClose) {
+    await content.waitFor({ state: 'detached' })
+    await page.evaluate(() => window.finishClose())
+  }
   await cleared(page, dialog)
 }
 
@@ -652,6 +674,7 @@ try {
         console.log(mode + ': ' + surface.name + ' passed')
       }
       await replacementOwner(page)
+      if (mode === 'local-reduced') await replacementOwner(page, true)
       await dropdownDialogOrigin(page)
       if (mode === 'normal') {
         await externalDetailOrigin(page, externalCard)

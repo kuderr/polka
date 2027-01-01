@@ -238,9 +238,15 @@ function DialogContent({
           onFocusCapture?.(event)
         }}
         onCloseAutoFocus={(event) => {
+          const state = focus?.current
+          // A closing panel stays mounted until this callback. A replaced
+          // panel can outlive even its successor's portal in the timer queue.
+          if (state?.releaseOwner && (!state.mounted || state.content !== event.target)) {
+            event.preventDefault()
+            return
+          }
           onCloseAutoFocus?.(event)
-          if (focus) {
-            const state = focus.current
+          if (state) {
             restoreDialogFocus(event, state)
             // Radix dispatches this only after Presence removes the content.
             // Never let a nested dialog, reopen or replaced owner dispose it.
