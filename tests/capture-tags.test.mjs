@@ -45,6 +45,10 @@ test('extension tag names are explicit, bounded and translated into all UI langu
 })
 
 test('ordinary captures keep their original one-request contract, old servers reject tagged saves', async (t) => {
+  globalThis.chrome = { permissions: { contains: async () => true } }
+  t.after(() => {
+    delete globalThis.chrome
+  })
   const calls = []
   const fetch = t.mock.method(globalThis, 'fetch', async (url, init) => {
     assert.equal(url, cfg.base + '/api/capture')
@@ -74,7 +78,10 @@ test('ordinary captures keep their original one-request contract, old servers re
 
 test('tab saves split at 250 items and stop on a changed destination', async (t) => {
   let destination = cfg
-  globalThis.chrome = { storage: { local: { get: async () => ({ cfg: destination }) } } }
+  globalThis.chrome = {
+    permissions: { contains: async () => true },
+    storage: { local: { get: async () => ({ cfg: destination }) } },
+  }
   t.after(() => {
     delete globalThis.chrome
   })

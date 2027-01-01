@@ -48,7 +48,7 @@
     "message": "连接"
   },
   "connectHelp": {
-    "message": "在 Polka 中打开“设置”→“扩展程序”，复制连接信息并粘贴到此处。"
+    "message": "在这台电脑上，点击“连接”并在 Polka 中核对代码。如需连接服务器，请用从 Polka 设置中复制的连接信息替换下方地址。"
   },
   "pasteConnection": {
     "message": "粘贴连接信息"
@@ -161,7 +161,7 @@
     "message": "无权访问标签页。"
   },
   "noServerPermission": {
-    "message": "请允许扩展程序连接此服务器。"
+    "message": "服务器访问已关闭。请在扩展程序设置中点击“允许访问”。"
   },
   "noTabs": {
     "message": "此窗口中没有可保存的网页。"
@@ -236,12 +236,6 @@
       }
     }
   },
-  "port": {
-    "message": "Polka 端口"
-  },
-  "manual": {
-    "message": "手动输入连接信息"
-  },
   "confirmPair": {
     "message": "请确认 Polka 显示的代码为 $code$，然后在应用中允许连接。",
     "placeholders": {
@@ -255,5 +249,34 @@
   },
   "manualHelp": {
     "message": "使用此版本时，请从 Polka 复制连接信息并手动输入。"
+  },
+  "showConnection": {
+    "message": "显示连接信息"
+  },
+  "hideConnection": {
+    "message": "隐藏连接信息"
+  },
+  "copyConnection": {
+    "message": "复制连接信息"
+  },
+  "copied": {
+    "message": "已复制"
+  },
+  "copyFailed": {
+    "message": "无法复制。请显示连接信息并手动复制。"
+  },
+  "serverAccess": {
+    "message": "连接时，浏览器可能会请求访问 $site$。请允许访问，以便向此服务器发送内容。",
+    "placeholders": {
+      "site": {
+        "content": "$1"
+      }
+    }
+  },
+  "grant": {
+    "message": "允许访问"
+  },
+  "accessDeclined": {
+    "message": "访问被拒绝。请点击“连接”并允许浏览器的请求。"
   }
 }

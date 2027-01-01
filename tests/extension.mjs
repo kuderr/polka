@@ -10,6 +10,7 @@ import {
   checkTaggedPage,
   checkTabActions,
   checkPairing,
+  checkServerAccess,
 } from './clipper.mjs'
 import fs from 'node:fs/promises'
 import path from 'node:path'
@@ -55,17 +56,18 @@ try {
   await page.reload({ waitUntil: 'commit' })
   await page.waitForFunction(() => !!window.finishInitialRead)
   assert.ok(await page.locator('#key').isDisabled(), 'The connection input was editable before init')
-  assert.ok(await page.locator('#pair').isDisabled())
-  assert.ok(await page.locator('#link button').isDisabled())
+  assert.ok(await page.locator('#copy').isDisabled())
+  assert.ok(await page.locator('#connect').isDisabled())
   await page.evaluate(() => window.finishInitialRead())
   await page.waitForFunction(() => !document.getElementById('key').disabled)
   const msg = (key, values) =>
     worker.evaluate(([id, args]) => chrome.i18n.getMessage(id, args), [key, values])
   await checkOptions(ctx, page, worker, msg)
-  await page.locator('#manual summary').click()
+  assert.equal(await page.locator('#key').inputValue(), 'http://127.0.0.1:37841')
+  await checkServerAccess(ctx, page, msg)
   const use = async (v) => {
     await page.locator('#key').fill(v)
-    await page.locator('#link button').click()
+    await page.locator('#connect').click()
   }
   await use('invalid')
   await page.getByText(await msg('invalidAddress'), { exact: true }).waitFor()
@@ -76,7 +78,7 @@ try {
   await use(server.base + '/#clip=' + server.clip)
   await page.getByText(await msg('connected')).waitFor()
   await page.screenshot({ path: path.join(result, 'extension.png') })
-  assert.equal(await page.locator('#key').inputValue(), '')
+  assert.equal(await page.locator('#key').inputValue(), server.base + '/#clip=••••••••')
   assert.equal(await worker.evaluate(async () => !!(await chrome.storage.local.get('cfg')).cfg), true)
   const tab = await ctx.newPage()
   await tab.goto(server.base + '/?example=1')

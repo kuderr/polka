@@ -48,7 +48,7 @@
     "message": "Connection"
   },
   "connectHelp": {
-    "message": "In Polka, open Settings → Extension, copy the connection and paste it here."
+    "message": "For this computer, click Connect and check the code in Polka. For a server, replace the address below with the connection string from Polka settings."
   },
   "pasteConnection": {
     "message": "Paste connection"
@@ -161,7 +161,7 @@
     "message": "Tab access was denied."
   },
   "noServerPermission": {
-    "message": "Allow the extension to connect to this server."
+    "message": "Server access is off. Click Allow access in the extension settings."
   },
   "noTabs": {
     "message": "There are no web pages to save in this window."
@@ -236,12 +236,6 @@
       }
     }
   },
-  "port": {
-    "message": "Polka port"
-  },
-  "manual": {
-    "message": "Enter connection details manually"
-  },
   "confirmPair": {
     "message": "Check that Polka shows $code$ and approve the connection in the app.",
     "placeholders": {
@@ -255,5 +249,34 @@
   },
   "manualHelp": {
     "message": "For this version, copy the connection from Polka and enter it manually."
+  },
+  "showConnection": {
+    "message": "Show connection string"
+  },
+  "hideConnection": {
+    "message": "Hide connection string"
+  },
+  "copyConnection": {
+    "message": "Copy connection string"
+  },
+  "copied": {
+    "message": "Copied"
+  },
+  "copyFailed": {
+    "message": "Couldn’t copy. Reveal the connection string and copy it manually."
+  },
+  "serverAccess": {
+    "message": "When you connect, the browser may ask for access to $site$. Allow it to send items to this server.",
+    "placeholders": {
+      "site": {
+        "content": "$1"
+      }
+    }
+  },
+  "grant": {
+    "message": "Allow access"
+  },
+  "accessDeclined": {
+    "message": "Server access denied. Click Connect and approve the browser request."
   }
 }

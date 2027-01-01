@@ -48,7 +48,7 @@
     "message": "Conexão"
   },
   "connectHelp": {
-    "message": "No Polka, abra Configurações → Extensão, copie a conexão e cole aqui."
+    "message": "Neste computador, clique em Conectar e confira o código no Polka. Para usar um servidor, substitua o endereço pelos dados de conexão das configurações do Polka."
   },
   "pasteConnection": {
     "message": "Cole a conexão"
@@ -161,7 +161,7 @@
     "message": "Acesso às abas negado."
   },
   "noServerPermission": {
-    "message": "Permita que a extensão se conecte a este servidor."
+    "message": "Sem acesso ao servidor. Clique em Permitir acesso nas configurações da extensão."
   },
   "noTabs": {
     "message": "Não há páginas da web para salvar nesta janela."
@@ -236,12 +236,6 @@
       }
     }
   },
-  "port": {
-    "message": "Porta do Polka"
-  },
-  "manual": {
-    "message": "Inserir dados de conexão manualmente"
-  },
   "confirmPair": {
     "message": "Confira se o Polka mostra $code$ e aprove a conexão no aplicativo.",
     "placeholders": {
@@ -255,5 +249,34 @@
   },
   "manualHelp": {
     "message": "Nesta versão, copie os dados de conexão do Polka e insira-os manualmente."
+  },
+  "showConnection": {
+    "message": "Mostrar dados de conexão"
+  },
+  "hideConnection": {
+    "message": "Ocultar dados de conexão"
+  },
+  "copyConnection": {
+    "message": "Copiar dados de conexão"
+  },
+  "copied": {
+    "message": "Copiado"
+  },
+  "copyFailed": {
+    "message": "Não foi possível copiar. Mostre os dados de conexão e copie manualmente."
+  },
+  "serverAccess": {
+    "message": "Ao conectar, o navegador pode pedir acesso a $site$. Permita o acesso para enviar itens para esse servidor.",
+    "placeholders": {
+      "site": {
+        "content": "$1"
+      }
+    }
+  },
+  "grant": {
+    "message": "Permitir acesso"
+  },
+  "accessDeclined": {
+    "message": "Acesso negado. Clique em Conectar e aceite o pedido do navegador."
   }
 }

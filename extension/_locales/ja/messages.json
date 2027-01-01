@@ -48,7 +48,7 @@
     "message": "接続"
   },
   "connectHelp": {
-    "message": "Polka の「設定」→「拡張機能」で接続情報をコピーし、ここに貼り付けてください。"
+    "message": "このパソコンでは「接続」を押して Polka のコードを確認します。サーバーの場合は、下のアドレスを Polka の設定からコピーした接続情報に置き換えてください。"
   },
   "pasteConnection": {
     "message": "接続情報を貼り付け"
@@ -161,7 +161,7 @@
     "message": "タブへのアクセスが拒否されました。"
   },
   "noServerPermission": {
-    "message": "このサーバーへの接続を許可してください。"
+    "message": "サーバーへのアクセスが無効です。拡張機能の設定で「アクセスを許可」を押してください。"
   },
   "noTabs": {
     "message": "このウィンドウに保存できるウェブページはありません。"
@@ -236,12 +236,6 @@
       }
     }
   },
-  "port": {
-    "message": "Polka のポート"
-  },
-  "manual": {
-    "message": "接続情報を手動で入力"
-  },
   "confirmPair": {
     "message": "Polka のコードが $code$ と一致することを確認し、アプリで接続を許可してください。",
     "placeholders": {
@@ -255,5 +249,34 @@
   },
   "manualHelp": {
     "message": "このバージョンでは Polka から接続情報をコピーして手動で入力してください。"
+  },
+  "showConnection": {
+    "message": "接続情報を表示"
+  },
+  "hideConnection": {
+    "message": "接続情報を隠す"
+  },
+  "copyConnection": {
+    "message": "接続情報をコピー"
+  },
+  "copied": {
+    "message": "コピーしました"
+  },
+  "copyFailed": {
+    "message": "コピーできませんでした。接続情報を表示して手動でコピーしてください。"
+  },
+  "serverAccess": {
+    "message": "接続時にブラウザが $site$ へのアクセスを求める場合があります。このサーバーに送信するには許可してください。",
+    "placeholders": {
+      "site": {
+        "content": "$1"
+      }
+    }
+  },
+  "grant": {
+    "message": "アクセスを許可"
+  },
+  "accessDeclined": {
+    "message": "アクセスが拒否されました。「接続」を押してブラウザの要求を許可してください。"
   }
 }

@@ -48,7 +48,7 @@
     "message": "Connexion"
   },
   "connectHelp": {
-    "message": "Dans Polka, ouvrez Réglages → Extension. Copiez les données de connexion et collez-les ici."
+    "message": "Sur cet ordinateur, cliquez sur Connecter et vérifiez le code dans Polka. Pour un serveur, remplacez l’adresse par les informations de connexion des réglages de Polka."
   },
   "pasteConnection": {
     "message": "Collez les données de connexion"
@@ -161,7 +161,7 @@
     "message": "L’accès aux onglets a été refusé."
   },
   "noServerPermission": {
-    "message": "Autorisez l’extension à se connecter à ce serveur."
+    "message": "Accès au serveur désactivé. Cliquez sur Autoriser l’accès dans les réglages de l’extension."
   },
   "noTabs": {
     "message": "Cette fenêtre ne contient aucune page web à enregistrer."
@@ -236,12 +236,6 @@
       }
     }
   },
-  "port": {
-    "message": "Port de Polka"
-  },
-  "manual": {
-    "message": "Saisir les informations de connexion"
-  },
   "confirmPair": {
     "message": "Vérifiez que Polka affiche $code$ et confirmez la connexion dans l’application.",
     "placeholders": {
@@ -255,5 +249,34 @@
   },
   "manualHelp": {
     "message": "Pour cette version, copiez les informations de connexion de Polka et saisissez-les manuellement."
+  },
+  "showConnection": {
+    "message": "Afficher les informations de connexion"
+  },
+  "hideConnection": {
+    "message": "Masquer les informations de connexion"
+  },
+  "copyConnection": {
+    "message": "Copier les informations de connexion"
+  },
+  "copied": {
+    "message": "Copié"
+  },
+  "copyFailed": {
+    "message": "Échec de la copie. Affichez les informations de connexion et copiez-les manuellement."
+  },
+  "serverAccess": {
+    "message": "À la connexion, le navigateur peut demander l’accès à $site$. Autorisez-le pour envoyer des éléments à ce serveur.",
+    "placeholders": {
+      "site": {
+        "content": "$1"
+      }
+    }
+  },
+  "grant": {
+    "message": "Autoriser l’accès"
+  },
+  "accessDeclined": {
+    "message": "Accès refusé. Cliquez sur Connecter et acceptez la demande du navigateur."
   }
 }

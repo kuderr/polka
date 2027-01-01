@@ -282,13 +282,15 @@ export async function checkReconnect(ctx, page, server, msg) {
     settings = await ctx.newPage()
     await settings.goto(page.url())
     await settings.locator('#unlink').click()
-    await page.locator('#pairing').waitFor()
+    await page.locator('#connect').waitFor()
     assert.equal(await page.locator('#tabs input').count(), 0)
     assert.equal(await page.locator('#tags').inputValue(), '')
-    await settings.locator('#manual summary').click()
     await settings.locator('#key').fill(other.base + '/#clip=' + other.clip)
     await settings.locator('#connect').click()
-    await page.getByText(other.base, { exact: true }).waitFor()
+    await page.waitForFunction(
+      (base) => document.getElementById('key').value.startsWith(base + '/#clip='),
+      other.base
+    )
     assert.ok(await page.locator('#send').isHidden())
     // A long-running action may still have the original destination even if
     // the picker is cleared. Neither a changed address nor a new key is OK.
@@ -322,10 +324,116 @@ export async function checkReconnect(ctx, page, server, msg) {
     assert.deepEqual((await other.rpc('state')).tags, [])
     assert.equal((await server.rpc('state')).items.length, before)
     await page.locator('#unlink').click()
-    await settings.locator('#pairing').waitFor()
+    await settings.locator('#connect').waitFor()
   } finally {
     await settings?.close()
     await other.stop()
+  }
+}
+
+// The extension UI is real. Keep grants, the clipboard and server requests in this page only.
+export async function checkServerAccess(ctx, settings, msg) {
+  const page = await ctx.newPage()
+  const base = 'https://library.example.test:8443'
+  const value = base + '/#clip=' + randomBytes(32).toString('hex')
+  try {
+    await page.goto(settings.url())
+    await page.bringToFront()
+    const field = page.locator('#key')
+    await field.waitFor()
+    assert.equal(
+      await page.evaluate((origin) => chrome.permissions.contains({ origins: [origin + '/*'] }), base),
+      false
+    )
+    await page.evaluate(
+      ({ base, value }) => {
+        const expected = base + '/*'
+        const valid = ({ origins }) => origins?.length === 1 && origins[0] === expected
+        window.remote = { allow: false, access: false, requests: 0, verified: 0, removed: 0 }
+        const state = window.remote
+        chrome.permissions.request = async (permission) => {
+          if (!valid(permission)) throw Error('Unexpected origin')
+          state.requests++
+          state.access = state.allow
+          return state.access
+        }
+        chrome.permissions.contains = async (permission) => valid(permission) && state.access
+        chrome.permissions.remove = async (permission) => {
+          if (!valid(permission)) throw Error('Unexpected removal')
+          state.removed++
+          state.access = false
+          return true
+        }
+        window.fetch = async (url, init) => {
+          if (
+            !state.access ||
+            url !== base + '/api/capture' ||
+            init.headers.Authorization !== 'Bearer ' + value.split('#clip=')[1] ||
+            JSON.parse(init.body).op !== 'verify'
+          )
+            throw Error('Unexpected request')
+          state.verified++
+          return Response.json({ ok: true })
+        }
+        Object.defineProperty(navigator, 'clipboard', {
+          value: {
+            writeText: async (text) => {
+              window.copiedFull = text === value
+            },
+          },
+        })
+      },
+      { base, value }
+    )
+    await field.fill(value)
+    assert.equal(await field.getAttribute('type'), 'password')
+    assert.equal(await page.locator('#accessHelp').innerText(), await msg('serverAccess', base))
+    assert.equal(await page.evaluate(() => window.remote.requests), 0)
+    await page.locator('#connect').click()
+    await page.getByText(await msg('accessDeclined'), { exact: true }).waitFor()
+    assert.equal(await page.evaluate(() => window.remote.verified), 0)
+    assert.equal(await page.evaluate(async () => !!(await chrome.storage.local.get('cfg')).cfg), false)
+    await page.evaluate(() => {
+      window.remote.allow = true
+    })
+    await page.locator('#connect').click()
+    await page.locator('#unlink').waitFor()
+    assert.equal(await field.inputValue(), base + '/#clip=••••••••')
+    await page.locator('#copy').click()
+    await page.getByText(await msg('copied'), { exact: true }).waitFor()
+    assert(await page.evaluate(() => window.copiedFull))
+    await page.locator('#reveal').click()
+    assert.ok((await field.inputValue()) === value)
+    await page.evaluate(() => window.dispatchEvent(new Event('blur')))
+    assert.equal(await field.inputValue(), base + '/#clip=••••••••')
+    await page.evaluate(() => {
+      window.remote.access = false
+      chrome.permissions.onRemoved.dispatch({ origins: ['https://library.example.test:8443/*'] })
+    })
+    await page.locator('#grant').waitFor()
+    assert.equal(
+      await page.evaluate(async () => {
+        const { send } = await import('./bridge.js')
+        return send([{ url: 'https://demo.example.test/blocked' }]).catch((e) => e.message)
+      }),
+      await msg('noServerPermission')
+    )
+    await page.locator('#grant').click()
+    await page.getByText(await msg('connected'), { exact: true }).waitFor()
+    await page.locator('#unlink').click()
+    await page.getByText(await msg('disconnected'), { exact: true }).waitFor()
+    await page.waitForFunction(() => window.remote.removed === 1)
+    assert.deepEqual(await page.evaluate(() => window.remote), {
+      allow: true,
+      access: false,
+      requests: 3,
+      verified: 2,
+      removed: 1,
+    })
+  } finally {
+    await page.close()
+    await settings.bringToFront()
+    await settings.locator('#connect').waitFor()
   }
 }
 
@@ -382,13 +490,13 @@ export async function checkPairing(page, msg) {
   await page.bringToFront()
   await start()
   try {
-    assert.equal(await page.locator('#port').inputValue(), '37841')
-    await page.locator('#port').fill(String(port))
-    await page.locator('#pair').click()
+    assert.equal(await page.locator('#key').inputValue(), 'http://127.0.0.1:37841')
+    await page.locator('#key').fill('http://127.0.0.1:' + port)
+    await page.locator('#connect').click()
     await status('pairDeclined')
     assert.equal(captures, 0)
     approved = true
-    await page.locator('#pair').click()
+    await page.locator('#connect').click()
     await status('connected')
     assert.equal(captures, 1)
     await stop()

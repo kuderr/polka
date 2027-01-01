@@ -268,7 +268,7 @@
   "Укажи папку Polka Extension.": "Sélectionnez le dossier Polka Extension.",
   "Сначала распакуй ZIP и укажи папку с manifest.json.": "Décompressez l’archive ZIP, puis sélectionnez le dossier contenant manifest.json.",
   "В параметрах расширения вставь данные подключения. Ключ даёт только право добавления.": "Collez les informations de connexion dans les options de l’extension. Cette clé permet uniquement d’ajouter des éléments.",
-  "В расширении нажми «Подключить» и сверь код в Polka. Для другого порта измени число рядом с адресом. Вручную можно вставить данные подключения. Расширение может только добавлять материалы.": "Cliquez sur Connecter dans l’extension et confirmez le code dans Polka. Modifiez le port si nécessaire ou collez les informations de connexion. L’extension peut seulement ajouter des éléments.",
+  "В расширении нажми «Подключить» и сверь код в Polka. Для подключения к серверу вставь строку подключения вместо локального адреса. Расширение может только добавлять материалы.": "Cliquez sur Connecter dans l’extension et confirmez le code dans Polka. Pour un serveur, remplacez l’adresse locale par les informations de connexion. L’extension peut seulement ajouter des éléments.",
   "Папка расширения": "Dossier de l’extension",
   "Скачать ZIP": "Télécharger le ZIP",
   "Скопировать подключение": "Copier les infos de connexion",

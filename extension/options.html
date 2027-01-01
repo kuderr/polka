@@ -11,43 +11,42 @@
       <h1><img src="32.png" alt="" width="32" height="32" />Polka</h1>
       <section id="account">
         <h2 data-msg="connection"></h2>
-        <div id="pairing">
-          <form id="localLink">
-            <label
-              >http://127.0.0.1:<input
-                id="port"
-                type="number"
-                min="1024"
-                max="65535"
-                value="37841"
-                data-label="port"
-                required
-                disabled
-            /></label>
-            <button id="pair" disabled data-msg="connect"></button>
-          </form>
-          <details id="manual">
-            <summary data-msg="manual"></summary>
-            <p data-msg="connectHelp"></p>
-            <form id="link">
-              <input
-                id="key"
-                disabled
-                type="password"
-                data-placeholder="pasteConnection"
-                autocomplete="off"
-                data-label="connection"
-                required
-              />
-              <button id="connect" disabled data-msg="connect"></button>
-            </form>
-          </details>
-        </div>
-        <div id="paired" class="line" hidden>
-          <p id="server"></p>
-          <button type="button" class="sub" disabled id="unlink" data-msg="disconnect"></button>
-        </div>
+        <p id="connectHelp" data-msg="connectHelp"></p>
+        <form id="link" autocomplete="off">
+          <div class="address">
+            <input
+              id="key"
+              type="text"
+              value="http://127.0.0.1:37841"
+              autocomplete="off"
+              spellcheck="false"
+              autocapitalize="off"
+              data-placeholder="pasteConnection"
+              data-label="connection"
+              required
+              disabled
+            />
+            <button type="button" class="icon" id="reveal" hidden disabled>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+                <circle cx="12" cy="12" r="3" />
+                <path class="slash" d="M3 3l18 18" />
+              </svg>
+            </button>
+            <button type="button" class="icon" id="copy" data-label="copyConnection" disabled>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="8" y="8" width="13" height="13" rx="2" />
+                <path d="M16 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v10a1 1 0 0 0 1 1h1" />
+              </svg>
+            </button>
+          </div>
+          <button id="connect" disabled data-msg="connect"></button>
+          <button type="button" class="sub" hidden disabled id="unlink" data-msg="disconnect"></button>
+        </form>
+        <p id="copyStatus" role="status"></p>
+        <p id="accessHelp" role="status"></p>
         <p id="connection" role="status"></p>
+        <button type="button" class="sub" id="grant" hidden data-msg="grant"></button>
       </section>
       <section id="shortcuts">
         <div class="line">

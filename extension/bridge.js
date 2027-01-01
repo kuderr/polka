@@ -25,6 +25,10 @@ export function parseAddress(text) {
   return { base: u.origin, clip }
 }
 
+export function serverPermission(cfg) {
+  if (cfg?.base.startsWith('https://')) return { origins: [cfg.base + '/*'] }
+}
+
 async function localRequest(base, route, body, timeout) {
   try {
     return await fetch(base + '/api/extension/' + route, {
@@ -203,6 +207,9 @@ function failure(status, reason) {
 export async function send(items, settings, tags = []) {
   const cfg = settings || (await chrome.storage.local.get('cfg')).cfg
   if (!cfg) throw Error(message('connectFirst'))
+  const permission = serverPermission(cfg)
+  if (permission && !(await chrome.permissions.contains(permission)))
+    throw Error(message('noServerPermission'))
   if (cfg.local) await probe(cfg)
   // An older server treats any request containing `items` as an ordinary
   // capture. Use a distinct field so a tagged save cannot lose its tags.

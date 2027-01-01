@@ -4,6 +4,8 @@ import {
   sendBatches,
   summary,
   parseAddress,
+  serverPermission,
+  currentConnection,
   pairLocal,
   probe,
   readTabs,
@@ -59,13 +61,75 @@ document.addEventListener('visibilitychange', () => {
 void bindings()
 
 let connection
+const key = $('key')
+const localAddress = /^http:\/\/(?:127\.0\.0\.1|localhost):(\d{1,5})\/?$/i
+const connectionText = () => (connection ? connection.base + '/#clip=' + connection.clip : key.value.trim())
+let revealed = false
+function displayKey(show = false) {
+  const hasKey = !!connection || (!!key.value && !localAddress.test(key.value.trim()))
+  revealed = show && hasKey
+  key.readOnly = !!connection
+  key.type = hasKey && !revealed && !connection ? 'password' : 'text'
+  // Keep the paired key out of the DOM until the user asks to see it.
+  if (connection) key.value = revealed ? connectionText() : connection.base + '/#clip=••••••••'
+  $('reveal').hidden = !hasKey
+  $('reveal').setAttribute('aria-pressed', String(revealed))
+  $('reveal').title = message(revealed ? 'hideConnection' : 'showConnection')
+  $('reveal').setAttribute('aria-label', $('reveal').title)
+}
+key.oninput = () => {
+  displayKey(revealed)
+  let server
+  try {
+    const cfg = parseAddress(key.value)
+    if (serverPermission(cfg)) server = cfg.base
+  } catch {
+    // A partially typed string is validated on submit.
+  }
+  report('accessHelp', server ? message('serverAccess', server) : '')
+  report('connection', '')
+  report('copyStatus', '')
+}
+key.onfocus = () => {
+  if (!connection && key.value === key.defaultValue) key.select()
+}
+$('reveal').onclick = () => displayKey(!revealed)
+window.addEventListener('blur', () => {
+  if (revealed) displayKey()
+})
+$('copy').title = message('copyConnection')
+let copiedTimer
+$('copy').onclick = async () => {
+  const value = connectionText()
+  if (!value) return
+  clearTimeout(copiedTimer)
+  try {
+    await navigator.clipboard.writeText(value)
+    report('copyStatus', message('copied'))
+  } catch {
+    report('copyStatus', message('copyFailed'), true)
+  }
+  copiedTimer = setTimeout(() => report('copyStatus', ''), 3000)
+}
+
 let healthTimer
 let healthRevision = 0
 async function checkHealth() {
   clearTimeout(healthTimer)
   const revision = ++healthRevision
   const cfg = connection
-  if (document.hidden || !cfg || sourceId || review || cfg.base.startsWith('https://')) return
+  if (document.hidden && revealed) displayKey()
+  if (document.hidden || !cfg || sourceId || review) return
+  const permission = serverPermission(cfg)
+  if (permission) {
+    const allowed = await chrome.permissions.contains(permission)
+    if (revision !== healthRevision) return
+    $('grant').hidden = allowed
+    report('accessHelp', allowed ? '' : message('serverAccess', cfg.base))
+    if (!allowed) report('connection', message('noServerPermission'), true)
+    else if ($('connection').textContent === message('noServerPermission')) report('connection', '')
+    return
+  }
   const failure = await probe(cfg).then(
     () => null,
     (err) => err.message
@@ -80,17 +144,25 @@ async function checkHealth() {
   healthTimer = setTimeout(checkHealth, 2500)
 }
 document.addEventListener('visibilitychange', checkHealth)
+for (const event of [chrome.permissions.onRemoved, chrome.permissions.onAdded]) {
+  event.addListener(({ origins }) => {
+    if (origins?.length && serverPermission(connection)) void checkHealth()
+  })
+}
 function showConnection(cfg) {
   if (connection?.base !== cfg?.base || connection?.clip !== cfg?.clip || connection?.local !== cfg?.local) {
     clearTabs()
-    $('key').value = ''
     connection = cfg
+    key.value = key.defaultValue
+    report('copyStatus', '')
+    report('accessHelp', '')
+    $('grant').hidden = true
   }
-  $('paired').hidden = $('batch').hidden = !cfg
-  $('pairing').hidden = !!cfg
+  displayKey()
+  $('unlink').hidden = $('batch').hidden = !cfg
+  $('connect').hidden = $('connectHelp').hidden = !!cfg
   $('account').hidden = !!(review && cfg)
   $('destination').textContent = review && cfg ? cfg.base : ''
-  report('server', cfg?.base || '')
   void checkHealth()
 }
 const read = async () => {
@@ -99,33 +171,34 @@ const read = async () => {
   if (lastError) report('connection', lastError, true)
 }
 function connecting(busy) {
-  for (const id of ['key', 'connect', 'unlink', 'list', 'pair', 'port']) $(id).disabled = busy
-  $('pairing').setAttribute('aria-busy', String(busy))
+  for (const id of ['key', 'connect', 'unlink', 'list', 'reveal', 'copy', 'grant']) $(id).disabled = busy
+  $('link').setAttribute('aria-busy', String(busy))
 }
-$('localLink').onsubmit = $('link').onsubmit = async (e) => {
+$('link').onsubmit = async (e) => {
   e.preventDefault()
-  if ($('connect').disabled) return
+  if (connection || $('connect').disabled) return
+  displayKey()
   connecting(true)
   report('connection', message('checking'))
   let cfg
   try {
-    if (e.currentTarget === $('localLink')) {
+    const local = localAddress.exec(key.value.trim())
+    if (local) {
       const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, '0')
       report('connection', message('confirmPair', code))
-      cfg = await pairLocal($('port').valueAsNumber, code)
+      cfg = await pairLocal(Number(local[1]), code)
     } else {
-      cfg = parseAddress($('key').value)
+      cfg = parseAddress(key.value)
     }
-    if (
-      cfg.base.startsWith('https://') &&
-      !(await chrome.permissions.request({ origins: [cfg.base + '/*'] }))
-    )
-      throw Error(message('noServerPermission'))
+    const permission = serverPermission(cfg)
+    if (permission && !(await chrome.permissions.request(permission))) {
+      cfg = undefined
+      throw Error(message('accessDeclined'))
+    }
     await send([], cfg)
     if ((await chrome.storage.local.get('cfg')).cfg) throw Error(message('connectionChanged'))
     await chrome.storage.local.set({ cfg, lastError: '' })
     cfg = undefined
-    $('key').value = ''
     await read()
     report('connection', message('connected'))
   } catch (e) {
@@ -133,6 +206,25 @@ $('localLink').onsubmit = $('link').onsubmit = async (e) => {
     report('connection', e.message, true)
   } finally {
     connecting(false)
+  }
+}
+$('grant').onclick = async () => {
+  const target = connection
+  const permission = serverPermission(target)
+  if (!permission) return
+  connecting(true)
+  try {
+    if (!(await chrome.permissions.request(permission))) throw Error(message('noServerPermission'))
+    await send([], await currentConnection(target))
+    if (connection === target) {
+      await chrome.storage.local.remove('lastError')
+      report('connection', message('connected'))
+    }
+  } catch (err) {
+    if (connection === target) report('connection', err.message, true)
+  } finally {
+    connecting(false)
+    void checkHealth()
   }
 }
 $('unlink').onclick = async () => {
@@ -148,12 +240,13 @@ $('unlink').onclick = async () => {
     report('connection', err.message, true)
   } finally {
     connecting(false)
-    if (!$('pairing').hidden) $('pair').focus()
+    if (!connection) key.focus()
   }
 }
 async function forget(cfg) {
-  if (cfg?.base.startsWith('https://'))
-    await chrome.permissions.remove({ origins: [cfg.base + '/*'] }).catch(() => {})
+  const permission = serverPermission(cfg)
+  if (permission && (await chrome.storage.local.get('cfg')).cfg?.base !== cfg.base)
+    await chrome.permissions.remove(permission).catch(() => {})
 }
 
 const tabs = []
@@ -335,4 +428,4 @@ if (connection && review) {
   }
 }
 connecting(false)
-if (!$('pairing').hidden) $('pair').focus()
+if (!connection) key.focus()
