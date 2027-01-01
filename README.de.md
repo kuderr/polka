@@ -71,7 +71,7 @@ Die Windows-Programme sind nicht digital signiert. Die macOS-App wurde von Apple
 | ![Projektordner und sechs Karten mit Quellen zur Beleuchtung](site/media/de/cards.png) | ![Lektion zur Beleuchtung und drei Lernschritte für heute](site/media/de/study.png) |
 | Ziehe Karten in Ordner, ordne sie neu an oder sortiere sie nach Datum. | Ändere die Reihenfolge der Schritte und hake erledigte Aufgaben ab. |
 
-**In Version 1.4** kannst du für jeden Ordner festlegen, ob Einträge aus Unterordnern erscheinen. Die **Galerie** zeigt Bilder ohne Zuschnitt. Öffne die Vorschau deiner Markdown-Notizen mit Aufgaben und Links. Wähle auf dem Board eine Karte und dann **Fokus → Alle verbundenen Elemente**, um die ganze Kette zu sehen. Halte deinen Fortschritt auf dem Board oder in einer ausgewählten Lernliste fest.
+Du kannst für jeden Ordner festlegen, ob Einträge aus Unterordnern erscheinen. Die **Galerie** zeigt Bilder ohne Zuschnitt. Öffne die Vorschau deiner Markdown-Notizen mit Aufgaben und Links. Wähle auf dem Board eine Karte und dann **Fokus → Alle verbundenen Elemente**, um die ganze Kette zu sehen. Halte deinen Fortschritt auf dem Board oder in einer ausgewählten Lernliste fest.
 
 - Wähle im Menü einer Karte **Verwendet in**. Von dort gelangst du zu ihrem Ordner, zum passenden Lernschritt oder zu ihrer Position auf einem Board.
 - Mit **Als Markdown kopieren** im Ordner- oder Listenmenü kopierst du Titel und Links. Bei Lernlisten werden die Kontrollkästchen samt aktuellem Stand übernommen, bei Notizen und Dateien nur die Titel. Mit `Shift+M` kopierst du die ausgewählten Karten.

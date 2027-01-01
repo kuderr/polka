@@ -1,10 +1,10 @@
 # Continue native verification
 
-Use this checklist for the Polka 1.5 release candidate. Identify the candidate by its source revision, dirty-file inventory and running executable. A version string alone cannot identify the build.
+Identify the build by its source revision, uncommitted inputs and running executable.
 
-Read [the feature guide](PREVIEW.md) for the feature contract and [the build guide](GUIDE.md#development) for prerequisites. Schema and transfer format 4 require compatible library owners on every device. Use matching candidate builds for desktop/server and their web/MCP interfaces, and verify the extension protocol against that candidate. Polka 1.4.0 cannot reopen the migrated database or receive these transfers; an equal version label does not establish compatibility. Export a backup with the existing app before trying a migrated library and keep it outside the sync folder. Rollback uses that pre-upgrade ZIP in a separate empty profile, not a downgrade in place. Prefer a generated library or an isolated restored copy for verification.
+Read the [feature guide](PREVIEW.md) and [build prerequisites](GUIDE.md#development). Run these checks on a generated library or an isolated restored copy.
 
-The commands below are a checklist, not evidence that they ran. [STATUS.md](STATUS.md#development-after-140) owns actual results and unresolved failures. Keep the current revision, dirty-file inventory and built executable identity together. Do not publish personal library paths, keys, local handoffs, plans or screenshots. LOD is out of scope for this work and requires a separate PR.
+Record results and unresolved failures in [the verification report](STATUS.md). Keep personal library paths, keys, local handoffs and screenshots out of published files.
 
 ## Prepare Windows
 
@@ -68,7 +68,7 @@ These scenarios use generated profiles but open native windows and dialogs. They
 
 | Scenario | What to check |
 | --- | --- |
-| Build identity | Running executable path, exact source revision, architecture and embedded assets. Check the path shown in Settings; a matching 1.4.0 string is insufficient. |
+| Build identity | Verify the executable path in Settings, source revision, architecture and embedded assets. |
 | WebView2 | Fresh launch, window input, local cover decoding, keyboard focus, dialogs, dark/light themes and display scaling. Confirm a missing-runtime setup path on a disposable machine. |
 | Tray | Closing the window, reopening from the tray, explicit Quit, quick capture and cross-window refresh. No hidden old instance should receive commands intended for the candidate. |
 | Shortcuts | Register, change, disable and restore global bindings; handle an OS conflict. Check two keyboard layouts, IME, text editors and open menus. |

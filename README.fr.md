@@ -71,7 +71,7 @@ Dans l’application de bureau, choisissez **Réglages → Bibliothèque → Ouv
 | ![Dossiers d’un projet et six fiches de référence](site/media/fr/cards.png) | ![Cours sur l’éclairage et trois étapes pour aujourd’hui](site/media/fr/study.png) |
 | Faites glisser les fiches dans des dossiers, réorganisez-les ou triez-les par date. | Modifiez l’ordre des étapes et cochez-les au fur et à mesure. |
 
-**Dans la version 1.4**, choisissez pour chaque dossier si les ressources des sous-dossiers doivent apparaître. La **Galerie** affiche les images sans les recadrer. Prévisualisez vos notes Markdown avec leurs tâches et leurs liens. Sélectionnez une fiche sur le tableau et choisissez **Mode concentration → Tous les éléments reliés** pour voir toute la chaîne. Suivez votre progression sur le tableau ou dans une liste d’étude.
+Choisissez pour chaque dossier si les ressources des sous-dossiers doivent apparaître. La **Galerie** affiche les images sans les recadrer. Prévisualisez vos notes Markdown avec leurs tâches et leurs liens. Sélectionnez une fiche sur le tableau et choisissez **Mode concentration → Tous les éléments reliés** pour voir toute la chaîne. Suivez votre progression sur le tableau ou dans une liste d’étude.
 
 - Dans le menu d’une fiche, choisissez **Utilisé dans** pour accéder à son dossier, à une étape du plan ou à son emplacement sur un tableau.
 - Dans le menu d’un dossier ou d’une liste, choisissez **Copier au format Markdown** pour copier les titres et les liens. Les listes d’étude conservent leurs cases à cocher et leur état. Pour les notes et les fichiers, seul le titre est copié. Appuyez sur `Shift+M` pour copier les fiches sélectionnées.

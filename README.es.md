@@ -71,7 +71,7 @@ Para abrir la biblioteca de escritorio en el navegador, ve a **Ajustes → Bibli
 | ![Proyecto con carpetas y seis tarjetas de referencia](site/media/es/cards.png) | ![Lección de iluminación y tres pasos para hoy](site/media/es/study.png) |
 | Arrastra las tarjetas a las carpetas, cambia su posición u ordénalas por fecha. | Cambia el orden de los pasos y márcalos a medida que los completes. |
 
-**En la versión 1.4** puedes elegir en cada carpeta si quieres ver los elementos de sus subcarpetas. La **Galería** muestra las imágenes sin recortarlas. Previsualiza notas en Markdown con tareas y enlaces. Selecciona una tarjeta del tablero y elige **Enfocar → Todos los elementos conectados** para ver la cadena completa. Registra el progreso en el tablero o en una lista de estudio.
+Puedes elegir en cada carpeta si quieres ver los elementos de sus subcarpetas. La **Galería** muestra las imágenes sin recortarlas. Previsualiza notas en Markdown con tareas y enlaces. Selecciona una tarjeta del tablero y elige **Enfocar → Todos los elementos conectados** para ver la cadena completa. Registra el progreso en el tablero o en una lista de estudio.
 
 - Abre **Dónde se usa** en el menú de una tarjeta para ir a su carpeta, al paso correspondiente de la lista o a su posición en un tablero.
 - **Copiar como Markdown** en el menú de una carpeta o lista copia los títulos y enlaces. Las listas de estudio incluyen casillas que indican el progreso. De las notas y los archivos solo se copia el título. Pulsa `Shift+M` para copiar las tarjetas seleccionadas.

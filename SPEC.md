@@ -1,6 +1,6 @@
 # Polka product specification
 
-This specification covers Polka 1.5. See the [verification report](docs/STATUS.md) for the checks completed on each release.
+See the [verification report](docs/STATUS.md) for the checks completed on each release.
 
 Polka is a personal library for one person. The app, extension and website support English, Russian, Spanish, Brazilian Portuguese, German, French, Japanese and Simplified Chinese. Deliver a working desktop app, web client and browser extension, with verified user workflows. First use is free and requires no registration, third-party API keys or internet connection.
 
@@ -25,8 +25,8 @@ In order of priority, protect the data, minimize the number of actions, keep the
 1. Outside an editor, accept pasted text, one or more links and images. Keep a paragraph containing a URL intact. Split a group consisting entirely of URLs separated by spaces or line breaks into individual items. Report the result and the duplicate count.
 2. Copy files into the library when the user drops them on the shelf or selects them in a system dialog. Leave the originals untouched. Accept PDFs, illustrations, documents, audio and video as attachments. Create thumbnails for common raster image formats.
 3. **Add** opens a small dialog with one input and a selected destination. Within a project, use the current folder. Elsewhere, use **Inbox** or the last destination chosen for quick capture. Make the title optional. After a successful save, offer to change the destination or undo the save.
-4. While the desktop app is running, a configurable system-wide shortcut opens **Quick capture** over other apps. Keep system search available. If a shortcut conflicts with another command, explain the problem and leave manual capture available.
-5. The Chromium extension saves a tab, a selected quote with its page URL or a screenshot of the visible part of a page on request. Require a user action for screenshots. Allow batch selection of open tabs, clear the selection when switching libraries and leave browsing history untouched. Confirm success only after the write completes.
+4. While the desktop app is running, a configurable system-wide shortcut opens **Quick capture** over other apps. Keep system search available. If a shortcut conflicts with another command, explain the problem and leave manual capture available. On macOS, return focus to the previous app after saving unless the user has switched to another app.
+5. The Chromium extension saves a tab, a selected quote with its page URL or a screenshot of the visible part of a page on request. Require a user action for screenshots. Pair with the desktop app by confirming a six-digit code. Offer one-step capture of highlighted tabs and a separate action to add tags. Allow batch selection of open tabs, clear the selection when switching libraries and leave browsing history untouched. Confirm success only after the write completes.
 
 ### Temporary clipboard capture
 
@@ -42,7 +42,7 @@ In order of priority, protect the data, minimize the number of actions, keep the
 - Let users inspect a card, open its source, change its title, add a note, move it, add it to study lists, move it to Trash and restore it. Support multiple lists with independent step order and completion marks. A single item can appear in several plans without duplicating the original.
 - Search titles, notes, URLs and descriptions, including Cyrillic text. Open search with `Ctrl+K` or `⌘K`. Allow bulk selection and moves. Preserve meaningful URL parameters, including video timestamps. Saving a link again must preserve existing annotations.
 - Back up original files and library structure. Exclude access keys. Validate integrity before restoring into an empty library and never execute archived content. A restore alone must not contact the saved sites. Offer **Find covers** afterward to fetch missing images while preserving saved titles and custom covers.
-- For a regular desktop profile, keep [automatic backups](docs/BACKUPS.md) next to the library. Default to daily checks and one day of history. Respect existing settings and explicit opt-outs. Let people change the destination, schedule and retention after checking the disk estimate. A server or a custom data directory requires explicit configuration. Preserve a separate ZIP before upgrading an older incompatible library.
+- For a regular desktop profile, keep [automatic backups](docs/BACKUPS.md) next to the library. Default to daily checks and one day of history. Respect existing settings and explicit opt-outs. Let people change the destination, schedule and retention after checking the disk estimate. A server or a custom data directory requires explicit configuration. Preserve a separate ZIP before changing a library’s storage format.
 - Show copies found in a selected folder before changing where new backups go. Keep other libraries read-only. Retain the last good automatic copy until a verified replacement exists. Support explicit deletion of one or more local copies after showing the reclaimable space. Require a clear warning before removing the last copy or a protected recovery point.
 - In the local desktop app, let the owner compare a saved date with the current library and restore a card or board as a copy. Replacing the whole library requires a current preview, explicit confirmation and a verified recovery point. Block replacement during folder sync or active edits.
 - Let people [share a selection](docs/EXCHANGE.md) as a portable `.polka` file, inspect it and add it as a new project to a populated library. Leave personal annotations and board progress off by default. Keep existing cards intact and make reuse of matching sources explicit. Support the same files unpacked through a desktop folder picker.
@@ -90,7 +90,7 @@ In order of priority, protect the data, minimize the number of actions, keep the
 - **Show progress** uses the board’s own completion marks by default. Allow an explicit switch to one study list with matching cards. Batch changes and undo affect only the chosen source and the relevant cards. Include board marks in backups. Keep focus and display preferences separate from the saved scene.
 - Store boards on the library server. Load each board’s contents on demand. Save changes automatically and recover a local draft after a connection loss. Check the version before writing. If another client saved a newer version, offer to save a separate copy and preserve the other client’s work.
 - **Board Trash.** Offer removal from the sidebar and active board menus only when the server supports `trashedBoards`. Confirm before moving a board to Trash. Keep its ID, scene, progress and referenced cards. Restore the same ID under an available name. Both transitions advance the version and reject stale edits. Confirm permanent removal separately.
-- Removing a block leaves the underlying item intact. Hide a trashed card’s contents until it is restored. On permanent deletion, remove its references and associated connectors. When deleting a folder, keep its boards at the parent level. Migrate older databases and archives without losing files.
+- Removing a block leaves the underlying item intact. Hide a trashed card’s contents until it is restored. On permanent deletion, remove its references and associated connectors. When deleting a folder, keep its boards at the parent level. Preserve every attachment when opening a library or restoring an archive.
 
 ### Everyday actions
 
@@ -103,7 +103,7 @@ In order of priority, protect the data, minimize the number of actions, keep the
 - **Where it’s used** in a card’s menu shows its folder, study lists and boards. Each jump should locate the specific step or card even in a large collection. Find these references without downloading every board scene.
 - **Copy as Markdown** works for a single card, a selection, a folder or a study plan. Preserve the relevant order and step completion marks. Omit attachments, full note bodies and recognized credentials.
 - **Complete Markdown document.** For one saved card, **Save as Markdown…** opens a dialog offering both file save/download and **Copy** of the same title, eligible public source URL and complete authored note. Include tags only on request. Keep attachments and covers in Polka. Preserve the note's tasks, code and private text, with a warning; omit ineligible generated source URLs and block a document containing the active connection key. Load the complete body, reject a stale card and save or discard editor drafts first. If clipboard access fails, offer selected text for manual copying without reporting a successful write. Keep the compact **Copy as Markdown** command and its shortcut unchanged.
-- On an explicit extension command, save a link to the current second of a supported video. The video itself stays at its source. Match equivalent YouTube timestamps given as plain seconds, time units or fragments, such as `t=23`, `t=23s` and `#t=23s`. Preserve separately annotated cards in older databases and backups.
+- On an explicit extension command, save a link to the current second of a supported video. The video itself stays at its source. Match equivalent YouTube timestamps given as plain seconds, time units or fragments, such as `t=23`, `t=23s` and `#t=23s`. Preserve separately annotated cards in the library and backups.
 
 ### Desktop startup and updates
 
@@ -114,7 +114,7 @@ In order of priority, protect the data, minimize the number of actions, keep the
 
 ### MCP for agents
 
-Provide local `--mcp` mode in both Rust executables. New libraries and plain connections allow reading and adding by default. Preserve existing restrictions on upgrade. The published 1.4.0 release offers five read tools and five add tools; it does not let agents edit or delete existing materials.
+Provide local `--mcp` mode in both Rust executables. New libraries and plain connections allow reading and adding by default. Respect the library owner’s access settings.
 
 **Access levels.** Offer Off, Read only, Read and add, Read and edit, and Full access, with cumulative tool counts of 0, 11, 17, 28 and 36. The effective permission is the intersection of the library setting and the connection limit. Editing and recovery require explicit opt-in on both sides. `--read-only` always caps an individual client at reading. Check permissions again when applying a change, including after a preview.
 
@@ -141,14 +141,14 @@ Use one codebase with React, TypeScript, shadcn/ui and Tailwind CSS for the shar
 ### Server access and resource use
 
 - On the standalone Linux server, support [named device keys](docs/SERVER.md#device-keys) through the local `--device` command. Revocation must block future requests, the device’s add-only extension key and unredeemed browser links without disconnecting other devices. Reserve archive restore, global preview settings and agent permissions for the owner. Exclude the device registry from backups and sync.
-- Allow clients to request compact rows with `itemRows` set to `1` on the initial shelf load. Validate the shared column order and decode rows in place. Accept named objects from older servers and retain named fields for incremental changes and archives.
+- Allow clients to request compact rows with `itemRows` set to `1` on the initial shelf load. Validate the shared column order and decode rows in place. Support named objects and keep named fields for incremental changes and archives.
 - For remote requests, negotiate Zstandard or gzip for the initial compact catalog. A direct loopback connection can skip compression. Never use host or encoding headers to decide who can access a library.
 - With `bodyPreview` set to `2`, keep notes of up to 2,048 Unicode scalar values inline. For longer notes return 1,024 scalar values and the complete UTF-8 byte count. Search the complete note and verify the full text before use. Send full strings for unrecognized versions and archives.
 - Reuse unchanged cards when merging updates, bound the search cache and index only the images and cards needed for the current board. Pause change notifications for hidden windows and catch up on return. Keep active folder sync independent of window visibility.
 
 ### Transfer limits and privacy
 
-Use Polka 1.4 or later on every computer when transferring format-3 libraries with board progress. Version 1.3 silently ignores board completion marks when restoring a 1.4 ZIP. Polka 1.5 libraries use SQLite schema 4 and archive/folder format 4 for tags, recovery metadata and board extensions. Polka 1.4.0 is not a compatible receiving client for these libraries. Back up before migrating and use matching 1.5 executables on every device; reject incompatible snapshots rather than silently dropping fields. See [transfer compatibility](docs/FOLDERS.md#before-you-transfer-a-library).
+Polka uses SQLite schema 4. Transfers with tags, recovery metadata or board extensions use format 4. Reject unsupported snapshots before writing any data. See [transfer formats](docs/FOLDERS.md#transfer-formats).
 
 For both folder snapshots and ZIP backups, keep the encoded catalog below 128 MiB. Limit each attachment to 128 MiB and the combined size of unique attachments to 16 GiB. Count repeated references to the same attachment once. Limit the entire ZIP to 17 GiB, including the catalog, headers and directory.
 

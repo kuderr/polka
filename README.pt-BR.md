@@ -71,7 +71,7 @@ Para abrir a biblioteca do aplicativo no navegador, acesse **Configurações →
 | ![Projeto com pastas e seis cartões de referência](site/media/pt-br/cards.png) | ![Uma aula sobre iluminação e três etapas para hoje](site/media/pt-br/study.png) |
 | Arraste os cartões para pastas, mude a ordem ou classifique por data. | Reordene as etapas e marque cada uma ao concluí-la. |
 
-**Na versão 1.4**, escolha em cada pasta se quer incluir os itens das subpastas. A **Galeria** exibe imagens sem cortes. Veja a prévia das anotações em Markdown com tarefas e links. Selecione um cartão no quadro e escolha **Foco → Todos os itens conectados** para ver a sequência completa. Registre o progresso no quadro ou em uma lista de estudo.
+Escolha em cada pasta se quer incluir os itens das subpastas. A **Galeria** exibe imagens sem cortes. Veja a prévia das anotações em Markdown com tarefas e links. Selecione um cartão no quadro e escolha **Foco → Todos os itens conectados** para ver a sequência completa. Registre o progresso no quadro ou em uma lista de estudo.
 
 - Abra **Onde é usado** no menu de um cartão para ir até a pasta, a etapa de estudo ou a posição do cartão em um quadro.
 - A opção **Copiar como Markdown** no menu da pasta ou da lista copia os títulos e os links. As listas de estudo incluem caixas de seleção que indicam o progresso. Das notas e dos arquivos, o Polka copia apenas os títulos. Pressione `Shift+M` para copiar os cartões selecionados.

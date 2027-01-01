@@ -71,7 +71,7 @@ Open your desktop library in a browser via **Settings → Library → Open in br
 | ![A project with folders and six reference cards](site/media/en/cards.png) | ![A lighting lesson and three steps for today](site/media/en/study.png) |
 | Drag cards into folders, rearrange them or sort by date. | Reorder steps and check them off as you go. |
 
-**In 1.4** you can choose whether each folder shows items from its subfolders. **Gallery** displays images without cropping. Preview Markdown notes with tasks and links. Select a card on a board and choose **Focus → All connected items** to see the entire chain. Track progress on the board or in a study list you choose.
+You can choose whether each folder shows items from its subfolders. **Gallery** displays images without cropping. Preview Markdown notes with tasks and links. Select a card on a board and choose **Focus → All connected items** to see the entire chain. Track progress on the board or in a study list you choose.
 
 - Open **Where it’s used** in a card’s menu to jump to its folder, a study step or its position on a board.
 - **Copy as Markdown** in the folder or list menu copies titles and links. Study lists include progress checkboxes. Notes and files contribute only their titles. Press `Shift+M` to copy selected cards.
