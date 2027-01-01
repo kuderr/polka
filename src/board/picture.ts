@@ -1,11 +1,14 @@
 import { tr } from '../i18n.ts'
 import { getBezierPath, Position } from '@xyflow/react'
 import { save, type Api } from '../api'
-import { source, type Item } from '../model'
+import { source, type BoardInfo, type Item, type Tag } from '../model'
 import type { BoardFile } from './document'
 import { detailedImage } from './detail'
-import { boardCaption, fitImage } from './images'
+import { boardCaption, boardItems, fitImage, imageBackground } from './images'
 import { needsDetail } from './raster'
+import { pictureLines } from './pictureText'
+import { directionLegend } from './directions/legend'
+import { buildDirections } from './directions/projection'
 import { bounds, inkPath, ports, paintVariable, toneFor, toneNames, type Side, type Block } from './scene'
 
 type Paint = CanvasRenderingContext2D
@@ -50,21 +53,11 @@ function words(
   limit: number,
   center = false
 ) {
-  const lines: string[] = []
-  let part = ''
-  for (const char of Array.from(text)) {
-    if (char === '\n' || ctx.measureText(part + char).width > width) {
-      lines.push(part)
-      part = char === '\n' ? '' : char
-      if (lines.length >= limit) break
-    } else part += char
-  }
-  if (part) lines.push(part)
+  const lines = pictureLines(text, width, limit, (value) => ctx.measureText(value).width)
   ctx.textAlign = center ? 'center' : 'left'
-  const top = center ? y - (line * Math.min(limit, lines.length)) / 2 : y
-  for (let k = 0; k < Math.min(lines.length, limit); k++) {
-    const t = lines.length > limit && k === limit - 1 ? lines[k].slice(0, -2) + '…' : lines[k]
-    ctx.fillText(t, x, top + (k + 0.78) * line, width)
+  const top = center ? y - (line * lines.length) / 2 : y
+  for (let k = 0; k < lines.length; k++) {
+    ctx.fillText(lines[k], x, top + (k + 0.78) * line, width)
   }
 }
 type Rendered = { hash: string; thumb: HTMLImageElement; detail: HTMLImageElement | null }
@@ -121,7 +114,15 @@ async function preview(
         if (needsDetail(w * scale, h * scale, thumb))
           image = current?.detail || (await detailedImage(api, it, thumb, true)) || thumb
         const fit = fitImage(w, h, image.naturalWidth / image.naturalHeight)
-        ctx.drawImage(image, (w - fit.w) / 2, (h - fit.h) / 2, fit.w, fit.h)
+        const x = (w - fit.w) / 2,
+          y = (h - fit.h) / 2
+        // Keep the matte in this node's layer, inside the actual image bounds.
+        const background = caption.photo && imageBackground(n)
+        if (background) {
+          ctx.fillStyle = background
+          ctx.fillRect(x, y, fit.w, fit.h)
+        }
+        ctx.drawImage(image, x, y, fit.w, fit.h)
         if (caption.photo) captionY = (h + fit.h) / 2
         painted = true
       } finally {
@@ -166,25 +167,61 @@ async function preview(
   ctx.fillStyle = colors['--muted-foreground']
   words(ctx, caption.detail, 12, n.h - 22, Math.max(1, w - 24), 15, 1)
 }
-export async function savePicture(file: BoardFile, items: Item[], api: Api, frame: HTMLElement) {
+export async function savePicture(
+  file: BoardFile,
+  items: Item[],
+  api: Api,
+  frame: HTMLElement,
+  tags?: Tag[],
+  boards?: BoardInfo[]
+) {
+  const canvas = document.createElement('canvas')
+  let blob: Blob
+  try {
+    blob = await renderPicture(canvas, file, items, api, frame, tags, boards)
+  } finally {
+    // Drop the backing store before saving, including after a failed encode.
+    canvas.width = canvas.height = 0
+  }
+  return save(blob, 'Polka - ' + file.name.replace(/[^\p{L}\p{N} _.-]/gu, '_') + '.png')
+}
+
+async function renderPicture(
+  canvas: HTMLCanvasElement,
+  file: BoardFile,
+  items: Item[],
+  api: Api,
+  frame: HTMLElement,
+  tags?: Tag[],
+  boards?: BoardInfo[]
+) {
   const { nodes, edges } = file.scene
   if (!nodes.length) throw Error(tr('На доске пока ничего нет'))
-  const box = bounds(nodes, 72)
-  const scale = Math.min(2, 8192 / box.width, 8192 / box.height, Math.sqrt(16e6 / (box.width * box.height)))
-  const canvas = document.createElement('canvas')
-  canvas.width = Math.ceil(box.width * scale)
-  canvas.height = Math.ceil(box.height * scale)
-  const ctx = canvas.getContext('2d')
-  if (!ctx) throw Error(tr('Не удалось подготовить изображение'))
   const colors = snapshotColors(frame)
   const images = renderedImages(frame)
+  const library = boardItems(nodes, items)
+  const content = bounds(nodes, 72)
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw Error(tr('Не удалось подготовить изображение'))
+  await document.fonts.ready
+  const legend = directionLegend(
+    content,
+    buildDirections(file.scene, library, tags),
+    nodes.some((n) => n.common),
+    colors['--foreground'],
+    colors['--background'],
+    ctx
+  )
+  const box = legend?.box ?? content
+  const scale = Math.min(2, 8192 / box.width, 8192 / box.height, Math.sqrt(16e6 / (box.width * box.height)))
+  canvas.width = Math.ceil(box.width * scale)
+  canvas.height = Math.ceil(box.height * scale)
   ctx.fillStyle = colors['--canvas']
   ctx.fillRect(0, 0, canvas.width, canvas.height)
   ctx.scale(scale, scale)
   ctx.translate(-box.x, -box.y)
-  const byId = new Map(nodes.map((n) => [n.id, n])),
-    library = new Map(items.map((i) => [i.id, i]))
-  await document.fonts.ready
+  const byId = new Map(nodes.map((n) => [n.id, n]))
+  legend?.draw(ctx)
   for (const e of edges) {
     const from = byId.get(e.from),
       to = byId.get(e.to)
@@ -222,6 +259,7 @@ export async function savePicture(file: BoardFile, items: Item[], api: Api, fram
       ctx.fillText(e.text, x, y + 4)
     }
     ctx.restore()
+    if (e.tagIds?.length) legend?.mark(ctx, e.tagIds, x - 21, y + (e.text ? 26 : 15), 140)
   }
   for (const n of nodes) {
     ctx.save()
@@ -276,9 +314,12 @@ export async function savePicture(file: BoardFile, items: Item[], api: Api, fram
         ? ink
         : colors[toneFor(n.kind, n.tone) === 'paper' ? '--foreground' : '--board-label']
       ctx.font = simple ? '600 22px "Inter Variable", sans-serif' : '500 16px "Inter Variable", sans-serif'
+      const target =
+        n.link &&
+        (boards?.find((b) => b.id === n.link!.board)?.name ?? tr('Ссылка на доску') + ' ' + n.link.board)
       words(
         ctx,
-        n.text || '',
+        target ? '↗ ' + target + (n.text ? '\n' + n.text : '') : n.text || '',
         align ? w / 2 : 15,
         align ? h / 2 : simple ? 8 : 15,
         diamond ? w * 0.63 : w - 28,
@@ -288,10 +329,13 @@ export async function savePicture(file: BoardFile, items: Item[], api: Api, fram
       )
     }
     ctx.restore()
+    if (legend && (n.common || n.tagIds?.length || n.kind === 'card')) {
+      const item = n.item && library.get(n.item)
+      if (n.kind !== 'card' || (item && !item.trashed))
+        legend.mark(ctx, n.id, n.x, n.y + n.h + 16, n.w, n.common)
+    }
   }
-  const blob = await new Promise<Blob>((resolve, reject) =>
+  return new Promise<Blob>((resolve, reject) =>
     canvas.toBlob((b) => (b ? resolve(b) : reject(Error(tr('Не удалось создать PNG')))), 'image/png')
   )
-  canvas.width = canvas.height = 0
-  return save(blob, 'Polka - ' + file.name.replace(/[^\p{L}\p{N} _.-]/gu, '_') + '.png')
 }

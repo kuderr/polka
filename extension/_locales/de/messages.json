@@ -11,6 +11,12 @@
   "save": {
     "message": "Seite speichern"
   },
+  "saveTagged": {
+    "message": "Seite mit Tags speichern…"
+  },
+  "close": {
+    "message": "Schließen"
+  },
   "screenshot": {
     "message": "Seite mit Screenshot speichern"
   },
@@ -93,6 +99,21 @@
   },
   "send": {
     "message": "Auswahl hinzufügen"
+  },
+  "tags": {
+    "message": "Tags (optional)"
+  },
+  "tagHelp": {
+    "message": "Tags mit Kommas trennen. Nur neue Karten erhalten diese Tags."
+  },
+  "invalidTags": {
+    "message": "Namen prüfen. Bis zu 128 Tags mit jeweils maximal 100 Zeichen sind möglich."
+  },
+  "tagsUnsupported": {
+    "message": "Diese Version von Polka unterstützt keine Tags. Aktualisiere Polka oder entferne die Tags und versuche es erneut."
+  },
+  "pageUnavailable": {
+    "message": "Die Seite ist nicht verfügbar oder enthält möglicherweise Anmeldedaten."
   },
   "checking": {
     "message": "Verbindung wird geprüft…"

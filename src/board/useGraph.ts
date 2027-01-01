@@ -3,11 +3,12 @@ import { flushSync } from 'react-dom'
 import { toast } from 'sonner'
 import type { NodeChangeset, EdgeChangeset } from '@xyflow/react'
 import type { BoardDocument } from './document'
+import { retainPins } from './directions/projection'
 import { watchLanguage } from '../i18n.ts'
 import { knownRatio } from '../imageMetrics'
 import type { Item } from '../model'
 import { edgeLabel, fromScene, nodeLabel, pack, type Graph, type CardNode, type LinkEdge } from './Flow'
-import { boardCaption, fitImage } from './images'
+import { boardCaption, fitImage, isBoardPhoto, setImageBackground, type ImageBackground } from './images'
 import {
   duplicate,
   recolor,
@@ -19,8 +20,12 @@ import {
   type Wire,
 } from './scene'
 
-export function useGraph(doc: BoardDocument, items: ReadonlyMap<number, Item>) {
-  const [graph, render] = useState(() => fromScene(doc.file.scene))
+export function useGraph(
+  doc: BoardDocument,
+  items: ReadonlyMap<number, Item>,
+  initialSelection?: Set<string>
+) {
+  const [graph, render] = useState(() => fromScene(doc.file.scene, initialSelection))
   const current = useRef(graph)
   const past = useRef<Scene[]>([]),
     future = useRef<Scene[]>([])
@@ -46,8 +51,9 @@ export function useGraph(doc: BoardDocument, items: ReadonlyMap<number, Item>) {
     [draw]
   )
   const commit = useCallback(
-    (scene: Scene, keep?: Set<string>, merge = false) => {
+    (change: Scene, keep?: Set<string>, merge = false) => {
       const previous = doc.file.scene
+      const scene = retainPins(change, previous)
       const err = sceneLimit(scene)
       if (err) {
         toast.error(err)
@@ -185,6 +191,12 @@ export function useGraph(doc: BoardDocument, items: ReadonlyMap<number, Item>) {
     const ids = selection()
     commit(recolor(pack(current.current), ids, tone), ids)
   }
+  function background(color?: ImageBackground) {
+    const ids = selection()
+    const scene = pack(current.current)
+    const next = setImageBackground(scene, ids, items, color)
+    if (next !== scene) commit(next, ids)
+  }
   function update(block: Partial<Block>, wire: Partial<Wire>) {
     const ids = selection(),
       scene = pack(current.current)
@@ -223,6 +235,8 @@ export function useGraph(doc: BoardDocument, items: ReadonlyMap<number, Item>) {
     select,
     selection,
     paint,
+    isPhoto: (block: Block) => isBoardPhoto(block, items),
+    background,
     update,
     changeWire,
     commit,

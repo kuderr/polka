@@ -1,9 +1,8 @@
-import { useState, useMemo, useRef, useEffect } from 'react'
+import { useState, useMemo, useRef, useEffect, useLayoutEffect, useContext } from 'react'
 import {
   ArrowLeft,
   Check,
   ClipboardList,
-  Copy,
   Download,
   ExternalLink,
   Folder,
@@ -12,6 +11,7 @@ import {
   Network,
   PenLine,
   RefreshCw,
+  Tags,
   Trash2,
   Undo2,
   X,
@@ -22,19 +22,35 @@ import { tr } from './i18n'
 import { cn } from './lib/utils'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
-import { DialogClose } from '@/components/ui/dialog'
+import { captureDialogOrigin, DialogClose, isDialogFocusTarget } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Reader, readerType } from './Reader'
 import { ImageViewer, saveImage } from './ImageViewer'
 import { keepActiveFocus } from './MenuItems'
 import { ContextActions } from './ContextActions'
-import { copyLink, openAddress } from './NoteLink'
-import { copyMarkdown } from './share'
+import { openAddress } from './NoteLink'
+import { cardShareActions } from './CardShare'
+import { CardLoading } from './CardLoading'
+import { useFullItem } from './useFullItem'
+import type { CardAnchor } from './markdown'
+import { useCardTags } from './TagControls'
 import { source, webURL, type Item } from './model'
 import { fullDate, shortDate } from './shelf'
-import { IconButton, Menu, Modal, Preview, SourceButton, type Actions, type Show } from './ui'
+import {
+  IconButton,
+  Menu,
+  Modal,
+  ModalVisible,
+  useExitSnapshot,
+  Preview,
+  SourceButton,
+  type Actions,
+  type Show,
+} from './ui'
 import { CardMarkdown } from './CardMarkdown'
 import { CardExtras } from './CardExtras'
+import { useCardRecovery } from './cardRecovery'
+import { resolveShortcut, withShortcut } from './shortcuts'
 import { NoteEditor } from './NoteEditor'
 import { parseCardNotes } from './cardNotes'
 import { additionalLines, freshLinks, type SideDraft } from './relatedNotes'
@@ -42,8 +58,76 @@ import type { LinkPreview } from './api'
 import type { Store } from './useLibrary'
 import './card.css'
 
-type DetailProps = { item: Item; s: Store; show: Show; open: (id: number) => void; back?: () => void }
-export function Detail({ item: i, s, show, open, back }: DetailProps) {
+type DetailProps = {
+  item: Item
+  s: Store
+  show: Show
+  open: (id: number) => void
+  back?: () => void
+  anchor?: CardAnchor
+}
+type Removal = { kind: 'task' | 'link'; before: string; after: string; updated: number }
+export function Detail(props: DetailProps) {
+  const { item, error, retry } = useFullItem(props.s.api, props.item)
+  const [undo, remember] = useState<Removal>()
+  // Keep the editor mounted while another window's newer revision loads.
+  // A stale save must fail against the original version without losing input.
+  const [draft, pin] = useState<Item>()
+  const source = draft ?? item
+  const visible = useContext(ModalVisible)
+  const [focusOrigin] = useState(captureDialogOrigin)
+  const replacement = useRef(false)
+  useLayoutEffect(() => {
+    replacement.current = !!source && visible
+  })
+  // Resolving the full note must not swap Loading's owning Dialog for a new,
+  // never-opened root while Loading's Presence/FocusScope is still exiting.
+  return useExitSnapshot(
+    source ? (
+      <LoadedDetail
+        {...props}
+        focusOrigin={focusOrigin}
+        item={source}
+        pin={pin}
+        undo={undo}
+        remember={remember}
+      />
+    ) : (
+      <CardLoading
+        title={props.item.title}
+        error={error}
+        retry={retry}
+        close={() => props.show(null)}
+        focusOrigin={focusOrigin}
+        onCloseAutoFocus={(event) => {
+          // Loading is replaced, not dismissed. Only the loaded root may return
+          // to the external origin when this same Detail is eventually closed.
+          if (replacement.current) event.preventDefault()
+          else keepActiveFocus(event)
+        }}
+      />
+    ),
+    !visible
+  )
+}
+function LoadedDetail({
+  item: i,
+  s,
+  show,
+  open,
+  back,
+  anchor,
+  pin,
+  undo,
+  remember,
+  focusOrigin,
+}: DetailProps & {
+  pin: (item?: Item) => void
+  undo?: Removal
+  remember: (change?: Removal) => void
+  focusOrigin: Element | null
+}) {
+  const visible = useContext(ModalVisible)
   const [title, setTitle] = useState(i.title),
     [body, setBody] = useState(i.body),
     [url, setUrl] = useState(i.url)
@@ -71,11 +155,35 @@ export function Detail({ item: i, s, show, open, back }: DetailProps) {
   const raw = editing ? body : i.body
   const { text, links, tasks } = useMemo(() => parseCardNotes(raw), [raw])
   const pending = !!extra?.value.trim()
-  const dirty = pending || (editing && (title !== i.title || body !== i.body || url !== i.url))
+  useLayoutEffect(() => {
+    pin(editing || pending || saving ? i : undefined)
+  }, [editing, pending, saving, i, pin])
+  const recovery = useCardRecovery(s, i, editing, version, { title, body, url })
+  const { offer, blocked } = recovery
+  const tags = useCardTags(s, i, editing, show, saving || blocked || (!editing && pending))
+  const dirty = pending || (editing && (tags.dirty || title !== i.title || body !== i.body || url !== i.url))
+  const canAct = !editing && !pending && !saving && !blocked
   const valid = !i.trashed && !!title.trim() && (!i.url || webURL(url.trim()))
   const compact = !!i.trashed
     ? !links.length && !tasks.length
     : !editing && !extra && !links.length && !tasks.length
+
+  useLayoutEffect(() => {
+    if (!visible || !canAct || large || reading || i.trashed) return
+    const key = (event: KeyboardEvent) => {
+      if (
+        resolveShortcut(event) !== 'editCard' ||
+        document.querySelector(
+          '[data-state="open"]:is([role=menu],[role=listbox],[role=alertdialog],[role=dialog]:not(.card-dialog),[data-slot=popover-content])'
+        )
+      )
+        return
+      event.preventDefault()
+      editButton.current?.click()
+    }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  }, [visible, canAct, large, reading, i.trashed])
 
   useEffect(() => {
     const node = description.current
@@ -121,14 +229,17 @@ export function Detail({ item: i, s, show, open, back }: DetailProps) {
     const content = prepared()
     if (content === undefined) return
     if (!dirty) {
+      recovery.discard()
       edit(false)
       draft()
       return
     }
     busy(true)
     await s.run(
-      () => s.rpc('edit', { id, title, body: content, version, url: url.trim() }),
+      () => s.rpc('edit', { id, title, body: content, version, url: url.trim(), ...tags.fields }),
       () => {
+        recovery.discard()
+        remember()
         thumbnails(content)
         edit(false)
         draft()
@@ -152,19 +263,12 @@ export function Detail({ item: i, s, show, open, back }: DetailProps) {
           thumbnails(value)
           draft()
         }
-        if (removed) {
-          const saved = s.latest().items.find((card) => card.id === id)
-          if (!saved || saved.body !== value) return
-          toast.success(removed === 'task' ? tr('Задача удалена') : tr('Ссылка убрана'), {
-            action: {
-              label: tr('Отменить'),
-              onClick: () =>
-                void s.run(() =>
-                  s.rpc('edit', { id, title: saved.title, body: i.body, version: saved.updated })
-                ),
-            },
-          })
-        }
+        const saved = removed && s.latest().items.find((card) => card.id === id)
+        remember(
+          removed && saved && !saved.trashed
+            ? { kind: removed, before: i.body, after: value, updated: saved.updated }
+            : undefined
+        )
       }
     )
     busy(false)
@@ -211,9 +315,14 @@ export function Detail({ item: i, s, show, open, back }: DetailProps) {
     },
   ]
   const menu: Actions = [
-    { name: tr('Где используется'), icon: <Network />, on: () => show({ type: 'uses', id, back: true }) },
-    { name: tr('Скопировать как Markdown'), icon: <Copy />, on: () => void copyMarkdown([i]) },
-    !!i.url && copyLink(i.url),
+    {
+      name: tr('Где используется'),
+      icon: <Network />,
+      on: () => show({ type: 'uses', id, back: { type: 'detail', id, anchor } }),
+    },
+    !!s.lib.tags && { name: tr('Теги'), icon: <Tags />, on: () => show({ type: 'tags', ids: [id] }) },
+    'line',
+    ...cardShareActions(s, i, anchor),
     'line',
     {
       name: tr('В другой список'),
@@ -271,10 +380,16 @@ export function Detail({ item: i, s, show, open, back }: DetailProps) {
       title={editing ? tr('Изменить материал') : i.title}
       hideTitle
       showCloseButton={false}
+      focusOrigin={focusOrigin}
       onCloseAutoFocus={(event) => {
         // An immediately following shortcut may already have focused search.
         keepActiveFocus(event)
-        if (event.defaultPrevented || document.querySelector('[role=dialog][data-state=open]')) return
+        if (
+          event.defaultPrevented ||
+          document.querySelector('[role=dialog][data-state=open]') ||
+          isDialogFocusTarget(focusOrigin)
+        )
+          return
         const trigger = document.querySelector<HTMLElement>(`[data-itemid="${id}"] .material-body`)
         if (trigger) {
           event.preventDefault()
@@ -284,7 +399,7 @@ export function Detail({ item: i, s, show, open, back }: DetailProps) {
       close={close}
       width={cn('card-dialog', compact && 'card-simple', editing && 'is-editing')}
     >
-      <ContextActions items={editing || pending ? [] : cardActions}>
+      <ContextActions items={canAct ? cardActions : []}>
         <div className="detail-shell">
           <div className="detail-meta muted">
             {back && !editing && !pending && (
@@ -338,6 +453,7 @@ export function Detail({ item: i, s, show, open, back }: DetailProps) {
                           onChange={(e) => setTitle(e.target.value)}
                         />
                       </label>
+                      {tags.control}
                       {!!i.url && (
                         <label className="card-edit-label">
                           {tr('Ссылка')}
@@ -358,6 +474,7 @@ export function Detail({ item: i, s, show, open, back }: DetailProps) {
                       <div className="detail-title" aria-hidden="true">
                         {i.title}
                       </div>
+                      {tags.control}
                       {i.description && (
                         <div className="card-summary">
                           <p ref={description} className={expanded ? '' : 'line-clamp-5'}>
@@ -384,7 +501,7 @@ export function Detail({ item: i, s, show, open, back }: DetailProps) {
                     tasks={tasks}
                     links={links}
                     fresh={fresh}
-                    disabled={saving}
+                    disabled={saving || blocked}
                     draft={extra}
                     issue={error}
                     setDraft={draft}
@@ -400,22 +517,66 @@ export function Detail({ item: i, s, show, open, back }: DetailProps) {
             </div>
           </ScrollArea>
           <div className="detail-foot">
-            {cancel && dirty ? (
+            {/* Outside toasts cannot be operated while a modal owns focus.
+                Offer undo only after the full saved text has been checked. */}
+            {canAct && !i.trashed && undo && undo.updated === i.updated && undo.after === i.body && (
+              <div className="card-recovery mb-2">
+                <span role="status">{undo.kind === 'task' ? tr('Задача удалена') : tr('Ссылка убрана')}</span>
+                <Button size="sm" variant="outline" onClick={() => void mutate(undo.before)}>
+                  <Undo2 />
+                  {tr('Отменить')}
+                </Button>
+                <Button size="sm" variant="ghost" onClick={() => remember()}>
+                  {tr('Готово')}
+                </Button>
+              </div>
+            )}
+            {offer ? (
+              <div className="card-recovery">
+                <span role="status">{tr('Есть несохранённые правки на этом устройстве.')}</span>
+                <Button variant="ghost" size="sm" onClick={recovery.discard}>
+                  {tr('Удалить')}
+                </Button>
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    setTitle(offer.title ?? i.title)
+                    setUrl(offer.url ?? i.url)
+                    setBody(offer.body ?? i.body)
+                    setVersion(offer.version)
+                    edit(true)
+                  }}
+                >
+                  {tr('Восстановить')}
+                </Button>
+              </div>
+            ) : cancel && dirty ? (
               <div className="flex flex-wrap items-center gap-2 text-sm" role="alert">
                 <span className="mr-auto">{tr('Отменить правки?')}</span>
                 <Button variant="ghost" size="sm" onClick={() => ask(false)}>
                   {tr('Нет')}
                 </Button>
-                <Button variant="destructive" size="sm" onClick={() => show(null)}>
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  onClick={() => {
+                    recovery.discard()
+                    show(null)
+                  }}
+                >
                   {tr('Да, закрыть')}
                 </Button>
               </div>
             ) : editing ? (
-              <div className="flex justify-end gap-2">
+              <div className="card-recovery">
+                {recovery.failed && (
+                  <span role="status">{tr('Эти правки нельзя восстановить после закрытия приложения.')}</span>
+                )}
                 <Button
                   disabled={saving}
                   variant="ghost"
                   onClick={() => {
+                    recovery.discard()
                     edit(false)
                     draft()
                   }}
@@ -462,7 +623,13 @@ export function Detail({ item: i, s, show, open, back }: DetailProps) {
                           {tr('Сохранить файл')}
                         </Button>
                       )}
-                      <Button ref={editButton} variant="outline" onClick={editAction.on}>
+                      <Button
+                        ref={editButton}
+                        variant="outline"
+                        disabled={!canAct}
+                        title={withShortcut(editAction.name, 'editCard')}
+                        onClick={editAction.on}
+                      >
                         {editAction.name}
                       </Button>
                     </div>
@@ -478,7 +645,7 @@ export function Detail({ item: i, s, show, open, back }: DetailProps) {
                       >
                         {inPlan ? <Check /> : <ClipboardList />}
                       </IconButton>
-                      <Menu items={menu} />
+                      {canAct && <Menu items={menu} />}
                       <input
                         type="file"
                         hidden

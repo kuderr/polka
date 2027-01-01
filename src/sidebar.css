@@ -71,9 +71,21 @@ html {
     transform 216ms var(--out),
     visibility 220ms;
 }
-.desktop-drawer[aria-hidden='true'] {
+/* Modal menus temporarily set aria-hidden on the tree beside the board's
+   live region. Follow the same layout state as the content offset. */
+.app-shell:not(.sidebar-space) .desktop-drawer {
   visibility: hidden;
   transform: translateX(-104%);
+}
+/* Match sidebarMedia in Sidebar.tsx. Release space on the first compact
+   layout, before the matchMedia callback replaces the desktop drawer. */
+@media not all and (min-width: 930px) {
+  .app-shell.sidebar-space {
+    --drawer-width: 0px;
+  }
+  .desktop-drawer {
+    display: none;
+  }
 }
 .drawer.mobile-drawer[data-slot] {
   top: 0;
@@ -99,9 +111,6 @@ html {
 }
 .drawer.mobile-drawer[data-state='open'] {
   animation: slide-drawer 215ms var(--out);
-}
-.drawer.mobile-drawer[data-state='closed'] {
-  animation: slide-drawer 170ms ease-in reverse;
 }
 .drawer-handle {
   position: absolute;
@@ -130,6 +139,59 @@ html {
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 0 var(--indent) 20px;
+}
+.resume-row,
+.resume-open {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  border-radius: 7px;
+}
+.resume-row {
+  margin-bottom: 4px;
+}
+.resume-row:hover,
+.resume-row:focus-within {
+  background: color-mix(in srgb, var(--accent) 78%, transparent);
+}
+.resume-open {
+  flex: 1;
+  gap: 9px;
+  padding: 5px 4px 5px 10px;
+  text-align: left;
+  font-weight: 500;
+}
+.resume-open svg {
+  width: 16px;
+  color: var(--bright);
+}
+.resume-open span,
+.resume-open small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.resume-open small {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted-foreground);
+}
+.resume-menu {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  color: var(--muted-foreground);
+}
+.resume-menu svg {
+  width: 15px;
+}
+.resume-menu:hover,
+.resume-menu[data-state='open'] {
+  color: var(--foreground);
+  background: var(--accent);
 }
 .drawer-top,
 .drawer-bottom,

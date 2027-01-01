@@ -95,7 +95,7 @@ try {
   })
   bench.cardsInDOM = await page.locator('.material').count()
   assert.ok(bench.cardsInDOM < 200)
-  await page.keyboard.press('Control+k')
+  await page.keyboard.press('ControlOrMeta+k')
   const q = page.locator('.quick-search input')
   await q.waitFor()
   const paint = async () =>

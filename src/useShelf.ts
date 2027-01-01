@@ -1,9 +1,13 @@
+import { shelfSearch } from './shelfSearch'
+import { useBodyQuery } from './useBodyQuery'
 import { tr, language } from './i18n.ts'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { explain } from './api'
-import { filterItems, type Place, type BoardInfo } from './model'
-import { scopeOf, ordered, sortNames, rearrange, type Sort, type ShelfView } from './shelf'
+import { type Place, type BoardInfo } from './model'
+import type { BoardTrail } from './board/linkTypes'
+import { filteringTags, matchTags, noTagFilter, tagIndex, type TagFilter } from './tags'
+import { scopeOf, ordered, sortNames, rearrange, range, type Sort, type ShelfView } from './shelf'
 import {
   canOrderFolder,
   directFolderOrder,
@@ -18,13 +22,49 @@ import { saveOrder } from './shelfOrder'
 
 const readSort = (v: string | null): Sort | undefined =>
   v && Object.hasOwn(sortNames, v) ? (v as Sort) : undefined
+export type TrashTab = 'materials' | 'boards' | 'groups'
 export function useShelf(s: Store) {
+  const boardTrail = useRef<BoardTrail | undefined>(undefined)
   const { lib, place: p, query, select } = s
   const scope = scopeOf(p)
   const isTrash = p.type === 'trash'
   const context = (lib.identity || '') + '.' + (isTrash ? 'trash' : scope)
   const sortKey = 'polka.sort.' + context
   const boardKey = 'polka.board.' + context
+  // A trash tab belongs to this visit. Searching keeps the current tab.
+  // An old server with no board trash must never offer the new operations.
+  const [trashView, setTrashView] = useState<{ place: Place; generation?: string; tab: TrashTab }>()
+  const generation = lib.generation ?? lib.identity
+  const hasDeletedBoards = isTrash && !!lib.trashedBoards?.length
+  const trashCount = useMemo(
+    () => (isTrash ? lib.items.reduce((n, item) => n + (item.trashed ? 1 : 0), 0) : 0),
+    [isTrash, lib.items]
+  )
+  const groups = isTrash ? lib.entityTrash : undefined
+  const groupCount = groups ? groups.folders.length + groups.studyLists.length : 0
+  const preferred = trashView?.place === p && trashView.generation === generation ? trashView.tab : undefined
+  const trashTab: TrashTab =
+    preferred === 'groups' && groupCount
+      ? 'groups'
+      : preferred === 'boards' && hasDeletedBoards
+        ? 'boards'
+        : trashCount
+          ? 'materials'
+          : hasDeletedBoards
+            ? 'boards'
+            : groupCount
+              ? 'groups'
+              : 'materials'
+  const nonCardTrash = trashTab !== 'materials'
+  const bodyQuery = useBodyQuery(s.api, lib, nonCardTrash ? '' : query)
+  function showTrashTab(tab: TrashTab) {
+    if (tab === trashTab || !isTrash) return
+    setTrashView({ place: p, generation, tab })
+    select(new Set())
+    s.target(0)
+    pick('')
+    window.scrollTo({ top: 0 })
+  }
   const [sortPref, setSort] = useState<{ key: string; sort: Sort }>()
   const [folderPref, setFolderPref] = useState<{ key: string; mode: FolderMode }>()
   const [active, setActive] = useState<{ key: string; id: number }>()
@@ -33,6 +73,20 @@ export function useShelf(s: Store) {
     return saved === 'list' || saved === 'gallery' ? saved : 'grid'
   })
   const [kind, pick] = useState('')
+  const [tagSelection, setTags] = useState<{
+    place: Place
+    generation?: string
+    filter: TagFilter
+    selected?: { all: Set<number>; visible: Set<number> }
+  }>()
+  const tagFilter = useMemo(() => {
+    if (!tagSelection || tagSelection.place !== p || tagSelection.generation !== generation)
+      return noTagFilter
+    const { filter } = tagSelection
+    const ids = filter.ids.filter((id) => tagIndex(lib.tags).byId.has(id))
+    return ids.length === filter.ids.length ? filter : { ...filter, ids }
+  }, [tagSelection, p, generation, lib.tags])
+  const hasTagFilter = filteringTags(tagFilter)
   const [density, setDensity] = useState(() => localStorage.getItem('polka.density') || 'normal')
   const [pending, placeOnBoard] = useState<{ target: { key: string }; ids: number[]; point?: DropPoint }[]>(
     []
@@ -42,10 +96,29 @@ export function useShelf(s: Store) {
   const boardSelection = active?.key === boardKey ? active.id : Number(localStorage.getItem(boardKey) ?? -1)
   const supported = !!lib.boards && !!lib.identity
   const canBoard = supported && !isTrash && p.type !== 'plan' && !query
-  const onBoard = canBoard && boardSelection >= 0
+  const trail = boardTrail.current
+  const expired = !!trail?.steps.length && trail.generation !== generation
+  const onBoard = canBoard && boardSelection >= 0 && !expired
   const mode: ShelfView = onBoard ? 'board' : view
   const boards = useMemo(() => lib.boards?.filter((b) => b.scope === scope) ?? [], [lib.boards, scope])
-  const activeBoard = onBoard ? boards.find((b) => b.id === boardSelection)?.id || boards[0]?.id || 0 : 0
+  useEffect(() => {
+    if (expired) {
+      // The destination ID may now belong to an unrelated board. Leave the
+      // linked visit, preserving the user's ordinary shelf view and cameras.
+      const key = active?.key ?? boardKey
+      for (const pref of [key, key + '.last']) {
+        if (localStorage.getItem(pref) === String(trail.target)) localStorage.removeItem(pref)
+      }
+      setActive({ key: boardKey, id: -1 })
+    }
+    if (!onBoard || boardTrail.current?.generation !== generation) boardTrail.current = undefined
+  }, [onBoard, generation, expired])
+  const activeBoard = onBoard
+    ? boards.find((b) => b.id === boardSelection)?.id ||
+      (trail?.target === boardSelection && trail.generation === generation
+        ? boardSelection
+        : boards[0]?.id || 0)
+    : 0
   const lastBoard = () =>
     activeBoard || Number(localStorage.getItem(boardKey + '.last')) || boards[0]?.id || 0
   // File uploads can finish after the user has switched to another board in
@@ -62,12 +135,12 @@ export function useShelf(s: Store) {
   }
   const saved = lib.orders?.find((o) => o.scope === scope)
   const order = optimistic?.key === context ? optimistic.ids : saved?.ids
-  const preferred =
+  const preferredSort =
     sortPref?.key === sortKey
       ? sortPref.sort
       : (readSort(localStorage.getItem(sortKey)) ??
         (saved ? 'manual' : (readSort(localStorage.getItem('polka.sort')) ?? 'recent')))
-  const sort = preferred === 'manual' && (!!query || isTrash) ? 'recent' : preferred
+  const sort = preferredSort === 'manual' && (!!query || isTrash) ? 'recent' : preferredSort
   const folder = lib.folders.find((f) => p.type === 'folder' && f.id === p.id)
   const contents = useMemo(
     () => (folder ? folderContents(lib.folders, lib.items, folder.id) : undefined),
@@ -78,24 +151,99 @@ export function useShelf(s: Store) {
     folderPref?.key === context
       ? folderPref.mode
       : readFolderMode(folderKey ? localStorage.getItem(folderKey) : null)
+  // Plain text search spans the whole library. A tag narrows the current folder
+  // (including its direct/recursive mode), Inbox or Trash, even with extra words.
+  const scoped = !onBoard && (hasTagFilter || (!!lib.tags && /(?:^|\s)#/.test(query)))
   const { childFolders, canGroupFolders, showFolders, source } = folderView(
     contents,
     folderMode,
-    query,
+    scoped ? '' : query,
     onBoard
   )
   const locale = language()
-  const grid = useMemo(() => {
-    let items = (source ?? lib.items).filter(
-      (i) =>
-        !!i.trashed === isTrash &&
-        (onBoard || !kind || i.kind === kind) &&
-        (query || p.type !== 'inbox' || !i.folder)
-    )
-    if (query) items = filterItems(items, query, lib.folders)
-    return ordered(items, sort, order)
-  }, [source, lib.items, lib.folders, p, query, kind, onBoard, sort, order, locale])
+  const searching = !!query
+  const matching = useMemo(() => {
+    if (nonCardTrash || (p.type === 'plan' && !searching)) return () => []
+    const available = () =>
+      (source ?? lib.items).filter(
+        (i) =>
+          !!i.trashed === isTrash &&
+          (onBoard || !kind || i.kind === kind) &&
+          ((!scoped && searching) || p.type !== 'inbox' || !i.folder)
+      )
+    return searching ? shelfSearch(available(), { folders: lib.folders, tags: lib.tags }) : available
+  }, [
+    source,
+    lib.items,
+    lib.folders,
+    lib.tags,
+    generation,
+    p,
+    searching,
+    kind,
+    isTrash,
+    onBoard,
+    nonCardTrash,
+    scoped,
+  ])
+  const { candidates, grid } = useMemo(() => {
+    const candidates = matching(query, bodyQuery.hits)
+    const matches = !onBoard && hasTagFilter ? candidates.filter(matchTags(tagFilter, lib.tags)) : candidates
+    // ordered sorts in place. Keep that array local so a new sort also updates virtual rows and keyboard order.
+    return { candidates, grid: ordered(matches, sort, order) }
+  }, [matching, query, bodyQuery.hits, lib.tags, onBoard, locale, tagFilter, hasTagFilter, sort, order])
+  function filterTags(filter: TagFilter) {
+    // A hidden selection cannot be acted on. Bring it back when the filter
+    // clears, unless another selection or navigation has taken its place.
+    const previous = tagSelection?.selected
+    const all =
+      previous &&
+      previous.visible === s.selected &&
+      tagSelection?.place === p &&
+      tagSelection.generation === generation
+        ? previous.all
+        : s.selected
+    if (all.size) {
+      const match = matchTags(filter, lib.tags)
+      const visible = new Set<number>()
+      for (const item of candidates) if (all.has(item.id) && match(item)) visible.add(item.id)
+      select(visible)
+      setTags({
+        place: p,
+        generation,
+        filter,
+        selected: filteringTags(filter) ? { all, visible } : undefined,
+      })
+    } else setTags({ place: p, generation, filter })
+    s.target(0)
+    window.scrollTo({ top: 0 })
+  }
   const ids = useMemo(() => grid.map((i) => i.id), [grid])
+  const anchor = useRef(0)
+  useEffect(() => {
+    anchor.current = 0
+  }, [p, query, kind, tagFilter, onBoard, showFolders, lib.generation])
+  function mark(id: number, multi = false, shift = false) {
+    if (shift) {
+      if (!anchor.current || !ids.includes(anchor.current))
+        anchor.current = s.selected.values().next().value || ids[0]
+      select(range(ids, anchor.current, id, multi ? s.selected : []))
+    } else {
+      anchor.current = id
+      const next = new Set(s.selected)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      select(next)
+    }
+  }
+  function focusCard(id: number, extendFrom = 0, multi = false) {
+    if (extendFrom) {
+      if (!s.selected.size || !anchor.current) anchor.current = extendFrom
+      mark(id, multi, true)
+    } else anchor.current = id
+    // Let the virtual window materialize the row before focusing its button.
+    s.target(id)
+  }
   useEffect(() => {
     // Selection belongs to visible cards, including those outside the virtual window.
     select((prev) => {
@@ -106,7 +254,8 @@ export function useShelf(s: Store) {
   }, [ids, select])
   useEffect(() => {
     pick('')
-  }, [p])
+    setTags(undefined)
+  }, [p, generation])
   function chooseSort(v: Sort) {
     setSort({ key: sortKey, sort: v })
     localStorage.setItem(sortKey, v)
@@ -128,8 +277,10 @@ export function useShelf(s: Store) {
     setActive({ key, id })
   }
   function changeView(next: ShelfView) {
+    boardTrail.current = undefined
     if (next === 'board') {
       boardMode(lastBoard())
+      setTags(undefined)
       pick('')
       window.scrollTo({ top: 0 })
     } else {
@@ -137,9 +288,12 @@ export function useShelf(s: Store) {
       if (onBoard) boardMode(-1)
       localStorage.setItem('polka.view', next)
     }
-    select(new Set())
+    // Grid, list and gallery are presentations of the same selection.
+    if (next === 'board' || onBoard) select(new Set())
   }
   function visitShelf(destination: Place, focus = 0) {
+    boardTrail.current = undefined
+    setTags(undefined)
     // The tree gives folders and their boards separate destinations.
     if (focus) pick('')
     if (destination.type !== 'plan' && destination.type !== 'trash') {
@@ -147,7 +301,9 @@ export function useShelf(s: Store) {
     }
     s.go(destination, focus)
   }
-  function visit(b: BoardInfo, focus = 0) {
+  function visit(b: BoardInfo, focus = 0, trail?: BoardTrail) {
+    boardTrail.current = trail
+    setTags(undefined)
     const key = 'polka.board.' + lib.identity + '.' + b.scope
     boardMode(b.id, key)
     localStorage.setItem(key + '.last', String(b.id))
@@ -161,6 +317,7 @@ export function useShelf(s: Store) {
     )
   }
   function chooseBoard(id: number) {
+    boardTrail.current = undefined
     boardMode(id)
     localStorage.setItem(boardKey + '.last', String(id))
   }
@@ -177,7 +334,7 @@ export function useShelf(s: Store) {
     () => !contents || canOrderFolder(contents.cards, showFolders ? saved?.ids : undefined),
     [contents, showFolders, saved?.ids]
   )
-  const canArrange = supported && !isTrash && !query && !kind && p.type !== 'plan' && fits
+  const canArrange = supported && !isTrash && !query && !kind && !hasTagFilter && p.type !== 'plan' && fits
   async function commit(
     values: number[],
     version: number,
@@ -219,7 +376,17 @@ export function useShelf(s: Store) {
   }
   return {
     grid,
+    searchPending: bodyQuery.pending,
+    searchError: bodyQuery.error,
+    retrySearch: bodyQuery.retry,
+    candidates,
+    tagFilter,
+    hasTagFilter,
+    filterTags,
+    boardTrail,
     ids,
+    mark,
+    focusCard,
     scope,
     sort,
     chooseSort,
@@ -234,6 +401,11 @@ export function useShelf(s: Store) {
     canGroupFolders,
     showFolders,
     isTrash,
+    trashTab,
+    nonCardTrash,
+    groupCount,
+    showTrashTab,
+    trashCount,
     canArrange,
     arranging: !!optimistic,
     arrange,

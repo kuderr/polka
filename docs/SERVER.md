@@ -2,7 +2,7 @@
 
 The desktop app is enough for one computer. To work with the same library from several devices, run Polka as a background service on your Linux server.
 
-**Who can connect?** One Polka process opens the library folder. Several browsers and desktop apps can connect at once. Anyone who can reach the server and has the contents of `access.key` can read, change, export and delete all your items. Polka generates the shared key automatically. There are no separate accounts, passwords or per-device permissions.
+**Who can connect?** One Polka process opens the library folder. Several browsers and desktop apps can connect at once. Anyone who can reach the server and has the contents of `access.key` can read, change, export and delete all your items. Polka generates the shared key automatically. Version 1.4.0 uses a shared key. [Polka 1.5](#device-keys) also supports individually revocable keys on Linux.
 
 ## Run the standalone server
 
@@ -61,6 +61,40 @@ On the Linux server, open `access.key` at the path printed by the installer. By 
 
 All clients work with the same data. To alternate between computers while offline, see [folder sync](FOLDERS.md). If a connection drops during editing, keep your draft open and save it when you reconnect.
 
+## Device keys
+
+These commands require the **standalone Linux server for Polka 1.5**. The 1.4.0 release does not recognize `--device`. The desktop app's built-in server continues to use its existing keys.
+
+Run the commands on the server as the Linux user who owns the library. Use the same `POLKA_DATA` as the service if you chose a custom directory. Start the new server once to initialize the library. You can leave it running while managing keys. Device administration is available only through the local executable.
+
+### Connect a device
+
+1. Use a distinct name for each browser or desktop installation. From the directory containing the server binary, run the following command.
+
+   ```sh
+   ./polka-server --device add "Phone" --output "$HOME/polka-phone.key"
+   ```
+
+2. The command creates a new file readable only by the owner. Use an absolute path outside the library. Existing files are never overwritten. Transfer the key privately to the device and use it in place of `access.key` when [signing in](#sign-in-with-a-key). Keep it out of command arguments, screenshots, URLs and logs. Remove the transfer copy once you have saved the key securely.
+3. If you also use the extension, copy its connection from the newly signed-in device. The extension gets its own add-only key linked to this device. A browser link opened from the desktop app uses the same device access.
+
+Each device key grants access to the whole library, including reading, editing, deleting and exporting materials. The owner key is required to restore an archive, change global preview settings or change MCP permissions. Device names identify issued keys. Anyone who copies a key can use it elsewhere.
+
+### Revoke a device
+
+List the registered devices. Replace `DEVICE_ID` in the second command with the ID from the first column.
+
+```sh
+./polka-server --device list
+./polka-server --device revoke DEVICE_ID
+```
+
+Revocation blocks subsequent requests using the device key, its extension key and unredeemed browser links. Other devices stay connected. A request already in progress may finish. Data already displayed or exported stays on the client.
+
+The private library folder holds `devices.json` with IDs, names, creation times and key verifiers, and `devices.lock` for concurrent changes. The registry allows up to 64 devices. Neither file is part of ZIP exports or folder sync. To replace a lost key, revoke its ID and issue another key.
+
+**Previously shared credentials still work.** If the device had the shared keys, [replace those keys](#replace-a-key) too. Changing the shared keys leaves the device registry intact. Anyone with shell access to the Linux account that owns Polka can read the owner key or issue a new device key. Review that access separately.
+
 ## Replace a key
 
 Signing out clears the saved key for that browser profile and address. Replacing the shared key revokes it on **every device**.
@@ -109,11 +143,19 @@ Use a separate SSH tunnel with local port `37844` and server port `37843`. Sign 
 
 ## Boards and MCP
 
-Choose **Settings → Backup → Save ZIP** before updating the server and clients. The backup includes attachments and covers and excludes access keys. Keep the unencrypted archive private. Polka 1.4 uses version 3 of both the SQLite schema and the ZIP format. It can also restore archives in formats 1 and 2. Upgrade every receiving device before transferring a library. A 1.3 reader skips the optional board completion marks added in 1.4.
+Choose **Settings → Backup → Save ZIP** before updating the server and clients. The backup includes attachments and covers and excludes access keys. Keep the unencrypted archive private. Polka 1.4 uses SQLite schema 3 and writes ZIP format 3. It can also restore formats 1 and 2. A 1.3 reader skips the optional board completion marks added in 1.4.
+
+The 1.5 server migrates SQLite to schema 4 when you open the library normally. Upgrade every receiving device first. Polka 1.5 reads ZIP formats 1–4 and keeps writing format 3 where possible. Tags, board directions and links, high-precision geometry or folders, study lists or boards in Trash require format 4. Older builds cannot open a migrated database or restore a format 4 archive. After a restore or library replacement, ask agents to read the new library ID and versions. MCP access, client settings, retry records and board history stay local.
 
 If another client saves a different version of a board, choose **Save a copy** to keep your edits or **Open from library** to load the server’s version. Keep the tab open until Polka confirms the save. If space is available, Polka keeps a local draft in your browser profile.
 
-For MCP, run `polka-server --mcp` on the host with the same data directory. The agent client starts a local process over standard input and output. No public MCP endpoint is required. The file `polka-mcp.session` contains a temporary key for sending additions to the running instance. Keep that file private. Check access under **Settings → Agents · MCP**. See the [MCP guide](MCP.md) for client setup and examples.
+### Connect an agent on the server
+
+Configure the agent client on the library host to start the matching `polka-server --mcp` executable as the library owner. Use the same `POLKA_DATA` as the service. Start the regular server once first to create or migrate the profile. The client communicates over standard input and output. A browser connection or SSH tunnel on another computer does not change which library a local MCP process opens.
+
+In Polka 1.5, the owner sets **Settings → Agents · MCP → Library access**. Existing restrictions survive migration. Plain `--mcp` allows at most reading and adding. Use `--mcp --read-only` for inspection, including with 1.4. Editing requires both owner approval and `--mcp --access read_write`. Trash, board version recovery and tag merging require **Full access** and `--mcp --access full`. Refresh the client’s tool list after a change. Check `library_overview.access` before writing.
+
+Keep the service reachable on loopback for writes while it owns the library. Polka checks the session and the required permission on its private local route. Keep `polka-mcp.session` and every key file private. No public MCP endpoint, sign-in key or device key is needed in the client configuration. When the service is stopped, MCP can still read the existing database and takes the instance lock for each write. To disable access, choose **Off** in the owner settings. See the [MCP guide](MCP.md) for the tool reference, previews and recovery.
 
 ## Limits
 

@@ -1,0 +1,66 @@
+.settings-update {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+.update-menu {
+  position: relative;
+}
+.update-menu::after,
+.update-dot {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--bright);
+  box-shadow: 0 0 0 1.5px var(--background);
+}
+.update-menu::after {
+  content: '';
+  top: 4px;
+  right: 4px;
+}
+.preferences .settings-page section.updates {
+  gap: 9px;
+  overflow-wrap: anywhere;
+}
+.updates button:not([role='switch']) {
+  max-width: 100%;
+  height: auto;
+  min-height: 32px;
+  white-space: normal;
+  padding-block: 6px;
+}
+.update-release {
+  display: grid;
+  gap: 9px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--settings-panel);
+  padding: 12px;
+  font-size: 14px;
+}
+.update-ready {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+}
+.update-status {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 13px;
+}
+.update-status svg {
+  margin-top: 2px;
+  width: 15px;
+  height: 15px;
+  flex: none;
+  color: var(--bright);
+}

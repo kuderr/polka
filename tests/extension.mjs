@@ -1,7 +1,14 @@
 // Run npm exec -- playwright-core install chromium --no-shell first.
 import { chromium } from 'playwright-core'
 import { start, fresh, wait, result, dir } from './fixture.mjs'
-import { checkOptions, checkVideo, checkLocales, checkSelection, checkReconnect } from './clipper.mjs'
+import {
+  checkOptions,
+  checkVideo,
+  checkLocales,
+  checkSelection,
+  checkReconnect,
+  checkTaggedPage,
+} from './clipper.mjs'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import assert from 'node:assert/strict'
@@ -118,12 +125,21 @@ try {
   await page.getByLabel(await msg('searchTabs')).fill('')
   await page.locator('#toggle').check()
   assert.equal(await page.locator('#counter').innerText(), await msg('selected', ['2', '2']))
-  await page.screenshot({ path: path.join(result, 'extension-tabs.png') })
+  const tags = page.getByLabel(await msg('tags'), { exact: true })
+  await tags.fill('World, Свет и тень')
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.screenshot({ path: path.join(result, 'extension-tabs.png'), fullPage: true })
+  await tags.fill('#World, World, Свет и тень')
   await page.locator('#send').click()
   await page.getByText(await msg('added', '2'), { exact: true }).waitFor()
   const r = await server.rpc('state')
   assert.equal(r.items.length, 2)
   assert.ok(r.items.every((i) => i.kind === 'link' && !i.folder))
+  assert.equal(await tags.inputValue(), '')
+  assert.deepEqual(r.tags.map((t) => t.name).sort(), ['World', 'Свет и тень'])
+  assert.equal(r.itemTags.length, 4)
+  assert(r.tags.every((t) => t.count === 2))
+  await checkTaggedPage(ctx, page, worker, server, msg)
   const shot =
     'data:image/png;base64,' + (await fs.readFile(path.join(dir, 'assets/polka.png'))).toString('base64')
   const response = await page.evaluate(
@@ -135,16 +151,17 @@ try {
   )
   assert.deepEqual(response, { count: 0, repeated: 1 })
   const update = (await server.rpc('state')).items
-  assert.equal(update.length, 2)
-  assert.ok(update[0].cover)
-  assert.equal(update[0].body, 'Цитата для проверки')
+  assert.equal(update.length, 3)
+  const quoted = update.find((item) => item.url === r.items[0].url)
+  assert.ok(quoted.cover)
+  assert.equal(quoted.body, 'Цитата для проверки')
   await checkVideo(ctx, page, worker, server)
   await checkReconnect(ctx, page, server, msg)
   await page.getByText(await msg('disconnected')).waitFor()
   assert.equal(await worker.evaluate(async () => !!(await chrome.storage.local.get('cfg')).cfg), false)
   assert.deepEqual(messages, [])
   console.log(
-    'EXTENSION PASS · real MV3 worker, shortcut remap, delayed storage, scoped key, private tabs skipped, explicit quotes, screenshot, reconnect in a second window, stale destination refused, unlink. Optional tabs grant simulated.'
+    'EXTENSION PASS · real MV3 worker, shortcut remap, delayed storage, scoped key, optional tags on one page and a batch, private tabs skipped, explicit quotes, screenshot, reconnect in a second window, stale destination refused, unlink. Optional tabs grant simulated.'
   )
 } finally {
   await ctx?.close()

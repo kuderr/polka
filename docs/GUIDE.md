@@ -1,6 +1,8 @@
 # Polka user guide
 
-[Get started](#first-five-minutes) · [Folders and gallery](#folders-and-gallery) · [Notes, tasks and links](#notes-tasks-and-links) · [Boards](#boards) · [Keyboard shortcuts](#keyboard-shortcuts) · [Clipboard capture](#clipboard-capture) · [Chrome and Edge](#chrome-and-edge-extension) · [Markdown export](#card-references-and-markdown) · [Theme](#choose-a-theme) · [Connect an agent](#connect-an-agent)
+This guide covers Polka 1.5. See [what’s new](#new-in-15) and [how to upgrade safely](FOLDERS.md#before-you-transfer-a-library).
+
+[Get started](#first-five-minutes) · [Folders and gallery](#folders-and-gallery) · [Notes, tasks and links](#notes-tasks-and-links) · [Boards](#boards) · [Keyboard shortcuts](#keyboard-shortcuts) · [Clipboard capture](#clipboard-capture) · [Chrome and Edge](#chrome-and-edge-extension) · [Copy as Markdown](#card-references-and-markdown) · [Theme](#choose-a-theme) · [Connect an agent](#connect-an-agent)
 
 [Project overview](../README.md) · [MCP guide](MCP.md) · [Folder sync](FOLDERS.md) · [Server](SERVER.md) · [Test results](STATUS.md) · [Releases](PUBLISHING.md)
 
@@ -79,7 +81,9 @@ Right-click a card, folder, study step or board element. When you right-click a 
 
 Open a card’s **…** menu and choose **Where it’s used**. Click a folder, study list or board to jump to the card in that folder, its step in the list or its position on the board.
 
-Choose **Copy as Markdown** from a card’s menu or from the arrow beside a folder or study list name. To copy several cards, select them in Shelf, Gallery or List and press `Shift+M`. Paste the result into your editor.
+Choose **Copy as Markdown** from a card’s menu or from the arrow beside a folder or study list name. To copy several cards, select them in Shelf, Gallery or List and press `Shift+M`. This copies a list of references to the clipboard. To create a `.md` file, paste the result into a text editor and save it. For the full note, open **Edit** and copy the Markdown text from the editor, including any tasks and links.
+
+**Copy link** in a card’s menu copies the external source URL. To ask an agent about a card and its connections, give it the card title and board name. The [MCP guide](MCP.md#tool-reference) lists the available read operations.
 
 - The shelf copies titles and links in the current order. A study list also includes progress boxes, `[x]` and `[ ]`.
 - The output omits attachments and note bodies. If a note has no custom title, its first line may appear as the title.
@@ -175,7 +179,7 @@ The desktop app includes MCP. To install just the server, follow the [standalone
 
 1. Open **Agents · MCP** and choose your client from the list of icons.
 2. Copy the first block and run the command in a terminal. If you see JSON or TOML, merge the `polka` entry into your existing settings. To have a trusted agent set up the connection, send it the **Agent prompt** from the second block instead.
-3. Start a new chat and ask the agent to call `library_overview`. New libraries allow agents to read and add items. If access was restricted previously, Polka shows **Allow reading and adding**. This changes access for the entire library.
+3. Start a new chat and ask the agent to call `library_overview`. New libraries allow agents to read and add items. Check **Library access** and **Connection access** before granting additional permissions.
 4. Try asking “Find three sources about Lumen in Polka. Suggest a plan for this evening with one exercise.” In Claude Code, you can also use `/polka:today`, `/polka:sources Lumen`, `/polka:study Blueprints` or `/polka:board Lighting`. Ask separately to save the plan when you’re ready.
 
 The desktop app fills in its own path and includes any custom library directory automatically. Choosing a sync folder does not change the command. For a web or remote library, send **Agent prompt** to an agent on the computer that stores the library. For manual setup, see [Shared libraries](MCP.md#shared-libraries). The agent may send retrieved text to its model provider. It does not need your library keys. See the [connection walkthrough](https://kuderr.github.io/polka/en.html#connect) and [MCP guide](MCP.md) for examples and access limits.
@@ -190,7 +194,7 @@ When link previews are enabled, Polka can request the public page behind a saved
 
 ### Move or share your library
 
-**Update every computer to Polka 1.4 or later before transferring a ZIP or syncing folders.** Polka 1.3 silently skips **On this board** completion marks when restoring a 1.4 archive. Keep a separate copy of the original ZIP.
+**Save a ZIP before upgrading and update every computer to Polka 1.5 or later before transferring a ZIP or syncing folders.** Polka 1.4.0 cannot open an upgraded database or a format 4 backup. Keep the original ZIP outside the sync folder.
 
 - **Find your files.** In the desktop app, go to **Settings → Library → On this computer**. Under **Attachments and covers**, open the folder or copy its path. Polka manages these files by content hash. To keep the original filename, save a copy from the card. The folder for syncing is configured separately.
 - **Switch between computers using a folder.** In the desktop app, go to **Settings → Library → Choose folder**. Select a local folder on your cloud drive. Wait for your sync app to transfer every file, then choose the same folder on the second computer. See the [sync walkthrough](https://kuderr.github.io/polka/en.html#sync) and [folder setup and conflict recovery](FOLDERS.md).
@@ -198,6 +202,21 @@ When link previews are enabled, Polka can request the public page behind a saved
 - **Work on several devices at once.** Open **Settings → Library → Connect to another library** and enter the address and sign-in key of a trusted server. Polka stores the key on that device. See the [server guide](SERVER.md#share-one-library-across-devices).
 
 Keep the sync folder and your ZIP backups private. Both carry unencrypted library data and allow up to 16 GiB of unique attachments per snapshot. A single attachment can be up to 128 MiB. The entire ZIP can be up to 17 GiB.
+
+## New in 1.5
+
+See the [feature guide](PREVIEW.md) for examples and the [verification report](STATUS.md) for tested platforms.
+
+| Task | Guide |
+| --- | --- |
+| Add optional tags, filter cards or merge tag names | [Tags](PREVIEW.md#organize-with-optional-tags) |
+| Search the open board or follow its connections | [Find and navigation](PREVIEW.md#find-and-follow-a-block-on-a-board) |
+| Use tags as directions on a board | [Directions](PREVIEW.md#show-a-direction-without-copying-cards) |
+| Link boards or inspect a combined overview | [Board links](PREVIEW.md#link-boards-and-return-to-your-place) |
+| Export a full note or copy an exact card reference | [Markdown and agent IDs](PREVIEW.md#save-a-complete-note-or-pass-its-identity-to-an-agent) |
+| Restore removed boards, folders or study lists | [Recovery and keyboard controls](PREVIEW.md#recover-removed-objects-and-keep-keyboard-control) |
+
+The [MCP reference](MCP.md) covers the tools and their access limits.
 
 ## Development
 
@@ -257,8 +276,8 @@ node tests/commands-windows.mjs
 npm run test:desktop
 ```
 
-- **Core and browser tests.** `npm test` builds the web app and runs the JavaScript and Rust tests. `npm run test:browser` checks the standalone server and web client, including document viewing, study lists, the shelf, boards in two windows and MCP. To run individual suites, use `npm run test:shelf`, `npm run test:boards` or `npm run test:mcp`. Set `POLKA_MCP_EXE` to the built desktop executable to test its MCP mode.
-- **Client behavior.** `npm run test:client` includes sidebar layout and selectors (`test:ui`), note editing and card layout (`test:cards`), folder views and gallery (`test:shelf`), board navigation, images, focus and progress (`test:boards`). It also covers live updates, languages, shortcuts, context menus, Markdown export and scrolling. The scroll checks use 2,003 varied titles, then 100,000 cards.
+- **Core and browser tests.** `npm test` builds the web app and runs the JavaScript and Rust tests. `npm run test:browser` checks the standalone server and web client. `npm run test:mcp` covers access levels, versioned reads, board rendering and edits, tags, recovery and both transports. Set `POLKA_MCP_EXE` to the built desktop executable to test its MCP mode.
+- **Client behavior.** `npm run test:client` includes sidebar layout and selectors (`test:ui`), note editing and card layout (`test:cards`), tags, group recovery and gallery (`test:shelf`), and board search, directions, links, images, focus and progress (`test:boards`). `test:flows` covers optional capture tags and `test:sharing` checks complete Markdown downloads and compact references. The wider suite also covers live updates, languages, shortcuts, context menus and scrolling with up to 100,000 cards.
 - **MCP installers.** Run `npm run test:install:unix` with `sh`, Python 3 and `unzip` on macOS or Linux. On Windows, `npm.cmd run test:install:windows` uses both Windows PowerShell 5.1 and PowerShell 7.
 - **Other browsers.** Install additional engines with `npm exec -- playwright-core install firefox webkit`. Set `POLKA_TEST_BROWSER=firefox` or `POLKA_TEST_BROWSER=webkit` before `npm run test:client`. In PowerShell, use `$env:POLKA_TEST_BROWSER="webkit"` for WebKit. The extension tests use Chromium.
 - **Load.** `npm run test:load` creates a 10,000-item library, measures search and insertion, writes concurrently from eight clients and checks how quickly extension captures appear on screen. The report goes to `tests/results/benchmark-load.md`. Run `npm run test:large` to repeat the same workload with 100,000 cards and save a separate `benchmark-large.md` report.

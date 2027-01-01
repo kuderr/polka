@@ -75,7 +75,7 @@ try {
   page.setDefaultTimeout(8500)
   await page.goto(b.url)
   await button('Попробовать на примере Unreal Engine').waitFor()
-  await page.keyboard.press('Control+,')
+  await page.keyboard.press('ControlOrMeta+,')
   await button('Резервная копия').click()
   await page
     .getByRole('dialog')
@@ -96,7 +96,7 @@ try {
   await queued()
   assert.deepEqual(calls, [expected])
   if (!online) {
-    await page.keyboard.press('Control+,')
+    await page.keyboard.press('ControlOrMeta+,')
     const retry = button('Найти недостающие обложки · ' + targets.length)
     await retry.click()
     for (let n = 0; n < 80 && calls.length < 2; n++) await wait(50)

@@ -1,6 +1,56 @@
 import { imageOnly } from '../imageMetrics.ts'
 import { source, type Item } from '../model.ts'
-import { round } from './scene.ts'
+import { round, type Block, type Scene } from './scene.ts'
+
+export type ImageBackground = 'white' | 'black'
+
+// Cards never used the drawing palette. Reuse its saved tones so older
+// versions can still read the board, but keep the photo colors theme-independent.
+export function imageBackground(block: Block): ImageBackground | undefined {
+  if (block.kind !== 'card') return
+  if (block.tone === 'paper') return 'white'
+  if (block.tone === 'ink') return 'black'
+}
+
+export function isBoardPhoto(block: Block, items: ReadonlyMap<number, Item>) {
+  const item = block.kind === 'card' && block.item ? items.get(block.item) : undefined
+  return !!item && !item.trashed && item.kind === 'image' && !!item.cover
+}
+
+export function setImageBackground(
+  scene: Scene,
+  ids: ReadonlySet<string>,
+  items: ReadonlyMap<number, Item>,
+  color?: ImageBackground
+): Scene {
+  let nodes: Block[] | undefined
+  for (const [index, node] of scene.nodes.entries()) {
+    if (!ids.has(node.id) || !isBoardPhoto(node, items) || imageBackground(node) === color) continue
+    nodes ??= scene.nodes.slice()
+    const changed = { ...node }
+    if (color) changed.tone = color === 'white' ? 'paper' : 'ink'
+    else delete changed.tone
+    nodes[index] = changed
+  }
+  return nodes ? { nodes, edges: scene.edges } : scene
+}
+
+export function boardItemIds(nodes: Block[]) {
+  const ids = new Set<number>()
+  for (const n of nodes) if (n.kind === 'card' && n.item !== undefined) ids.add(n.item)
+  return ids
+}
+
+// Index just the cards on this board or in the current selection.
+export function boardItems(nodes: Block[] | ReadonlySet<number>, items: Item[]) {
+  const wanted = Array.isArray(nodes) ? boardItemIds(nodes) : nodes
+  const found = new Map<number, Item>()
+  for (let i = 0; i < items.length && found.size < wanted.size; i++) {
+    const item = items[i]
+    if (wanted.has(item.id)) found.set(item.id, item)
+  }
+  return found
+}
 
 // Keep the same space for a caption in the layout, the resizer and the PNG.
 // The filename is still available in the picker and in the card's details.

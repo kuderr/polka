@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { launchBrowser } from './browser.mjs'
+import { launchBrowser, pressTab } from './browser.mjs'
 import { fresh, start } from './fixture.mjs'
 
 const widths = [320, 390, 760, 1140, 1440]
@@ -84,7 +84,7 @@ async function checkLayout(page, width) {
     assert.ok(box.top >= initial.header.bottom - 1 && box.bottom <= initial.footer.top + 1)
     assert.ok(overflow <= 1, 'Horizontal overflow in card pane')
     assert.ok(extent > 100, 'The fixture should overflow each active pane')
-    await page.keyboard.press('Tab')
+    await pressTab(page)
     const focused = await panes.evaluateAll((nodes) =>
       nodes.filter((el) => el.clientHeight).indexOf(document.activeElement)
     )
@@ -104,7 +104,7 @@ async function checkLayout(page, width) {
     await page.waitForFunction(() => document.activeElement.scrollTop === 0)
     assert.deepEqual(await frame(dialog, 4), initial)
   }
-  await page.keyboard.press('Tab')
+  await pressTab(page)
   await page.waitForFunction(() => {
     const el = document.activeElement
     const { x, y, width, height } = el.getBoundingClientRect()

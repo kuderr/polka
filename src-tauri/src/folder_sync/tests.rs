@@ -4,6 +4,8 @@ use std::fs;
 use std::path::Path;
 use tempfile::tempdir;
 
+mod v4;
+
 fn call(lib: &Shared, request: Value) -> Result<Value> {
     lib.execute(serde_json::from_value(request)?)
 }

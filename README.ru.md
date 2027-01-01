@@ -49,6 +49,8 @@
 
 Для одного компьютера достаточно приложения. Оно уже включает библиотеку, веб-интерфейс и MCP.
 
+**Перед запуском Polka 1.5 сохрани ZIP-копию и обнови все устройства. Polka 1.4 не откроет обновлённую библиотеку.**
+
 | Платформа | Файлы |
 | --- | --- |
 | Windows x64 · WebView2 | [Переносная версия](https://github.com/kuderr/polka/releases/latest/download/Polka.exe) · [Установщик](https://github.com/kuderr/polka/releases/latest/download/Polka-Setup.exe) |

@@ -66,7 +66,7 @@ try {
   await page.goto(db.url)
   await page.locator('.material').first().waitFor()
   await seeCards()
-  await page.keyboard.press('Control+k')
+  await page.keyboard.press('ControlOrMeta+k')
   await page.locator('.quick-search input').fill('Unique old key')
   const target = page.locator('[data-itemid="1"]')
   await target.hover()

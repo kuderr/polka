@@ -11,6 +11,12 @@
   "save": {
     "message": "Enregistrer la page"
   },
+  "saveTagged": {
+    "message": "Enregistrer la page avec des étiquettes…"
+  },
+  "close": {
+    "message": "Fermer"
+  },
   "screenshot": {
     "message": "Enregistrer la page avec une capture"
   },
@@ -93,6 +99,21 @@
   },
   "send": {
     "message": "Ajouter la sélection"
+  },
+  "tags": {
+    "message": "Étiquettes (facultatif)"
+  },
+  "tagHelp": {
+    "message": "Séparez les étiquettes par des virgules. Elles seront ajoutées uniquement aux nouvelles fiches."
+  },
+  "invalidTags": {
+    "message": "Vérifiez les noms. Vous pouvez ajouter jusqu’à 128 étiquettes de 100 caractères chacune au maximum."
+  },
+  "tagsUnsupported": {
+    "message": "Cette version de Polka ne prend pas en charge les étiquettes. Mettez Polka à jour ou retirez les étiquettes et réessayez."
+  },
+  "pageUnavailable": {
+    "message": "Cette page est indisponible ou peut contenir des identifiants de connexion."
   },
   "checking": {
     "message": "Vérification de la connexion…"

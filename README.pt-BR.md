@@ -49,6 +49,8 @@ Clique com o botão direito em uma pasta, em um grupo de cartões selecionados, 
 
 Se você usa apenas um computador, o aplicativo para desktop é suficiente. Ele inclui a biblioteca, a interface web e o servidor MCP.
 
+**Antes de abrir o Polka 1.5, salve um backup ZIP e atualize todos os dispositivos. O Polka 1.4 não abre a biblioteca atualizada.**
+
 | Plataforma | Download |
 | --- | --- |
 | Windows x64 · WebView2 | [EXE portátil](https://github.com/kuderr/polka/releases/latest/download/Polka.exe) · [Instalador](https://github.com/kuderr/polka/releases/latest/download/Polka-Setup.exe) |

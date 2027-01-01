@@ -1,4 +1,4 @@
-import { useEffect, lazy, Suspense, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createRoot } from 'react-dom/client'
 import { invoke } from '@tauri-apps/api/core'
 import { tr, language, languageState, watchLanguage } from './i18n.ts'
@@ -23,7 +23,6 @@ import {
   Presentation,
   Plus,
   Search,
-  Settings2,
   Trash2,
   X,
 } from 'lucide-react'
@@ -31,18 +30,23 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
 import { Input } from '@/components/ui/input'
-import { IconButton, Hint, Navigator, Menu, type Actions, type Panel } from './ui'
+import { IconButton, Hint, Navigator, Menu, SearchStatus, type Actions, type Panel } from './ui'
 import { Capture } from './Capture'
 import { ContextHost, offerContext, useDismissContextMenu } from './ContextActions'
 import { PanelStack } from './Panels'
 import { Sidebar, useWide } from './Sidebar'
+import { RemovedObjects, TrashSwitch } from './BoardTrash'
+import { useResume } from './resume'
 import { useShelf } from './useShelf'
+import { focusedCard, useShelfKeys } from './useShelfKeys'
 import { type ShelfView } from './shelf'
 import { dragKind } from './drag'
 import { ShelfOptions } from './ShelfOptions'
+import { TagSuggestions } from './TagControls'
 import { FolderViewMenu } from './FolderViewMenu'
 import { FolderShelf } from './FolderShelf'
 import { SignIn } from './Settings'
+import { SettingsIcon, UpdateProvider, useUpdateSchedule } from './Updates'
 import { startTheme, watchTheme, isDark } from './theme'
 import { Grid, Study, FolderBar } from './views'
 import { useLibrary, dest, type DropPoint } from './useLibrary'
@@ -54,12 +58,48 @@ import { shortcutLabel, displayKeys, resolveShortcut, useShortcuts, withShortcut
 import type { Draft } from './collect'
 import { copyMarkdown } from './share'
 import { ManualCopy } from './ManualCopy'
+import { CardExport } from './CardShare'
 import './style.css'
 import './sidebar.css'
 import './shelf.css'
 import './scroll.css'
 
-const Board = lazy(() => import('./board/Board'))
+// The board module is still fetched only on demand. Mount it as soon as
+// the import resolves, without a Suspense fallback delay on the first visit.
+let boardModule: typeof import('./board/Board') | undefined
+function Board(props: import('./board/Board').BoardProps) {
+  const [loaded, setLoaded] = useState(boardModule)
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    if (loaded || failed) return
+    let active = true
+    import('./board/Board').then(
+      (next) => {
+        boardModule = next
+        if (active) setLoaded(next)
+      },
+      () => {
+        if (active) setFailed(true)
+      }
+    )
+    return () => {
+      active = false
+    }
+  }, [loaded, failed])
+  if (loaded) {
+    const View = loaded.default
+    return <View {...props} />
+  }
+  return (
+    <div className="loading-board">
+      {failed ? (
+        <Button onClick={() => setFailed(false)}>{tr('Повторить')}</Button>
+      ) : (
+        <LoaderCircle className="animate-spin" />
+      )}
+    </div>
+  )
+}
 
 startTheme()
 document.documentElement.classList.toggle('reduce', localStorage.getItem('polka.reduce') === '1')
@@ -78,11 +118,14 @@ function App({ initial }: { initial?: Startup }) {
     (ids, d, point) => {
       if (shelf.onBoard && !d.plan && d.folder === dest(p).folder) shelf.enqueue(ids, point)
     },
-    initial
+    initial,
+    (ids) => show({ type: 'tags', ids })
   )
   const { lib, place: p, go, selected, select, query, search, session } = s
+  const hasUpdate = useUpdateSchedule(s.activity)
   useDismissContextMenu(lib.generation ?? lib.identity)
   const shelf = useShelf(s)
+  const resume = useResume(s, shelf, panel, show)
   useFolderSync(s, !!(drag || shelf.arranging || shelf.queued || (panel && panel.type !== 'settings')))
   const { kind, pick, grid, isTrash, folder, onBoard } = shelf
   const wide = useWide()
@@ -102,6 +145,34 @@ function App({ initial }: { initial?: Startup }) {
   }
   useEffect(() => setMobile(false), [wide])
   const searchField = useRef<HTMLInputElement>(null)
+  type SearchAction = 'focus' | 'open' | 'link'
+  const queuedSearch = useRef<{ query: string; action: SearchAction; api: typeof s.api }>(undefined)
+  function actOnResult(action: SearchAction) {
+    if (shelf.searchPending) {
+      queuedSearch.current = { query, action, api: s.api }
+      return
+    }
+    if (!grid.length || shelf.searchError) return
+    if (action === 'focus') document.querySelector<HTMLButtonElement>('.material-body')?.focus()
+    else if (action === 'link' && grid[0].url) void s.run(() => openLink(grid[0].url))
+    else show({ type: 'detail', id: grid[0].id })
+  }
+  useEffect(() => {
+    const next = queuedSearch.current
+    if (!next) return
+    if (
+      !searching ||
+      next.query !== query ||
+      s.api !== next.api ||
+      document.activeElement !== searchField.current
+    ) {
+      queuedSearch.current = undefined
+    } else if (!shelf.searchPending) {
+      queuedSearch.current = undefined
+      actOnResult(next.action)
+    }
+  })
+
   const plan = lib.plans.find((f) => p.type === 'plan' && p.id === f.id)
   const inPlan = !!plan && !query
   const paste = async (data: Draft[], d: Destination = dest(p), point?: DropPoint) => {
@@ -148,6 +219,10 @@ function App({ initial }: { initial?: Startup }) {
     setDrag(false)
   }, [p])
   useEffect(() => {
+    if (query) setSearch(true)
+  }, [query])
+  const shelfKey = useShelfKeys(s, shelf, panel, show)
+  useEffect(() => {
     function protectHistory(e: KeyboardEvent) {
       // WebKit can navigate back even while a Radix menu has focus. Preserve
       // native text deletion and let the active canvas or shelf handle its own key.
@@ -183,7 +258,7 @@ function App({ initial }: { initial?: Startup }) {
         !lib.rev ||
         quickMode ||
         document.querySelector(
-          '[data-state="open"][role="menu"],[data-state="open"][data-slot="popover-content"]'
+          '[data-state="open"]:is([role=menu],[role=listbox],[role=alertdialog],[data-slot=popover-content])'
         )
       )
         return
@@ -215,14 +290,34 @@ function App({ initial }: { initial?: Startup }) {
         show({ type: 'add' })
         return
       }
+      if (action === 'inbox') {
+        e.preventDefault()
+        shelf.visitShelf({ type: 'inbox', id: 0 })
+        return
+      }
+      if (shelf.nonCardTrash) {
+        if (
+          action === 'selectAll' ||
+          action === 'remove' ||
+          action === 'grid' ||
+          action === 'gallery' ||
+          action === 'list' ||
+          action === 'board'
+        )
+          e.preventDefault()
+        return
+      }
       if (!inPlan && (action === 'grid' || action === 'gallery' || action === 'list' || action === 'board')) {
         if (action === 'board' && !shelf.canBoard) return
         e.preventDefault()
         shelf.changeView(action)
+        const current = focusedCard(e.target)
+        if (current && action !== 'board') s.target(current)
         return
       }
       if (onBoard || inPlan) return
-      if (action === 'selectAll' && grid.length) {
+      if (shelfKey(e, action)) return
+      if (action === 'selectAll' && grid.length && !shelf.searchPending && !shelf.searchError) {
         e.preventDefault()
         select(new Set(shelf.ids))
       }
@@ -293,7 +388,7 @@ function App({ initial }: { initial?: Startup }) {
     icon: <Layers />,
     on: () => show({ type: 'collect' }),
   }
-  const settings = { name: tr('Настройки'), icon: <Settings2 />, on: () => show({ type: 'settings' }) }
+  const settings = { name: tr('Настройки'), icon: <SettingsIcon />, on: () => show({ type: 'settings' }) }
   const more: Actions = [
     newProject,
     newPlan,
@@ -308,7 +403,7 @@ function App({ initial }: { initial?: Startup }) {
         {
           name: tr('Переименовать или перенести'),
           icon: <PenLine />,
-          on: () => show({ type: 'folder', folder, parent: folder.parent }),
+          on: (focusOrigin) => show({ type: 'folder', folder, parent: folder.parent, focusOrigin }),
         },
         {
           name: tr('Создать подпапку'),
@@ -420,24 +515,31 @@ function App({ initial }: { initial?: Startup }) {
           </Hint>
           {!searching && <Separator orientation="vertical" className="nav-divider" />}
           {searching ? (
-            <div className="quick-search" role="search">
-              <Search />
+            <div className="quick-search" role="search" aria-busy={shelf.searchPending}>
+              {shelf.searchPending ? (
+                <LoaderCircle className="animate-spin" aria-label={tr('Ищем в заметках…')} />
+              ) : (
+                <Search />
+              )}
               <Input
                 placeholder={searchLabel}
                 aria-label={searchLabel}
                 ref={searchField}
                 value={query}
                 onKeyDown={(e) => {
-                  if (e.nativeEvent.isComposing || !grid.length) return
+                  if (
+                    e.defaultPrevented ||
+                    e.nativeEvent.isComposing ||
+                    (!grid.length && !shelf.searchPending)
+                  )
+                    return
                   if (e.key === 'ArrowDown') {
                     e.preventDefault()
-                    document.querySelector<HTMLButtonElement>('.material-body')?.focus()
-                    return
+                    actOnResult('focus')
+                  } else if (e.key === 'Enter' && query.trim()) {
+                    e.preventDefault()
+                    actOnResult(e.ctrlKey || e.metaKey ? 'link' : 'open')
                   }
-                  if (e.key !== 'Enter' || !query.trim()) return
-                  e.preventDefault()
-                  if ((e.ctrlKey || e.metaKey) && grid[0].url) void s.run(() => openLink(grid[0].url))
-                  else show({ type: 'detail', id: grid[0].id })
                 }}
                 onChange={(e) => {
                   search(e.target.value)
@@ -445,6 +547,7 @@ function App({ initial }: { initial?: Startup }) {
                 }}
                 autoFocus
               />
+              <TagSuggestions query={query} tags={lib.tags} onSelect={search} input={searchField} />
               <IconButton label={tr('Закрыть поиск')} onClick={clear}>
                 <X />
               </IconButton>
@@ -497,11 +600,16 @@ function App({ initial }: { initial?: Startup }) {
               <Plus />
               <span>{tr('Добавить')}</span>
             </Button>
-            <Menu label={tr('Главное меню')} items={more} />
+            <Menu
+              label={tr('Главное меню')}
+              items={more}
+              className={hasUpdate && !pinned ? 'update-menu' : undefined}
+            />
           </div>
         </div>
       </header>
       <Sidebar
+        resume={resume}
         wide={wide}
         open={opened}
         close={() => toggleSidebar(false)}
@@ -516,7 +624,7 @@ function App({ initial }: { initial?: Startup }) {
       <div
         className="main-region"
         onContextMenu={(e) => {
-          if (onBoard || panel) return
+          if (onBoard || shelf.nonCardTrash || panel) return
           const actions: Actions = isTrash
             ? []
             : [
@@ -637,43 +745,51 @@ function App({ initial }: { initial?: Startup }) {
                 </Menu>
               )}
             </div>
-            {!inPlan && (!!lib.items.length || shelf.canBoard || shelf.canGroupFolders) && (
-              <div className="view-options">
-                {shelf.canGroupFolders && <FolderViewMenu shelf={shelf} />}
-                {!onBoard && !!lib.items.length && <ShelfOptions s={s} shelf={shelf} />}
-                <div className="view-toggle" role="group" aria-label={tr('Вид материалов')}>
-                  {(['grid', 'gallery', 'list', 'board'] as ShelfView[])
-                    .filter((mode) => mode !== 'board' || shelf.canBoard)
-                    .map((mode, i) => {
-                      const title = [tr('Полка'), tr('Галерея'), tr('Список'), tr('Доска')][i]
-                      return (
-                        <Hint key={mode} label={withShortcut(title, mode)}>
-                          <button
-                            aria-label={title}
-                            aria-pressed={shelf.mode === mode}
-                            onClick={() => {
-                              if (mode === 'board' && selected.size)
-                                shelf.toBoard(shelf.ids.filter((id) => selected.has(id)))
-                              else shelf.changeView(mode)
-                            }}
-                          >
-                            {mode === 'board' ? (
-                              <Presentation />
-                            ) : mode === 'gallery' ? (
-                              <GalleryHorizontal />
-                            ) : mode === 'list' ? (
-                              <List />
-                            ) : (
-                              <LayoutGrid />
-                            )}
-                          </button>
-                        </Hint>
-                      )
-                    })}
-                </div>
-              </div>
+            {isTrash && (!!lib.trashedBoards?.length || !!shelf.groupCount) && (
+              <TrashSwitch s={s} shelf={shelf} />
             )}
+            {!inPlan &&
+              !shelf.nonCardTrash &&
+              (!!lib.items.length || shelf.canBoard || shelf.canGroupFolders) && (
+                <div className="view-options">
+                  {shelf.canGroupFolders && <FolderViewMenu shelf={shelf} />}
+                  {!onBoard && !!lib.items.length && <ShelfOptions s={s} shelf={shelf} />}
+                  <div className="view-toggle" role="group" aria-label={tr('Вид материалов')}>
+                    {(['grid', 'gallery', 'list', 'board'] as ShelfView[])
+                      .filter((mode) => mode !== 'board' || shelf.canBoard)
+                      .map((mode, i) => {
+                        const title = [tr('Полка'), tr('Галерея'), tr('Список'), tr('Доска')][i]
+                        return (
+                          <Hint key={mode} label={withShortcut(title, mode)}>
+                            <button
+                              aria-label={title}
+                              aria-pressed={shelf.mode === mode}
+                              onClick={() => {
+                                if (mode === 'board' && selected.size)
+                                  shelf.toBoard(shelf.ids.filter((id) => selected.has(id)))
+                                else shelf.changeView(mode)
+                              }}
+                            >
+                              {mode === 'board' ? (
+                                <Presentation />
+                              ) : mode === 'gallery' ? (
+                                <GalleryHorizontal />
+                              ) : mode === 'list' ? (
+                                <List />
+                              ) : (
+                                <LayoutGrid />
+                              )}
+                            </button>
+                          </Hint>
+                        )
+                      })}
+                  </div>
+                </div>
+              )}
           </div>
+          {shelf.searchError && !!grid.length && (
+            <SearchStatus error={shelf.searchError} retry={shelf.retrySearch} />
+          )}
           {shelf.showFolders ? (
             <FolderShelf
               s={s}
@@ -682,27 +798,26 @@ function App({ initial }: { initial?: Startup }) {
               stopDrag={() => setDrag(false)}
               addDrafts={dropIntoFolder}
             />
-          ) : !pinned && !onBoard ? (
+          ) : !pinned && !onBoard && !isTrash ? (
             <FolderBar s={s} show={show} folders={lib.folders} addDrafts={dropIntoFolder} />
           ) : null}
           {onBoard ? (
-            <Suspense
-              fallback={
-                <div className="loading-board">
-                  <LoaderCircle className="animate-spin" />
-                </div>
-              }
-            >
-              <Board
-                key={(lib.generation ?? lib.identity) + '-' + shelf.scope}
-                s={s}
-                shelf={shelf}
-                show={show}
-                blocked={!!panel || mobile || searching}
-              />
-            </Suspense>
+            <Board
+              key={(lib.generation ?? lib.identity) + '-' + shelf.scope}
+              s={s}
+              shelf={shelf}
+              show={show}
+              findLibrary={find}
+              blocked={!!panel || mobile || searching}
+            />
           ) : inPlan ? (
-            <Study key={plan.id} s={s} show={show} />
+            <Study key={plan.id} s={s} show={show} onCurrent={resume.onCurrent} />
+          ) : shelf.nonCardTrash ? (
+            <RemovedObjects key={shelf.trashTab} s={s} shelf={shelf} />
+          ) : !grid.length && (shelf.searchPending || shelf.searchError) ? (
+            <div className="empty small-empty">
+              <SearchStatus error={shelf.searchError} retry={shelf.retrySearch} />
+            </div>
           ) : kind && !grid.length ? (
             <div className="empty small-empty">
               <h2>{tr('Здесь нет таких материалов')}</h2>
@@ -716,6 +831,7 @@ function App({ initial }: { initial?: Startup }) {
         </main>
       </div>
       <ManualCopy />
+      <CardExport s={s} />
       <PanelStack panel={panel} s={s} show={show} shelf={shelf} />
       {drag && (
         <div className="file-drop">
@@ -738,9 +854,11 @@ if ('scrollRestoration' in history) history.scrollRestoration = 'manual'
 export function mount(initial?: Startup) {
   createRoot(document.getElementById('root')!).render(
     <TooltipProvider delayDuration={420}>
-      <ContextHost>
-        <App initial={initial} />
-      </ContextHost>
+      <UpdateProvider>
+        <ContextHost>
+          <App initial={initial} />
+        </ContextHost>
+      </UpdateProvider>
       <Notifications />
     </TooltipProvider>
   )

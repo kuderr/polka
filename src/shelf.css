@@ -2,11 +2,6 @@
 .main-region {
   container-type: inline-size;
 }
-.mat-grid,
-.mat-list,
-.study,
-.quick-search,
-.empty,
 .folder-bar {
   animation: surface-in 185ms var(--out);
 }
@@ -312,9 +307,19 @@
     opacity 0.14s ease,
     scale 0.14s var(--out);
 }
-[data-slot='button']:active:enabled,
+[data-slot='button']:not([data-static]):active:enabled,
 .view-toggle button:active {
-  scale: 0.97;
+  scale: 0.96;
+}
+.reduce [data-slot='button']:active:enabled,
+.reduce .view-toggle button:active {
+  scale: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-slot='button']:active:enabled,
+  .view-toggle button:active {
+    scale: 1;
+  }
 }
 .shelf-selection {
   animation: bar-in 215ms var(--out);
@@ -325,22 +330,32 @@
 [data-slot='dialog-overlay'][data-state='open'] {
   animation: mark-in 155ms ease;
 }
-[data-slot='dialog-overlay'][data-state='closed'] {
-  animation: mark-in 115ms ease reverse;
-}
-[data-slot='dialog-content']:not(.mobile-drawer)[data-state='open'] {
+[data-slot='dialog-content']:not(.mobile-drawer):not(.preferences)[data-state='open'] {
   animation: dialog-in 200ms var(--out);
 }
-[data-slot='dialog-content']:not(.mobile-drawer)[data-state='closed'] {
-  animation: dialog-in 125ms ease-in reverse;
+[data-slot='dialog-content'][data-state='closed'],
+[data-slot='dialog-content'][data-state='closed'] *,
+[data-slot='dialog-overlay'][data-state='closed'],
+:is(
+  [data-slot='popover-content'],
+  [data-slot='dropdown-menu-content'],
+  [data-slot='dropdown-menu-sub-content'],
+  [data-slot='context-menu-content']
+)[data-state='closed'],
+:is(
+    [data-slot='popover-content'],
+    [data-slot='dropdown-menu-content'],
+    [data-slot='dropdown-menu-sub-content'],
+    [data-slot='context-menu-content']
+  )[data-state='closed']
+  * {
+  /* Presence must release actual focus/Escape layers in the closing commit. */
+  animation: none !important;
+  pointer-events: none !important;
 }
 [data-slot='dropdown-menu-content'],
 [data-slot='popover-content'] {
   animation-duration: 145ms;
-}
-[data-slot='dropdown-menu-content'][data-state='closed'],
-[data-slot='popover-content'][data-state='closed'] {
-  animation-duration: 90ms;
 }
 [data-slot='dropdown-menu-content'] {
   max-height: min(80dvh, var(--radix-dropdown-menu-content-available-height));

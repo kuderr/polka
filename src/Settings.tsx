@@ -25,7 +25,9 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { Input } from '@/components/ui/input'
+import { TagSettings } from './TagSettings'
 import { ThemePicker } from './ThemePicker'
+import { Updates } from './Updates'
 import { ModalVisible, IconButton } from './ui'
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { AgentConnection } from './AgentConnection'
@@ -97,10 +99,20 @@ export function Settings({ s, close }: { s: Store; close: () => void }) {
     [pass, setPass] = useState('')
   const upload = useRef<HTMLInputElement>(null)
   const { api, lib } = s
-  const remote = readRemote()
+  const remote = !!readRemote()
+  const localLibrary = native && !remote ? api.conn : undefined
+  const [localApp, setLocalApp] = useState<Pick<typeof api.conn, 'launcher' | 'tray'>>({})
+  const { launcher, tray } = localLibrary ?? localApp
+  useEffect(() => {
+    // A remote connection describes the library, not the running desktop client.
+    if (!native || !remote) return
+    invoke<typeof api.conn>('bootstrap')
+      .then(({ launcher, tray }) => setLocalApp({ launcher, tray }))
+      .catch(() => setLocalApp({}))
+  }, [remote])
   const candidates = useMemo(() => (lib.previews ? missingCovers(lib.items) : []), [lib.items, lib.previews])
   const [unpacked, setUnpacked] = useState('')
-  const files = native && !remote ? api.conn.files : undefined
+  const files = localLibrary?.files
   const hasDrafts = !!s.session.until || !!s.session.drafts.length
   async function copied(t: string) {
     await copy(t)
@@ -179,9 +191,10 @@ export function Settings({ s, close }: { s: Store; close: () => void }) {
       ))}
     </nav>
   )
+  const buildLabel = <span className="muted text-xs select-text">Polka {version}</span>
   const exit = (
     <div className="pref">
-      <span className="muted">Polka {version.split('.').slice(0, 2).join('.')}</span>
+      {(!general || !launcher) && buildLabel}
       <Button variant="ghost" size="sm" onClick={() => (native ? invoke('quit') : login(''))}>
         <LogOut />
         {native ? tr('Выйти из Polka') : tr('Выйти')}
@@ -297,18 +310,48 @@ export function Settings({ s, close }: { s: Store; close: () => void }) {
                       ))}
                     </div>
                   </section>
+                  {launcher && (
+                    <section>
+                      <div className="flex items-center gap-2">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-baseline gap-x-2">
+                            <h3>{tr('Запущенное приложение')}</h3>
+                            {buildLabel}
+                          </div>
+                          <p className="muted wrap-anywhere select-text" dir="ltr">
+                            {launcher}
+                          </p>
+                        </div>
+                        <IconButton
+                          label={tr('Скопировать путь')}
+                          onClick={() => s.run(() => copied(launcher))}
+                        >
+                          <Copy />
+                        </IconButton>
+                      </div>
+                      {tray === true && /^[a-z]:|^\\\\/i.test(launcher) && (
+                        <p className="muted">
+                          {tr(
+                            'Крестик сворачивает Polka в трей. Чтобы полностью закрыть приложение перед обновлением, выбери «Выйти из Polka».'
+                          )}
+                        </p>
+                      )}
+                    </section>
+                  )}
+                  <Updates />
                   {compact && exit}
                 </>
               )}
               {section === 'shortcuts' && <ShortcutSettings s={s} />}
               {section === 'library' && (
                 <>
-                  {native && !remote && api.conn.root && <FolderSettings />}
+                  <TagSettings s={s} key={lib.generation ?? lib.identity} />
+                  {localLibrary?.root && <FolderSettings />}
                   <section>
                     <h3>
                       {remote ? tr('Общий сервер') : native ? tr('На этом компьютере') : tr('Веб-версия')}
                     </h3>
-                    <p className="muted wrap-anywhere select-text">{api.conn.root || api.conn.base}</p>
+                    <p className="muted wrap-anywhere select-text">{localLibrary?.root || api.conn.base}</p>
                     {files && (
                       <div className="mt-3 flex items-center gap-1 rounded-lg bg-muted px-3 py-2">
                         <div className="min-w-0 flex-1">
@@ -476,10 +519,21 @@ export function Settings({ s, close }: { s: Store; close: () => void }) {
                 <section>
                   <h3>{tr('Перенос и резервная копия')}</h3>
                   <p className="muted">
-                    {tr(
-                      'ZIP сохраняет карточки, файлы, папки, списки, ручной порядок и доски. Ключи доступа в него не попадают. Импорт доступен в пустую библиотеку.'
-                    )}
+                    {lib.tags
+                      ? tr(
+                          'ZIP сохраняет карточки, файлы, папки, списки, теги, ручной порядок и доски. Ключи доступа остаются на устройстве. Для импорта нужна пустая библиотека без тегов и записей в корзине.'
+                        )
+                      : tr(
+                          'ZIP сохраняет карточки, файлы, папки, списки, ручной порядок и доски. Ключи доступа в него не попадают. Импорт доступен в пустую библиотеку.'
+                        )}
                   </p>
+                  {lib.tags && (
+                    <p className="muted text-pretty">
+                      {tr(
+                        'Обнови Polka на всех устройствах. Для тегов, точных координат, связей между досками и удалённых досок, папок и списков нужен формат 4.'
+                      )}
+                    </p>
+                  )}
                   <div className="flex gap-2 flex-wrap mt-3">
                     <Button
                       variant="outline"
@@ -502,7 +556,10 @@ export function Settings({ s, close }: { s: Store; close: () => void }) {
                         !!lib.items.length ||
                         !!lib.folders.length ||
                         lib.plans.length > 1 ||
-                        !!lib.boards?.length
+                        !!lib.boards?.length ||
+                        !!lib.trashedBoards?.length ||
+                        !!lib.tags?.length ||
+                        !!lib.hasEntityTrash
                       }
                       onClick={() => upload.current?.click()}
                     >

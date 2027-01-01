@@ -244,7 +244,7 @@ impl Folder {
         let head = h.head;
         ensure!(
             h.checksum == hash(&serde_json::to_vec(&head)?)
-                && head.format == 1
+                && head.format != 0
                 && head.collection == self.collection
                 && head.writer == device
                 && head.clock.len() <= MAX_DEVICES
@@ -259,6 +259,7 @@ impl Folder {
                 && valid_hash(&head.digest),
             "damaged"
         );
+        ensure!(head.format <= 2, "unsupported");
         ensure!(
             f.get_ref().metadata()?.len() == line.len() as u64 + head.bytes,
             "waiting"
@@ -275,11 +276,24 @@ impl Folder {
             data.len() as u64 == head.bytes && hash(&data) == head.digest,
             "damaged"
         );
-        let catalog = Catalog::new(serde_json::from_slice(&data).context("damaged")?)?;
+        let state: serde_json::Value = serde_json::from_slice(&data).context("damaged")?;
         ensure!(
-            catalog.digest == head.digest && catalog.items == head.items,
+            state["format"].as_u64().is_none_or(|v| v <= 4),
+            "unsupported"
+        );
+        let mut catalog = Catalog::new(state)?;
+        ensure!(
+            catalog.digest == head.digest
+                && catalog.items == head.items
+                && catalog.header_format() == head.format,
             "damaged"
         );
+        // Verify the exact incoming v3 bytes before upgrading their format.
+        // Recovery ZIPs must also protect board trash and precise strokes.
+        if head.format == 1 && backup::archive_format(&catalog.state) == 4 {
+            catalog.state["format"] = serde_json::json!(4);
+            return Catalog::new(catalog.state);
+        }
         Ok(catalog)
     }
 
@@ -375,7 +389,13 @@ impl Folder {
             LIMITS
                 .add_attachment(&mut total, length)
                 .context("damaged")?;
-            source.transfer(&id, to, scope.as_ref(), marker.as_deref())?;
+            source.transfer(
+                &id,
+                to,
+                scope.as_ref(),
+                marker.as_deref(),
+                (!push).then_some(lib),
+            )?;
             sizes.insert(id, length);
         }
         Ok(sizes)
@@ -435,10 +455,18 @@ impl Object {
         to: &Path,
         scope: Option<&Arc<Scope>>,
         marker: Option<&Path>,
+        local: Option<&Shared>,
     ) -> Result<()> {
         let path = to.join(id);
         let source = scope.and_then(|_| Stamp::from(&self.file, &self.meta));
-        let other = if let Some(dest) = Self::open(&path)? {
+        // Never adopt a local object from an uncommitted ZIP restore. Keep
+        // the gate out of cloud reads, checksums and uploads.
+        let guard = || local.map(|lib| lib.media_gate.read().unwrap_or_else(|e| e.into_inner()));
+        let existing = {
+            let _media = guard();
+            Self::open(&path)?
+        };
+        let other = if let Some(dest) = existing {
             ensure!(dest.meta.len() == self.meta.len(), "damaged");
             let before = scope.and_then(|_| Stamp::from(&dest.file, &dest.meta));
             if scope.is_some_and(|s| verified::matches(s, id, source, before)) {
@@ -462,6 +490,7 @@ impl Object {
             }
             self.copy_verified(id, staged.as_file_mut())?;
             staged.as_file().sync_all()?;
+            let _media = guard();
             match staged.persist_noclobber(&path) {
                 // Capture identity from the handle that received the verified
                 // bytes. A substituted path cannot inherit its cache entry.

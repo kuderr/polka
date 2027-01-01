@@ -62,6 +62,10 @@ for package in crates["package"]:
         packages.append(f"{label} | see package | {url}")
 
 licenses[(ROOT / "shadcn.LICENSE").read_text("utf-8").strip()].add("shadcn/ui")
+# Crate licenses describe the Rust bindings separately from their embedded font data.
+# Keep those font notices in binary distributions as well as the source tree.
+licenses[(ROOT / "src-tauri/src/agents/render/fonts.LICENSE").read_text("utf-8").strip()].add(
+    "Polka offline board renderer: embedded fonts and drawing libraries")
 packages.append("shadcn/ui | MIT | https://github.com/shadcn-ui/ui")
 output = ROOT / "docs" / "THIRD_PARTY.txt"
 output.parent.mkdir(exist_ok=True)

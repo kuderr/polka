@@ -32,7 +32,7 @@
         </div>
         <p id="connection" role="status"></p>
       </section>
-      <section>
+      <section id="shortcuts">
         <div class="line">
           <h2 data-msg="shortcuts"></h2>
           <button id="customize" type="button" class="text">
@@ -62,8 +62,11 @@
         <p data-msg="videoHelp"></p>
       </section>
       <section id="batch" hidden>
-        <h2 data-msg="tabs"></h2>
-        <p data-msg="tabHelp"></p>
+        <div class="line">
+          <h2 id="tabTitle" data-msg="tabs"></h2>
+          <button type="button" class="text" id="reviewClose" hidden data-msg="close"></button>
+        </div>
+        <p id="tabHelp" data-msg="tabHelp"></p>
         <button id="list" class="sub" disabled data-msg="chooseTabs"></button>
         <div id="filters" hidden>
           <input type="search" id="search" data-placeholder="search" data-label="searchTabs" />
@@ -73,7 +76,14 @@
           </div>
         </div>
         <div id="tabs"></div>
-        <button hidden id="send" data-msg="send"></button>
+        <form id="selection" hidden>
+          <label for="tags" data-msg="tags"></label>
+          <div class="tag-row">
+            <input id="tags" autocomplete="off" spellcheck="false" aria-describedby="tagHelp" />
+            <button id="send" data-msg="send"></button>
+          </div>
+          <p id="tagHelp" data-msg="tagHelp"></p>
+        </form>
         <p role="status" id="status"></p>
       </section>
     </main>

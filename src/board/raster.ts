@@ -46,6 +46,24 @@ export function rasterSize(bytes: Uint8Array, extension: string) {
     return { w: view.getInt32(18, true), h: Math.abs(view.getInt32(22, true)) }
 }
 
+// Polka's PNG thumbnails start with IHDR, IDAT. For JPEG they start with
+// JFIF, SOF0. Let the browser handle other layouts (e.g. EXIF orientation).
+export async function thumbnailSize(blob: Blob) {
+  const length = 41 // through the first PNG data chunk's type
+  if (blob.size <= length) return
+  const header = new Uint8Array(await blob.slice(0, length).arrayBuffer())
+  const view = new DataView(header.buffer)
+  let size
+  if (header[0] === 137) size = rasterSize(header, 'png')
+  else if (
+    view.getUint32(2) === 0xffe00010 &&
+    String.fromCharCode(...header.subarray(6, 10)) === 'JFIF' &&
+    view.getUint16(20) === 0xffc0
+  )
+    size = rasterSize(header, 'jpeg')
+  if (size && size.w > 0 && size.w <= 780 && size.h > 0 && size.h <= 620) return size
+}
+
 // The server shrinks covers to 780 × 620. Smaller thumbnails already have
 // the source dimensions, so opening the original cannot improve sharpness.
 export function needsDetail(w: number, h: number, preview: { naturalWidth: number; naturalHeight: number }) {

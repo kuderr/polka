@@ -13,6 +13,7 @@ import {
   codeFor,
   displayKeys,
   fromGlobal,
+  shortcutGroups,
   standard,
   standardQuick,
   storeBindings,
@@ -42,6 +43,23 @@ export function ShortcutSettings({ s }: { s: Store }) {
     list: tr('Список'),
     board: tr('Доска'),
     gallery: tr('Галерея'),
+    inbox: tr('Входящие'),
+    nextItem: tr('Следующий материал'),
+    previousItem: tr('Предыдущий материал'),
+    openItem: tr('Открыть карточку'),
+    shelfSelect: tr('Выбрать карточку'),
+    shelfMove: tr('Переместить'),
+    shelfToday: tr('На сегодня'),
+    editCard: tr('Изменить материал'),
+    markDone: tr('Отметить готовность в плане или на доске'),
+    boardFind: tr('Поиск по доске'),
+    boardFocus: tr('Фокус'),
+    boardFocusToggle: tr('Скрыть остальные'),
+    previousNeighbor: tr('Предыдущий блок по связи'),
+    nextNeighbor: tr('Следующий блок по связи'),
+    boardDirections: tr('Направления'),
+    boardBack: tr('Назад к исходной доске'),
+    tags: tr('Теги'),
     save: tr('Сохранить ввод'),
     selectAll: tr('Выбрать все'),
     markdown: tr('Скопировать как Markdown'),
@@ -64,6 +82,14 @@ export function ShortcutSettings({ s }: { s: Store }) {
     zoomIn: tr('Увеличить'),
     zoomOut: tr('Уменьшить'),
     resetZoom: tr('Вернуть масштаб 100%'),
+  }
+  const headings: Record<keyof typeof shortcutGroups, string> = {
+    navigation: tr('Навигация'),
+    browsing: tr('Полка и план'),
+    shelf: tr('Полка'),
+    card: tr('Карточка'),
+    shared: tr('Основные'),
+    board: tr('Доска'),
   }
   const errors: Record<BindingIssue, string> = {
     unsupported: tr('Выбери другую клавишу'),
@@ -132,7 +158,7 @@ export function ShortcutSettings({ s }: { s: Store }) {
       }
       e.preventDefault()
       e.stopPropagation()
-      if (e.repeat || e.isComposing || e.keyCode === 229) return
+      if (e.repeat || e.isComposing || e.keyCode === 229 || e.key === 'Process' || e.key === 'Dead') return
       if (e.key === 'Escape') return stop()
       if (/^(Control|Alt|Meta|Shift|AltGraph)$/.test(e.key)) return
       if (e.code === 'Backspace' && !e.altKey && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
@@ -191,7 +217,7 @@ export function ShortcutSettings({ s }: { s: Store }) {
               type="button"
               className="shortcut-reset"
               disabled={busy}
-              title={tr('По умолчанию') + ' · ' + displayKeys(normal)}
+              title={tr('По умолчанию') + ' · ' + (displayKeys(normal) || tr('Не назначено'))}
               aria-label={tr('Сбросить') + ' · ' + names[id]}
               onClick={() => void bind(id, normal)}
             >
@@ -259,14 +285,12 @@ export function ShortcutSettings({ s }: { s: Store }) {
           {s.hotkeyError && <p className="shortcut-error">{s.hotkeyError}</p>}
         </section>
       )}
-      <section>
-        <h3>{tr('Полка и навигация')}</h3>
-        <div className="shortcut-list">{actions.slice(0, actions.indexOf('picker')).map(row)}</div>
-      </section>
-      <section>
-        <h3>{tr('Доска')}</h3>
-        <div className="shortcut-list">{actions.slice(actions.indexOf('picker')).map(row)}</div>
-      </section>
+      {(Object.keys(shortcutGroups) as (keyof typeof shortcutGroups)[]).map((group) => (
+        <section key={group} data-shortcut-group={group}>
+          <h3>{headings[group]}</h3>
+          <div className="shortcut-list">{shortcutGroups[group].map(row)}</div>
+        </section>
+      ))}
       <section>
         <h3>{tr('Другие действия')}</h3>
         <dl className="keys shortcut-static">
@@ -330,6 +354,8 @@ function TouchKeys({ set }: { set: (value: string) => void }) {
             'Comma',
             'Minus',
             'Equal',
+            'BracketLeft',
+            'BracketRight',
             'Delete',
           ].map((code) => (
             <SelectItem key={code} value={code}>

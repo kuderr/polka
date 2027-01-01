@@ -998,6 +998,131 @@ export const header = {
   ja: '詳しく見る',
   'zh-CN': '深入了解',
 }
+// Keep the upgrade notice beside the downloads in every language.
+export const development = {
+  ru: {
+    release: 'Для скачивания · Polka {version}',
+    title: 'Что нового',
+    status: 'Polka {version}',
+    lead: 'Перед обновлением сохрани ZIP-копию и обнови Polka на всех устройствах.',
+    items: [
+      'Поиск по открытой доске и переходы по входящим и исходящим связям.',
+      'Необязательные теги, направления на доске и ссылки между досками.',
+      'Сохранение всей заметки в Markdown и копирование ID карточки для агента.',
+      'Предпросмотр правок через MCP с проверкой версий и отдельными правами на чтение, редактирование и восстановление.',
+    ],
+    warning: 'Polka 1.4.0 не откроет обновлённую библиотеку или резервную копию формата 4.',
+    demos: 'Демонстрации Polka {version}',
+    explore: 'Что нового',
+  },
+  en: {
+    release: 'Available to download · Polka {version}',
+    title: 'What’s new',
+    status: 'Polka {version}',
+    lead: 'Save a ZIP backup before upgrading and update Polka on every device.',
+    items: [
+      'Search the open board and follow incoming or outgoing connections.',
+      'Use optional tags, board directions and links between boards.',
+      'Save a complete note as Markdown or copy a card ID for an agent.',
+      'Preview version-checked MCP edits with separate limits for reading, editing and recovery.',
+    ],
+    warning: 'Polka 1.4.0 cannot open an upgraded library or restore a format 4 backup.',
+    demos: 'Polka {version} demos',
+    explore: 'What’s new',
+  },
+  es: {
+    release: 'Disponible para descargar · Polka {version}',
+    title: 'Novedades',
+    status: 'Polka {version}',
+    lead: 'Antes de actualizar, guarda una copia ZIP y actualiza Polka en todos tus dispositivos.',
+    items: [
+      'Buscar en el tablero abierto y seguir las conexiones entrantes o salientes.',
+      'Usar etiquetas opcionales, direcciones del tablero y enlaces entre tableros.',
+      'Guardar una nota completa en Markdown o copiar el ID de una tarjeta para un agente.',
+      'Previsualizar cambios MCP con comprobación de versiones y permisos separados de lectura, edición y recuperación.',
+    ],
+    warning: 'Polka 1.4.0 no puede abrir una biblioteca actualizada ni restaurar una copia de formato 4.',
+    demos: 'Demos de Polka {version}',
+    explore: 'Ver novedades',
+  },
+  'pt-BR': {
+    release: 'Disponível para download · Polka {version}',
+    title: 'Novidades',
+    status: 'Polka {version}',
+    lead: 'Antes de atualizar, salve um backup ZIP e atualize o Polka em todos os dispositivos.',
+    items: [
+      'Pesquisar no quadro aberto e seguir as conexões de entrada ou saída.',
+      'Usar tags opcionais, direções no quadro e links entre quadros.',
+      'Salvar uma nota completa em Markdown ou copiar o ID de um cartão para um agente.',
+      'Pré-visualizar edições MCP com verificação de versões e permissões separadas para leitura, edição e recuperação.',
+    ],
+    warning: 'O Polka 1.4.0 não abre uma biblioteca atualizada nem restaura backups no formato 4.',
+    demos: 'Demonstrações do Polka {version}',
+    explore: 'Ver novidades',
+  },
+  de: {
+    release: 'Zum Download verfügbar · Polka {version}',
+    title: 'Neu in Polka',
+    status: 'Polka {version}',
+    lead: 'Erstelle vor dem Update ein ZIP-Backup und aktualisiere Polka auf allen Geräten.',
+    items: [
+      'Das offene Board durchsuchen und eingehenden oder ausgehenden Verbindungen folgen.',
+      'Optionale Tags, Board-Richtungen und Links zwischen Boards verwenden.',
+      'Eine vollständige Notiz als Markdown speichern oder eine Karten-ID für einen Agenten kopieren.',
+      'MCP-Änderungen mit Versionsprüfung und getrennten Rechten für Lesen, Bearbeiten und Wiederherstellen vorab ansehen.',
+    ],
+    warning:
+      'Polka 1.4.0 kann aktualisierte Bibliotheken nicht öffnen und Backups im Format 4 nicht wiederherstellen.',
+    demos: 'Demos von Polka {version}',
+    explore: 'Neuerungen ansehen',
+  },
+  fr: {
+    release: 'Disponible au téléchargement · Polka {version}',
+    title: 'Nouveautés',
+    status: 'Polka {version}',
+    lead: 'Créez une sauvegarde ZIP avant de mettre à jour Polka sur tous vos appareils.',
+    items: [
+      'Rechercher dans le tableau ouvert et suivre les connexions entrantes ou sortantes.',
+      'Utiliser des étiquettes facultatives, des directions sur les tableaux et des liens entre tableaux.',
+      'Enregistrer une note complète en Markdown ou copier l’ID d’une fiche pour un agent.',
+      'Prévisualiser les modifications MCP avec contrôle des versions et des droits distincts pour la lecture, la modification et la restauration.',
+    ],
+    warning:
+      'Polka 1.4.0 ne peut ni ouvrir une bibliothèque mise à niveau ni restaurer une sauvegarde au format 4.',
+    demos: 'Démos de Polka {version}',
+    explore: 'Voir les nouveautés',
+  },
+  ja: {
+    release: 'ダウンロード可能なバージョン · Polka {version}',
+    title: '新機能',
+    status: 'Polka {version}',
+    lead: '更新前に ZIP バックアップを保存し、すべての端末で Polka を更新してください。',
+    items: [
+      '開いているボードを検索し、入ってくる接続や出ていく接続をたどる。',
+      '任意のタグ、ボードのルート、ボード間のリンクを使う。',
+      'ノート全文を Markdown として保存し、エージェント用にカード ID をコピーする。',
+      '読み取り・編集・復元の権限を分け、バージョンを確認して MCP の変更をプレビューする。',
+    ],
+    warning: 'Polka 1.4.0 では更新後のライブラリを開いたり、形式 4 のバックアップを復元したりできません。',
+    demos: 'Polka {version} のデモ',
+    explore: '新機能を見る',
+  },
+  'zh-CN': {
+    release: '可下载版本 · Polka {version}',
+    title: '新增功能',
+    status: 'Polka {version}',
+    lead: '请先保存 ZIP 备份，再更新所有设备上的 Polka。',
+    items: [
+      '搜索当前白板，并沿传入或传出的连接浏览。',
+      '使用可选标签、白板方向和白板之间的链接。',
+      '将完整笔记保存为 Markdown，或复制卡片 ID 供智能体使用。',
+      '预览经过版本检查的 MCP 修改，并分别设置读取、编辑和恢复权限。',
+    ],
+    warning: 'Polka 1.4.0 无法打开升级后的资料库，也无法恢复格式 4 的备份。',
+    demos: 'Polka {version} 演示',
+    explore: '查看新增功能',
+  },
+}
 export const locales = Object.keys(copy)
 export const pagePath = (lang) => lang.toLowerCase() + '.html'
 export const picturePath = (lang, name) =>

@@ -17,6 +17,8 @@ on:
       - 'site/install.sh'
       - 'tests/install-unix.sh'
       - 'src-tauri/icons/icon.icns'
+      - 'src-tauri/installer-hooks.nsh'
+      - 'src-tauri/tauri.conf.json'
       - 'src-tauri/Cargo.toml'
       - 'src-tauri/Cargo.lock'
       - 'tests/macos.py'
@@ -24,6 +26,7 @@ on:
       - 'tests/linux.py'
       - 'tests/packaged-web.mjs'
       - 'tests/desktop.mjs'
+      - 'tests/installer-guard.ps1'
       - 'tests/installed-windows.ps1'
       - 'tests/desktop-windows.ps1'
       - 'tests/windows-save.ps1'
@@ -129,6 +132,8 @@ jobs:
           POLKA_TEST_RUNNER: ${{ runner.environment }}
         run: |
           node tests/commands-windows.mjs
+          cargo test --locked --release --manifest-path src-tauri/Cargo.toml --bin polka
+          ./tests/installer-guard.ps1
           ./tests/desktop-windows.ps1
       - name: Install Polka and check both Windows executables with Chromium
         if: matrix.platform == 'windows'

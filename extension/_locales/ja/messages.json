@@ -11,6 +11,12 @@
   "save": {
     "message": "ページを保存"
   },
+  "saveTagged": {
+    "message": "ページにタグを付けて保存…"
+  },
+  "close": {
+    "message": "閉じる"
+  },
   "screenshot": {
     "message": "スクリーンショット付きで保存"
   },
@@ -93,6 +99,21 @@
   },
   "send": {
     "message": "選択したタブを追加"
+  },
+  "tags": {
+    "message": "タグ（任意）"
+  },
+  "tagHelp": {
+    "message": "タグはカンマで区切ってください。新しいカードにのみ追加されます。"
+  },
+  "invalidTags": {
+    "message": "タグ名を確認してください。1つにつき100文字以内で、最大128個のタグを入力できます。"
+  },
+  "tagsUnsupported": {
+    "message": "このバージョンの Polka はタグに対応していません。Polka を更新するか、タグを削除してもう一度お試しください。"
+  },
+  "pageUnavailable": {
+    "message": "このページは利用できないか、ログイン情報が含まれている可能性があります。"
   },
   "checking": {
     "message": "接続を確認中…"

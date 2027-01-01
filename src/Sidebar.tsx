@@ -14,7 +14,6 @@ import {
   Plus,
   Presentation,
   Search,
-  Settings2,
   Trash2,
   X,
 } from 'lucide-react'
@@ -40,6 +39,9 @@ import {
 import { acceptsMaterials, dragKind, dragIds } from './drag'
 import type { Store } from './useLibrary'
 import type { Draft } from './collect'
+import { ResumeRow, type Resume } from './resume'
+import { SettingsIcon } from './Updates'
+import { trashBoardAction } from './TrashBoard'
 
 export const sidebarMedia = '(min-width: 930px)'
 export function useWide() {
@@ -53,6 +55,7 @@ export function useWide() {
   return wide
 }
 type Props = {
+  resume: Resume
   s: Store
   show: Show
   wide: boolean
@@ -149,7 +152,19 @@ export function Sidebar(props: Props) {
     </aside>
   )
 }
-function SidebarBody({ s, show, wide, close, open, paste, visit, visitShelf, activeBoard, stopDrag }: Props) {
+function SidebarBody({
+  s,
+  show,
+  wide,
+  close,
+  open,
+  paste,
+  visit,
+  visitShelf,
+  activeBoard,
+  stopDrag,
+  resume,
+}: Props) {
   const { lib, place } = s
   const key = 'polka.expanded.' + lib.identity
   const [expanded, setExpanded] = useState(() => readExpanded(key))
@@ -327,6 +342,8 @@ function SidebarBody({ s, show, wide, close, open, paste, visit, visitShelf, act
         const options: Actions = [
           { name: tr('Открыть'), icon: <Presentation />, on: open },
           { name: tr('Открыть полку'), icon: <Library />, on: () => navigate(shelf) },
+          'line',
+          trashBoardAction(s, b, activeBoard === b.id, panel),
         ]
         return (
           <ContextActions key={'board' + b.id} items={options}>
@@ -380,7 +397,7 @@ function SidebarBody({ s, show, wide, close, open, paste, visit, visitShelf, act
           {
             name: tr('Переименовать или перенести'),
             icon: <PenLine />,
-            on: () => panel({ type: 'folder', parent: folder.parent, folder }),
+            on: (focusOrigin) => panel({ type: 'folder', parent: folder.parent, folder, focusOrigin }),
           },
           copy,
           'line',
@@ -557,6 +574,13 @@ function SidebarBody({ s, show, wide, close, open, paste, visit, visitShelf, act
         }
       >
         <nav className="drawer-scroll" aria-label={tr('Проекты, доски и списки')}>
+          {!filtering && (
+            <ResumeRow
+              resume={resume}
+              done={done}
+              onClear={() => top.current?.querySelector<HTMLButtonElement>('.tree-find')?.focus()}
+            />
+          )}
           {!q && nav(all, <Library />)}
           {boardRows(0, 1)}
           {!q && nav({ type: 'inbox', id: 0 }, <Inbox />)}
@@ -611,7 +635,7 @@ function SidebarBody({ s, show, wide, close, open, paste, visit, visitShelf, act
                 {
                   name: tr('Настройки'),
                   shortcut: shortcutLabel('settings'),
-                  icon: <Settings2 />,
+                  icon: <SettingsIcon />,
                   on: () => panel({ type: 'settings' }),
                 },
                 hide,
@@ -621,7 +645,7 @@ function SidebarBody({ s, show, wide, close, open, paste, visit, visitShelf, act
         <div className="drawer-bottom">
           {nav({ type: 'trash', id: 0 }, <Trash2 />)}
           <IconButton label={tr('Настройки')} className="size-8" onClick={() => panel({ type: 'settings' })}>
-            <Settings2 />
+            <SettingsIcon />
           </IconButton>
         </div>
       </ContextActions>

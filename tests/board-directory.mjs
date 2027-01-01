@@ -190,7 +190,7 @@ try {
   nested.text = 'Готово перед переходом'
   async function editAndLeave() {
     await editor.fill(nested.text)
-    await editor.press('Control+Enter')
+    await editor.press('ControlOrMeta+Enter')
     await chooser.click()
     await target(second).click()
   }

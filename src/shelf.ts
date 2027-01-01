@@ -42,7 +42,8 @@ export function ordered(items: Item[], sort: Sort, order: number[] = []): Item[]
   switch (sort) {
     case 'manual': {
       // Cards saved since the last arrangement stay visible at the top.
-      const rank = new Map(order.map((n, k) => [n, k]))
+      const rank = new Map<number, number>()
+      for (let k = 0; k < order.length; k++) rank.set(order[k], k)
       return items.sort((a, b) => (rank.get(a.id) ?? -1) - (rank.get(b.id) ?? -1) || recent(a, b))
     }
     case 'title':

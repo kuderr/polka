@@ -1,4 +1,12 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from 'react'
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type KeyboardEvent,
+  type RefObject,
+} from 'react'
 import { Check, ChevronDown, Plus, Presentation, Search, Star, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -51,10 +59,50 @@ type DirectoryProps = {
   active: number
   visit: (board: BoardInfo) => void
   scope: number
-  create: () => void
+  create?: () => void
 }
 
-function BoardDirectory({ lib, active, visit, scope, create }: DirectoryProps) {
+export function BoardFilter({
+  label,
+  input,
+  query,
+  search,
+  autoFocus = true,
+}: {
+  label: string
+  input: RefObject<HTMLInputElement | null>
+  query: string
+  search: (value: string) => void
+  autoFocus?: boolean
+}) {
+  return (
+    <div className="drawer-search">
+      <Search />
+      <Input
+        ref={input}
+        autoFocus={autoFocus}
+        aria-label={label}
+        placeholder={label}
+        value={query}
+        onChange={(e) => search(e.target.value)}
+      />
+      {!!query && (
+        <button
+          type="button"
+          aria-label={tr('Очистить фильтр')}
+          onClick={() => {
+            search('')
+            input.current?.focus()
+          }}
+        >
+          <X />
+        </button>
+      )}
+    </div>
+  )
+}
+
+export function BoardDirectory({ lib, active, visit, scope, create }: DirectoryProps) {
   const { stars, toggle } = useFavorites(lib)
   const locale = language()
   const entries = useMemo(
@@ -62,7 +110,13 @@ function BoardDirectory({ lib, active, visit, scope, create }: DirectoryProps) {
     [lib.boards, lib.folders, locale]
   )
   const [query, search] = useState('')
-  const { favorites, local, others } = boardGroups(entries, stars, query, scope)
+  const id = !create && /^#\d+$/.test(query.trim()) ? Number(query.trim().slice(1)) : 0
+  const { favorites, local, others } = boardGroups(
+    id ? entries.filter((entry) => entry.board.id === id) : entries,
+    stars,
+    id ? '' : query,
+    scope
+  )
   const first = favorites[0] ?? local[0] ?? others[0]
   const input = useRef<HTMLInputElement>(null)
   const list = useRef<HTMLDivElement>(null)
@@ -145,7 +199,7 @@ function BoardDirectory({ lib, active, visit, scope, create }: DirectoryProps) {
         <div className="board-label" role="none">
           <button
             className="tree-target"
-            aria-description={parent}
+            aria-description={create ? parent : parent + ' · #' + id}
             aria-current={current ? 'page' : undefined}
             role="menuitem"
             title={name + '\n' + parent}
@@ -154,7 +208,10 @@ function BoardDirectory({ lib, active, visit, scope, create }: DirectoryProps) {
             {current ? <Check /> : <Presentation />}
             <span>{name}</span>
           </button>
-          <small aria-hidden="true">{parent}</small>
+          <small aria-hidden="true">
+            {parent}
+            {!create && ' · #' + id}
+          </small>
         </div>
         <button
           type="button"
@@ -188,28 +245,13 @@ function BoardDirectory({ lib, active, visit, scope, create }: DirectoryProps) {
   return (
     <section className="board-directory" aria-label={tr('Доски')} onKeyDown={keys}>
       {!!entries.length && (
-        <div className="drawer-search">
-          <Search />
-          <Input
-            ref={input}
-            aria-label={tr('Найти доску')}
-            placeholder={tr('Найти доску')}
-            value={query}
-            onChange={(e) => search(e.target.value)}
-          />
-          {!!query && (
-            <button
-              type="button"
-              aria-label={tr('Очистить фильтр')}
-              onClick={() => {
-                search('')
-                input.current?.focus()
-              }}
-            >
-              <X />
-            </button>
-          )}
-        </div>
+        <BoardFilter
+          input={input}
+          label={tr('Найти доску')}
+          autoFocus={!create}
+          query={query}
+          search={search}
+        />
       )}
       {!first && !!entries.length && (
         <p className="tree-empty" role="status">
@@ -221,10 +263,12 @@ function BoardDirectory({ lib, active, visit, scope, create }: DirectoryProps) {
         {group(local, 'local', tr('В этой папке'))}
         {group(others, 'other', tr('Другие доски'))}
 
-        <button type="button" className="board-new" role="menuitem" onClick={create}>
-          <Plus />
-          {tr('Новая доска')}
-        </button>
+        {create && (
+          <button type="button" className="board-new" role="menuitem" onClick={create}>
+            <Plus />
+            {tr('Новая доска')}
+          </button>
+        )}
       </div>
     </section>
   )
@@ -237,6 +281,7 @@ export function BoardSwitcher({
   ...props
 }: DirectoryProps & {
   name: string
+  create: () => void
 }) {
   const [open, show] = useState(false)
   const after = useRef<() => void>(undefined)

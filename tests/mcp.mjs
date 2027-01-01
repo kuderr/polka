@@ -1,14 +1,11 @@
-import { spawn } from 'node:child_process'
-import { createInterface } from 'node:readline'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import assert from 'node:assert/strict'
-import { fresh, start, exe, dir } from './fixture.mjs'
+import { connectToMcp, closeMcpClients, inspectTools } from './mcp-client.mjs'
+import { fresh, start, dir } from './fixture.mjs'
 
 const root = await fresh()
 let db = await start(root)
-const clientInfo = { name: 'polka-integration', version: '1' }
-const children = []
 let ui
 async function watchUI() {
   const { launchBrowser } = await import('./browser.mjs')
@@ -41,26 +38,29 @@ async function watchUI() {
       await page.locator('.wire-text', { hasText: 'Сравнить' }).waitFor()
       await page.locator('.node-note').first().dblclick()
       await page.getByLabel('Текст на доске').fill('Изменение из браузера')
-      await page.keyboard.press('Control+Enter')
+      await page.keyboard.press('ControlOrMeta+Enter')
       await page.waitForTimeout(600)
       const { boards } = await call('library_overview')
       const check = await call('read_board', { id: boards[0].id })
       assert.equal(check.blocks.find((n) => n.id === 'b').text, 'Изменение из браузера')
       await B('На вечер', drawer).click()
       await page.locator('.study-main h2').getByText('Освещение с Lumen').waitFor()
-      await page.keyboard.press('Control+,')
+      await page.keyboard.press('ControlOrMeta+,')
       const dialog = page.getByRole('dialog')
       await B('Агенты · MCP', dialog).click()
       assert.equal(await dialog.getByRole('switch').count(), 0)
+      const access = dialog.getByRole('combobox', { name: 'Доступ к библиотеке', exact: true })
+      const waitAccess = async (id) =>
+        page.waitForFunction(([el, value]) => el.value === value, [await access.elementHandle(), String(id)])
       for (const id of [1, 0]) {
         await db.rpc('agentAccess', { id })
-        await dialog.locator('.legacy-access').waitFor()
-        if (id) assert.equal((await call('library_overview')).access, 'read_only')
+        await waitAccess(id)
+        if (id) assert.equal((await call('library_overview')).access, 'read')
         else await call('library_overview', {}, true)
         await call('create_folder', { name: 'Заблокировано' }, true)
       }
-      await B('Разрешить чтение и добавление', dialog).click()
-      await dialog.locator('.legacy-access').waitFor({ state: 'hidden' })
+      await access.selectOption('2')
+      await waitAccess(2)
       assert.equal((await call('library_overview')).access, 'read_add')
       assert.equal((await call('library_overview')).folders.length, 2)
       assert.deepEqual(errors, [])
@@ -71,66 +71,7 @@ async function watchUI() {
   }
 }
 async function connect({ current = false, readonly = false } = {}) {
-  const child = spawn(
-    process.env.POLKA_MCP_EXE || exe('polka-server'),
-    ['--mcp', ...(readonly ? ['--read-only'] : [])],
-    {
-      env: { ...process.env, POLKA_DATA: root },
-      cwd: dir,
-      stdio: ['pipe', 'pipe', 'pipe'],
-      windowsHide: true,
-    }
-  )
-  const lines = createInterface({ input: child.stdout })
-  let seq = 0,
-    log = ''
-  child.stderr.on('data', (d) => (log += d))
-  children.push(child)
-  const pending = new Map()
-  lines.on('line', (line) => {
-    const msg = JSON.parse(line)
-    if (msg.id != null) pending.get(msg.id)?.(msg)
-  })
-  function send(method, params = {}, notification = false) {
-    const id = ++seq
-    if (current)
-      params = {
-        ...params,
-        _meta: {
-          'io.modelcontextprotocol/protocolVersion': '2026-07-28',
-          'io.modelcontextprotocol/clientInfo': clientInfo,
-          'io.modelcontextprotocol/clientCapabilities': {},
-        },
-      }
-    const data = { jsonrpc: '2.0', ...(!notification && { id }), method, params }
-    if (notification) {
-      child.stdin.write(JSON.stringify(data) + '\n')
-      return
-    }
-    return new Promise((resolve, reject) => {
-      const timeout = setTimeout(
-        () => reject(Error(method + ' timeout ' + (child.exitCode ?? 'running') + ' ' + log.slice(0, 250))),
-        6500
-      )
-      pending.set(id, (m) => {
-        clearTimeout(timeout)
-        pending.delete(id)
-        if (m.error) reject(Error(method + ' ' + JSON.stringify(m.error)))
-        else resolve(m.result)
-      })
-      child.stdin.write(JSON.stringify(data) + '\n')
-    })
-  }
-  if (!current) {
-    const init = await send('initialize', { protocolVersion: '2025-11-25', clientInfo, capabilities: {} })
-    assert.equal(init.serverInfo.name, 'polka')
-    assert.ok(init.capabilities.tools)
-    assert.ok(init.capabilities.prompts)
-    send('notifications/initialized', {}, true)
-  } else {
-    const status = await send('server/discover')
-    assert.ok(JSON.stringify(status).includes('polka'))
-  }
+  const { call, send } = await connectToMcp(db, { current, readonly })
   const before = (await db.rpc('state')).rev
   const prompts = (await send('prompts/list')).prompts
   assert.deepEqual(prompts.map((p) => p.name).sort(), ['board', 'sources', 'study', 'today'])
@@ -151,6 +92,24 @@ async function connect({ current = false, readonly = false } = {}) {
     assert.ok(content.text.includes('Ничего не меняй'))
     assert.ok(content.text.includes(today ? 'read_study_list' : 'search_materials'))
     if (!today) assert.ok(content.text.includes(topic))
+    if (p.name === 'board') {
+      for (const phrase of [
+        'слева направо',
+        'ветки',
+        'стикер',
+        'без змейки',
+        'x и y',
+        'validate_board',
+        'auto_layout_board',
+        'render_board',
+        'read_board',
+        'patch_board',
+        'dry_run',
+        'expected_version',
+        'generation',
+      ])
+        assert.ok(content.text.includes(phrase))
+    }
     for (const secret of [db.key, db.clip, root, 'Тёплый закат']) assert.ok(!content.text.includes(secret))
   }
   for (const args of [
@@ -163,20 +122,19 @@ async function connect({ current = false, readonly = false } = {}) {
   }
   await assert.rejects(send('prompts/list', { cursor: 'invalid' }), /-32602/)
   assert.equal((await db.rpc('state')).rev, before)
-  const tools = (await send('tools/list')).tools
-  assert.equal(tools.length, 10)
-  for (const tool of tools) assert.ok(tool.inputSchema && tool.description)
-  assert.ok(tools.every((t) => !/purge|delete|raw|move|remove|execute|setting/.test(t.name)))
-  assert.ok(tools.find((t) => t.name === 'search_materials').annotations.readOnlyHint)
-  const call = async (name, args = {}, expectError = false) => {
-    const response = await send('tools/call', { name, arguments: args })
-    assert.equal(
-      !!response.isError,
-      expectError,
-      name + ': ' + JSON.stringify(response.content).slice(0, 350)
-    )
-    assert.ok(!JSON.stringify(response).includes(db.key) && !JSON.stringify(response).includes(db.clip))
-    return response.structuredContent || JSON.parse(response.content[0].text)
+  const tools = await inspectTools(send, readonly ? 1 : 2)
+  if (!readonly) {
+    const guide = tools.find((t) => t.name === 'create_board').description
+    for (const phrase of [
+      'left-to-right',
+      'sticky',
+      'Avoid snake',
+      'x and y',
+      'read_board',
+      'validate_board',
+      'render_board',
+    ])
+      assert.ok(guide.includes(phrase), phrase)
   }
   return { call, send }
 }
@@ -250,6 +208,29 @@ try {
     await ui.close()
     ui = null
   }
+  // Run the documented map against the isolated library, with real IDs.
+  const guide = await fs.readFile(path.join(dir, 'docs', 'MCP.md'), 'utf8')
+  const example = JSON.parse(
+    guide.split('### Draw a map that reads left to right')[1].split('```json')[1].split('```')[0]
+  )
+  example.scope = sub
+  for (const block of example.blocks) if (block.item) block.item = ids[block.item - 12]
+  const map = await call('read_board', { id: (await call('create_board', example)).id })
+  const blocks = new Map(map.blocks.map((block) => [block.id, block]))
+  assert.equal(blocks.size, 6)
+  assert.equal(map.links.length, 5)
+  assert.equal(map.links.filter((edge) => edge.from === 'ref').length, 2)
+  for (const { from, to } of map.links) {
+    const start = blocks.get(from),
+      end = blocks.get(to)
+    assert.ok(start.x + start.width < end.x)
+  }
+  for (const block of example.blocks) {
+    const actual = blocks.get(block.id)
+    assert.deepEqual([actual.x, actual.y], [block.x, block.y])
+    if (block.item) assert.equal(actual.item, block.item)
+    else assert.equal(actual.tone, block.tone)
+  }
   await call('add_materials', { items: [{ body: 'rollback' }, { url: 'file:///x' }] }, true)
   await call('create_study_list', { name: 'Ошибка', items: [99999] }, true)
   await call('create_board', { name: 'Ошибка', blocks: [{ id: 'xx', item: 999 }] }, true)
@@ -265,7 +246,7 @@ try {
   await call('read_material', { id: ids[0] }, true)
   await db.rpc('agentAccess', { id: 1 })
   await call('add_materials', { items: [{ title: 'Отключено' }] }, true)
-  assert.equal((await call('library_overview')).access, 'read_only')
+  assert.equal((await call('library_overview')).access, 'read')
   await db.rpc('agentAccess', { id: 0 })
   await call('library_overview', {}, true)
   await assert.rejects(send('prompts/get', { name: 'today' }), /доступ/)
@@ -273,7 +254,7 @@ try {
   const readonly = await connect({ readonly: true, current: true })
   await readonly.call('create_folder', { name: 'Отключено' }, true)
   assert.equal((await readonly.call('library_overview')).materials, 2)
-  assert.equal((await readonly.call('library_overview')).access, 'read_only')
+  assert.equal((await readonly.call('library_overview')).access, 'read')
   const ticket = JSON.parse(await fs.readFile(path.join(root, 'polka-mcp.session'), 'utf8'))
   for (const [route, token] of [
     ['agent', db.key],
@@ -314,22 +295,15 @@ try {
     assert.equal(r.status, 200)
     const restored = await copy.rpc('state')
     assert.equal(restored.agentMode, 0)
-    assert.equal(restored.boards.length, 1)
+    assert.equal(restored.boards.length, 2)
   } finally {
     await copy.stop()
   }
   console.log(
-    'MCP PASS · stdio, handshake + server/discover, 10 tools, 4 prompts, app running / closed / reopened, permissions, ZIP, no deletion or duplicate edits'
+    'MCP PASS · stdio, handshake + server/discover, read and read_add tools, 4 prompts, app running / closed / reopened, permissions, ZIP, no deletion or duplicate edits'
   )
 } finally {
   await ui?.close()
-  for (const child of children) {
-    if (child.exitCode !== null) continue
-    const timeout = setTimeout(() => child.kill(), 1600)
-    const done = new Promise((resolve) => child.once('exit', resolve))
-    child.stdin.end()
-    await done
-    clearTimeout(timeout)
-  }
+  await closeMcpClients()
   await db.stop()
 }

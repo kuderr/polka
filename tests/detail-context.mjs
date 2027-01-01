@@ -83,7 +83,7 @@ try {
   await page.waitForFunction((url) => document.activeElement?.title === url, reference)
 
   await right(body)
-  await choose('Скопировать ссылку')
+  await choose('Скопировать ссылку на источник')
   await expectAction('copy', source)
   await right(body)
   await choose('Открыть источник')

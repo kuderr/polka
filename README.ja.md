@@ -49,6 +49,8 @@
 
 パソコン 1 台で使うなら、デスクトップアプリだけで始められます。ライブラリ、ウェブ版、MCP サーバーが含まれています。
 
+**Polka 1.5 を開く前に ZIP バックアップを保存し、すべての端末を更新してください。Polka 1.4 では更新後のライブラリを開けません。**
+
 | プラットフォーム | ダウンロード |
 | --- | --- |
 | Windows x64 · WebView2 | [ポータブル版 EXE](https://github.com/kuderr/polka/releases/latest/download/Polka.exe) · [インストーラー](https://github.com/kuderr/polka/releases/latest/download/Polka-Setup.exe) |

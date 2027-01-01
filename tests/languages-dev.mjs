@@ -1,14 +1,21 @@
 // Exercise Vite's development module loader on the sign-in screen without a library.
 import assert from 'node:assert/strict'
 import { createServer } from 'vite'
+import app from '../vite.config.ts'
 import { chooseLanguage, languages, tr } from '../src/i18n.ts'
 import { launchBrowser } from './browser.mjs'
 import { freePort, fresh } from './fixture.mjs'
 import { languagePicker, selectLanguage } from './select-helpers.mjs'
 
 const server = await createServer({
+  // Vite skips null overrides when merging a config file. Apply the project's
+  // plugins and aliases once, with file watching disabled for this test.
+  ...app,
+  configFile: false,
   cacheDir: await fresh(),
-  server: { host: '127.0.0.1', port: await freePort(), strictPort: true, open: false, hmr: false },
+  // Follow the app's imports without scanning every HTML file in build and test outputs.
+  optimizeDeps: { entries: ['index.html'] },
+  server: { ...app.server, host: '127.0.0.1', port: await freePort(), open: false, hmr: false, watch: null },
 })
 let browser
 try {

@@ -36,6 +36,7 @@ import {
 import { keepActiveFocus } from './MenuItems'
 import { sortNames, type Sort } from './shelf'
 import { copyMarkdown } from './share'
+import { TagFilterButton } from './TagControls'
 import type { Shelf } from './useShelf'
 import type { Store } from './useLibrary'
 
@@ -56,7 +57,7 @@ export function ShelfOptions({ s, shelf }: { s: Store; shelf: Shelf }) {
   const kindNames = [tr('Все типы'), tr('Ссылки'), tr('Заметки'), tr('Изображения'), tr('Файлы')]
   const grid = mode !== 'list'
   const label = kind ? kindNames[types.indexOf(kind)] : sortNames[sort]
-  return (
+  const options = (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button
@@ -147,5 +148,16 @@ export function ShelfOptions({ s, shelf }: { s: Store; shelf: Shelf }) {
         {canArrange && <p>{tr('Перетаскивай карточки для ручной сортировки')}</p>}
       </DropdownMenuContent>
     </DropdownMenu>
+  )
+  return (
+    <>
+      <TagFilterButton
+        tags={s.lib.tags}
+        items={shelf.candidates}
+        value={shelf.tagFilter}
+        onChange={shelf.filterTags}
+      />
+      {options}
+    </>
   )
 }

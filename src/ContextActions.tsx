@@ -3,6 +3,7 @@ import {
   createContext,
   useContext,
   useLayoutEffect,
+  useRef,
   useState,
   type MouseEvent as ReactMouseEvent,
   type ReactElement,
@@ -88,17 +89,34 @@ function Surface({
 }: ComponentPropsWithRef<'div'> & {
   prepare: (offer: Offer) => void
 }) {
+  // WebKit on macOS selects the word under a secondary click between
+  // pointerdown and contextmenu. Only an existing selection should take
+  // precedence over a card, link or folder menu.
+  const unselected = useRef<EventTarget | null>(null)
   return (
     <div
       className="contents"
       ref={ref}
+      onPointerDownCapture={(e) => {
+        unselected.current =
+          (e.button === 2 || (e.button === 0 && e.ctrlKey)) && window.getSelection()?.isCollapsed
+            ? e.target
+            : null
+      }}
       onContextMenu={(e) => {
         const t = e.target
+        const automatic = e.isTrusted && unselected.current === t
+        unselected.current = null
         if (!(t instanceof Element) || preserve(t)) return
         const current = offers.get(e.nativeEvent)
         if (!current && (e.defaultPrevented || t.closest('[role=menu],[role=listbox]'))) return
         const text = selectedText(t)
-        if (text) {
+        if (automatic && current && text) {
+          // Otherwise this word would look like an explicit selection on
+          // the next click on the same button.
+          window.getSelection()?.removeAllRanges()
+          prepare(current)
+        } else if (text) {
           prepare({
             owner: t,
             items: [

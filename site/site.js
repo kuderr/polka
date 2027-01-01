@@ -92,7 +92,7 @@ for (const [id, mode] of [
 // A shared link to a guide step should reveal the answer, including on reload.
 function reveal(hash) {
   const part = document.getElementById(hash.slice(1))
-  if (part?.matches('details.explain')) part.open = true
+  if (part?.matches('details.explain, details.development-preview')) part.open = true
 }
 reveal(location.hash)
 window.addEventListener('hashchange', () => reveal(location.hash))

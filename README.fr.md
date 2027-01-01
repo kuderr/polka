@@ -49,6 +49,8 @@ Faites un clic droit sur un dossier, une sélection de fiches, une étape ou un 
 
 Sur un seul ordinateur, l’application de bureau suffit. Elle comprend la bibliothèque, l’interface web et le serveur MCP.
 
+**Avant de lancer Polka 1.5, créez une sauvegarde ZIP et mettez à jour tous vos appareils. Polka 1.4 ne peut pas ouvrir la bibliothèque mise à niveau.**
+
 | Plateforme | Téléchargement |
 | --- | --- |
 | Windows x64 · WebView2 | [EXE portable](https://github.com/kuderr/polka/releases/latest/download/Polka.exe) · [Programme d’installation](https://github.com/kuderr/polka/releases/latest/download/Polka-Setup.exe) |

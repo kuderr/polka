@@ -120,8 +120,8 @@ pub async fn sync_folder(
             }
         }
         status.map_err(|err| match err.to_string().as_str() {
-            code @ ("folder_missing" | "invalid_folder" | "damaged" | "conflict_changed"
-            | "busy") => code.to_owned(),
+            code @ ("folder_missing" | "invalid_folder" | "damaged" | "unsupported"
+            | "conflict_changed" | "busy") => code.to_owned(),
             _ => "io".to_owned(),
         })
     })

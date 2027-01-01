@@ -18,6 +18,7 @@ await page.addInitScript(() => {
   Object.defineProperty(navigator, 'clipboard', {
     value: {
       writeText: async (text) => {
+        if (window.denyClipboard) throw Error('Clipboard unavailable')
         window.writes.push(text)
       },
     },
@@ -29,7 +30,9 @@ const dialog = page.getByRole('dialog')
 const side = page.locator('.drawer')
 const item = page.locator('.material').filter({ hasText: 'Exposure' })
 const copy = 'Скопировать как Markdown'
+const agent = 'Скопировать ID для агента'
 const jump = 'Где используется'
+const stateRevision = async () => (await db.rpc('state')).rev
 let calls = 0
 async function assertWrite(text) {
   await page.waitForFunction((count) => window.writes.length >= count, ++calls)
@@ -45,6 +48,20 @@ async function fromCard(command) {
 async function used() {
   await fromCard(jump)
   await dialog.getByText('Папка', { exact: true }).waitFor()
+}
+async function refusesReference() {
+  const before = await stateRevision()
+  await B('Ещё', dialog).click()
+  await menu(agent).click()
+  const unavailable = page.getByText('Материал недоступен', { exact: true }).first()
+  const outcome = await Promise.race([
+    page.waitForFunction((count) => window.writes.length > count, calls).then(() => 'copied'),
+    unavailable.waitFor().then(() => 'rejected'),
+  ])
+  assert.equal(outcome, 'rejected', 'An unverified anchor must not be copied')
+  assert.equal(await page.evaluate(() => window.writes.length), calls)
+  assert.equal(await stateRevision(), before, 'Reference validation must not write to the library')
+  await unavailable.waitFor({ state: 'hidden' })
 }
 try {
   await db.rpc('previews', { done: false })
@@ -64,13 +81,20 @@ try {
   await db.rpc('done', { plan: 1, id: a, done: true })
   const node = (item, x) => ({ id: 'c' + item, kind: 'card', item, x, y: 100, w: 220, h: 200 })
   const scene = { nodes: [node(b, 30), node(a, 4200)], edges: [] }
-  const board = await db.rpc('saveBoard', { scope: other, name: 'Parallel study', scene })
+  let board = await db.rpc('saveBoard', { scope: other, name: 'Parallel study', scene })
+  const alternate = await db.rpc('saveBoard', {
+    name: 'Other route',
+    scene: { nodes: [{ ...node(a, 50), id: 'lesson-start' }], edges: [] },
+  })
   await db.rpc('saveBoard', {
     scope: folder,
     name: 'Second sketch',
     scene: { nodes: [node(c, 200)], edges: [] },
   })
   const initial = await db.rpc('state')
+  const library = initial.generation ?? initial.identity
+  assert.match(library, /^[a-f0-9]{32}$/)
+  const ref = (id) => `Polka · library_id=${library} · material_id=${id}`
   const exposure = '[Exposure](https://example.test/exp)'
   const focus = '[Focus](https://example.test/near%282%29)'
   const shelf = '- ' + focus + '\n- Private note\n- ' + exposure
@@ -79,15 +103,30 @@ try {
   await item.waitFor()
   await fromCard(copy)
   await assertWrite('- ' + exposure)
+  await fromCard(agent)
+  await assertWrite(ref(a))
+  await page.evaluate(() => (window.denyClipboard = true))
+  await fromCard(agent)
+  const manual = dialog.getByRole('textbox', { name: 'Скопируй выделенный текст' })
+  assert.equal(await manual.inputValue(), ref(a))
+  await page.keyboard.press('Escape')
+  await dialog.waitFor({ state: 'hidden' })
+  await page.evaluate(() => (window.denyClipboard = false))
+  assert.equal(await page.evaluate(() => window.writes.length), calls)
+  const note = page.locator(`[data-itemid="${b}"] .material-body`)
+  await note.press('Shift+F10')
+  assert.equal(await menu('Скопировать ссылку на источник').count(), 0)
+  await menu(agent).click()
+  await assertWrite(ref(b))
   await B('Действия с папкой').click()
   await menu(copy).click()
   await assertWrite(shelf)
-  await B('Exposure', item).click({ modifiers: ['Control'] })
+  await B('Exposure', item).click({ modifiers: ['ControlOrMeta'] })
   await page
     .locator('.material')
     .filter({ hasText: 'Focus' })
     .locator('.material-body')
-    .click({ modifiers: ['Control'] })
+    .click({ modifiers: ['ControlOrMeta'] })
   await page.keyboard.press('Shift+m')
   await assertWrite('- ' + focus + '\n- ' + exposure)
   const bar = page.locator('.shelf-selection')
@@ -103,7 +142,7 @@ try {
   await used()
   const room = dialog.getByRole('button', { name: /Parallel study/ })
   await room.waitFor()
-  assert.equal(await dialog.locator('.reference-places button').count(), 3)
+  assert.equal(await dialog.locator('.reference-places button').count(), 4)
   assert.equal(await dialog.getByText('Second sketch').count(), 0)
   await page.screenshot({ path: path.join(result, 'references.png') })
   await dialog.getByRole('button', { name: /На сегодня/ }).click()
@@ -121,14 +160,60 @@ try {
   await dialog.waitFor({ state: 'hidden' })
   await B('Camera', side).click()
   await used()
-  await room.click()
   const target = page.locator('.react-flow__node.selected').filter({ hasText: 'Exposure' })
+  await dialog.getByRole('button', { name: /Other route/ }).click()
+  await target.click({ button: 'right' })
+  await menu(agent).click()
+  await assertWrite(ref(a) + ` · board_id=${alternate.id} · node_id=lesson-start`)
+  await B('Camera', side).click()
+  await used()
+  await room.click()
   await target.waitFor()
   await page.waitForFunction(() => {
     const box = document.querySelector('.react-flow__node.selected')?.getBoundingClientRect()
     return box && box.left > 240 && box.right < innerWidth && box.top > 120 && box.bottom < innerHeight
   })
+  const anchored = ref(a) + ` · board_id=${board.id} · node_id=c${a}`
+  await target.click({ button: 'right' })
+  await menu(agent).click()
+  await assertWrite(anchored)
+  await target.locator('.live-open').click()
+  await B('Ещё', dialog).click()
+  await menu(jump).click()
+  await room.waitFor()
+  await page.keyboard.press('Escape')
+  await B('Ещё', dialog).click()
+  await menu(agent).click()
+  await assertWrite(anchored)
+  await B('Закрыть', dialog).click()
+  await dialog.waitFor({ state: 'hidden' })
   assert.equal((await db.rpc('state')).rev, initial.rev, 'Copy and navigation must be read only')
+
+  // An open detail keeps its original board occurrence. A second client can
+  // remove that node or reuse its ID for a different material before Copy.
+  await target.locator('.live-open').click()
+  const failBoardRead = (route) => {
+    const data = route.request().postDataJSON()
+    return data.op === 'board' && data.id === board.id ? route.abort('failed') : route.continue()
+  }
+  await page.route(db.base + '/api/rpc', failBoardRead)
+  await refusesReference()
+  await page.unroute(db.base + '/api/rpc', failBoardRead)
+  for (const nodes of [[node(b, 30)], [node(b, 30), { ...node(c, 4200), id: 'c' + a }]]) {
+    board = await db.rpc('saveBoard', {
+      ...board,
+      scope: other,
+      name: 'Parallel study',
+      scene: { nodes, edges: [] },
+    })
+    await refusesReference()
+  }
+  board = await db.rpc('saveBoard', { ...board, scope: other, name: 'Parallel study', scene })
+  await B('Ещё', dialog).click()
+  await menu(agent).click()
+  await assertWrite(anchored)
+  await B('Закрыть', dialog).click()
+  await dialog.waitFor({ state: 'hidden' })
   await B('Все материалы', side).click()
   await used()
   await room.waitFor()
@@ -140,13 +225,17 @@ try {
   await db.rpc('deleteBoard', rename)
   await refresh()
   await updated.waitFor({ state: 'hidden' })
+  assert.deepEqual((await db.rpc('usages', { id: a })).boards, [alternate.id])
+  await db.rpc('deleteBoard', alternate)
+  await refresh()
+  await dialog.getByRole('button', { name: /Other route/ }).waitFor({ state: 'hidden' })
   assert.deepEqual((await db.rpc('usages', { id: a })).boards, [])
   await dialog.getByRole('button', { name: /Camera/ }).click()
   await page.getByRole('heading', { name: 'Camera' }).waitFor()
   await item.waitFor()
   assert.deepEqual(errors, [])
   console.log(
-    'SHARING PASS · Markdown, selection order, study progress, visible references, live update, navigation and board focus'
+    'SHARING PASS · Markdown, selection order, study progress, visible references, two board identities, stale anchors and failed reads refused, live update, navigation and board focus'
   )
 } catch (err) {
   await page.screenshot({ path: path.join(result, 'sharing-error.png') })

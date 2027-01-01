@@ -1,0 +1,145 @@
+.board-find.glass-bar {
+  z-index: 8;
+  top: 16px;
+  right: 16px;
+  display: block;
+  width: min(460px, calc(100% - 32px));
+  padding: 5px;
+  max-height: calc(100% - 32px);
+}
+.board-find-row,
+.board-find-query {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.board-find-query {
+  position: relative;
+  min-width: 0;
+  flex: 1;
+  background: var(--muted);
+  border-radius: 8px;
+  margin-right: 4px;
+  padding: 0 10px;
+}
+.board-find-query:focus-within {
+  outline: 1px solid var(--ring);
+}
+.board-find-query input[data-slot] {
+  flex: 1;
+  height: 35px;
+  color: var(--foreground);
+  padding: 0 5px;
+  border: none;
+  box-shadow: none;
+  background: none;
+}
+.board-find-query > svg {
+  color: var(--muted-foreground);
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.board-find .board-action {
+  flex: none;
+}
+.board-find-count {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.board-find-confirm:not(:disabled) {
+  color: var(--action);
+}
+.board-find-snippet {
+  padding: 7px 8px 3px;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--muted-foreground);
+  overflow-wrap: anywhere;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.board-find-snippet mark {
+  background: color-mix(in srgb, var(--action) 20%, transparent);
+  color: var(--foreground);
+  border-radius: 3px;
+}
+.board-find-routes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  max-height: min(28cqh, 180px);
+  overflow: auto;
+  padding: 7px 8px;
+  border-top: 1px solid var(--border);
+  margin-top: 5px;
+}
+.board-find-routes > span {
+  width: 100%;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.board-find-routes button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 5px 9px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.board-find-routes button:hover {
+  background: var(--muted);
+}
+.work-area.finding > :is(.glass-bar:not(.board-find), .blank-board, .board-hint) {
+  visibility: hidden;
+}
+.work-area .react-flow__node.board-find-hit .board-block,
+.work-area .wire-text.board-find-hit {
+  outline: 3px solid var(--action);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 8px color-mix(in srgb, var(--action) 13%, transparent);
+}
+.work-area .react-flow__node.board-find-end .board-block {
+  outline: 2px solid color-mix(in srgb, var(--action) 60%, transparent);
+  outline-offset: 2px;
+}
+.work-area .react-flow__edge.board-find-hit .react-flow__edge-path {
+  stroke: var(--action) !important;
+  stroke-width: 4px !important;
+}
+@container (max-width: 860px) {
+  .board-find.glass-bar {
+    top: 63px;
+    max-height: calc(100% - 72px);
+    right: 10px;
+    width: min(440px, calc(100% - 20px));
+  }
+}
+@container (max-width: 480px) {
+  .board-find-query {
+    padding: 0 5px;
+    margin-right: 2px;
+  }
+  .board-find-query > svg {
+    display: none;
+  }
+  .board-find-query input[data-slot] {
+    font-size: 16px;
+    padding: 0 2px;
+  }
+  .board-find-query input[data-slot]::placeholder {
+    font-size: 13px;
+  }
+  .board-find .board-action {
+    width: 30px;
+  }
+  .board-find-count {
+    font-size: 11px;
+  }
+}

@@ -1,5 +1,5 @@
 import { tr } from './i18n.ts'
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { FolderPlus, Layers, LoaderCircle, Paperclip, Square, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -9,17 +9,18 @@ import { Switch } from '@/components/ui/switch'
 import { Checkbox } from '@/components/ui/checkbox'
 import { closeQuick, explain, native, quickMode } from './api'
 import { dest, type Store } from './useLibrary'
-import { parseInput, type Entry, size } from './model'
+import { parseInput, type Entry, size, type TagAssignment } from './model'
 import { matchesShortcut, shortcutLabel } from './shortcuts.ts'
 import { draftName, isFile, type Draft } from './collect'
+import { useCaptureTags } from './TagControls'
 import { FolderSelect, IconButton, Modal } from './ui'
 import { cn } from './lib/utils'
 
 // React forwards key events from the portal to the surrounding capture form.
-function pickingFolder(e: KeyboardEvent<HTMLDivElement>) {
+function picking(e: KeyboardEvent<HTMLDivElement>) {
   if (
-    !(e.target instanceof Element && e.target.closest('.folder-options')) &&
-    !e.currentTarget.querySelector('.folder-select[aria-expanded=true]')
+    !(e.target instanceof Element && e.target.closest('.folder-options, [data-capture-tags][role=dialog]')) &&
+    !e.currentTarget.querySelector('.folder-select[aria-expanded=true], [data-capture-tags-open]')
   )
     return false
   if (matchesShortcut(e.nativeEvent, 'save')) {
@@ -59,7 +60,7 @@ export function Capture({
 }: {
   s: Store
   close: () => void
-  collect?: () => void
+  collect?: (tags?: TagAssignment) => void
   initial?: Draft[]
 }) {
   const [text, setText] = useState(''),
@@ -73,8 +74,10 @@ export function Capture({
     file = useRef<HTMLInputElement>(null)
   const [asNote, setAsNote] = useState(false)
   const [targetPlan, setTarget] = useState(dest(s.place).plan)
+  const tags = useCaptureTags(s, saving)
   const [remoteAtOpen] = useState(() => localStorage.getItem('polka.remote'))
-  const entries: Entry[] = asNote && text.trim() ? [{ body: text }] : parseInput(text)
+  const parsed = useMemo(() => parseInput(text), [text])
+  const entries: Entry[] = asNote && text.trim() ? [{ body: text }] : parsed
   const count = entries.length + files.length
   useEffect(() => {
     input.current?.focus()
@@ -104,7 +107,7 @@ export function Capture({
         setFolder(id)
         create(false)
       }
-      const r = await s.submit([...entries, ...files], { folder: id, plan: targetPlan })
+      const r = await s.submit([...entries, ...files], { folder: id, plan: targetPlan, ...tags.fields })
       if (r.failed.length) {
         setFiles(r.failed.filter(isFile))
         const missing = r.failed.filter((d) => !isFile(d))
@@ -113,6 +116,7 @@ export function Capture({
         return
       }
       if (quickMode) {
+        tags.clear()
         setText('')
         setFiles([])
         setAsNote(false)
@@ -127,7 +131,7 @@ export function Capture({
   }
   return (
     <div
-      className={cn('capture', quickMode && 'quick')}
+      className={cn('capture grid-cols-1', quickMode && 'quick')}
       onDragOver={(e) => e.preventDefault()}
       onDrop={(e) => {
         if (e.dataTransfer.files.length) {
@@ -138,7 +142,7 @@ export function Capture({
       }}
       onKeyDownCapture={(e) => {
         if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229 || e.repeat) return
-        if (e.defaultPrevented || pickingFolder(e)) return
+        if (e.defaultPrevented || picking(e)) return
         if (e.key === 'Escape' && quickMode) void closeQuick()
         if (
           matchesShortcut(e.nativeEvent, 'save') ||
@@ -171,7 +175,7 @@ export function Capture({
         aria-label={tr('Ссылки или заметка')}
         className="entry"
       />
-      {parseInput(text).some((x) => x.url) && (
+      {parsed.some((x) => x.url) && (
         <label className="text-xs text-muted-foreground flex items-center gap-2">
           <Checkbox checked={asNote} onCheckedChange={(v) => setAsNote(!!v)} />
           {tr('Сохранить одним текстом')}
@@ -205,13 +209,21 @@ export function Capture({
           e.target.value = ''
         }}
       />
-      <div className="flex gap-1 flex-wrap items-center">
+      <div className="flex min-w-0 gap-1 flex-wrap items-center">
         <Button variant="ghost" size="sm" onClick={() => file.current?.click()}>
           <Paperclip />
           {tr('Файлы')}
         </Button>
+        {tags.control}
         {collect && (
-          <Button variant="ghost" size="sm" onClick={collect} disabled={!!count}>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() =>
+              collect(tags.fields.tag_ids?.length || tags.fields.tag_names?.length ? tags.fields : undefined)
+            }
+            disabled={!!count}
+          >
             <Layers />
             {native ? tr('Сбор из буфера') : tr('Пакетный ввод')}
           </Button>
@@ -261,22 +273,38 @@ export function Capture({
     </div>
   )
 }
-export function CollectPanel({ s, close }: { s: Store; close: () => void }) {
+export function CollectPanel({
+  s,
+  close,
+  initialTags,
+}: {
+  s: Store
+  close: () => void
+  initialTags?: TagAssignment
+}) {
   const { collector: c, session: v } = s
+  const generation = s.lib.generation ?? s.lib.identity
+  const previous = native && c.review?.generation === generation ? c.review : undefined
   const [mode, setMode] = useState(v.mode)
-  const [folder, setFolder] = useState(dest(s.place).folder)
-  const [excluded, setExcluded] = useState(new Set<number>())
+  const [folder, setFolder] = useState(() =>
+    previous && (!previous.folder || s.lib.folders.some((f) => f.id === previous.folder))
+      ? previous.folder
+      : dest(s.place).folder
+  )
+  const [excluded, setExcluded] = useState(() => new Set(previous?.excluded))
   const [typed, write] = useState(''),
     [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
+  const tags = useCaptureTags(s, busy, initialTags ?? previous?.tags)
   const [time, tick] = useState(Date.now())
   useEffect(() => {
+    if (!v.until) return
+    tick(Date.now())
     const t = setInterval(() => tick(Date.now()), 500)
     return () => clearInterval(t)
-  }, [])
+  }, [v.until])
   const seconds = Math.max(0, Math.ceil((v.until - time) / 1000))
-  const webDrafts = parseInput(typed)
-  const drafts = native ? v.drafts : webDrafts
+  const drafts = useMemo(() => (native ? v.drafts : parseInput(typed)), [typed, v.drafts])
   const selected = drafts.filter((_, i) => !excluded.has(i))
   async function save() {
     if (busy || !selected.length) return
@@ -284,7 +312,7 @@ export function CollectPanel({ s, close }: { s: Store; close: () => void }) {
     setBusy(true)
     setErr('')
     try {
-      const r = await s.submit(selected, { folder, plan: dest(s.place).plan })
+      const r = await s.submit(selected, { folder, plan: dest(s.place).plan, ...tags.fields })
       if (r.failed.length) {
         setErr(r.reason)
         setExcluded(new Set(drafts.flatMap((d, i) => (r.failed.includes(d) ? [] : [i]))))
@@ -300,15 +328,22 @@ export function CollectPanel({ s, close }: { s: Store; close: () => void }) {
   }
   return (
     <Modal
+      width="grid-cols-1"
       onKeyDownCapture={(e) => {
-        if (e.defaultPrevented || pickingFolder(e)) return
+        if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229 || e.repeat) return
+        if (e.defaultPrevented || picking(e)) return
         if (!busy && selected.length && matchesShortcut(e.nativeEvent, 'save')) {
           e.preventDefault()
           void save()
         }
       }}
       title={native ? tr('Сбор из буфера') : tr('Пакетный ввод')}
-      close={close}
+      close={() => {
+        if (busy) return
+        if (native && (c.value.until || c.value.drafts.length))
+          c.review = { generation, folder, excluded: [...excluded], tags: tags.fields }
+        close()
+      }}
       description={
         native
           ? tr('Новые копирования остаются в памяти до твоего подтверждения. Сеанс длится пять минут.')
@@ -369,6 +404,7 @@ export function CollectPanel({ s, close }: { s: Store; close: () => void }) {
       ) : (
         <Textarea
           value={typed}
+          disabled={busy}
           onChange={(e) => {
             write(e.target.value)
             setExcluded(new Set())
@@ -384,6 +420,7 @@ export function CollectPanel({ s, close }: { s: Store; close: () => void }) {
             <label key={i} className="flex gap-3 py-2 items-center text-sm">
               <Checkbox
                 checked={!excluded.has(i)}
+                disabled={busy}
                 onCheckedChange={(v) => {
                   const n = new Set(excluded)
                   v ? n.delete(i) : n.add(i)
@@ -398,9 +435,14 @@ export function CollectPanel({ s, close }: { s: Store; close: () => void }) {
           ))}
         </div>
       )}
-      {err && <p className="text-destructive">{err}</p>}
-      <div className="flex gap-1 items-center flex-wrap">
+      {err && (
+        <p role="alert" className="text-destructive">
+          {err}
+        </p>
+      )}
+      <div className="flex min-w-0 gap-1 items-center flex-wrap">
         <FolderSelect folders={s.lib.folders} value={folder} change={setFolder} />
+        {tags.control}
         <div className="ml-auto flex gap-1">
           {native && !!drafts.length && (
             <Button
@@ -408,6 +450,8 @@ export function CollectPanel({ s, close }: { s: Store; close: () => void }) {
               variant="ghost"
               onClick={() => {
                 c.clear()
+                tags.clear()
+                setErr('')
                 setExcluded(new Set())
               }}
             >

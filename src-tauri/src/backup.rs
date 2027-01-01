@@ -1,4 +1,4 @@
-use crate::store::{stored_url, valid_hash, Shared, MB};
+use crate::store::{clean, stored_url, valid_hash, Shared, MB};
 use anyhow::{ensure, Context, Result};
 use rusqlite::params;
 use serde_json::Value;
@@ -117,6 +117,119 @@ fn i(v: &Value, k: &str) -> Result<i64> {
 fn s<'a>(v: &'a Value, k: &str) -> Result<&'a str> {
     v[k].as_str().context("Неверное текстовое поле")
 }
+
+fn populated(state: &Value, key: &str) -> bool {
+    state
+        .get(key)
+        .is_some_and(|v| !v.as_array().is_some_and(Vec::is_empty))
+}
+
+fn extended_scene(board: &Value) -> bool {
+    let scene = &board["scene"];
+    scene.get("pins").is_some()
+        || ["nodes", "edges"].into_iter().any(|key| {
+            scene[key].as_array().is_some_and(|rows| {
+                rows.iter().any(|row| {
+                    row.get("tagIds").is_some()
+                        || row.get("common").is_some()
+                        || row.get("link").is_some()
+                })
+            })
+        })
+}
+
+fn needs_v4(state: &Value) -> bool {
+    populated(state, "tags")
+        || populated(state, "itemTags")
+        || state.get("entityTrash").is_some()
+        || ["boards", "trashedBoards"].into_iter().any(|key| {
+            state[key]
+                .as_array()
+                .is_some_and(|boards| boards.iter().any(extended_scene))
+        })
+}
+
+// Older JSON readers can shift a stroke by one floating-point step and
+// invalidate the folder digest. For geometry bounded by 10^6, nine decimal
+// places keep both the numerator (at most 10^15) and divisor exact in f64.
+// Classify only on export. Never quantize coordinates or reject old ZIPs.
+fn precise_geometry(board: &Value) -> bool {
+    fn precise(number: &Value) -> bool {
+        const SCALE: f64 = 1_000_000_000.0;
+        number
+            .as_f64()
+            .is_some_and(|x| (x * SCALE).round() / SCALE != x)
+    }
+    board["scene"]["nodes"].as_array().is_some_and(|nodes| {
+        nodes.iter().any(|node| {
+            ["x", "y", "w", "h", "weight"]
+                .into_iter()
+                .any(|key| precise(&node[key]))
+                || node["points"].as_array().is_some_and(|points| {
+                    points
+                        .iter()
+                        .any(|pair| pair.as_array().is_some_and(|xy| xy.iter().any(precise)))
+                })
+        })
+    })
+}
+
+// 1.4 accepts formats 1–3 and would silently drop new top-level fields.
+// Keep ordinary v3 libraries byte-compatible with existing folder digests.
+pub(crate) fn archive_format(state: &Value) -> u8 {
+    if populated(state, "trashedBoards")
+        || needs_v4(state)
+        || state["boards"]
+            .as_array()
+            .is_some_and(|boards| boards.iter().any(precise_geometry))
+    {
+        4
+    } else {
+        3
+    }
+}
+
+pub(crate) fn check_format(state: &Value) -> Result<()> {
+    // The development build preceding v4 wrote removed boards in v3. It
+    // never wrote tags, board links or folder/list trash in that format.
+    let supported = match state["format"].as_u64() {
+        Some(1 | 2) => {
+            !["boards", "trashedBoards", "orders"]
+                .into_iter()
+                .any(|k| populated(state, k))
+                && !needs_v4(state)
+        }
+        Some(3) => !needs_v4(state),
+        Some(4) => state.as_object().is_some_and(|obj| {
+            obj.keys().all(|key| {
+                matches!(
+                    key.as_str(),
+                    "format"
+                        | "rev"
+                        | "previews"
+                        | "folders"
+                        | "items"
+                        | "plans"
+                        | "steps"
+                        | "boards"
+                        | "orders"
+                        | "trashedBoards"
+                        | "tags"
+                        | "itemTags"
+                        | "entityTrash"
+                )
+            })
+        }),
+        _ => false,
+    };
+    ensure!(supported, "Неподдерживаемая версия архива");
+    Ok(())
+}
+
+pub(crate) fn valid_id(id: i64) -> bool {
+    (1..9_007_199_254_740_000).contains(&id)
+}
+
 pub(crate) fn media(v: &Value) -> Result<BTreeSet<String>> {
     let mut keys = BTreeSet::new();
     for row in rows(v, "items")? {
@@ -208,8 +321,9 @@ pub(crate) fn insert_catalog(
     let folders = rows(state, "folders")?;
     let placeholder = uuid::Uuid::new_v4().simple().to_string();
     for v in folders {
+        let name = s(v, "name")?;
         ensure!(
-            i(v, "id")? > 0 && !s(v, "name")?.trim().is_empty(),
+            valid_id(i(v, "id")?) && !name.is_empty() && clean(name, 90) == name,
             "Неверная папка"
         );
         tx.execute(
@@ -245,13 +359,13 @@ pub(crate) fn insert_catalog(
     let mut insert_item = tx.prepare(
         "INSERT INTO items(id,folder,kind,title,url,canonical,body,description,filename,
                            attachment,cover,size,state,created,updated,trashed,manual,original_cover)
-         VALUES(?1,nullif(?2,0),?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,'ready',?13,?14,?15,?16,?17)",
+         VALUES(?1,nullif(?2,0),?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?18,?13,?14,?15,?16,?17)",
     )?;
     for v in items {
         let url = s(v, "url")?;
         let kind = s(v, "kind")?;
         ensure!(
-            i(v, "id")? > 0
+            valid_id(i(v, "id")?)
                 && matches!(kind, "file" | "link" | "note" | "image")
                 && ((kind == "link") == !url.is_empty()),
             "Неверная карточка"
@@ -305,6 +419,13 @@ pub(crate) fn insert_catalog(
             i(v, "trashed")?,
             i(v, "manual")?,
             original,
+            // A failed preview is stable data in a ZIP. Never resume a
+            // queued or in-flight network request from another device.
+            if kind == "link" && v["state"] == "missing" {
+                "missing"
+            } else {
+                "ready"
+            },
         ])?;
     }
     let mut system_plan = false;
@@ -315,8 +436,12 @@ pub(crate) fn insert_catalog(
             system_plan = true;
         }
         if id != 1 {
-            ensure!(id > 0, "Неверный список");
-            tx.execute("INSERT INTO plans VALUES(?,?)", params![id, s(v, "name")?])?;
+            let name = s(v, "name")?;
+            ensure!(
+                valid_id(id) && !name.is_empty() && clean(name, 80) == name,
+                "Неверный список"
+            );
+            tx.execute("INSERT INTO plans VALUES(?,?)", params![id, name])?;
         }
     }
     ensure!(system_plan, "В копии нет основного списка");
@@ -324,7 +449,9 @@ pub(crate) fn insert_catalog(
     for v in rows(state, "steps")? {
         let rank = i(v, "position")?;
         ensure!(
-            rank > 0 && positions.insert((i(v, "plan")?, rank)) && matches!(i(v, "done")?, 0 | 1),
+            valid_id(rank)
+                && positions.insert((i(v, "plan")?, rank))
+                && matches!(i(v, "done")?, 0 | 1),
             "Повреждён порядок шагов"
         );
         tx.execute(
@@ -337,7 +464,18 @@ pub(crate) fn insert_catalog(
             ],
         )?;
     }
-    crate::board::restore(tx, state)
+    crate::tags::restore(tx, state)?;
+    crate::board::restore(tx, state)?;
+    // Version guards and recovery snapshots are local to a generation. Never
+    // attach the previous library's history to a newly imported numeric ID.
+    tx.execute_batch(
+        "DELETE FROM board_history;
+         DELETE FROM entity_versions;
+         DELETE FROM agent_receipts;
+         INSERT OR REPLACE INTO library_info(id,identity) VALUES(2,lower(hex(randomblob(16))));",
+    )?;
+    // Imported removed groups need fresh tombstones for a later restore.
+    crate::agents::entities::restore_archive(tx, state)
 }
 
 pub fn restore<R: Read + Seek>(app: Shared, file: R) -> Result<usize> {
@@ -361,10 +499,7 @@ fn restore_with_limits<R: Read + Seek>(
         // underlying file directly, so buffer *after* applying the size cap.
         serde_json::from_reader(BufReader::with_capacity(64 * 1024, f.take(MAX_CATALOG)))?
     };
-    ensure!(
-        state["format"] == 1 || state["format"] == 2 || state["format"] == 3,
-        "Неподдерживаемая версия архива"
-    );
+    check_format(&state)?;
     let keys = media(&state)?;
     ensure!(
         zip.len() == keys.len() + 1,
@@ -372,7 +507,25 @@ fn restore_with_limits<R: Read + Seek>(
     );
     let mut db = app.conn()?;
     let tx = db.transaction()?;
-    ensure!(!tx.query_row("SELECT EXISTS(SELECT 1 FROM items UNION ALL SELECT 1 FROM folders UNION ALL SELECT 1 FROM plans WHERE id!=1 UNION ALL SELECT 1 FROM boards)",[],|r|r.get::<_,bool>(0))?,"Восстановление возможно только в пустую библиотеку");
+    let occupied: bool = tx.query_row(
+        "SELECT EXISTS(
+            SELECT 1 FROM items
+            UNION ALL SELECT 1 FROM folders
+            UNION ALL SELECT 1 FROM plans WHERE id!=1
+            UNION ALL SELECT 1 FROM boards
+            UNION ALL SELECT 1 FROM board_trash
+            UNION ALL SELECT 1 FROM tags
+            UNION ALL SELECT 1 FROM folder_trash
+            UNION ALL SELECT 1 FROM study_list_trash
+        )",
+        [],
+        |r| r.get(0),
+    )?;
+    ensure!(
+        !occupied,
+        "Восстановление возможно только в пустую библиотеку"
+    );
+    tx.execute("DELETE FROM shelf_order", [])?;
     insert_catalog(&tx, &state, |key| {
         Ok(zip.by_name(&format!("files/{key}"))?.size())
     })?;
@@ -390,22 +543,53 @@ fn restore_with_limits<R: Read + Seek>(
         let (copied, digest) = copy_and_hash(f, output, expected)?;
         ensure!(copied == expected && digest == *name, "Повреждено вложение");
     }
-    for name in &keys {
+    install_media(&app, staged.path(), &keys, || Ok(tx.commit()?))?;
+    app.replaced(&db);
+    Ok(rows(&state, "items")?.len())
+}
+
+// A failed commit or a later failed move must only roll back files this
+// import actually installed. The guard prevents uploads and folder pulls
+// from adopting a temporary file before its transaction commits.
+fn install_media(
+    app: &Shared,
+    staged: &std::path::Path,
+    keys: &BTreeSet<String>,
+    commit: impl FnOnce() -> Result<()>,
+) -> Result<()> {
+    if keys.is_empty() {
+        return commit();
+    }
+    let _media = app.media_gate.write().unwrap_or_else(|e| e.into_inner());
+    let mut pending = Vec::new();
+    for name in keys {
         let to = app.file(name)?;
-        if to.exists() {
-            let size = staged.path().join(name).metadata()?.len();
-            let (copied, digest) = copy_and_hash(File::open(&to)?, io::sink(), size)?;
-            ensure!(
-                copied == size && digest == *name,
-                "Повреждён ранее сохранённый файл"
-            );
-        } else {
-            std::fs::rename(staged.path().join(name), to)?;
+        let from = staged.join(name);
+        match std::fs::symlink_metadata(&to) {
+            Ok(meta) => {
+                ensure!(meta.is_file(), "Повреждён ранее сохранённый файл");
+                let size = from.metadata()?.len();
+                let (copied, digest) = copy_and_hash(File::open(to)?, io::sink(), size)?;
+                ensure!(
+                    copied == size && digest == *name,
+                    "Повреждён ранее сохранённый файл"
+                );
+            }
+            Err(e) if e.kind() == io::ErrorKind::NotFound => pending.push(name),
+            Err(e) => return Err(e.into()),
         }
     }
-    tx.commit()?;
-    app.changed(&db);
-    Ok(rows(&state, "items")?.len())
+    let mut installed = Vec::with_capacity(pending.len());
+    for name in pending {
+        let to = std::path::absolute(app.file(name)?)?;
+        tempfile::TempPath::try_from_path(staged.join(name))?.persist_noclobber(&to)?;
+        installed.push(tempfile::TempPath::try_from_path(to)?);
+    }
+    commit()?;
+    for path in &mut installed {
+        path.disable_cleanup(true);
+    }
+    Ok(())
 }
 
 fn visit_media(db: &rusqlite::Connection, mut visit: impl FnMut(&str) -> Result<()>) -> Result<()> {
@@ -461,6 +645,139 @@ mod tests {
     use super::*;
     use crate::store::{hash, Library};
     use serde_json::json;
+
+    #[test]
+    fn restore_keeps_existing_files_and_removes_new_ones_on_commit_error() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let source = Library::open(dir.path().join("source"))?;
+        let target = Library::open(dir.path().join("target"))?;
+        let mut files = [b"first", b"other"];
+        files.sort_by_key(|data| hash(*data));
+        for data in files {
+            source.upload(0, "data.txt", 0, data, 0)?;
+        }
+        let archive = backup(source)?;
+        let new_path = target.file(&hash(files[0]))?;
+        let existing = target.file(&hash(files[1]))?;
+        let before = target.archive_snapshot()?;
+        // The damaged old object sorts after a new attachment in the archive.
+        std::fs::write(&existing, b"wrong")?;
+        assert!(restore(target.clone(), archive.reopen()?).is_err());
+        assert_eq!(std::fs::read(&existing)?, b"wrong");
+        assert!(!new_path.exists());
+        std::fs::write(&existing, files[1])?;
+        // A deferred FK fails only after every attachment has been installed.
+        target.conn()?.execute_batch(
+            "CREATE TABLE blocked(folder INTEGER REFERENCES folders(id)
+                DEFERRABLE INITIALLY DEFERRED);
+             CREATE TRIGGER reject_restore AFTER INSERT ON items
+             BEGIN INSERT INTO blocked VALUES(-1); END;",
+        )?;
+        let err = restore(target.clone(), archive.reopen()?).unwrap_err();
+        assert!(err.to_string().contains("FOREIGN KEY"), "{err}");
+        assert_eq!(target.archive_snapshot()?, before);
+        assert_eq!(std::fs::read(&existing)?, files[1]);
+        assert!(!new_path.exists());
+        target
+            .conn()?
+            .execute_batch("DROP TRIGGER reject_restore; DROP TABLE blocked;")?;
+        assert_eq!(restore(target, archive.reopen()?)?, 2);
+        assert_eq!(std::fs::read(existing)?, files[1]);
+        assert_eq!(std::fs::read(new_path)?, files[0]);
+        Ok(())
+    }
+
+    #[test]
+    fn failed_media_move_and_concurrent_upload_do_not_lose_bytes() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let app = Library::open(dir.path().join("target"))?;
+        let stage = tempfile::tempdir_in(dir.path())?;
+        let data = b"New upload";
+        let id = hash(data);
+        let path = app.file(&id)?;
+        let mut keys = BTreeSet::from([id.clone(), "f".repeat(64)]);
+        std::fs::write(stage.path().join(&id), data)?;
+        let err = install_media(&app, stage.path(), &keys, || panic!("missing staged file"));
+        assert!(err.is_err());
+        assert!(!path.exists());
+        keys.pop_last();
+        std::fs::write(stage.path().join(&id), data)?;
+        std::thread::scope(|scope| {
+            let err = install_media(&app, stage.path(), &keys, || {
+                assert!(path.exists());
+                let (ready, waiting) = std::sync::mpsc::sync_channel(0);
+                let upload = app.clone();
+                scope.spawn(move || {
+                    assert!(upload.media_gate.try_read().is_err());
+                    ready.send(()).unwrap();
+                    upload.upload(0, "saved.txt", 0, data, 0).unwrap();
+                });
+                waiting.recv().unwrap();
+                anyhow::bail!("commit failed")
+            });
+            assert_eq!(err.unwrap_err().to_string(), "commit failed");
+        });
+        assert_eq!(app.archive_snapshot()?["items"][0]["attachment"], id);
+        assert_eq!(std::fs::read(path)?, data);
+        Ok(())
+    }
+
+    #[test]
+    fn zip_keeps_missing_previews_without_restarting_network_jobs() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let source = Library::open(dir.path().join("source"))?;
+        let target = Library::open(dir.path().join("target"))?;
+        source.execute(serde_json::from_value(json!({
+            "op":"add","items":[{"url":"https://example.invalid/1"},{"url":"https://example.invalid/2"},{"url":"https://example.invalid/3"}]
+        }))?)?;
+        source.conn()?.execute("UPDATE items SET state=CASE id WHEN 1 THEN 'missing' WHEN 2 THEN 'fetching' ELSE 'pending' END",[])?;
+        let file = backup(source)?;
+        restore(target.clone(), File::open(file.path())?)?;
+        let state = target.archive_snapshot()?;
+        for row in state["items"].as_array().unwrap() {
+            assert_eq!(
+                row["state"],
+                if row["id"] == 1 { "missing" } else { "ready" }
+            );
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn wrong_hash_rolls_back_v4_tags_settings_and_generation() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let source = Library::open(dir.path().join("source"))?;
+        let target = Library::open(dir.path().join("target"))?;
+        source.upload(0, "sample.txt", 0, b"first", 0)?;
+        source.execute(serde_json::from_value(json!({
+            "op":"add","items":[{"body":"Lesson","tag_names":["Practice"]}]
+        }))?)?;
+        source.execute(serde_json::from_value(
+            json!({"op":"previews","done":false}),
+        )?)?;
+        let state = source.archive_snapshot()?;
+        assert_eq!(state["format"], 4);
+        let name = hash(b"first");
+        let mut archive = ZipWriter::new(io::Cursor::new(Vec::new()));
+        archive.start_file("library.json", SimpleFileOptions::default())?;
+        serde_json::to_writer(&mut archive, &state)?;
+        archive.start_file(format!("files/{name}"), SimpleFileOptions::default())?;
+        archive.write_all(b"other")?; // valid ZIP CRC and size, wrong attachment digest
+        let original = target.archive_snapshot()?;
+        let generation = crate::store::generation(&*target.conn()?)?;
+        let token = target.sync_token();
+        assert_eq!(
+            restore(target.clone(), archive.finish()?)
+                .unwrap_err()
+                .to_string(),
+            "Повреждено вложение"
+        );
+        assert_eq!(target.archive_snapshot()?, original);
+        assert_eq!(target.sync_token(), token);
+        assert_eq!(crate::store::generation(&*target.conn()?)?, generation);
+        assert!(!target.file(&name)?.exists());
+        Ok(())
+    }
 
     #[test]
     fn cleanup_preserves_card_media_including_trash_and_originals() -> Result<()> {

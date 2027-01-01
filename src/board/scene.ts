@@ -9,9 +9,14 @@ export type Tone =
 export type Side = 'l' | 't' | 'r' | 'b'
 export type Point = { x: number; y: number }
 export type Pair = [number, number]
+export type Pin = { tag: number; color?: string }
+export type BoardLink = { board: number; node?: string }
 export type Block = Point & {
   id: string
   kind: Kind
+  tagIds?: number[]
+  common?: boolean
+  link?: BoardLink
   w: number
   h: number
   item?: number
@@ -23,6 +28,7 @@ export type Block = Point & {
 }
 export type Wire = {
   id: string
+  tagIds?: number[]
   from: string
   to: string
   start: Side
@@ -32,7 +38,7 @@ export type Wire = {
   dashed?: boolean
   plain?: boolean
 }
-export type Scene = { nodes: Block[]; edges: Wire[] }
+export type Scene = { nodes: Block[]; edges: Wire[]; pins?: Pin[] }
 export type Frame = { x: number; y: number; width: number; height: number }
 export const emptyScene = (): Scene => ({ nodes: [], edges: [] })
 export const uid = () => {

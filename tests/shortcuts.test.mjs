@@ -41,7 +41,12 @@ test('Physical bindings are stable across layouts, modifiers and legacy desktop 
 test('All default shortcuts have a single owner on desktop and web', () => {
   for (const native of [true, false]) {
     const keys = defaults(native)
-    assert.equal(new Set(Object.values(keys)).size, actions.length)
+    const assigned = Object.values(keys).filter(Boolean)
+    assert.deepEqual(
+      actions.filter((id) => !keys[id]),
+      ['boardDirections', 'boardBack', 'tags']
+    )
+    assert.equal(new Set(assigned).size, assigned.length)
     for (const id of actions) {
       assert.equal(bindingIssue(id, keys[id], keys, native ? standardQuick : '', native), undefined, id)
     }

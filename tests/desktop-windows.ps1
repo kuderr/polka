@@ -33,6 +33,7 @@ try {
     Copy-Item -LiteralPath 'src/locales' -Destination "$workspace/src" -Recurse
     Copy-Item -LiteralPath 'extension' -Destination $workspace -Recurse
     Copy-Item -LiteralPath 'node_modules/playwright-core' -Destination "$workspace/node_modules" -Recurse
+    Copy-Item -LiteralPath 'build/packages/Polka-Setup.exe' -Destination "$workspace/Polka-Setup.exe"
     Copy-Item -LiteralPath 'build/packages/Polka.exe' -Destination "$workspace/src-tauri/target/release/polka.exe"
     Copy-Item -LiteralPath 'build/packages/server-windows.exe' -Destination "$workspace/src-tauri/target/release/polka-server.exe"
     $options = @{
@@ -44,6 +45,7 @@ try {
         UseNewEnvironment = $true
         Environment = @{
             GITHUB_ACTIONS = 'true'
+            POLKA_GUARD_TEST = "$workspace\Polka-Setup.exe"
             CARGO_TARGET_DIR = "$workspace\src-tauri\target"
             USERPROFILE = "$workspace\profile"
             LOCALAPPDATA = "$workspace\profile\AppData\Local"
@@ -63,6 +65,9 @@ try {
     if ($process.ExitCode -ne 0) { throw "Windows UI check exited with $($process.ExitCode)." }
     if (!(Select-String -LiteralPath "$workspace\out.log" -SimpleMatch 'FOLDER PASS' -Quiet)) {
         throw 'The native folder picker test did not run.'
+    }
+    if (!(Select-String -LiteralPath "$workspace\out.log" -SimpleMatch 'INSTALLER GUARD PASS' -Quiet)) {
+        throw 'The pending edit and installer conflict test did not run.'
     }
 }
 finally {
