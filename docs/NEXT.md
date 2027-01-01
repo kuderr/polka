@@ -2,9 +2,9 @@
 
 A student saves a lighting lesson, a screenshot of a material graph and a handful of links. A week later they remember one phrase, need the relevant paragraph on a study board and want to continue the lesson where they left off. This is the [workflow Polka promises](../SPEC.md). Saving should still take one action, even if the student never adds a tag or description.
 
-**Decision to make.** Start with visible search scope and passage navigation in the existing card. These two changes address the same search and need no new index or permanent pane. Consider board placement next because it changes a saved scene. Review local reading positions separately because they add device state. After those three changes, try ordinary work for a week. Stop if people can now return to their material without repeating steps.
+**All ten features are in the plan.** The suggested order is about how to test the work. Start with scope and passage navigation in the existing card. They solve one search problem without a permanent split view. Follow with board placement and reading position as independent changes. The remaining features each have a working example, a next step and a check below.
 
-**Status.** [Draft review #6](https://github.com/kuderr/polka/pull/6) contains a proposal and seven interactive studies. No product feature or release is approved by this document. The baseline is the web client at [Polka 1.5.2, commit 1b0337b](https://github.com/kuderr/polka/tree/1b0337bbc6768e550478d7fe40f1bf7950aa3f7a). Check [current verification results](STATUS.md) and reproduce the relevant task on current main before implementing anything. Skip problems that have already been resolved.
+**Status.** [Draft review #6](https://github.com/kuderr/polka/pull/6) contains a proposal and seven interactive studies. No product feature or release is approved by this document. The baseline is the web client at [Polka 1.5.2, commit 1b0337b](https://github.com/kuderr/polka/tree/1b0337bbc6768e550478d7fe40f1bf7950aa3f7a). Check [current verification results](STATUS.md) and reproduce the relevant task on current main before implementing anything. Reuse improvements already present on that branch.
 
 **One system overview.** Leave the overview of open windows to the operating system. Polka needs no separate overview screen, thumbnail grid or shortcut for it. The tab strip switches places, and **+** chooses a folder or board. A pinned reference uses one shared desktop window, whether Polka or another app is in front.
 
@@ -22,23 +22,42 @@ The numbers describe specific examples. They do not measure how often people enc
 | 2. Open at the match | A word near the end of a 90-section note found the card. Opening it showed the beginning, roughly 6,400 pixels above the unmarked word. The reader had to search twice. | Open on the passage, navigate repeated matches, then return to the same result and focus. |
 | 3. Place a result on a board | A nonempty query hid the placement action. To use the card on a board, the reader had to leave the search or find the card again from the board. | Choose a destination once, add only missing references and return to the same results. |
 | 4. Resume a file | A PDF closed at page 2 and 125% zoom reopened at page 1 and 100%. A recent-card shortcut gets the reader to the file but loses the reading position. | Restore page and zoom on the same device. Try paused local media separately. The observed reset was in a PDF. |
-| 5. Shorter menu | On a sample link at 360 × 740, only 12 of 15 commands were fully visible. Commands below the fold may be missed. | Compare task time and mistakes for common and rare commands. Keep the existing menu if grouping makes export or discovery harder. |
+| 5. Shorter menu | On a sample link at 360 × 740, only 12 of 15 commands were fully visible. Commands below the fold may be missed. | Compare task time and mistakes for common and rare commands. Keep every command reachable, including full export. |
 
-### Hypotheses to validate
+### Workflows to validate
 
-These ideas came from the study workflow. Each needs evidence of a recurring problem before any product work.
+The demos explore these workflows. The checks below help choose the most useful version of each interaction.
 
-| Idea | When it might help | Small test and reason to stop |
+| Idea | When it might help | How to check the interaction |
 | --- | --- | --- |
-| 6. Quick preview | Similar lighting studies differ in a small detail. Repeatedly opening full cards to compare them may lose the place on the shelf. | Compare five near-identical pictures using Gallery and a temporary preview. Stop if Gallery is as effective or the selection is lost. |
-| 7. Floating reference | While adjusting a scene in another app, switching back and forth can interrupt the comparison. | Compare one pinned image with ordinary side-by-side windows. Stop if it steals focus, obscures work or saves no switching. |
-| 8. Text in screenshots | A student remembers “Multiply”, visible only inside a saved graph. Searching the title or notes cannot find a label nobody typed. | Use screenshots with no matching metadata. Compare retrieval against visual browsing. Stop if quality or local processing cost makes this impractical. |
-| 9. Saved filters | Rebuilding the same tag, type and date query each week takes repeated steps. A manual list also goes stale as new cards arrive. | Confirm someone actually repeats a filter. Save its conditions and add a matching item. Skip the feature if queries are mostly one-offs. |
-| 10. Place tabs | Returning to a folder from a board cleared a search in 1.5.2. A person comparing several destinations may have to repeat it many times. | Compare the existing tree and Resume with two or three deliberately opened places. Prefer a simple return action if it saves the same steps. |
+| 6. Quick preview | Similar lighting studies differ in a small detail. Repeatedly opening full cards to compare them may lose the place on the shelf. | Compare five near-identical pictures in Gallery. Move through them in temporary preview and return to the same selection. |
+| 7. Floating reference | While adjusting a scene in another app, switching back and forth can interrupt the comparison. | Pin an image, switch apps and choose a board in the same window. Check that the editor keeps focus when the reference is revealed. |
+| 8. Text in screenshots | A student remembers “Multiply”, visible only inside a saved graph. Searching the title or notes cannot find a label nobody typed. | Search screenshots with no matching metadata. Measure correct results, time to the right region and local processing cost. |
+| 9. Saved filters | Rebuilding the same tag, type and date query each week takes repeated steps. A manual list also goes stale as new cards arrive. | Save a recurring filter, add a matching item and change a tag. Check membership without moving or copying any originals. |
+| 10. Place tabs | Returning to a folder from a board cleared a search in 1.5.2. A person comparing several destinations may have to repeat it many times. | Compare the tree, Resume and two or three deliberately opened places. Check the query, selection and camera after switching, closing and reopening. |
+
+## What remains for each feature
+
+Use the numbered rows to move from the demo to a product change. Each row describes work that still needs implementation or verification in Polka. Keep the existing capture path, use the same keyboard and pointer actions where possible, and check the corresponding agent workflow below.
+
+| Feature and demo | What you can try today in the study | What to finish in the product |
+| --- | --- | --- |
+| 1. Search scope · `#search` | Switch between the current project and library without retyping the query. | Derive the field label, result count and suggestions from one scope. Preserve direct and recursive folder modes when adding tags. Match the same scope in MCP. |
+| 2. Passage navigation · `#search` | Step through three matches and return to the result. | Use the full text of the opened card. Highlight rendered Markdown, handle edits during loading and restore focus on Escape. Distinguish matches in a title, URL or body. |
+| 3. Search to board · `#search` | Choose or create a board, show an existing card and undo a placement. | Reuse the board picker for single and multiple results. Add only missing references in result order. Recheck the board version before writing and preserve the search on cancel or conflict. |
+| 4. Reading and playback · `#reader` | Reopen a simulated PDF at its page and zoom, or a paused recording at its timestamp. | Extend Resume with real PDF and local media positions. Handle a replaced file, disabled storage and clearing history. Keep playback paused and study completion independent. |
+| 5. Card actions · `#menu` | Compare the grouped, frequent and original menus. | Include sharing in the comparison. Keep everyday actions easy to reach and distinguish copying a link, copying an ID, exporting a document and sharing a selection. Check the shelf, card and multi-selection. |
+| 6. Quick preview · `#look` | Press Q, compare photos with arrows and keep a selection with Space. | Extend the existing Gallery and card viewer. Follow the actual shelf order, load only nearby images, and return to the exact scroll position and selection. |
+| 7. Floating reference · `#look` and every scene | Pick any sample board or material, pin it, resize it and change opacity. | Use one desktop window and a configurable shortcut across apps. Render the saved board layout, preserve focus and handle display changes or revoked access. |
+| 8. Screenshot search · `#ocr` | Find two prepared labels and jump to their positions. | Replace prepared labels with opt-in local recognition. Index text and coordinates, handle replacement or deletion, and offer a way to clear the index. Test small Russian and English labels. |
+| 9. Saved filters · `#smart` | Save a rule and watch matching examples enter a collection. | Store the rule using stable IDs. Re-evaluate type, tags and relative dates on changes or at a date boundary. Keep originals when removing the rule. Define the same query for MCP. |
+| 10. Folder and board tabs · `#tabs` | Choose a destination with **+** or ⌘T in the macOS study. Close with ⌘W and restore with ⇧⌘T. | Connect real folders and boards by ID. Preserve queries, filters, selection, scroll and camera. Protect pending edits and isolate undo. Test memory with large boards and leave the window overview to the system. |
+
+**Which work can be shared?** Use the same search rules for scope, passages, screenshot hits and saved filters. Keep one board directory for placement, reference selection and opening tabs, with a different action after the user picks a target. Quick preview follows the shelf. A pinned reference stays put while the shelf changes. Resume keeps the last reading position across sessions. A tab keeps the state of a place during the current session.
 
 ### How to pick up the work
 
-1. Read the observations above and choose one task. The first proposed implementation covers ideas 1 and 2 only. The other eight can be accepted or dropped independently.
+1. Pick a numbered feature above. Read its problem, try the named scene, then check the remaining work and the UI and MCP comparison. The first proposed change combines 1 and 2. Keep the other eight entries in the plan as each change lands.
 2. Open `prototypes/find-and-resume/Polka-lab.html` from the draft locally. The Russian demo maps `#search` to ideas 1–3, `#reader` to 4, `#menu` to 5, `#look` to 6–7, `#ocr` to 8, `#smart` to 9 and `#tabs` to 10. The adjacent README has the walkthrough and test results. The wider split view is illustrative. The PDF pages, editor window and screenshot labels are simulated.
 3. Reproduce the baseline independently in a fresh `POLKA_DATA` directory on a free port. For search, put two notes with the same rare word and tag in sibling projects. Put the word only near the end of a long body in one note. Search from that project with and without the tag, open with Enter and return with Escape. Check the visible scope, paragraph, query, result identity, scroll offset and focus. The demo uses a different, smaller set of examples.
 4. Work from the current product branch after checking overlapping changes in card actions, sharing and board history. Keep draft code outside the product. Record which baseline still reproduces, what changed and which checks passed. Browser checks of the prototype say nothing about native behavior or the production search engine.
@@ -91,7 +110,7 @@ In 1.5.2 the field label in `src/main.tsx` distinguishes only Trash from the res
 
 Separate board view eligibility from the placement action. In [useShelf](../src/useShelf.ts), `canBoard` currently excludes a nonempty query. Keep the shelf in search mode. Offer [named destinations](../src/BoardDirectory.tsx) with folder paths, search, the last destination and an explicit choice to create a board. If the card is there, offer to show it. When placing several results, add only missing references in result order. Return to the same query and selection.
 
-Check the action in [card views](../src/views.tsx) and the [board canvas](../src/board/Canvas.tsx). Preserve source folders, unsaved edits, generation and board version checks. Exercise undo, cancellation, a deleted destination and a concurrent edit from a second window. The study demonstrates one card at a time. Enter on a partial name moves focus to a candidate. Only an explicit choice places a reference. Keep the passage in view with optional Show and Undo.
+Check the action in [card views](../src/views.tsx) and the [board canvas](../src/board/Canvas.tsx). Preserve source folders, unsaved edits, generation and board version checks. Exercise undo, cancellation, a deleted destination and a concurrent edit from a second window. The existing `toBoard` command picks the remembered or first board and changes views. Separate choosing the destination from navigating to it. The study demonstrates one card at a time. Enter on a partial name moves focus to a candidate. Only an explicit choice places a reference. Keep the passage in view with optional Show and Undo.
 
 ### Resume local documents and recordings
 
@@ -99,7 +118,7 @@ Extend [Resume](../src/resume.tsx) with the page and zoom in the [PDF viewer](..
 
 Reopen after restart, change libraries, replace or delete an attachment and deny access to local storage. An invalid position or completed recording starts at the beginning. Keep the page in view after window size changes. Extend the [reader](../tests/reader.mjs) and [resume](../tests/resume.mjs) scenarios.
 
-## Review before adding more controls
+## Card actions, preview and navigation
 
 ### Card menu
 
@@ -110,6 +129,17 @@ Recount actions on a link, a text note and a selection after sharing and history
 | Grouped | 9 | Keeps board, move, tags and Today visible. Copy and export take an extra step. |
 | Frequent | 6 | Direct access to the source link. Tags and other actions need the full list. |
 | 1.5.2 sample | 15 | One list, with scrolling on the tested narrow screen. |
+
+**Follow-up with sharing.** In a separate development build, adding Share made the action menu one row longer. The table shows fully visible commands out of all commands at 360 × 740 in a matched comparison. At 1,280 × 835 all entries fit. The earlier 12-of-15 example used a different menu position. Position and selection affect the available space and commands.
+
+| Shelf context | 1.5.2 | Development build with sharing |
+| --- | ---: | ---: |
+| Link | 14 of 15 | 14 of 16 |
+| Text note | 11 of 13 | 11 of 14 |
+| Link and note selected | 9 of 9 | 10 of 10 |
+| Link found by a text search | 13 of 13 | 14 of 14 |
+
+To repeat, use a fresh library with previews disabled. Add a note, a link and another note in that order. Open the actions button on the link, then on the first note. Select both and repeat. Clear the selection, search for the link by title and check again. In all three browser engines, **На доску** was absent during search in both builds. Fix that availability separately from grouping commands.
 
 Keep compact Markdown, full Markdown, the source address and agent ID distinct. Preserve export safeguards. Test the context menu, Shift+F10, arrows, Escape, touch and focus return before changing shared actions.
 
@@ -141,12 +171,12 @@ Test one Tauri window with multiple displays, fullscreen, scaling and the tray o
 
 **State and cost.** The demo retains up to ten closed views in memory, keyed by sample names. It restores the folder query, scroll offset and selection or the board camera and selection. Its sample boards are read-only. In the product use stable IDs and a library generation. Disambiguate identical names by parent path. Keep filters and a visible anchor. Revalidate access and targets on restore, drop deleted items and clear history when the library changes. Mount only the active canvas, finish or safely retain edits before switching, discard late reads and isolate undo, Focus and board-link history. Give agents the same destinations by ID without moving the person's focus or exposing local history.
 
-Compare repeated folder → board A → board B → folder trips using the tree, Resume and optional tabs. Count repeated searches, accidental switches and lost positions. Measure memory and the time until a large board is usable again. If a simple return action performs as well, keep the smaller interaction. A floating reference can already solve one-way comparison without switching tabs.
+Compare repeated folder → board A → board B → folder trips using the tree, Resume and optional tabs. Count repeated searches, accidental switches and lost positions. Measure memory and the time until a large board is usable again. Use tabs for alternating work and a floating reference for comparison while the main task stays active.
 
-## Experiments with an explicit stopping point
+## Screenshot search and saved filters
 
-**Screenshot text.** Test an opt-in local index on a few real tasks with small English and Russian labels, in light and dark screenshots. Measure retrieval quality, time, disk use and memory. Verify that turning it off can clear the index. Exclude unconfirmed clipboard drafts. Keep derived text outside transfers, backups and agent access. Stop if the extra results do not improve retrieval enough to justify background work.
+**Screenshot text.** Test an opt-in local index on a few real tasks with small English and Russian labels, in light and dark screenshots. Measure retrieval quality, time, disk use and memory. Verify that turning it off can clear the index. Exclude unconfirmed clipboard drafts. Keep derived text outside transfers, backups and agent access. Record how many relevant screenshots ordinary search missed and how much additional processing each one required.
 
 **Saved filters.** Establish that people repeat the same queries. An initial experiment can save type, tag and relative date filters. Use stable IDs and recalculate relative dates without a restart. Hide the sidebar section until someone saves a filter. Deletion leaves every material in place. Check tag renames and merges, library switches, time boundaries and missing folders.
 
-A new permanent control needs a recurring task that warrants the space.
+Keep saving a material possible in one action throughout this work.

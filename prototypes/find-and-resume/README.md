@@ -2,6 +2,8 @@
 
 Seven offline studies for [the Polka proposal](../../docs/NEXT.md). The demo uses Russian labels. The proposal and review instructions are in English. These interactions are independent of the installed app and its library.
 
+[What remains for each feature](../../docs/NEXT.md#what-remains-for-each-feature) lists all ten features, their demos and the product work still needed. The suggested order starts with scope and passage navigation. All ten remain in the plan.
+
 **Try it.** Download [Polka-lab.html](Polka-lab.html) with GitHub’s **Download raw file** button. Keep the `.html` extension and open the file in a browser. All assets, the video, the plan and the required notices are inside. No server, account, installation or internet connection is needed to run it.
 
 On a wide screen, use the tabs above the example. On a narrow screen, open the scene selector at the upper left. The circular arrow below the example resets that scene. **План** opens the roadmap and offers an English Markdown download. Source links in the download point to the 1.5.2 release on GitHub.
@@ -74,6 +76,10 @@ Use **Shift+Q** or the pin by the theme control in any scene. The first invocati
 The panel inside the demo represents one shared desktop window. A pin, a tray action and one configurable shortcut should all address the same window over Polka and other apps. Switching tabs should leave it in place. The browser demo registers no system shortcuts. A second in-app overlay is out of scope. The existing shortcut guard accepts Shift+Q for an in-app command and rejects it as a global binding.
 
 ## What changed during the review
+
+The [card menu comparison](../../docs/NEXT.md#card-menu) now includes a separate development build with sharing. It covers the same link, note, selection and search in both builds, at two sizes in Chromium, Firefox and WebKit. All 24 pairs had matching command names and order after excluding the newly added sharing action. The prototype keeps its three original menu variants so the comparison with 1.5.2 is still reproducible.
+
+The UI and MCP probe also ran on the isolated development build using its own server and test helpers. It reproduced the differences in direct folder scope, folder names, Unicode normalization and the query lost after visiting a board. The two-way board edit still passed. These checks cover specific tasks in a development build. The release comparison below remains the reference for tool counts.
 
 ### Search and actions
 
