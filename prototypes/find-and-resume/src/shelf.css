@@ -1,0 +1,472 @@
+.findbar {
+  padding-block: 14px;
+  gap: 19px;
+  z-index: 5;
+}
+.findbox {
+  flex: 1;
+  max-width: 780px;
+  margin-right: auto;
+  background: var(--soft);
+  border: 1px solid transparent;
+  height: 39px;
+}
+.findbox .clear {
+  width: 24px;
+  height: 26px;
+}
+.findbox .clear svg {
+  width: 14px;
+}
+.scope {
+  border-left: 1px solid var(--strong);
+  padding-left: 12px;
+  gap: 7px;
+  line-height: 20px;
+  font-size: 12px;
+}
+.scope svg:last-child {
+  width: 14px;
+  color: var(--muted);
+}
+.scopes {
+  right: 0;
+  top: calc(100% + 6px);
+  width: min(265px, 100%);
+}
+.scopes button span {
+  flex: 1;
+}
+.scopes button {
+  min-height: 38px;
+}
+.scopes button svg:last-child {
+  color: var(--accent);
+}
+.findbody {
+  display: grid;
+  grid-template-columns: clamp(345px, 33%, 485px) 1fr;
+  min-height: 0;
+  flex: 1;
+}
+.results {
+  border-right: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.resulttitle {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  padding: 24px 24px 14px;
+}
+.resulttitle span {
+  font-size: 15px;
+  color: var(--light);
+  font-weight: 500;
+}
+.resultlist {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 3px 12px 12px;
+  min-height: 0;
+}
+.resultlist button {
+  display: flex;
+  gap: 13px;
+  width: 100%;
+  text-align: left;
+  padding: 13px 12px;
+  border-radius: 12px;
+  align-items: flex-start;
+  justify-content: flex-start;
+}
+.resultlist button:hover {
+  background: var(--faint);
+}
+.resultlist button[aria-pressed='true'] {
+  background: var(--soft);
+}
+.resultlist button > div {
+  min-width: 0;
+  flex: 1;
+}
+.resultlist button > img {
+  width: clamp(75px, 6.6vw, 112px);
+  height: 78px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+.resultlist h3 {
+  font-size: 14px;
+  font-weight: 625;
+  margin: 0 0 4px;
+  line-height: 1.35;
+}
+.resultlist button > div > span {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 12.5px;
+  font-weight: 425;
+  line-height: 1.48;
+  color: var(--muted);
+}
+.resultlist small {
+  display: block;
+  font-weight: 440;
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: var(--muted);
+  margin-top: 7px;
+}
+.resultfoot {
+  padding: 10px 12px;
+  margin-top: auto;
+  border-top: 1px solid var(--line);
+}
+.resultfoot button {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 8px;
+  justify-content: flex-start;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.resultfoot button:hover {
+  background: var(--soft);
+}
+.resultfoot span {
+  margin-left: auto;
+  font-weight: 550;
+}
+mark {
+  color: var(--text);
+  border-radius: 3px;
+  background: var(--match);
+  padding: 0 1px;
+}
+mark.current {
+  color: #2c2414;
+  background: var(--current);
+  box-shadow: 0 0 0 2px var(--current);
+}
+.reading {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  width: 100%;
+  max-width: 970px;
+  margin: 0 auto;
+  padding-inline: clamp(22px, 3vw, 55px);
+  position: relative;
+}
+.readheader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 16px 0;
+}
+.path {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.readcover {
+  height: clamp(115px, 23vh, 264px);
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: 12px;
+}
+.readcover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 42%;
+  animation: scale-in 0.16s var(--ease);
+}
+.paperheading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 21px 0 17px;
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+.notescroll {
+  flex: 1;
+  min-height: 0;
+  padding: 16px 20px 34px 0;
+  margin-right: -20px;
+  line-height: 1.68;
+  font-size: 15px;
+}
+.notescroll p {
+  max-width: 76ch;
+  color: color-mix(in srgb, var(--text) 88%, var(--muted));
+}
+.notescroll h3 {
+  font-size: 16px;
+  letter-spacing: -0.02em;
+  margin: 19px 0 6px;
+}
+.noteend {
+  font-size: 12px;
+  text-align: center;
+  margin: 24px 0 10px;
+  color: var(--light);
+}
+.mobileBoard,
+.backresults {
+  display: none;
+}
+.boardchoices .inputline {
+  margin-bottom: 10px;
+}
+.boardchoices .listrow span {
+  flex: 1;
+}
+.boarddialog {
+  width: min(850px, calc(100% - 24px));
+}
+.boardstage {
+  background: radial-gradient(var(--strong) 0.9px, transparent 1px) var(--faint) 0 0/19px 19px;
+  display: grid;
+  place-items: center;
+  min-height: min(410px, 52vh);
+  padding: 36px 22px;
+  overflow: auto;
+  max-height: 60dvh;
+}
+.sampleboard {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 25px;
+}
+.sampleboard button {
+  width: min(200px, 24vw);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 0 0 11px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  box-shadow: var(--app-shadow);
+  text-align: left;
+}
+.sampleboard button[aria-pressed='true'] {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+.sampleboard img {
+  width: 100%;
+  aspect-ratio: 1.5;
+  object-fit: cover;
+  border-radius: 10px 10px 0 0;
+}
+.sampleboard strong {
+  margin-inline: 11px;
+  font-size: 12px;
+}
+@media (min-width: 1350px) {
+  .resultlist h3 {
+    font-size: 15px;
+  }
+  .resultlist button > div > span {
+    font-size: 13px;
+  }
+  .resultlist button > img {
+    height: 85px;
+  }
+  .resultlist button {
+    padding-block: 16px;
+  }
+  .resultlist {
+    gap: 4px;
+  }
+  .notescroll {
+    font-size: 16px;
+  }
+}
+@media (max-height: 745px) {
+  .readcover {
+    height: 16vh;
+  }
+  .readheader {
+    padding-block: 10px;
+  }
+  .resulttitle {
+    padding-top: 16px;
+  }
+  .resultlist button {
+    padding-block: 10px;
+  }
+  .paperheading {
+    padding-block: 14px;
+  }
+  .resultfoot {
+    padding-block: 5px;
+  }
+}
+@media (max-width: 950px) {
+  .findbody {
+    grid-template-columns: 315px 1fr;
+  }
+  .resultlist button {
+    gap: 10px;
+    padding: 10px;
+  }
+  .resultlist button > img {
+    width: 62px;
+    height: 64px;
+  }
+  .readheader .path span {
+    max-width: 140px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .paperheading .tags {
+    display: none;
+  }
+  .reading {
+    padding-inline: 19px;
+  }
+  .notescroll {
+    padding-right: 10px;
+    margin-right: -10px;
+    font-size: 14px;
+  }
+  .readcover {
+    height: 20vh;
+  }
+}
+@media (max-width: 760px) {
+  .findbody {
+    display: flex;
+    flex-direction: column;
+  }
+  .findbody > .empty,
+  .find:not(.has-detail) .reading,
+  .find.has-detail .results,
+  .findbar > .brand,
+  .desktopBoard,
+  .findbar > .crumbsep,
+  .readheader .path {
+    display: none;
+  }
+  .find .results {
+    border-right: 0;
+    flex: 1;
+  }
+  .findbar {
+    padding: 11px 13px;
+  }
+  .readheader {
+    padding: 10px 0;
+  }
+  .mobileBoard,
+  .backresults {
+    display: flex;
+  }
+  .reading {
+    padding-inline: 15px;
+  }
+  .resultlist button {
+    gap: 12px;
+    padding: 12px;
+  }
+  .resultlist button > img {
+    width: 24%;
+    height: 84px;
+  }
+  .resultlist button[aria-pressed='true'] {
+    background: var(--surface);
+  }
+  .resultlist button:hover {
+    background: var(--faint);
+  }
+  .readcover {
+    height: clamp(86px, 20vh, 170px);
+  }
+  .paperheading {
+    padding-block: 13px;
+  }
+  .findbar .scope {
+    padding-left: 8px;
+    gap: 4px;
+  }
+  .scope > span {
+    max-width: 125px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .scope svg:first-child {
+    display: none;
+  }
+  .resulttitle {
+    padding: 18px 22px 10px;
+  }
+  .findbox {
+    padding-inline: 9px;
+    gap: 5px;
+  }
+  .sampleboard button {
+    width: min(145px, 32vw);
+  }
+  .boardstage {
+    padding-inline: 12px;
+  }
+  .sampleboard {
+    gap: 20px;
+  }
+  .reading {
+    height: 100%;
+  }
+  .findbox .clear {
+    width: 25px;
+  }
+}
+@media (max-width: 395px) {
+  .resultlist button {
+    padding: 10px 6px;
+  }
+  .resultlist {
+    padding-inline: 7px;
+  }
+  .scope > span {
+    max-width: 105px;
+  }
+  .findbar {
+    padding: 9px;
+  }
+  .sampleboard strong {
+    font-size: 11px;
+    margin-inline: 6px;
+  }
+  .readheader .button {
+    font-size: 12px;
+    padding-inline: 9px;
+  }
+  .readheader .icon {
+    width: 26px;
+  }
+  .arrows > span {
+    margin-right: 2px;
+  }
+}
+.notescroll {
+  mask-image: linear-gradient(to bottom, transparent 0, #000 6px, #000 calc(100% - 18px), transparent);
+}
