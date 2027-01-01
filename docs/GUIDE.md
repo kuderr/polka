@@ -1,6 +1,6 @@
 # Polka user guide
 
-The instructions below cover [Polka 1.4.0](https://github.com/kuderr/polka/releases/tag/v1.4.0). The [development preview](#development-preview) lists changes available only in newer source builds.
+This guide covers Polka 1.5. See [what’s new](#new-in-15) and [how to upgrade safely](FOLDERS.md#before-you-transfer-a-library).
 
 [Get started](#first-five-minutes) · [Folders and gallery](#folders-and-gallery) · [Notes, tasks and links](#notes-tasks-and-links) · [Boards](#boards) · [Keyboard shortcuts](#keyboard-shortcuts) · [Clipboard capture](#clipboard-capture) · [Chrome and Edge](#chrome-and-edge-extension) · [Copy as Markdown](#card-references-and-markdown) · [Theme](#choose-a-theme) · [Connect an agent](#connect-an-agent)
 
@@ -179,7 +179,7 @@ The desktop app includes MCP. To install just the server, follow the [standalone
 
 1. Open **Agents · MCP** and choose your client from the list of icons.
 2. Copy the first block and run the command in a terminal. If you see JSON or TOML, merge the `polka` entry into your existing settings. To have a trusted agent set up the connection, send it the **Agent prompt** from the second block instead.
-3. Start a new chat and ask the agent to call `library_overview`. New libraries allow agents to read and add items. If access was restricted previously, Polka shows **Allow reading and adding**. This changes access for the entire library.
+3. Start a new chat and ask the agent to call `library_overview`. New libraries allow agents to read and add items. Check **Library access** and **Connection access** before granting additional permissions.
 4. Try asking “Find three sources about Lumen in Polka. Suggest a plan for this evening with one exercise.” In Claude Code, you can also use `/polka:today`, `/polka:sources Lumen`, `/polka:study Blueprints` or `/polka:board Lighting`. Ask separately to save the plan when you’re ready.
 
 The desktop app fills in its own path and includes any custom library directory automatically. Choosing a sync folder does not change the command. For a web or remote library, send **Agent prompt** to an agent on the computer that stores the library. For manual setup, see [Shared libraries](MCP.md#shared-libraries). The agent may send retrieved text to its model provider. It does not need your library keys. See the [connection walkthrough](https://kuderr.github.io/polka/en.html#connect) and [MCP guide](MCP.md) for examples and access limits.
@@ -194,7 +194,7 @@ When link previews are enabled, Polka can request the public page behind a saved
 
 ### Move or share your library
 
-**Update every computer to Polka 1.4 or later before transferring a ZIP or syncing folders.** Polka 1.3 silently skips **On this board** completion marks when restoring a 1.4 archive. Keep a separate copy of the original ZIP.
+**Save a ZIP before upgrading and update every computer to Polka 1.5 or later before transferring a ZIP or syncing folders.** Polka 1.4.0 cannot open an upgraded database or a format 4 backup. Keep the original ZIP outside the sync folder.
 
 - **Find your files.** In the desktop app, go to **Settings → Library → On this computer**. Under **Attachments and covers**, open the folder or copy its path. Polka manages these files by content hash. To keep the original filename, save a copy from the card. The folder for syncing is configured separately.
 - **Switch between computers using a folder.** In the desktop app, go to **Settings → Library → Choose folder**. Select a local folder on your cloud drive. Wait for your sync app to transfer every file, then choose the same folder on the second computer. See the [sync walkthrough](https://kuderr.github.io/polka/en.html#sync) and [folder setup and conflict recovery](FOLDERS.md).
@@ -203,11 +203,11 @@ When link previews are enabled, Polka can request the public page behind a saved
 
 Keep the sync folder and your ZIP backups private. Both carry unencrypted library data and allow up to 16 GiB of unique attachments per snapshot. A single attachment can be up to 128 MiB. The entire ZIP can be up to 17 GiB.
 
-## Development preview
+## New in 1.5
 
-These changes are available only in source builds after 1.4.0. The public downloads and website tours still describe the released app. Read the [development preview guide](PREVIEW.md) for instructions and [verification results](STATUS.md#development-after-140) for completed checks.
+See the [feature guide](PREVIEW.md) for examples and the [verification report](STATUS.md) for tested platforms.
 
-| Task | Development guide |
+| Task | Guide |
 | --- | --- |
 | Add optional tags, filter cards or merge tag names | [Tags](PREVIEW.md#organize-with-optional-tags) |
 | Search the open board or follow its connections | [Find and navigation](PREVIEW.md#find-and-follow-a-block-on-a-board) |
@@ -216,7 +216,7 @@ These changes are available only in source builds after 1.4.0. The public downlo
 | Export a full note or copy an exact card reference | [Markdown and agent IDs](PREVIEW.md#save-a-complete-note-or-pass-its-identity-to-an-agent) |
 | Restore removed boards, folders or study lists | [Recovery and keyboard controls](PREVIEW.md#recover-removed-objects-and-keep-keyboard-control) |
 
-Before opening an existing library in a source build, save a ZIP with the released app and check [transfer compatibility](FOLDERS.md#before-you-transfer-a-library). An upgraded database cannot be reopened by Polka 1.4.0. The [MCP reference](MCP.md) covers development tools and their separate access limits.
+The [MCP reference](MCP.md) covers the tools and their access limits.
 
 ## Development
 

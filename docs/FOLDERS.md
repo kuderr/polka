@@ -4,13 +4,13 @@ Use Polka on Windows, macOS and Linux, switching between computers even when you
 
 For a one-time move, use a [ZIP backup](GUIDE.md#move-or-share-your-library). To edit the same library on several devices at once, use a [shared server](SERVER.md#share-one-library-across-devices).
 
-The setup steps apply to Polka 1.4.0 and the development build. The format 4 compatibility notes and references to tags, board links and recovery data apply only to the [development preview](PREVIEW.md), not the public downloads.
+Polka 1.5 supports [tags, board links and recovery](PREVIEW.md). These features require format 4 when transferring a library.
 
 ## Before you transfer a library
 
 Save a separate ZIP on each computer **before opening the library in a newer build**. Keep the originals outside the sync folder until you have checked your boards, progress, lists, Trash and a few attachments. Polka 1.3 skips board progress when restoring a 1.4 archive.
 
-### Moving to a development build with format 4
+### Moving to Polka 1.5 with format 4
 
 Update every device before resuming sync. Opening a local library in this build upgrades its SQLite database to schema 4. The published Polka 1.4.0 cannot reopen that database. To go back, restore your **pre-upgrade ZIP** in a separate empty library and leave the upgraded files intact.
 

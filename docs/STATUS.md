@@ -1,5 +1,13 @@
 # Polka verification
 
+## Polka 1.5.0 release candidate
+
+On 1 January 2027, a separate macOS ARM64 checkout of PR #1 with the phone menu test and 1.5.0 version changes passed the frontend build, standalone server build, 189 JavaScript tests, 222 Rust library tests and 10 desktop unit tests. The manual network download test remained ignored. The local server, live clients, capture, extension, folder UI and MCP suites passed. Device CLI requires Linux.
+
+[CI on 738c14c](https://github.com/kuderr/polka/actions/runs/53039059622) passed board links but timed out opening the Markdown command in Chromium after resizing to 360 pixels. Nine local repeats and 35 isolated resize cycles did not reproduce that failure. The phone copy test now uses the visible actions button. Desktop coverage retains right-click, and both export suites record error stacks. Copy, export, board links, incoming links and folder/list Trash passed in Chromium, Firefox and WebKit on the candidate. The earlier CI failure's exact cause remains unconfirmed.
+
+The local Chromium site test passed for all eight languages. These checks do not establish native installation or publication. See [GitHub Actions](https://github.com/kuderr/polka/actions/workflows/release.yml) for the corresponding package builds.
+
 ## Development after 1.4.0
 
 Local verification on 31 December 2026 used macOS ARM64 (Apple M4 Pro), commit `6bc8804` plus the block-local incoming-link changes. Development builds still carry version 1.4.0. That version string does not identify the published build. No release, merge, installation over the user's app or website deployment was performed.

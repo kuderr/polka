@@ -90,7 +90,7 @@ Edit the copy in [site-languages.mjs](../scripts/site-languages.mjs) and [site-g
 
 Rebuild the entry pages and all eight translations of each page with `npm run site`. The generator adds a content hash to local script and stylesheet URLs, so a refreshed page loads the matching player and layout. Rebuild the pages after editing CSS or JavaScript as well. Local tests use the same `/polka/` prefix as GitHub Pages.
 
-Keep the download version, release links, tour captions and measurements tied to the public release. The separate `development` copy in `site-languages.mjs` appears under **In development** in Downloads, with links from the feature and server pages. Keep those eight translations aligned with the [source-build guide](PREVIEW.md). This disclosure is not a preview download. Do not replace released recordings with development captures unless their status is clear; use generated demo data for every public image or video.
+Keep the download version and release links tied to the public release. The localized upgrade notes in `site-languages.mjs` appear in Downloads. Update all eight translations together with the [feature guide](PREVIEW.md). Keep the recording version in `site-articles.mjs` and the measurements tied to the builds used to produce them. Use generated demo data for every public image or video.
 
 ```sh
 npm run site

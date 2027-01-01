@@ -1,12 +1,12 @@
-# Polka development preview
+# New in Polka 1.5
 
-This guide covers source builds after [Polka 1.4.0](https://github.com/kuderr/polka/releases/tag/v1.4.0). These features are not in the public downloads. For the released app, use the [user guide](GUIDE.md). See [verification results](STATUS.md#development-after-140) for completed checks and platform limitations.
+This companion to the [user guide](GUIDE.md) covers changes since Polka 1.4.0. See the [verification report](STATUS.md) for completed checks and platform limitations.
 
 ## Try a build without changing your main library
 
-Save a ZIP with the released app before upgrading. Keep it outside the sync folder. For a trial, [build from source](GUIDE.md#development) and set `POLKA_DATA` to a new, empty directory. Keep the installed app and its library separate. A version string alone cannot identify a development build; check the executable path and source revision too.
+Save a ZIP with your current version before upgrading. Keep it outside the sync folder. For a trial, [build from source](GUIDE.md#development) and set `POLKA_DATA` to a new, empty directory. Keep the installed app and its library separate. A version string alone cannot identify a development build; check the executable path and source revision too.
 
-The development app upgrades its local database to schema 4. Polka 1.4.0 cannot reopen that database. Tags, board directions, board links and some recovery data also require transfer format 4. Read the [compatibility rules](FOLDERS.md#before-you-transfer-a-library) before opening an existing library or connecting a sync folder. Going back requires the pre-upgrade ZIP and a separate empty library.
+Polka 1.5 upgrades its local database to schema 4. Polka 1.4.0 cannot reopen that database. Tags, board directions, board links and some recovery data also require transfer format 4. Read the [compatibility rules](FOLDERS.md#before-you-transfer-a-library) before opening an existing library or connecting a sync folder. Going back requires the pre-upgrade ZIP and a separate empty library.
 
 ## Organize with optional tags
 
@@ -67,7 +67,7 @@ A single card’s menu offers distinct actions on the shelf, in the open card an
 
 Save or discard an editor draft before saving or copying the complete document. Polka loads the full saved body and rejects a card that changed while the dialog was open. Review the warning: private text and links inside the authored note stay unchanged. Polka omits an ineligible source URL and blocks both save and copy when the document contains the active connection key it recognizes. These checks are not a guarantee that the text is safe to share. If the clipboard write fails, a separate dialog selects the text for manual copying; no successful copy is reported. On desktop, canceling the save dialog saves nothing. In a browser, Polka reports a download request rather than claiming the file reached disk.
 
-A copied ID grants no access. Give it only to a trusted, connected agent. [`read_material`](MCP.md#ask-about-one-card) checks the library identity and can return the chosen occurrence’s immediate connections. Ask separately before saving changes. Development MCP has separate read, add, edit and full-access limits; plain `--mcp` remains capped at reading and adding. See the [tool and permission reference](MCP.md#access-and-privacy).
+A copied ID grants no access. Give it only to a trusted, connected agent. [`read_material`](MCP.md#ask-about-one-card) checks the library identity and can return the chosen occurrence’s immediate connections. Ask separately before saving changes. MCP has separate read, add, edit and full-access limits; plain `--mcp` remains capped at reading and adding. See the [tool and permission reference](MCP.md#access-and-privacy).
 
 ## Recover removed objects and keep keyboard control
 

@@ -49,6 +49,8 @@ Right-click a folder, a card selection, a study step or a board item to see its 
 
 On one computer, the desktop app is all you need. It includes the library, web interface and MCP server.
 
+**Before opening Polka 1.5, save a ZIP backup and update every device. Polka 1.4 cannot reopen an upgraded library.**
+
 | Platform | Download |
 | --- | --- |
 | Windows x64 · WebView2 | [Portable EXE](https://github.com/kuderr/polka/releases/latest/download/Polka.exe) · [Installer](https://github.com/kuderr/polka/releases/latest/download/Polka-Setup.exe) |

@@ -2,7 +2,7 @@
 
 The desktop app is enough for one computer. To work with the same library from several devices, run Polka as a background service on your Linux server.
 
-**Who can connect?** One Polka process opens the library folder. Several browsers and desktop apps can connect at once. Anyone who can reach the server and has the contents of `access.key` can read, change, export and delete all your items. Polka generates the shared key automatically. Version 1.4.0 uses a shared key. The [development build](#device-keys-in-development) also supports individually revocable keys on Linux.
+**Who can connect?** One Polka process opens the library folder. Several browsers and desktop apps can connect at once. Anyone who can reach the server and has the contents of `access.key` can read, change, export and delete all your items. Polka generates the shared key automatically. Version 1.4.0 uses a shared key. [Polka 1.5](#device-keys) also supports individually revocable keys on Linux.
 
 ## Run the standalone server
 
@@ -61,15 +61,15 @@ On the Linux server, open `access.key` at the path printed by the installer. By 
 
 All clients work with the same data. To alternate between computers while offline, see [folder sync](FOLDERS.md). If a connection drops during editing, keep your draft open and save it when you reconnect.
 
-## Device keys in development
+## Device keys
 
-These commands require the **standalone Linux server built from the development branch**. The 1.4.0 release does not recognize `--device`. The desktop app's built-in server continues to use its existing keys.
+These commands require the **standalone Linux server for Polka 1.5**. The 1.4.0 release does not recognize `--device`. The desktop app's built-in server continues to use its existing keys.
 
 Run the commands on the server as the Linux user who owns the library. Use the same `POLKA_DATA` as the service if you chose a custom directory. Start the new server once to initialize the library. You can leave it running while managing keys. Device administration is available only through the local executable.
 
 ### Connect a device
 
-1. Use a distinct name for each browser or desktop installation. From the directory containing the development binary, run the following command.
+1. Use a distinct name for each browser or desktop installation. From the directory containing the server binary, run the following command.
 
    ```sh
    ./polka-server --device add "Phone" --output "$HOME/polka-phone.key"
@@ -145,7 +145,7 @@ Use a separate SSH tunnel with local port `37844` and server port `37843`. Sign 
 
 Choose **Settings → Backup → Save ZIP** before updating the server and clients. The backup includes attachments and covers and excludes access keys. Keep the unencrypted archive private. Polka 1.4 uses SQLite schema 3 and writes ZIP format 3. It can also restore formats 1 and 2. A 1.3 reader skips the optional board completion marks added in 1.4.
 
-The development server migrates SQLite to schema 4 when you open the library normally. Upgrade every receiving device first. The development build reads ZIP formats 1–4 and keeps writing format 3 where possible. Tags, board directions and links, high-precision geometry or folders, study lists or boards in Trash require format 4. Older builds cannot open a migrated database or restore a format 4 archive. After a restore or library replacement, ask agents to read the new library ID and versions. MCP access, client settings, retry records and board history stay local.
+The 1.5 server migrates SQLite to schema 4 when you open the library normally. Upgrade every receiving device first. Polka 1.5 reads ZIP formats 1–4 and keeps writing format 3 where possible. Tags, board directions and links, high-precision geometry or folders, study lists or boards in Trash require format 4. Older builds cannot open a migrated database or restore a format 4 archive. After a restore or library replacement, ask agents to read the new library ID and versions. MCP access, client settings, retry records and board history stay local.
 
 If another client saves a different version of a board, choose **Save a copy** to keep your edits or **Open from library** to load the server’s version. Keep the tab open until Polka confirms the save. If space is available, Polka keeps a local draft in your browser profile.
 
@@ -153,7 +153,7 @@ If another client saves a different version of a board, choose **Save a copy** t
 
 Configure the agent client on the library host to start the matching `polka-server --mcp` executable as the library owner. Use the same `POLKA_DATA` as the service. Start the regular server once first to create or migrate the profile. The client communicates over standard input and output. A browser connection or SSH tunnel on another computer does not change which library a local MCP process opens.
 
-In the development build, the owner sets **Settings → Agents · MCP → Library access**. Existing restrictions survive migration. Plain `--mcp` allows at most reading and adding. Use `--mcp --read-only` for inspection, including with 1.4. Editing requires both owner approval and `--mcp --access read_write`. Trash, board version recovery and tag merging require **Full access** and `--mcp --access full`. Refresh the client’s tool list after a change. Check `library_overview.access` before writing.
+In Polka 1.5, the owner sets **Settings → Agents · MCP → Library access**. Existing restrictions survive migration. Plain `--mcp` allows at most reading and adding. Use `--mcp --read-only` for inspection, including with 1.4. Editing requires both owner approval and `--mcp --access read_write`. Trash, board version recovery and tag merging require **Full access** and `--mcp --access full`. Refresh the client’s tool list after a change. Check `library_overview.access` before writing.
 
 Keep the service reachable on loopback for writes while it owns the library. Polka checks the session and the required permission on its private local route. Keep `polka-mcp.session` and every key file private. No public MCP endpoint, sign-in key or device key is needed in the client configuration. When the service is stopped, MCP can still read the existing database and takes the instance lock for each write. To disable access, choose **Off** in the owner settings. See the [MCP guide](MCP.md) for the tool reference, previews and recovery.
 
