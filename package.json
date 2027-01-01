@@ -26,7 +26,7 @@
     "test:context": "node tests/context.mjs && node tests/sidebar-context.mjs && node tests/board-context.mjs && node tests/detail-context.mjs",
     "test:agents": "node tests/agents.mjs",
     "test:folder": "node tests/folder.mjs",
-    "test:boards": "node tests/boards.mjs && node tests/board-sync.mjs && node tests/board-theme.mjs && node tests/board-directory.mjs && node tests/board-images.mjs && node tests/board-focus.mjs && node tests/board-motion.mjs && node tests/board-find.mjs && node tests/board-directions.mjs && node tests/board-links.mjs && node tests/board-backlinks.mjs && node tests/board-hotkeys.mjs && node tests/board-background.mjs && node tests/board-trash.mjs",
+    "test:boards": "node tests/boards.mjs && node tests/board-input.mjs && node tests/board-sync.mjs && node tests/board-theme.mjs && node tests/board-directory.mjs && node tests/board-images.mjs && node tests/board-focus.mjs && node tests/board-motion.mjs && node tests/board-find.mjs && node tests/board-directions.mjs && node tests/board-links.mjs && node tests/board-backlinks.mjs && node tests/board-hotkeys.mjs && node tests/board-background.mjs && node tests/board-trash.mjs",
     "test:shelf": "node tests/shelf.mjs && node tests/folder-view.mjs && node tests/gallery.mjs && node tests/shelf-images.mjs && node tests/inbox-keys.mjs && node tests/tag-ui.mjs && node tests/tag-color.mjs && node tests/group-trash.mjs && node tests/trash-layout.mjs && node tests/motion-shelf.mjs",
     "test:rust": "cargo test --locked --release --no-default-features --lib --manifest-path src-tauri/Cargo.toml",
     "test:browser": "npm run test:server && npm run test:client",

@@ -1,0 +1,84 @@
+import { useEffect, useEffectEvent, type RefObject } from 'react'
+import { useReactFlow, type Viewport } from '@xyflow/react'
+
+// A 12,000 px board needs less than 4% to show both ends on a phone.
+export const minZoom = 0.001
+export const maxZoom = 3.5
+
+// React Flow handles pixel scrolling, pinch via Ctrl+wheel and direct touch.
+// Line/page wheels and WebKit's desktop GestureEvents need a separate zoom path.
+export function useBoardGestures(surface: RefObject<HTMLDivElement | null>, manual: () => void) {
+  const flow = useReactFlow()
+  const current = useEffectEvent(() => flow.getViewport())
+  const move = useEffectEvent((next: Viewport) => {
+    manual()
+    void flow.setViewport(next)
+  })
+
+  useEffect(() => {
+    const area = surface.current
+    if (!area) return
+    const canvas = (event: Event) => {
+      const target = event.target
+      if (!(target instanceof Element) || target.closest('.nowheel, [inert]')) return
+      return target.closest('.react-flow, .paint-layer')
+    }
+    const anchor = (element: Element, event: MouseEvent) => {
+      const rect = element.getBoundingClientRect()
+      const x = Number.isFinite(event.clientX) ? event.clientX - rect.left : rect.width / 2
+      const y = Number.isFinite(event.clientY) ? event.clientY - rect.top : rect.height / 2
+      const initial = current()
+      return (scale: number) => {
+        if (!Number.isFinite(scale) || scale <= 0) return
+        const zoom = Math.max(minZoom, Math.min(initial.zoom * scale, maxZoom))
+        move({
+          x: x - (x - initial.x) * (zoom / initial.zoom),
+          y: y - (y - initial.y) * (zoom / initial.zoom),
+          zoom,
+        })
+      }
+    }
+
+    let pinch: ReturnType<typeof anchor> | undefined
+    function wheel(event: WheelEvent) {
+      const element = canvas(event)
+      if (!element) return
+      const paint = element.classList.contains('paint-layer')
+      if (!paint && !pinch && (event.ctrlKey || event.deltaMode === 0 || !event.deltaY)) return
+      event.preventDefault()
+      event.stopPropagation()
+      if (pinch) return
+      // The drawing overlay sits above the React Flow renderer.
+      if (paint && !event.ctrlKey && event.deltaMode === 0) {
+        const { x, y, zoom } = current()
+        move({ x: x - event.deltaX, y: y - event.deltaY, zoom })
+        return
+      }
+      const rate = event.deltaMode === 0 ? 0.02 : event.deltaMode === 1 ? 0.05 : 1
+      anchor(element, event)(2 ** (-event.deltaY * rate))
+    }
+    function start(event: Event) {
+      const element = canvas(event)
+      if (!element || matchMedia('(pointer: coarse)').matches) return
+      event.preventDefault()
+      pinch = anchor(element, event as MouseEvent)
+    }
+    function change(event: Event) {
+      if (!pinch) return
+      event.preventDefault()
+      pinch((event as Event & { scale: number }).scale)
+    }
+    function end(event: Event) {
+      if (pinch) event.preventDefault()
+      pinch = undefined
+    }
+    const controller = new AbortController()
+    const options = { capture: true, passive: false, signal: controller.signal }
+    area.addEventListener('wheel', wheel, options)
+    area.addEventListener('gesturestart', start, options)
+    window.addEventListener('gesturechange', change, options)
+    window.addEventListener('gestureend', end, options)
+    window.addEventListener('blur', end, options)
+    return () => controller.abort()
+  }, [surface])
+}
