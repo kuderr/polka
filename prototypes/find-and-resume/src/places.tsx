@@ -1,34 +1,14 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
-import {
-  Check,
-  Folder,
-  Inbox,
-  Library,
-  PanelLeft,
-  Pin,
-  Presentation,
-  Search,
-  SquarePlus,
-  X,
-} from 'lucide-react'
-import { images, matches, places, project, root, type Material } from './data'
+import { Check, History, PanelLeft, Pin, Plus, Search, SquarePlus, X } from 'lucide-react'
+import { images, macStudy, matches, places, project, root } from './data'
 import { Button, Dialog, Empty, Icon, useKey, useLab } from './ui'
 import { limit, original, track, Zoom } from './picture'
+import { Glyph, PlacePicker, type Place } from './place-picker'
 
-type Place = { key: string; name: string; board: boolean; items: Material[] }
 const blank = (key: string) => ({ key, query: '', selected: '', lens: original })
 type Tab = ReturnType<typeof blank>
 type Open = 'here' | 'new' | 'background'
-function Glyph({ place }: { place: Place }) {
-  const Icon = place.board
-    ? Presentation
-    : place.name === root
-      ? Library
-      : place.name === 'Входящие'
-        ? Inbox
-        : Folder
-  return <Icon />
-}
+type Closed = { tab: Tab; position: number; offset: number }
 
 // Tabs keep lightweight view state. Only the active destination renders its contents.
 export function Places() {
@@ -51,11 +31,15 @@ export function Places() {
   const [views, setViews] = useState<Tab[]>([blank(first)])
   const [history, remember] = useState([first])
   const [drawer, openDrawer] = useState(false)
+  const [picking, pick] = useState(false)
+  const [closed, setClosed] = useState<Closed[]>([])
   const tabs = views.filter((t) => find(t.key))
   if (!tabs.length) tabs.push(blank(first))
   const active = history.find((k) => tabs.some((t) => t.key === k)) ?? tabs[0].key
   const tab = tabs.find((t) => t.key === active)!
   const place = find(active)!
+  const recent = closed.filter((c) => find(c.tab.key) && !tabs.some((t) => t.key === c.tab.key))
+  const previous = recent.length ? find(recent[0].tab.key) : undefined
   const options = place.items.filter((m) => matches(m, tab.query))
   const selected = options.find((m) => m.id === tab.selected)
   const strip = useRef<HTMLDivElement>(null)
@@ -67,17 +51,23 @@ export function Places() {
   function update(patch: Partial<Tab>) {
     setViews(tabs.map((t) => (t === tab ? { ...t, ...patch } : t)))
   }
+  function savePosition() {
+    if (viewport.current) offsets.current.set(active, viewport.current.scrollTop)
+  }
   function visit(key: string, mode: Open = 'here') {
+    savePosition()
     const existing = tabs.some((t) => t.key === key)
     if (!existing) {
+      setClosed(recent.filter((c) => c.tab.key !== key))
       if (mode === 'here') {
         offsets.current.delete(active)
         setViews(tabs.map((t) => (t.key === active ? blank(key) : t)))
       } else setViews([...tabs, blank(key)])
     }
     openDrawer(false)
+    pick(false)
     if (mode === 'background' && !existing) return
-    if (mode === 'new' && key !== active) focusTab.current = true
+    if (mode === 'new') focusTab.current = true
     remember([
       key,
       ...history.filter(
@@ -88,9 +78,25 @@ export function Places() {
   function close(key: string, keyboard = false) {
     if (tabs.length === 1) return
     focusTab.current = keyboard
+    const position = tabs.findIndex((t) => t.key === key)
+    const offset = (key === active ? viewport.current?.scrollTop : undefined) ?? offsets.current.get(key) ?? 0
+    setClosed([{ tab: tabs[position], position, offset }, ...recent].slice(0, 10))
     offsets.current.delete(key)
     setViews(tabs.filter((t) => t.key !== key))
     remember(history.filter((k) => k !== key))
+  }
+  function restore() {
+    if (!previous) return
+    savePosition()
+    const [{ tab, position, offset }, ...rest] = recent
+    const items = [...tabs]
+    items.splice(position, 0, tab)
+    offsets.current.set(tab.key, offset)
+    setViews(items)
+    remember([tab.key, ...history.filter((key) => key !== tab.key)])
+    setClosed(rest)
+    focusTab.current = true
+    pick(false)
   }
   useLayoutEffect(() => {
     const button = strip.current?.querySelector<HTMLButtonElement>('[aria-selected=true]')
@@ -100,7 +106,7 @@ export function Places() {
       target?.focus({ preventScroll: true })
       focusTab.current = false
     }
-  }, [active, tabs.length])
+  }, [active, tabs.length, picking])
   useLayoutEffect(() => {
     if (viewport.current) viewport.current.scrollTop = offsets.current.get(active) ?? 0
   }, [active])
@@ -193,6 +199,31 @@ export function Places() {
     update({ lens: { ...tab.lens, delta: { x: limit(x, -0.45, 0.45), y: limit(y, -0.45, 0.45) } } })
   const { zoom, delta } = tab.lens
   const pin = () => openReference(place.board ? { board: place.name, item: selected } : { item: selected })
+  const controls = (
+    <div className="tabtools">
+      {previous && (
+        <Icon
+          data-place-action="restore"
+          label="Вернуть закрытую вкладку"
+          title={'Вернуть «' + previous.name + '»' + (macStudy ? ' · ⇧⌘T' : '')}
+          aria-keyshortcuts={macStudy ? 'Meta+Shift+T' : undefined}
+          onClick={restore}
+        >
+          <History />
+        </Icon>
+      )}
+      <Icon
+        data-place-action="new"
+        label="Новая вкладка"
+        aria-haspopup="dialog"
+        title={macStudy ? 'Новая вкладка · ⌘T' : 'Новая вкладка'}
+        aria-keyshortcuts={macStudy ? 'Meta+T' : undefined}
+        onClick={() => pick(true)}
+      >
+        <Plus />
+      </Icon>
+    </div>
+  )
   return (
     <div className="panel places">
       <aside className="placestree">
@@ -204,40 +235,53 @@ export function Places() {
       </aside>
       <div className="placebody">
         {tabs.length > 1 && (
-          <div className="placetabs" ref={strip} role="tablist" aria-label="Открытые места">
-            {tabs.map(({ key }, i) => {
-              const p = find(key)!
-              return (
-                <div key={key} className={'placetab' + (active === key ? ' active' : '')} role="presentation">
-                  <button
-                    type="button"
-                    role="tab"
-                    id={'location-' + i}
-                    aria-selected={active === key}
-                    aria-controls="place-panel"
-                    tabIndex={active === key ? 0 : -1}
-                    title={p.name}
-                    onClick={() => visit(key)}
-                    onKeyDown={(e) => onTabKey(e, key)}
-                    onMouseDown={(e) => {
-                      if (e.button === 1) e.preventDefault()
-                    }}
-                    onAuxClick={(e) => {
-                      if (e.button === 1) {
-                        e.preventDefault()
-                        close(key)
-                      }
-                    }}
+          <div className="tabrail">
+            <div className="placetabs" ref={strip} role="tablist" aria-label="Открытые места">
+              {tabs.map(({ key }, i) => {
+                const p = find(key)!
+                return (
+                  <div
+                    key={key}
+                    className={'placetab' + (active === key ? ' active' : '')}
+                    role="presentation"
                   >
-                    <Glyph place={p} />
-                    <span>{p.name}</span>
-                  </button>
-                  <Icon label={'Закрыть вкладку · ' + p.name} onClick={(e) => close(key, e.detail === 0)}>
-                    <X />
-                  </Icon>
-                </div>
-              )
-            })}
+                    <button
+                      type="button"
+                      role="tab"
+                      id={'location-' + i}
+                      aria-selected={active === key}
+                      aria-controls="place-panel"
+                      tabIndex={active === key ? 0 : -1}
+                      title={p.name}
+                      onClick={() => visit(key)}
+                      onKeyDown={(e) => onTabKey(e, key)}
+                      onMouseDown={(e) => {
+                        if (e.button === 1) e.preventDefault()
+                      }}
+                      onAuxClick={(e) => {
+                        if (e.button === 1) {
+                          e.preventDefault()
+                          close(key)
+                        }
+                      }}
+                    >
+                      <Glyph place={p} />
+                      <span>{p.name}</span>
+                    </button>
+                    <Icon
+                      data-place-action={active === key ? 'close' : undefined}
+                      label={'Закрыть вкладку · ' + p.name}
+                      title={'Закрыть вкладку · ' + p.name + (active === key && macStudy ? ' · ⌘W' : '')}
+                      aria-keyshortcuts={active === key && macStudy ? 'Meta+W' : undefined}
+                      onClick={(e) => close(key, e.detail === 0)}
+                    >
+                      <X />
+                    </Icon>
+                  </div>
+                )
+              })}
+            </div>
+            {controls}
           </div>
         )}
         <section
@@ -286,6 +330,7 @@ export function Places() {
                 <Pin />
               </Icon>
             )}
+            {tabs.length === 1 && controls}
           </header>
           {place.board ? (
             <div
@@ -366,6 +411,17 @@ export function Places() {
           )}
         </section>
       </div>
+      {picking && (
+        <PlacePicker
+          places={all}
+          open={tabs.map((t) => t.key)}
+          active={active}
+          previous={previous?.name}
+          restore={restore}
+          choose={(key) => visit(key, 'new')}
+          cancel={() => pick(false)}
+        />
+      )}
       {drawer && (
         <Dialog title="Папки и доски" close={() => openDrawer(false)} className="placedrawer">
           {nav}

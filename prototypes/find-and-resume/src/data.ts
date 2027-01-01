@@ -10,6 +10,7 @@ export const {
   duration: number
   plan: string
 }
+export const macStudy = 'polkaMacStudy' in window
 export const project = 'Свет и атмосфера'
 export const root = 'Вся библиотека'
 export const places = [project, 'Референсы', 'Материалы', 'Входящие']
@@ -238,7 +239,9 @@ export const scenes = [
   {
     id: 'tabs',
     name: 'Вкладки',
-    hint: '«+» рядом с папкой или доской открывает вкладку. Вернись к тому же поиску или месту на доске.',
+    hint: macStudy
+      ? '⌘T — выбрать папку или доску. ⌘W — закрыть вкладку. ⇧⌘T — вернуть её.'
+      : 'Нажми «+», чтобы выбрать папку или доску. После закрытия вкладки рядом появится кнопка возврата.',
   },
 ] as const
 export type Scene = (typeof scenes)[number]['id']

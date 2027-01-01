@@ -26,6 +26,7 @@ import {
 } from 'lucide-react'
 import {
   download,
+  macStudy,
   library,
   images,
   plan,
@@ -521,7 +522,7 @@ const roadmap = [
   [
     'Эксперимент',
     'Вкладки папок и досок',
-    'Открыть второе место рядом. Вернуться к прежнему поиску, выделению и масштабу без повторной настройки.',
+    'Через + выбери папку или доску. Закрой вкладку и верни её со своим поиском, выделением и масштабом.',
     'tabs',
   ],
 ] as const
@@ -546,10 +547,12 @@ function Plan({ go, close }: { go: (id: Scene) => void; close: () => void }) {
       </div>
       <div className="dialogactions">
         <span className="microcopy">Предложение для обсуждения</span>
-        <button className="button primary" onClick={() => download('Polka-plan.md', plan)}>
-          <FileDown />
-          Скачать план (EN)
-        </button>
+        {!macStudy && (
+          <button className="button primary" onClick={() => download('Polka-plan.md', plan)}>
+            <FileDown />
+            Скачать план (EN)
+          </button>
+        )}
       </div>
     </Dialog>
   )

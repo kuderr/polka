@@ -5,7 +5,18 @@ import { fresh, launch } from './helpers.mjs'
 // Render the review illustrations from sample content in disposable contexts.
 const browser = await launch()
 try {
-  for (const scene of ['search', 'reader', 'menu', 'look', 'picker', 'tabs', 'compare', 'ocr', 'smart']) {
+  for (const scene of [
+    'search',
+    'reader',
+    'menu',
+    'look',
+    'picker',
+    'newtab',
+    'tabs',
+    'compare',
+    'ocr',
+    'smart',
+  ]) {
     const theme = ['look', 'picker', 'reader', 'ocr'].includes(scene) ? 'dark' : 'light'
     const { ctx, page, open, btn, errors } = await fresh(
       browser,
@@ -13,7 +24,7 @@ try {
       scene === 'compare' ? 900 : 780,
       theme
     )
-    await open(scene === 'picker' ? 'look' : scene === 'compare' ? 'tabs' : scene)
+    await open(scene === 'picker' ? 'look' : ['compare', 'newtab'].includes(scene) ? 'tabs' : scene)
     if (scene === 'reader') {
       await btn('Следующая страница').click()
       await btn('Увеличить').click()
@@ -36,6 +47,13 @@ try {
     if (scene === 'picker') {
       await page.locator('.look .primary').click()
       await btn('Выбрать доску или материал').click()
+    }
+    if (scene === 'newtab') {
+      await page.locator('.placebar input').fill('туман')
+      await btn('Открыть в новой вкладке · Разбор освещения').click()
+      await btn('Открыть в новой вкладке · Референсы').click()
+      await btn('Закрыть вкладку · Референсы').click()
+      await btn('Новая вкладка').click()
     }
     if (scene === 'tabs' || scene === 'compare') {
       await page.locator('.placebar input').fill('туман')

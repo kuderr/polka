@@ -25,7 +25,7 @@ import {
   Trash2,
   Undo2,
 } from 'lucide-react'
-import { byTitle, download, findMaterial, images, places, tags } from './data'
+import { byTitle, macStudy, download, findMaterial, images, places, tags } from './data'
 import { Button, Crumb, Dialog, Tags, editing, modified, useKey, useLab } from './ui'
 const variants = ['Группы', 'Частые', 'В 1.5.2']
 const kind = ['Действия по смыслу', 'Быстрые действия', 'Меню 1.5.2']
@@ -405,7 +405,7 @@ export function Menus() {
                   <Copy />
                   Выделить текст
                 </Button>
-                {modal === 'save' && (
+                {modal === 'save' && !macStudy && (
                   <Button className="primary" onClick={() => download('Lumen.md', md)}>
                     <Download />
                     Сохранить .md

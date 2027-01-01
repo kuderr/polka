@@ -43,7 +43,7 @@ const run = async (w, h, theme) => {
     const issues = await page.evaluate(() => {
       const v = []
       for (const el of document.querySelectorAll(
-        'body,.lab,.window,.panel,.appbar,.labhead,.labfoot,.readheader,.readerbody,.photofoot,.dragfoot,.seg,.smarttitle,.smartbody,.dialog[open],.smartgrid,.menustage,.filters,.cardcommands,.canvas,.ocrbody,.toast,.listrow,.sourcefield,.findbox,.refwindow,.refpicker,.refrow,.placepanel,.placebar,.placetab'
+        'body,.lab,.window,.panel,.appbar,.labhead,.labfoot,.readheader,.readerbody,.photofoot,.dragfoot,.seg,.smarttitle,.smartbody,.dialog[open],.smartgrid,.menustage,.filters,.cardcommands,.canvas,.ocrbody,.toast,.listrow,.sourcefield,.findbox,.refwindow,.refpicker,.refrow,.placepanel,.placebar,.placetab,.tabrail,.placepicker,.placechoices,.placechoice,.placeundo'
       )) {
         if (!el.offsetWidth) continue
         if (el.scrollWidth > el.clientWidth + 3)
@@ -234,14 +234,89 @@ const run = async (w, h, theme) => {
     await check(focusIs(where), 'closing the reference does not steal focus on the next frame')
     await where.fill('туман')
     await click(l('.placegrid button').first())
-    await openPlace(board)
+    const newTab = btn('Новая вкладка')
+    const plusPosition = () => newTab.evaluate((button) => Math.round(button.getBoundingClientRect().right))
+    const initialPlus = await plusPosition()
+    const restore = btn('Вернуть закрытую вкладку')
+    const chooser = l('.placepicker input')
+    const choices = l('.placechoice')
+    equal(await restore.count(), 0, 'no history control until a tab closes')
+    await check(
+      page.evaluate(() =>
+        ['KeyT', 'KeyW', 'Shift+KeyT'].every((combo) =>
+          ['ctrlKey', 'metaKey'].every((mod) =>
+            document.activeElement.dispatchEvent(
+              new KeyboardEvent('keydown', {
+                bubbles: true,
+                cancelable: true,
+                [mod]: true,
+                code: combo.split('+').pop(),
+                shiftKey: combo.includes('Shift'),
+              })
+            )
+          )
+        )
+      ),
+      'web study leaves browser shortcuts alone'
+    )
+    await newTab.press('Enter')
+    equal(await choices.count(), 8, 'all sample folders and boards in one place')
+    await check(
+      mobile ? l('.placepicker').isVisible() : focusIs(chooser),
+      'open searchable chooser without a blank tab'
+    )
+    await view('new-tab')
+    const pickerTop = () =>
+      chooser.evaluate(async (input) => {
+        await Promise.all(
+          input
+            .closest('dialog')
+            .getAnimations()
+            .map((a) => a.finished)
+        )
+        return Math.round(input.getBoundingClientRect().top)
+      })
+    const startY = await pickerTop()
+    await chooser.fill('Нет такой доски')
+    await chooser.press('Enter')
+    equal(await choices.count(), 0, 'empty result keeps chooser open')
+    await check(l('.placepicker .empty').isVisible(), 'empty chooser offers another search')
+    equal(await pickerTop(), startY, 'search box stays in place for empty results')
+    await chooser.press('Escape')
+    await l('.placepicker').waitFor({ state: 'hidden' })
+    equal(await visibleTabs.count(), 0, 'Escape leaves single place alone')
+    await check(focusIs(newTab), 'cancel restores invoking control')
+    equal(await where.inputValue(), 'туман', 'cancel preserves folder query')
+    equal(await l('.placegrid button[aria-pressed=true]').count(), 1, 'cancel preserves selection')
+    await click(newTab)
+    await click(l('.placefilter .reftabs button').nth(1))
+    equal(await choices.count(), 5, 'folders filter')
+    await click(l('.placefilter .reftabs button').nth(2))
+    equal(await choices.count(), 3, 'boards filter')
+    await chooser.press('ArrowDown')
+    equal(await l('.placechoice[aria-selected=true] span').innerText(), board, 'arrows move through choices')
+    await check(focusIs(chooser), 'arrows keep text input active')
+    await chooser.fill('  ОСВЕЩЕНИЯ ')
+    equal(await choices.count(), 1, 'case-insensitive fragment')
+    equal(await pickerTop(), startY, 'filtering keeps the chooser input in place')
+    await chooser.evaluate((el) =>
+      el.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', isComposing: true, bubbles: true, cancelable: true })
+      )
+    )
+    await check(chooser.isVisible(), 'composition confirmation does not open a place')
+    await chooser.press('Enter')
     equal(await visibleTabs.count(), 2, 'second place opens the strip')
+    await check(focusIs(location(board)), 'focus newly created tab')
     await click(l('.placecanvas .icon').last())
     await l('.placecanvas').press('ArrowRight')
     const transform = await l('.placecamera').evaluate((el) => el.style.transform)
     await openPlace('Референсы')
     equal(await visibleTabs.count(), 3, 'three destinations')
-    await openPlace(project, false)
+    await click(newTab)
+    await chooser.fill('атмосфера')
+    await check(l('.placechoice small').getByText('Уже открыта').isVisible(), 'marks open places')
+    await click(choices.first())
     equal(await visibleTabs.count(), 3, 'revisit reuses tab')
     equal(await where.inputValue(), 'туман', 'per-tab search')
     equal(await l('.placegrid button[aria-pressed=true]').count(), 1, 'per-tab selection')
@@ -250,6 +325,7 @@ const run = async (w, h, theme) => {
     await check(focusIs(location(board)), 'arrow navigation keeps focus on active tab')
     equal(await l('.placecamera').evaluate((el) => el.style.transform), transform, 'per-board camera')
     equal(await l('.placecanvas .zoomlabel').innerText(), '125%', 'per-board zoom')
+    equal(await plusPosition(), initialPlus, 'new tab button stays aligned with three tabs')
     await view('three-tabs')
     await click('Закрепить доску')
     equal(await l('.refboard button').count(), 2, 'board in floating window')
@@ -263,6 +339,34 @@ const run = async (w, h, theme) => {
     await click('Закрыть вкладку · Референсы')
     equal(await visibleTabs.count(), 0, 'strip disappears with one place left')
     equal(await l('.placecanvas .zoomlabel').innerText(), '125%', 'closing sibling preserves view')
+    await click(newTab)
+    equal(await plusPosition(), initialPlus, 'reopen control does not move new tab button')
+    await view('new-tab-with-history')
+    await check(
+      l('.placeundo').getByText('Референсы', { exact: false }).isVisible(),
+      'chooser names the last closed tab'
+    )
+    await click(l('.placeundo'))
+    equal(
+      await location('Референсы').getAttribute('aria-selected'),
+      'true',
+      'reopen last closed sibling first'
+    )
+    await click(restore)
+    equal(await location(project).getAttribute('aria-selected'), 'true', 'reopen prior closed tab')
+    equal(await visibleTabs.first().innerText(), project, 'reopened at original position')
+    equal(await where.inputValue(), 'туман', 'restore folder query')
+    equal(await l('.placegrid button[aria-pressed=true]').count(), 1, 'restore folder selection')
+    equal(await restore.count(), 0, 'no extra history entries')
+    await click('Закрыть вкладку · ' + board)
+    await click(restore)
+    equal(
+      await l('.placecamera').evaluate((el) => el.style.transform),
+      transform,
+      'restore board camera and zoom'
+    )
+    await click('Закрыть вкладку · ' + project)
+    await click('Закрыть вкладку · Референсы')
     await openPlace('Вся библиотека', false)
     const offset = await l('.placegrid').evaluate((el) => {
       el.scrollTop = 168
@@ -272,6 +376,19 @@ const run = async (w, h, theme) => {
     await openPlace(board)
     await click(location('Вся библиотека'))
     equal(await l('.placegrid').evaluate((el) => el.scrollTop), offset, 'per-folder scroll')
+    await location('Вся библиотека').press('Delete')
+    await restore.press('Enter')
+    equal(await l('.placegrid').evaluate((el) => el.scrollTop), offset, 'restore scroll on reopen')
+    await click('Закрыть вкладку · ' + board)
+    await openPlace(board)
+    await click(restore)
+    equal(await location(board).count(), 1, 'manual open invalidates an older restore for the same place')
+    equal(
+      await location('Референсы').getAttribute('aria-selected'),
+      'true',
+      'older closed place remains available'
+    )
+    await click(location('Вся библиотека'))
     if (!mobile && engine !== 'webkit') {
       const switchTo = page
         .getByRole('navigation', { name: 'Папки и доски' })

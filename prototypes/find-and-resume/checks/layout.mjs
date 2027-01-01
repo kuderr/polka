@@ -42,23 +42,31 @@ try {
     'ocr',
     'smart',
     'tabs',
+    'newtab',
+    'reopen',
     'three',
     'camera',
     'both',
   ]) {
-    const places = ['three', 'camera', 'both'].includes(name)
+    const places = ['newtab', 'reopen', 'three', 'camera', 'both'].includes(name)
     await open(
       name === 'pin' ? 'look' : ['picker', 'boardref'].includes(name) ? 'menu' : places ? 'tabs' : name
     )
     if (name === 'pin') await page.locator('.look .primary').click()
     if (['picker', 'boardref'].includes(name)) await page.keyboard.press('Shift+q')
     if (name === 'boardref') await page.locator('.refrow').nth(1).click()
-    if (places) {
+    if (places && name !== 'newtab') {
       for (const title of ['Разбор освещения', 'Референсы'])
         await page.getByRole('button', { name: 'Открыть в новой вкладке · ' + title }).click()
       if (name !== 'three') await page.getByRole('tab', { name: 'Разбор освещения' }).click()
       if (name === 'both') await page.getByRole('button', { name: 'Закрепить доску' }).click()
     }
+    if (name === 'reopen') {
+      await page.getByRole('button', { name: 'Закрыть вкладку · Разбор освещения' }).click()
+      await page.getByRole('button', { name: 'Закрыть вкладку · Референсы' }).click()
+    }
+    if (['newtab', 'reopen'].includes(name))
+      await page.getByRole('button', { name: 'Новая вкладка', exact: true }).click()
     for (const [width, height] of sizes) {
       await page.setViewportSize({ width, height })
       await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
@@ -69,7 +77,7 @@ try {
       const problems = await page.evaluate(() => {
         const r = []
         for (const n of document.querySelectorAll(
-          'body,.lab,.window,.panel,.appbar,.labhead,.labfoot,.readheader,.readerbody,.photofoot,.dragfoot,.seg,.smarttitle,.smartbody,.dialog[open],.smartgrid,.menustage,.filters,.cardcommands,.canvas,.ocrbody,.docarea,.scope,.resulttitle,.examplequeries,.resultnav,.zoomset,.ocrnote,.simcontrols,.mobileNav,.labtabs,.smartgrid button,.paperheading,.refwindow,.refpicker,.refrow,.reftabs,.refboard,.placepanel,.placebar,.placetree,.placesnav,.placetab,.placebody,.placegrid,.placerow'
+          'body,.lab,.window,.panel,.appbar,.labhead,.labfoot,.readheader,.readerbody,.photofoot,.dragfoot,.seg,.smarttitle,.smartbody,.dialog[open],.smartgrid,.menustage,.filters,.cardcommands,.canvas,.ocrbody,.docarea,.scope,.resulttitle,.examplequeries,.resultnav,.zoomset,.ocrnote,.simcontrols,.mobileNav,.labtabs,.smartgrid button,.paperheading,.refwindow,.refpicker,.refrow,.reftabs,.refboard,.placepanel,.placebar,.placetree,.placesnav,.placetab,.placebody,.placegrid,.placerow,.placepicker,.placefilter,.placechoices,.placechoice,.placeundo,.tabtools,.tabrail'
         )) {
           if (!n.offsetWidth) continue
           if (n.scrollWidth > n.clientWidth + 3)

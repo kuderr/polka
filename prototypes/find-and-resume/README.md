@@ -30,12 +30,32 @@ On a wide screen, use the tabs above the example. On a narrow screen, open the s
 
 ## Comparing a folder with a board
 
-1. Open **Вкладки**. With one destination there is no tab strip. Search for `туман` in Свет и атмосфера and select the forest card. On a small screen open the folder panel at the upper left.
-2. Hover or focus the Разбор освещения row and use its **+** button. On touch the button is already visible. The same row supports Ctrl/Command+Enter. A modified click (Ctrl or Command) or middle click opens a background tab. Selecting an existing destination reuses it. Ordinary navigation replaces the current destination.
-3. Pan by dragging the board background or using the arrows while it has focus. Change the zoom. Open Референсы in another tab. Return to the board and check the same view. Only the active destination renders its contents.
-4. Pin the board with the pin in its heading. Return to the first folder. The query and selected card remain. The floating view stays available. A tab's × closes that view only. In the strip try arrows, Home, End and Delete. With one place left the strip disappears.
+1. Open **Вкладки**. With one destination the tab strip stays hidden. Search for `туман` in Свет и атмосфера and select the forest card.
+2. Press **+** near the upper right. Type `освещения` and press Enter. Try ↑ and ↓, or filter by Папки or Доски. Escape cancels the choice. Open destinations are marked and reused.
+3. Pan the board by dragging the background or using the arrows while it has focus. Zoom to 125%. Open Референсы in another tab. Return to the board and check the same view. Only the active destination renders its contents.
+4. Pin the board from its heading. Return to the first folder. The query and selected card remain. The floating view stays available.
+5. Close a tab with × or Delete. The last used place returns. Close another tab to hide the strip. Use the history button beside **+** twice to restore both tabs in reverse order. Check the original positions, query, selection, scroll and camera. The picker also names the most recently closed tab.
+
+The tree still supports ordinary navigation in place. Hover or focus a row to reveal its own **+**. On a small screen open the folder panel first. Touch shows the button directly. Ctrl/Command+Enter opens the row in a new tab. A modified click (Ctrl or Command) or middle click opens it in the background. Use arrows, Home or End in the strip.
+
+![Chooser with open destinations and an action to restore the last closed folder](images/newtab.jpg)
 
 ![Two folders and one board open, with the lighting board active](images/tabs.jpg)
+
+### Try the macOS shortcuts
+
+The optional [AppKit window](macos/Study.swift) loads the same local HTML in a nonpersistent WKWebView and starts at **Вкладки**. Run from the repository root with Xcode and Swift 6. The script builds and ad hoc signs a local review app under `build/find-and-resume/`. It leaves the installed Polka app alone.
+
+```sh
+sh prototypes/find-and-resume/macos/build.sh --check
+sh prototypes/find-and-resume/macos/build.sh --open
+```
+
+- **⌘T** opens the picker. Search immediately. Escape or **⌘W** cancels without losing the previous query.
+- **⌘W** closes the current tab. With only one place left, it closes the window. **⇧⌘T** reopens the window or the most recently closed tab. **⌘Q** ends the session.
+- The [menu commands](macos/commands.js) activate the same controls as the pointer. The HTML leaves the browser’s own tab keys intact. Use the browser for the Markdown downloads. The desktop study has no download handler.
+
+The [macOS check](macos/Check.swift) sends local key equivalents to this app's menu and checks the resulting views. It exercises the three shortcuts, composition guard, dismissal, restored input focus, folder query and selection, board zoom, window state and opening from another scene. It runs offscreen and checks the last-window decision without closing a visible window. The check ran on macOS 26.7.3 arm64 with Swift 6.4.4. Physical keyboards, other desktop systems and Tauri integration still need separate testing.
 
 ## Choosing a reference without leaving the task
 
@@ -68,7 +88,8 @@ The demo stays in the active browser tab. It registers no system shortcuts. The 
 | --- | --- |
 | Switching studies discarded temporary work. | Keep queries, occurrences, selection and new examples across scenes. Pause hidden video. Explain when reading progress or filters survive only in memory. |
 | The reference only showed the current preview. Escape could get stuck on the opacity slider. | Invoke from any scene, choose a board or material, resize and browse without changing the underlying selection. Escape works from the slider. |
-| Repeated folder and board visits required rebuilding the previous view. | Try optional tabs with independent folder and board state. Close a tab to return to the last used place. |
+| Repeated folder and board visits required rebuilding the previous view. | Keep one lightweight view per open place. Restore a closed view without repeating the search. |
+| Opening a tab required finding the row first. Filtering moved the search box by up to 157 pixels at 360 × 740. | Keep **+** in reach, filter the library in place and preserve the search field position as results change. |
 | Narrow search controls included a 20-pixel high scope selector and 26-pixel wide arrows. | The selector is 44 pixels high. Primary reading arrows and clear controls are 40 × 44 pixels at 360 pixels wide. |
 | The plan combined two search tasks. | The plan names each of the ten ideas separately and includes a comparison of the UI and MCP. |
 
@@ -86,6 +107,7 @@ Run the following from the repository root with Node 24.13 or newer. The command
 ```sh
 npm ci
 node node_modules/typescript/bin/tsc --project prototypes/find-and-resume
+node --no-experimental-webstorage prototypes/find-and-resume/checks/shortcuts.mjs
 for engine in chromium firefox webkit
 do
   node prototypes/find-and-resume/checks/run.mjs "$engine"
@@ -98,11 +120,11 @@ Local results on macOS with Node 25.6.1 and separate Playwright contexts follow.
 
 | Engine | 1,280 × 835, light | 360 × 760, dark |
 | --- | --- | --- |
-| Chromium 161.0.8219.4 | 155 × 2 passed | 155 × 2 passed |
-| Firefox 162.0.1 | 155 × 2 passed | 155 × 2 passed |
-| WebKit 27.2 | 155 × 2 passed | 155 × 2 passed |
+| Chromium 161.0.8219.4 | 190 × 2 passed | 190 × 2 passed |
+| Firefox 162.0.1 | 190 × 2 passed | 190 × 2 passed |
+| WebKit 27.2 | 190 × 2 passed | 190 × 2 passed |
 
-The responsive check covered 13 states at 22 widths from 320 to 1,680 pixels in each browser. All 858 combinations passed. The interaction runs passed all 1,860 assertions across the twelve configurations. The runs covered scope, highlights, keyboard focus, board placement and undo, reading and playback, menu variants, selection, resizing, the reference picker, board browsing, tab switching, labelled nodes, saved filters, denied storage, theme switching and the exported plan. These checks cover the demo. Native windows, physical phones, production search and platform-specific media handling need separate validation.
+The responsive check covered 15 states at 22 widths from 320 to 1,680 pixels in each browser. All 990 combinations passed. The interaction runs passed all 2,280 assertions across the twelve configurations. The runs covered scope, highlights, keyboard focus, board placement and undo, reading and playback, menu variants, selection, resizing, the reference picker, board browsing, choosing and reopening tabs, stable search field position, labelled nodes, saved filters, denied storage, theme switching and the exported plan. These checks cover the demo. System overlays, physical phones, production search and platform-specific media handling need separate validation. The separate [shortcut check](checks/shortcuts.mjs) records the release’s binding restrictions without registering keys.
 
 ## Compare the released UI with MCP
 
@@ -129,4 +151,4 @@ node prototypes/find-and-resume/build.mjs
 node prototypes/find-and-resume/checks/illustrate.mjs
 ```
 
-The first command replaces the portable HTML. The second redraws the nine illustrations in this directory. The regular Polka build runs neither command. Set `POLKA_DEMO_OUT` to an alternative absolute HTML path for both the builder and the checks. Browser diagnostics go to the ignored `tests/results/find-and-resume/` directory or to `POLKA_QA_OUT`.
+The first command replaces the portable HTML. The second redraws the ten illustrations in this directory. The regular Polka build runs neither command. Set `POLKA_DEMO_OUT` to an alternative absolute HTML path for both the builder and the checks. Browser diagnostics go to the ignored `tests/results/find-and-resume/` directory or to `POLKA_QA_OUT`.
