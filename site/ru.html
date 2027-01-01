@@ -38,7 +38,7 @@
   <link rel="icon" type="image/svg+xml" href="mark.svg">
   <link rel="preload" href="fonts/inter-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="media/folder.webp" as="image">
-  <link rel="stylesheet" href="style.css?v=c63a0ee1d19f">
+  <link rel="stylesheet" href="style.css?v=8948bd4cf2ba">
   <noscript><style>.menu,.chooser,.prompts,.copy{display:none}.prompt-text p::before{display:none}.showcase noscript{display:block;text-align:center;padding:1em}.showcase noscript a{text-decoration:underline}</style></noscript>
   <script src="site.js?v=73fd9ac2af90" defer></script>
   <script src="tours.js?v=b7c65815a6db" defer></script>
@@ -271,7 +271,7 @@
     </section>
     <section id="speed" class="speed wrap" aria-labelledby="speed-title">
     <div class="speed-heading">
-      <div><h2 id="speed-title">Скорость на большой полке</h2><p>Polka 1.5.0 на Apple M4 Pro. Для каждого размера библиотеки показана медиана пяти замеров.</p></div>
+      <div><h2 id="speed-title">Скорость на большой полке</h2><p>Polka 1.5.1 на Apple M4 Pro. Обложки и анимация включены. Для каждого размера полки показана медиана пяти замеров.</p></div>
       <fieldset class="switcher">
     <legend>Карточек в библиотеке</legend>
     <label><input id="size-0" type="radio" aria-label="10 000" name="size" value="0"><span>10 000</span></label>
@@ -280,45 +280,57 @@
   </fieldset>
     </div>
     <div class="bench-grid" aria-live="polite" aria-atomic="true"><article class="timing">
-      <h3><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v12H4zM8 20h8M12 17v3"/></svg>Открытие библиотеки</h3>
-      <div class="reading"><span data-series="0">103,0 <small>мс</small></span><span data-series="1">152,1 <small>мс</small></span><span data-series="2">183,7 <small>мс</small></span></div>
-      <div class="bars" aria-hidden="true"><label for="size-0" data-series="0" title="10 000 · 103,0 мс"><i style="height:56.07%"></i><span>10 000</span></label><label for="size-1" data-series="1" title="50 000 · 152,1 мс"><i style="height:82.80%"></i><span>50 000</span></label><label for="size-2" data-series="2" title="100 000 · 183,7 мс"><i style="height:100.00%"></i><span>100 000</span></label></div>
+      <h3><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v12H4zM8 20h8M12 17v3"/></svg>Полка с обложками</h3>
+      <div class="reading"><span data-series="0">148,6 <small>мс</small></span><span data-series="1">185,7 <small>мс</small></span><span data-series="2">243,1 <small>мс</small></span></div>
+      <div class="bars" aria-hidden="true"><label for="size-0" data-series="0" title="10 000 · 148,6 мс"><i style="height:61.13%"></i><span>10 000</span></label><label for="size-1" data-series="1" title="50 000 · 185,7 мс"><i style="height:76.39%"></i><span>50 000</span></label><label for="size-2" data-series="2" title="100 000 · 243,1 мс"><i style="height:100.00%"></i><span>100 000</span></label></div>
     </article>
     <article class="timing">
-      <h3><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0ZM16 16l5 5"/></svg>Поиск по библиотеке</h3>
-      <div class="reading"><span data-series="0">33,3 <small>мс</small></span><span data-series="1">50,1 <small>мс</small></span><span data-series="2">49,7 <small>мс</small></span></div>
-      <div class="bars" aria-hidden="true"><label for="size-0" data-series="0" title="10 000 · 33,3 мс"><i style="height:66.47%"></i><span>10 000</span></label><label for="size-1" data-series="1" title="50 000 · 50,1 мс"><i style="height:100.00%"></i><span>50 000</span></label><label for="size-2" data-series="2" title="100 000 · 49,7 мс"><i style="height:99.20%"></i><span>100 000</span></label></div>
+      <h3><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0ZM16 16l5 5"/></svg>Первый поиск</h3>
+      <div class="reading"><span data-series="0">50,0 <small>мс</small></span><span data-series="1">99,6 <small>мс</small></span><span data-series="2">133,3 <small>мс</small></span></div>
+      <div class="bars" aria-hidden="true"><label for="size-0" data-series="0" title="10 000 · 50,0 мс"><i style="height:37.51%"></i><span>10 000</span></label><label for="size-1" data-series="1" title="50 000 · 99,6 мс"><i style="height:74.72%"></i><span>50 000</span></label><label for="size-2" data-series="2" title="100 000 · 133,3 мс"><i style="height:100.00%"></i><span>100 000</span></label></div>
     </article>
     <article class="timing">
-      <h3><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12a2 2 0 0 1 2 2v10l-6 6H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm8 18v-6h6M8 8h8M8 12h5"/></svg>Добавление заметки</h3>
-      <div class="reading"><span data-series="0">49,9 <small>мс</small></span><span data-series="1">49,7 <small>мс</small></span><span data-series="2">49,6 <small>мс</small></span></div>
-      <div class="bars" aria-hidden="true"><label for="size-0" data-series="0" title="10 000 · 49,9 мс"><i style="height:100.00%"></i><span>10 000</span></label><label for="size-1" data-series="1" title="50 000 · 49,7 мс"><i style="height:99.60%"></i><span>50 000</span></label><label for="size-2" data-series="2" title="100 000 · 49,6 мс"><i style="height:99.40%"></i><span>100 000</span></label></div>
+      <h3><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12a2 2 0 0 1 2 2v10l-6 6H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm8 18v-6h6M8 8h8M8 12h5"/></svg>Вставка заметки</h3>
+      <div class="reading"><span data-series="0">50,0 <small>мс</small></span><span data-series="1">50,5 <small>мс</small></span><span data-series="2">50,0 <small>мс</small></span></div>
+      <div class="bars" aria-hidden="true"><label for="size-0" data-series="0" title="10 000 · 50,0 мс"><i style="height:99.01%"></i><span>10 000</span></label><label for="size-1" data-series="1" title="50 000 · 50,5 мс"><i style="height:100.00%"></i><span>50 000</span></label><label for="size-2" data-series="2" title="100 000 · 50,0 мс"><i style="height:99.01%"></i><span>100 000</span></label></div>
     </article></div>
     <details class="explain" id="method">
-    <summary>Условия теста и замеры для ZIP<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
-    <div><p>Браузер и локальный сервер уже работали. Мы использовали тестовые карточки, отключили загрузку обложек и включили настройку «Уменьшение движения».</p>
-    <p>Измеряли время до появления первой карточки, результата поиска или вставленной заметки. Каждый замер включает ещё два кадра браузера. На твоём компьютере время может отличаться. На каждом графике своя шкала от нуля до наибольшего времени для этой операции.</p>
-    <table>
-      <caption>Затем мы добавили ещё 2 215 карточек, скачали ZIP без вложений и восстановили его в пустой библиотеке.</caption>
+    <summary>Подробные замеры, память и ZIP<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
+    <div><p>Браузер и локальный сервер уже работали. У каждой тестовой карточки был короткий текст и отдельный JPEG на диске. Для обложек взяли пять изображений из примеров Polka.</p>
+    <p>При открытии ждали, пока браузер декодирует все обложки на экране. При поиске и вставке ждали появления результата или заметки. Каждый замер на графиках включает ещё два кадра. Шкала каждого графика идёт от нуля до наибольшей медианы для этой операции.</p>
+    <table data-count="items">
+      <caption>Открытие полки и повторный поиск · мс</caption>
+      <thead><tr><th scope="col">Карточек</th><th scope="col">Первая карточка</th><th scope="col">Конец анимации</th><th scope="col">Повторный поиск</th></tr></thead>
+      <tbody><tr>
+        <th scope="row">10 000</th>
+        <td>109,8</td><td>351,3</td><td>33,1</td>
+      </tr><tr>
+        <th scope="row">50 000</th>
+        <td>140,8</td><td>382,4</td><td>49,3</td>
+      </tr><tr>
+        <th scope="row">100 000</th>
+        <td>202,5</td><td>446,6</td><td>65,7</td>
+      </tr></tbody>
+    </table>
+    <p class="footprint">На полке из 100 000 карточек за время открытия и 4 секунды прокрутки браузер получил 1,54 МБ обложек. В конце теста сервер занимал 35 МиБ памяти, процесс вкладки — 220 МиБ, графический процесс Chromium — 396 МиБ.</p>
+    <table data-count="archiveItems">
+      <caption>ZIP проверили отдельно. В библиотеку без вложений добавили ещё 2 215 карточек, скачали копию и восстановили её в пустой библиотеке.</caption>
       <thead><tr><th scope="col">Карточек</th><th scope="col">Скачивание</th><th scope="col">Восстановление</th></tr></thead>
       <tbody><tr>
         <th scope="row">12 215</th>
-        <td>41,2 мс</td>
-        <td>133,5 мс</td>
+        <td>40,7 мс</td><td>139,2 мс</td>
       </tr><tr>
         <th scope="row">52 215</th>
-        <td>158,8 мс</td>
-        <td>560,0 мс</td>
+        <td>166,1 мс</td><td>603,2 мс</td>
       </tr><tr>
         <th scope="row">102 215</th>
-        <td>327,7 мс</td>
-        <td>1 114,6 мс</td>
+        <td>330,8 мс</td><td>1 180,3 мс</td>
       </tr></tbody>
     </table>
-    <p class="machine">Polka 1.5.0 · macOS 26.7.3 arm64 · Apple M4 Pro · 24 GiB · Chromium 161.0.8219.4 · 1250 × 840</p>
+    <p class="machine">Polka 1.5.1 · macOS 26.7.3 arm64 · Apple M4 Pro · 24 GiB · Chromium 161.0.8219.4 · 1250 × 840 · 1×</p>
     <div class="test-links">
-      <a class="text-link" href="https://github.com/kuderr/polka/blob/v1.5.0/tests/benchmark.mjs">Код теста <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
-      <a class="text-link" href="measurements.json?v=6d3c0f625e9a" download="Polka-1.5.0-measurements.json">JSON <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-4"/></svg></a>
+      <a class="text-link" href="https://github.com/kuderr/polka/blob/v1.5.1/tests/benchmark.mjs">Код теста <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
+      <a class="text-link" href="measurements.json?v=82f60d8f1c53" download="Polka-1.5.1-measurements.json">JSON <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-4"/></svg></a>
     </div></div>
   </details>
   </section>
@@ -331,8 +343,8 @@
         <details id="development" class="development-preview">
           <summary><span><span class="preview-title">Что нового</span><span class="preview-status">Polka 1.5.1</span></span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
           <div class="preview-content">
-            <p>Перед обновлением сохрани ZIP-копию и обнови Polka на всех устройствах.</p>
-            <ul><li>Поиск по открытой доске и переходы по входящим и исходящим связям.</li><li>Необязательные теги, направления на доске и ссылки между досками.</li><li>Сохранение всей заметки в Markdown и копирование ID карточки для агента.</li><li>Предпросмотр правок через MCP с проверкой версий и отдельными правами на чтение, редактирование и восстановление.</li></ul>
+            <p>С версии 1.5.0 формат библиотеки не менялся. Если у тебя более старая версия, сохрани ZIP-копию и обнови Polka на всех устройствах.</p>
+            <ul><li>Polka быстрее ищет по полному тексту длинных заметок. Для показа карточек хватает коротких отрывков.</li><li>Для небольших карточек Polka подбирает обложку с учётом плотности пикселей экрана. Оригиналы остаются без изменений.</li><li>При удалённом подключении сервер может сжать каталог перед отправкой.</li></ul>
             <p class="preview-warning">Polka 1.4.0 не откроет обновлённую библиотеку или резервную копию формата 4.</p>
           </div>
         </details>

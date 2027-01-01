@@ -97,7 +97,7 @@ async function tab(width, height, lang = 'ru', options = {}) {
     })
   }
   page.setDefaultTimeout(live ? 18000 : 12000)
-  page.on('pageerror', (e) => failures.push(e.message))
+  page.on('pageerror', (e) => failures.push(`${page.url()} · ${e.message}\n${e.stack || ''}`))
   page.on('response', (r) => {
     if (r.status() >= 400) failures.push(r.status() + ' ' + r.url())
   })
@@ -687,6 +687,42 @@ try {
       assert(lead.includes(data.polka) && lead.includes(data.cpu))
       assert((await page.locator('#method .machine').textContent()).includes(data.os))
       assert.equal(data.runs.length, 15)
+      assert.equal(data.command, 'npm run test:covers')
+      assert.equal(data.archiveCommand, 'npm run test:load')
+      assert.equal(
+        data.serverArchive,
+        `https://github.com/kuderr/polka/releases/download/v${data.polka}/Polka-Server.zip`
+      )
+      assert.match(data.commit, /^[a-f0-9]{40}$/)
+      assert.match(data.serverArchiveSha256, /^[a-f0-9]{64}$/)
+      assert.match(data.serverSha256, /^[a-f0-9]{64}$/)
+      assert.equal(data.previews, true)
+      assert.equal(data.reducedMotion, false)
+      assert.equal(data.deviceScaleFactor, 1)
+      const { scroll } = data
+      assert.equal(scroll.runs.length, 5)
+      assert.equal(scroll.items, 100000)
+      assert.equal(scroll.durationMs, 4000)
+      assert.equal(scroll.deviceScaleFactor, data.deviceScaleFactor)
+      assert.equal(scroll.cssPixelsPerSecond, 3000)
+      const footprint = await page.locator('#method .footprint').textContent()
+      assert.doesNotMatch(footprint, /[{}]/)
+      const measurementsFor = (read) => scroll.runs.map(read).sort((a, b) => a - b)[2]
+      const mb = measurementsFor((run) => run.mediaBytes) / 1e6
+      assert.ok(footprint.includes(new Intl.NumberFormat(lang, { maximumFractionDigits: 2 }).format(mb)))
+      for (const key of ['serverMiB', 'rendererMiB', 'gpuMiB']) {
+        const mib = measurementsFor((run) => run.scrolled[key])
+        assert.ok(mib > 0 && footprint.includes(new Intl.NumberFormat(lang).format(Math.round(mib))))
+      }
+      assert.ok(
+        data.runs.every(
+          (run) =>
+            run.covers > 0 &&
+            run.mediaRequests >= run.covers &&
+            run.mediaBytes > 0 &&
+            run.settledMs >= run.visibleCoversMs
+        )
+      )
       assert.equal(await page.locator('#connect li').count(), 2)
       assert.equal(await page.locator('#sync li').count(), 3)
       assert.equal(await page.locator('#install dt').count(), 3)
@@ -786,6 +822,12 @@ try {
           const headline = document.querySelector('h1')
           if (headline.clientHeight / parseFloat(getComputedStyle(headline).lineHeight) > 2.15)
             problems.push('headline wraps')
+          for (const cell of document.querySelectorAll('#method tbody th,#method tbody td')) {
+            const text = document.createRange()
+            text.selectNodeContents(cell)
+            const lines = new Set([...text.getClientRects()].map((rect) => Math.round(rect.top)))
+            if (lines.size > 1) problems.push('wrapped measurement ' + cell.textContent)
+          }
           for (const el of document.querySelectorAll(
             'h1,h2,.primary,.platforms,.files a,.platform,.prompts button,.chooser button,.demo-toolbar,.tour,.tour-buttons,.sample,.keys kbd,.key-guide dd,.agents,.agent-text,.header a,.resources-toggle,.hero p,.language summary,.meta,.prompt-text code,.copy,.explain,.explain summary,.highlights,.key-guide dt,.features-link,.switcher,.switcher label span,.storage-demo,.reading,.timing h3,.bars,.bars span,#method table,#method th,#method td,.route-description p,.sync-point span'
           )) {
@@ -836,10 +878,17 @@ try {
         maximumFractionDigits: 1,
         useGrouping: 'always',
       })
-      assert.deepEqual(await page.locator('#method thead th').allTextContents(), guide[lang].speed.columns)
+      const details = page.locator('#method [data-count="items"]')
+      const archives = page.locator('#method [data-count="archiveItems"]')
+      assert.deepEqual(await details.locator('thead th').allTextContents(), guide[lang].speed.detailColumns)
+      assert.equal(
+        await details.locator('caption').textContent(),
+        guide[lang].speed.detail + '\u00a0·\u00a0' + guide[lang].speed.ms
+      )
+      assert.deepEqual(await archives.locator('thead th').allTextContents(), guide[lang].speed.columns)
       const added = data.runs[0].archiveItems - data.runs[0].items
       assert.equal(
-        await page.locator('#method caption').textContent(),
+        await archives.locator('caption').textContent(),
         guide[lang].speed.archive.replace('{added}', cardCount.format(added))
       )
       for (const [k, count] of [10000, 50000, 100000].entries()) {
@@ -851,11 +900,12 @@ try {
         assert.ok(await page.locator('#size-' + k).isChecked())
         const rows = data.runs.filter((run) => run.items === count)
         assert.equal(rows.length, 5)
-        const time = (key) => {
+        const number = (key) => {
           const median = rows.map((row) => row[key]).sort((a, b) => a - b)[2]
-          return duration.format(median) + ' ' + guide[lang].speed.ms
+          return duration.format(median)
         }
-        for (const [j, key] of ['openToFirstCardMs', 'searchEndToEndMs', 'newNoteEndToEndMs'].entries()) {
+        const time = (key) => number(key) + ' ' + guide[lang].speed.ms
+        for (const [j, key] of ['visibleCoversMs', 'firstQueryEndToEndMs', 'newNoteEndToEndMs'].entries()) {
           const chart = page.locator('.timing').nth(j)
           assert.equal(await chart.locator('.reading span:visible').textContent(), time(key))
           assert.equal(
@@ -863,7 +913,13 @@ try {
             cardCount.format(count) + ' · ' + time(key)
           )
         }
-        const archive = page.locator('#method tbody tr').nth(k)
+        assert.deepEqual(await details.locator('tbody tr').nth(k).locator('th,td').allTextContents(), [
+          cardCount.format(count),
+          number('openToFirstCardMs'),
+          number('settledMs'),
+          number('repeatSearchEndToEndMs'),
+        ])
+        const archive = archives.locator('tbody tr').nth(k)
         assert.deepEqual(await archive.locator('th,td').allTextContents(), [
           cardCount.format(rows[0].archiveItems),
           time('backupMs'),

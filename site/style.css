@@ -2388,10 +2388,15 @@ kbd {
   font-weight: 550;
   color: var(--ink);
 }
+.speed table[data-count='items'] caption,
+.speed thead th {
+  text-wrap: balance;
+}
 .speed th:first-child {
   padding-left: 0;
   text-align: left;
 }
+.speed tbody th,
 .speed td {
   white-space: nowrap;
 }
@@ -2687,6 +2692,13 @@ kbd {
   }
   .timing h3 {
     font-size: 14px;
+  }
+  .speed [data-count='items'] th {
+    font-size: 12px;
+    letter-spacing: -0.02em;
+  }
+  .speed [data-count='items'] :is(th, td):not(:first-child) {
+    padding-left: 4px;
   }
   .sync-point {
     font-size: 10px;

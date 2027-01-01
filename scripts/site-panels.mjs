@@ -6,6 +6,8 @@ import { picturePath } from './site-languages.mjs'
 // sizes share a zero baseline and the same maximum. Never re-scale on input.
 const results = JSON.parse(await readFile(new URL('../site/measurements.json', import.meta.url), 'utf8'))
 const sizes = [10000, 50000, 100000]
+assert.equal(results.previews, true)
+assert.equal(results.reducedMotion, false)
 assert.equal(results.runs.length, sizes.length * 5)
 const added = results.runs[0].archiveItems - results.runs[0].items
 assert(Number.isSafeInteger(added) && added > 0)
@@ -13,6 +15,7 @@ const samples = sizes.map((count) => {
   const runs = results.runs.filter((run) => run.items === count)
   assert.equal(runs.length, 5)
   assert(runs.every((run) => run.archiveItems === count + added))
+  assert(runs.every((run) => run.covers > 0 && run.mediaBytes > 0 && run.settledMs >= run.visibleCoversMs))
   return runs
 })
 function median(runs, metric) {
@@ -23,9 +26,14 @@ function median(runs, metric) {
   )
   return values.sort((a, b) => a - b)[2]
 }
-const timings = ['openToFirstCardMs', 'searchEndToEndMs', 'newNoteEndToEndMs'].map((metric) =>
+const timings = ['visibleCoversMs', 'firstQueryEndToEndMs', 'newNoteEndToEndMs'].map((metric) =>
   samples.map((runs) => median(runs, metric))
 )
+const { scroll } = results
+assert.equal(scroll.runs.length, 5)
+assert.equal(scroll.durationMs, 4000)
+assert.equal(scroll.deviceScaleFactor, results.deviceScaleFactor)
+const footprints = scroll.runs.map((run) => run.scrolled)
 
 const inline = (s) =>
   s.replace(
@@ -90,6 +98,17 @@ function speed({ speed: s }, lang, icon, repo) {
   })
   const groups = sizes.map((n) => count.format(n))
   const time = (ms) => `${duration.format(ms)} ${s.ms}`
+  const memory = s.memory
+    .replace('{cards}', count.format(scroll.items))
+    .replace(
+      '{images}',
+      new Intl.NumberFormat(lang, { maximumFractionDigits: 2 }).format(
+        median(scroll.runs, 'mediaBytes') / 1e6
+      )
+    )
+    .replace('{server}', count.format(Math.round(median(footprints, 'serverMiB'))))
+    .replace('{renderer}', count.format(Math.round(median(footprints, 'rendererMiB'))))
+    .replace('{gpu}', count.format(Math.round(median(footprints, 'gpuMiB'))))
   const stat = (label, i) => {
     const row = timings[i]
     const max = Math.max(...row)
@@ -104,22 +123,24 @@ function speed({ speed: s }, lang, icon, repo) {
         .join('')}</div>
     </article>`
   }
-  const method = `<p>${s.notes[0]}</p>
-    <p>${s.notes[1]} ${s.scale}</p>
-    <table>
-      <caption>${s.archive.replace('{added}', count.format(added))}</caption>
-      <thead><tr>${s.columns.map((label) => `<th scope="col">${label}</th>`).join('')}</tr></thead>
+  const table = (key, caption, columns, metrics, format = time) => `<table data-count="${key}">
+      <caption>${caption}</caption>
+      <thead><tr>${columns.map((label) => `<th scope="col">${label}</th>`).join('')}</tr></thead>
       <tbody>${samples
         .map(
           (runs) => `<tr>
-        <th scope="row">${count.format(runs[0].archiveItems)}</th>
-        <td>${time(median(runs, 'backupMs'))}</td>
-        <td>${time(median(runs, 'restoreMs'))}</td>
+        <th scope="row">${count.format(runs[0][key])}</th>
+        ${metrics.map((metric) => `<td>${format(median(runs, metric))}</td>`).join('')}
       </tr>`
         )
         .join('')}</tbody>
-    </table>
-    <p class="machine">Polka ${results.polka} · ${results.os} · ${results.cpu} · ${results.memoryGiB} GiB · Chromium ${results.chromium} · ${results.viewport.join(' × ')}</p>
+    </table>`
+  const method = `<p>${s.notes[0]}</p>
+    <p>${s.notes[1]} ${s.scale}</p>
+    ${table('items', s.detail + '\u00a0·\u00a0' + s.ms, s.detailColumns, ['openToFirstCardMs', 'settledMs', 'repeatSearchEndToEndMs'], duration.format)}
+    <p class="footprint">${memory}</p>
+    ${table('archiveItems', s.archive.replace('{added}', count.format(added)), s.columns, ['backupMs', 'restoreMs'])}
+    <p class="machine">Polka ${results.polka} · ${results.os} · ${results.cpu} · ${results.memoryGiB} GiB · Chromium ${results.chromium} · ${results.viewport.join(' × ')} · ${results.deviceScaleFactor}×</p>
     <div class="test-links">
       <a class="text-link" href="${repo}/blob/v${results.polka}/tests/benchmark.mjs">${s.test} ${icon('arrow', 16)}</a>
       <a class="text-link" href="measurements.json" download="Polka-${results.polka}-measurements.json">JSON ${icon('download', 16)}</a>

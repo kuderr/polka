@@ -2,13 +2,46 @@
 
 ## Polka 1.5.1
 
+The [trial](https://github.com/kuderr/polka/actions/runs/53170287612) and [release](https://github.com/kuderr/polka/actions/runs/53177871103) both passed on `0fff7e7`. The [public downloads](https://github.com/kuderr/polka/releases/tag/v1.5.1) matched the release notes, all nine GitHub asset digests and the eight entries in `SHA256SUMS.txt`. Anonymous downloads also passed verification. The source ZIP matched all 861 tracked files byte for byte. The extension ZIP matched the unchanged extension and its license.
+
+- **Windows x64.** The installed and portable programs launched on Windows Server 2025. The WebView2 checks covered quick capture, closing to the tray, restoring the window, folder selection, board navigation and an unsaved draft while setup attempted to start. The Windows builds are unsigned.
+- **macOS.** The Intel runner launched the app from the DMG and tested its embedded server in WebKit. On Apple silicon, the downloaded DMG passed image verification, a strict signature check and inspection of both CPU architectures. The app ran in MCP mode with a disposable library. The graphical launch on Apple silicon and Gatekeeper behavior after download remain untested. The Mac app is ad hoc signed and has no Apple notarization.
+- **Linux x64.** The Debian package installed on Ubuntu 24.04. The X11 test opened WebKitGTK, saved a note and verified the library through the API. The Linux device CLI tests covered two devices, access revocation and restart.
+- **Web.** The full client suite passed in Chromium, Firefox and WebKit on macOS and Linux. The published universal server also passed isolated transfer, login, interrupted save, board and cover resolution checks on Apple silicon.
+
+All four combinations of the released 1.5.0 and 1.5.1 clients and servers opened a cover, found a term beyond the excerpt and displayed the full saved note in Chromium. Moving between two emulated screens at 1× and 2× without resizing the window upgraded the grid image from 350 to 700 pixels. A late small image could not replace the full one. A narrow list thumbnail still fit the smaller rendition at 2×.
+
+The GitHub runner's separate 100,000-card load test took 699 ms to the first card in the trial and 792 ms on the tag, compared with 711 ms for 1.5.0. Five single-note deltas totaled 1,937 bytes in all three runs. This profile disables covers and reduces motion. The different times for the same source illustrate why the [performance comparison](PERFORMANCE.md) uses repeated measurements on a single computer.
+
+### Website measurements
+
+On 1 January 2027 the published universal 1.5.1 server ran on an Apple M4 Pro with 24 GiB of memory and macOS 26.7.3 arm64. Chromium 161.0.8219.4 used a 1,250 × 840 viewport at 1×. The [measurement file](../site/measurements.json) records the release commit, ZIP and binary digests, 15 shelf runs, 15 separate archive runs and five scroll runs.
+
+The tables give medians in milliseconds over five trials per size. Each short card had a local JPEG. Previews and animations were on. The server and browser were already running. The three opening times start at navigation. The visible cover measurement includes decoding all nine images in view plus two frames. The first query uses a fresh page. The repeat and paste columns use five samples per trial.
+
+| Cards | First card | Visible covers | Fade complete | First search | Repeat | Paste |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 10,000 | 109.8 | 148.6 | 351.3 | 50.0 | 33.1 | 50.0 |
+| 50,000 | 140.8 | 185.7 | 382.4 | 99.6 | 49.3 | 50.5 |
+| 100,000 | 202.5 | 243.1 | 446.6 | 133.3 | 65.7 | 50.0 |
+
+The separate ZIP test started without attachments and added five pasted notes, 2,010 concurrent writes and 200 extension cards. Each restore used a fresh profile and verified the cards, order and folders.
+
+| Cards in ZIP | Download | Restore |
+| ---: | ---: | ---: |
+| 12,215 | 40.7 | 139.2 |
+| 52,215 | 166.1 | 603.2 |
+| 102,215 | 330.8 | 1,180.3 |
+
+The local website passed Chromium, Firefox and WebKit in all eight languages at 19 widths. One WebKit run reported “The provided value is non-finite” without a source location. The same pages passed on the next full run. The cause remains unconfirmed. The test now includes the page URL and JavaScript stack for future errors.
+
 ### Candidate checks
 
 On 1 January 2027 the macOS ARM64 worktree based on `b158432` passed the production frontend, server and desktop builds, 189 JavaScript tests, 226 Rust library tests, 10 desktop tests, rustfmt and server Clippy with warnings denied. The manual network download test remained ignored. npm and RustSec audits found no known vulnerabilities after the zbus update. RustSec flagged four unmaintained transitive crates, `ttf-parser`, `zbus_names`, `zvariant` and `zvariant_derive`.
 
 All four combinations of 1.5.0 and candidate web client and server code opened a cover and found a match at the end of a long note in Chromium. The complete note matched the saved text. Chromium, Firefox and WebKit checked compact tiles, resizing, high-density screens, gallery and detail. The server checks compared the decompressed bytes with the original catalog and covered local access, forwarded ports, gzip, Zstandard, uncompressed clients, unauthorized requests, deletion and incremental changes.
 
-The [performance report](PERFORMANCE.md) separates local candidate measurements from the earlier experiments. The test libraries contained generated content only.
+The [candidate report](https://github.com/kuderr/polka/blob/v1.5.1/docs/PERFORMANCE.md) records the measurements taken before packaging. The test libraries contained generated content only.
 
 [CI on the merge commit](https://github.com/kuderr/polka/actions/runs/53168036551/attempts/1) timed out waiting for focus to return to Add in Chromium. With reduced motion, opening Add from a closing Settings panel and closing both before the first deferred focus callback let Settings reclaim focus. Holding the callbacks in order reproduced the failure. A replaced panel now ignores that callback. The regression scenario passed in Chromium, WebKit and Firefox, along with 32 Chromium cycles at 4× CPU slowdown and 128 ms timer delay.
 

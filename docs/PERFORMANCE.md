@@ -2,39 +2,60 @@
 
 ## Polka 1.5.1 with covers and motion
 
-On 1 January 2027, five runs per build compared the [published 1.5.0 server](https://github.com/kuderr/polka/releases/tag/v1.5.0) with a locally compiled 1.5.1 candidate on an Apple M4 Pro, 24 GiB, macOS 26.7.3 arm64, Chromium 161.0.8219.4 at 1,250 × 840 and 1× scale. Each trial used a fresh server, library copy and browser profile. These are medians on one machine. Neither network preview discovery nor the native WebView was timed.
+On 1 January 2027, five alternating pairs compared the published [1.5.0](https://github.com/kuderr/polka/releases/tag/v1.5.0) and [1.5.1](https://github.com/kuderr/polka/releases/tag/v1.5.1) servers and their embedded clients. The machine was an Apple M4 Pro with 24 GiB of memory running macOS 26.7.3 arm64. Chromium 161.0.8219.4 used a 1,250 × 840 viewport at 1× scale. Each run used a fresh server, library copy and browser profile. All figures below are medians unless stated otherwise. The scope excludes native startup, the desktop WebView and discovery of remote previews. The [pre-release measurements](https://github.com/kuderr/polka/blob/v1.5.1/docs/PERFORMANCE.md) are preserved with the tag.
 
-The mixed shelf had 100,000 cards with two tags each, including 10,000 long notes. All cards had local JPEGs, previews were enabled and motion was normal. The five bundled photos supplied the pixels. Different JPEG comments gave the files distinct hashes. The 100,000 files occupied 3.71 GB.
+Both shelves had 100,000 cards. The first had short text on every card. The mixed shelf had two tags per card and 10,000 long notes. Both used the same 3.71 GB of local JPEGs with previews and normal motion enabled. The five bundled photos supplied the pixels. Different JPEG comments gave the files distinct hashes. Each opening decoded nine visible covers and requested another six nearby.
 
-| Mixed shelf | 1.5.0 | 1.5.1 candidate |
-| --- | ---: | ---: |
-| Uncompressed initial catalog, MB | 85.87 | 66.87 |
-| First card, ms | 373.7 | 310.5 |
-| Nine visible covers decoded plus two frames, ms | 403.6 | 341.1 |
-| First search, ms | 867.8 | 433.1 |
-| Repeated search, ms | 449.5 | 233.1 |
-| Paste a note, ms | 51.5 | 63.0 |
+| Operation | Short 1.5.0 | Short 1.5.1 | Mixed 1.5.0 | Mixed 1.5.1 |
+| --- | ---: | ---: | ---: | ---: |
+| Initial catalog, MB | 43.76 | 43.76 | 85.87 | 66.87 |
+| First card, ms | 197.8 | 202.4 | 391.1 | 326.4 |
+| Visible covers decoded plus two frames, ms | 226.4 | 234.1 | 432.6 | 351.6 |
+| First search, ms | 133.5 | 133.1 | 899.9 | 417.1 |
+| Repeat search, ms | 65.8 | 66.2 | 466.1 | 232.1 |
+| Paste a note, ms | 51.1 | 50.4 | 50.6 | 64.4 |
+| Peak renderer footprint during opening, MiB | 175.6 | 174.4 | 341.5 | 281.6 |
+| JS heap after collection, MiB | 65.0 | 65.0 | 110.2 | 90.7 |
 
-The search used a rare term, waited for the long-note results and checked the exact card. The first request builds the search cache. Repeats use the median of the next five queries per trial. Paste varied by about one display frame. The shorter excerpt only applies to notes over 2,048 Unicode scalar values. These notes already required a separate full read. With the new protocol, clients receive 1,024 scalar values and the full UTF-8 byte count. Both sides use complete strings if they cannot agree on the excerpt version.
+The profiling runs above collected garbage once after opening to measure retained JS before the first search. Each search used a rare term, waited for the long-note results and checked the exact card. The first request builds the search cache. Repeats use the median of the next five queries per trial. The [website timings](STATUS.md#website-measurements) use separate runs with normal browser garbage collection. On short cards the opening and search times stayed within one display frame of each other. On the mixed shelf, the first search took less than half as long. Pasting a note took about one frame longer in this set.
+
+Five more alternating pairs left garbage collection to Chromium throughout the timed actions. On the mixed shelf, the first card appeared in 376.3 → 316.7 ms and the visible covers in 403.4 → 347.8 ms. The first search took 899.8 → 433.2 ms and repeat searches took 466.2 → 232.9 ms. Pasting took 50.7 → 50.5 ms. The slower paste from the profiling runs did not repeat.
+
+The shorter excerpt only applies to notes over 2,048 Unicode scalar values. These notes already required a separate full read. With the new protocol, clients receive 1,024 scalar values and the full UTF-8 byte count. Both sides use complete strings if they cannot agree on the excerpt version. All 100,000 rows matched after reconstructing the full bodies, including 10,000 deferred notes.
 
 The search cache retains its 16 MiB budget and 8 KiB maximum mask. The speedup comes from folding common Russian and ASCII text in one pass and avoiding repeated normalization of combining sequences. Greek sigma, accents, decomposed characters and other unsupported combinations take the Unicode path for the entire string. Comparisons included missing and common terms, punctuation, multiple terms, mixed case and another search after a write. The ordered IDs and term indexes matched. In a separate three-pair test with Greek, Chinese, combining accents and emoji in every long note, the first server query took 1,703 → 1,293 ms.
 
 ### Transfer and memory
 
-Four alternating pairs per display density scrolled a shelf of 100,000 short cards for four seconds at 3,000 CSS pixels per second. The server produced the smaller images on demand from the same files. At 1× the visible grid tiles were 301 × 157 CSS pixels. At 2× both builds fetched the full 700-pixel covers.
+Five runs per release and display density scrolled the short shelf for four seconds at 3,000 CSS pixels per second. The server produced the smaller images on demand from the same files. At 1× the visible grid tiles were 301 × 157 CSS pixels. At 2× both builds fetched the full 700-pixel covers.
 
-| After the 1× scroll | 1.5.0 code | Candidate |
+| After the 1× scroll | 1.5.0 | 1.5.1 |
 | --- | ---: | ---: |
 | Image payload from navigation through scrolling, MB | 5.80 | 1.54 |
-| Browser GPU process, MiB | 613.6 | 398.1 |
-| Largest renderer process, MiB | 240.8 | 220.2 |
-| Server process, MiB | 31.2 | 39.6 |
-| Initial visible covers plus two frames, ms | 216.1 | 216.8 |
-| Frame interval p95, ms | 16.7 | 16.7 |
+| Browser GPU process, MiB | 613.9 | 396.5 |
+| Largest renderer process, MiB | 241.3 | 220.3 |
+| Server process, MiB | 33.3 | 35.3 |
+| Frame interval p95, ms | 16.8 | 16.7 |
 
-Process figures use macOS physical footprint from `proc_pid_rusage`. They include browser overhead and should be compared within each row. The server spends CPU and memory on resizing. It retains up to 256 encoded images within 8 MiB. A tile that outgrows its rendition requests the full cover. Gallery, board, detail and export paths use the usual files. At 2× the image payload stayed at 5.80 MB and the GPU process stayed near 613 MiB.
+Process figures use macOS physical footprint from `proc_pid_rusage`. They include browser overhead and should be compared within each row. JS heap memory belongs to the renderer. The GPU figure describes Chromium's graphics process. Measurements were taken 220 ms after scrolling stopped. Both releases fetched 156 images at 1×. The smaller files reduced the payload by 73%.
 
-For a separate three-pair transfer check Chromium emulated 100 Mbit/s download and 10 ms latency through a loopback forwarder. The forwarder passed the server's bytes through unchanged. On the 100,000 short cards, Zstandard reduced the catalog from 43.76 to 4.29 MB and navigation to first card from 3,737 to 566 ms. The synthetic rows share a lot of text. Compression savings will vary. A direct loopback connection skips compression. Incremental edits still send only the changed rows.
+The server spends CPU and memory on resizing. It retains up to 256 encoded images within 8 MiB. A tile that outgrows its rendition requests the full cover. Gallery, board, detail and export paths use the usual files. At 2× the grid payload stayed at 5.80 MB and the GPU process measured 614 MiB in 1.5.0 and 621 MiB in 1.5.1.
+
+The four-second snapshot does not predict sustained GPU use. In a separate stress check, each release scrolled 24,000 CSS pixels down and back six times at 1×. Image traffic went from 110.66 to 29.42 MB. Both runs created 2,979 object URLs and retained 63 at the end, one for each mounted card. The graphics processes reached 807 and 825 MiB, respectively. This was one run per release.
+
+Three more pairs opened the mixed shelf and left it idle with normal garbage collection. The renderer peaked at 340 MiB in 1.5.0 and 283 MiB in 1.5.1. At 15 seconds the newer version still held more memory, 282 versus 223 MiB. At 32 seconds the readings were 157 versus 190 MiB. The collector's timing matters when comparing individual snapshots.
+
+### Remote catalog transfer
+
+Chromium emulated 100 Mbit/s download and 10 ms latency through a loopback forwarder. The forwarder passed the server's bytes through unchanged. Each row gives the median of three trials with the published 1.5.1 server. The time runs from navigation to the first card.
+
+| Encoding | Short catalog, MB | First card, ms | Mixed catalog, MB | First card, ms |
+| --- | ---: | ---: | ---: | ---: |
+| Uncompressed | 43.76 | 3,740 | 66.87 | 5,630 |
+| gzip | 8.55 | 921 | 21.24 | 1,961 |
+| Zstandard | 4.29 | 572 | 11.95 | 1,217 |
+
+These are simulated network conditions. The short synthetic rows share a lot of text. The more varied mixed shelf compresses less. Direct loopback access skips compression. Incremental edits still send only the changed rows.
 
 ### Repeat the UI checks
 

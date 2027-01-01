@@ -38,7 +38,7 @@
   <link rel="icon" type="image/svg+xml" href="mark.svg">
   <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="media/folder.webp" as="image">
-  <link rel="stylesheet" href="style.css?v=c63a0ee1d19f">
+  <link rel="stylesheet" href="style.css?v=8948bd4cf2ba">
   <noscript><style>.menu,.chooser,.prompts,.copy{display:none}.prompt-text p::before{display:none}.showcase noscript{display:block;text-align:center;padding:1em}.showcase noscript a{text-decoration:underline}</style></noscript>
   <script src="site.js?v=73fd9ac2af90" defer></script>
   <script src="tours.js?v=b7c65815a6db" defer></script>
@@ -271,7 +271,7 @@
     </section>
     <section id="speed" class="speed wrap" aria-labelledby="speed-title">
     <div class="speed-heading">
-      <div><h2 id="speed-title">Tempo bei großen Bibliotheken</h2><p>Polka 1.5.0 auf einem Apple M4 Pro. Jede Zeit ist der Median aus fünf Messungen pro Bibliotheksgröße.</p></div>
+      <div><h2 id="speed-title">Tempo bei großen Bibliotheken</h2><p>Polka 1.5.1 auf einem Apple M4 Pro mit Titelbildern und Animationen. Jeder Wert ist der Median aus fünf Messungen pro Bibliotheksgröße.</p></div>
       <fieldset class="switcher">
     <legend>Karten in der Bibliothek</legend>
     <label><input id="size-0" type="radio" aria-label="10.000" name="size" value="0"><span>10.000</span></label>
@@ -280,45 +280,57 @@
   </fieldset>
     </div>
     <div class="bench-grid" aria-live="polite" aria-atomic="true"><article class="timing">
-      <h3><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v12H4zM8 20h8M12 17v3"/></svg>Bibliothek öffnen</h3>
-      <div class="reading"><span data-series="0">103,0 <small>ms</small></span><span data-series="1">152,1 <small>ms</small></span><span data-series="2">183,7 <small>ms</small></span></div>
-      <div class="bars" aria-hidden="true"><label for="size-0" data-series="0" title="10.000 · 103,0 ms"><i style="height:56.07%"></i><span>10.000</span></label><label for="size-1" data-series="1" title="50.000 · 152,1 ms"><i style="height:82.80%"></i><span>50.000</span></label><label for="size-2" data-series="2" title="100.000 · 183,7 ms"><i style="height:100.00%"></i><span>100.000</span></label></div>
+      <h3><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v12H4zM8 20h8M12 17v3"/></svg>Regal mit Titelbildern</h3>
+      <div class="reading"><span data-series="0">148,6 <small>ms</small></span><span data-series="1">185,7 <small>ms</small></span><span data-series="2">243,1 <small>ms</small></span></div>
+      <div class="bars" aria-hidden="true"><label for="size-0" data-series="0" title="10.000 · 148,6 ms"><i style="height:61.13%"></i><span>10.000</span></label><label for="size-1" data-series="1" title="50.000 · 185,7 ms"><i style="height:76.39%"></i><span>50.000</span></label><label for="size-2" data-series="2" title="100.000 · 243,1 ms"><i style="height:100.00%"></i><span>100.000</span></label></div>
     </article>
     <article class="timing">
-      <h3><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0ZM16 16l5 5"/></svg>Von der Suche zum Ergebnis</h3>
-      <div class="reading"><span data-series="0">33,3 <small>ms</small></span><span data-series="1">50,1 <small>ms</small></span><span data-series="2">49,7 <small>ms</small></span></div>
-      <div class="bars" aria-hidden="true"><label for="size-0" data-series="0" title="10.000 · 33,3 ms"><i style="height:66.47%"></i><span>10.000</span></label><label for="size-1" data-series="1" title="50.000 · 50,1 ms"><i style="height:100.00%"></i><span>50.000</span></label><label for="size-2" data-series="2" title="100.000 · 49,7 ms"><i style="height:99.20%"></i><span>100.000</span></label></div>
+      <h3><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0ZM16 16l5 5"/></svg>Erste Suche</h3>
+      <div class="reading"><span data-series="0">50,0 <small>ms</small></span><span data-series="1">99,6 <small>ms</small></span><span data-series="2">133,3 <small>ms</small></span></div>
+      <div class="bars" aria-hidden="true"><label for="size-0" data-series="0" title="10.000 · 50,0 ms"><i style="height:37.51%"></i><span>10.000</span></label><label for="size-1" data-series="1" title="50.000 · 99,6 ms"><i style="height:74.72%"></i><span>50.000</span></label><label for="size-2" data-series="2" title="100.000 · 133,3 ms"><i style="height:100.00%"></i><span>100.000</span></label></div>
     </article>
     <article class="timing">
-      <h3><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12a2 2 0 0 1 2 2v10l-6 6H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm8 18v-6h6M8 8h8M8 12h5"/></svg>Vom Einfügen zur sichtbaren Notiz</h3>
-      <div class="reading"><span data-series="0">49,9 <small>ms</small></span><span data-series="1">49,7 <small>ms</small></span><span data-series="2">49,6 <small>ms</small></span></div>
-      <div class="bars" aria-hidden="true"><label for="size-0" data-series="0" title="10.000 · 49,9 ms"><i style="height:100.00%"></i><span>10.000</span></label><label for="size-1" data-series="1" title="50.000 · 49,7 ms"><i style="height:99.60%"></i><span>50.000</span></label><label for="size-2" data-series="2" title="100.000 · 49,6 ms"><i style="height:99.40%"></i><span>100.000</span></label></div>
+      <h3><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12a2 2 0 0 1 2 2v10l-6 6H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm8 18v-6h6M8 8h8M8 12h5"/></svg>Notiz einfügen</h3>
+      <div class="reading"><span data-series="0">50,0 <small>ms</small></span><span data-series="1">50,5 <small>ms</small></span><span data-series="2">50,0 <small>ms</small></span></div>
+      <div class="bars" aria-hidden="true"><label for="size-0" data-series="0" title="10.000 · 50,0 ms"><i style="height:99.01%"></i><span>10.000</span></label><label for="size-1" data-series="1" title="50.000 · 50,5 ms"><i style="height:100.00%"></i><span>50.000</span></label><label for="size-2" data-series="2" title="100.000 · 50,0 ms"><i style="height:99.01%"></i><span>100.000</span></label></div>
     </article></div>
     <details class="explain" id="method">
-    <summary>Testbedingungen und Zeiten für ZIP-Dateien<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
-    <div><p>Browser und lokaler Server liefen bereits. Wir verwendeten Testkarten, deaktivierten das Laden der Titelbilder und aktivierten die Einstellung für reduzierte Bewegung.</p>
-    <p>Wir haben gemessen, wie lange es dauert, bis die erste Karte, das Suchergebnis oder die eingefügte Notiz erscheint. Jede Messung umfasst zwei weitere Browserframes. Auf deinem Rechner können die Zeiten abweichen. Jedes Diagramm reicht von null bis zum höchsten Median für diesen Vorgang.</p>
-    <table>
-      <caption>Anschließend haben wir 2.215 weitere Karten hinzugefügt, eine ZIP-Datei ohne Anhänge heruntergeladen und sie in einer leeren Bibliothek wiederhergestellt.</caption>
+    <summary>Testaufbau, Speicherbedarf und ZIP-Zeiten<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
+    <div><p>Browser und lokaler Server liefen bereits. Jede Testkarte enthielt einen kurzen Text und eine eigene lokale JPEG-Datei aus einem von fünf Beispielbildern.</p>
+    <p>Beim Öffnen warteten wir, bis der Browser alle sichtbaren Titelbilder dekodiert hatte. Beim Suchen und Einfügen warteten wir auf das Ergebnis oder die Notiz. Die Diagramme enthalten jeweils zwei weitere Bilder für die Darstellung. Jedes Diagramm reicht von null bis zum höchsten Median für diesen Vorgang.</p>
+    <table data-count="items">
+      <caption>Regal öffnen und Suche wiederholen · ms</caption>
+      <thead><tr><th scope="col">Karten</th><th scope="col">Erste Karte</th><th scope="col">Ende der Animation</th><th scope="col">Erneute Suche</th></tr></thead>
+      <tbody><tr>
+        <th scope="row">10.000</th>
+        <td>109,8</td><td>351,3</td><td>33,1</td>
+      </tr><tr>
+        <th scope="row">50.000</th>
+        <td>140,8</td><td>382,4</td><td>49,3</td>
+      </tr><tr>
+        <th scope="row">100.000</th>
+        <td>202,5</td><td>446,6</td><td>65,7</td>
+      </tr></tbody>
+    </table>
+    <p class="footprint">In einem separaten Test mit 100.000 Karten wurden beim Öffnen und bei 4 Sekunden Scrollen 1,54 MB an Titelbildern übertragen. Am Ende belegte der Server 35 MiB Arbeitsspeicher, der Renderer 220 MiB und der GPU-Prozess von Chromium 396 MiB.</p>
+    <table data-count="archiveItems">
+      <caption>In einem separaten Test fügten wir einer Bibliothek ohne Anhänge 2.215 weitere Karten hinzu, luden die ZIP-Sicherung herunter und stellten sie in einer leeren Bibliothek wieder her.</caption>
       <thead><tr><th scope="col">Karten im ZIP</th><th scope="col">Download</th><th scope="col">Wiederherstellung</th></tr></thead>
       <tbody><tr>
         <th scope="row">12.215</th>
-        <td>41,2 ms</td>
-        <td>133,5 ms</td>
+        <td>40,7 ms</td><td>139,2 ms</td>
       </tr><tr>
         <th scope="row">52.215</th>
-        <td>158,8 ms</td>
-        <td>560,0 ms</td>
+        <td>166,1 ms</td><td>603,2 ms</td>
       </tr><tr>
         <th scope="row">102.215</th>
-        <td>327,7 ms</td>
-        <td>1.114,6 ms</td>
+        <td>330,8 ms</td><td>1.180,3 ms</td>
       </tr></tbody>
     </table>
-    <p class="machine">Polka 1.5.0 · macOS 26.7.3 arm64 · Apple M4 Pro · 24 GiB · Chromium 161.0.8219.4 · 1250 × 840</p>
+    <p class="machine">Polka 1.5.1 · macOS 26.7.3 arm64 · Apple M4 Pro · 24 GiB · Chromium 161.0.8219.4 · 1250 × 840 · 1×</p>
     <div class="test-links">
-      <a class="text-link" href="https://github.com/kuderr/polka/blob/v1.5.0/tests/benchmark.mjs">Testcode <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
-      <a class="text-link" href="measurements.json?v=6d3c0f625e9a" download="Polka-1.5.0-measurements.json">JSON <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-4"/></svg></a>
+      <a class="text-link" href="https://github.com/kuderr/polka/blob/v1.5.1/tests/benchmark.mjs">Testcode <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
+      <a class="text-link" href="measurements.json?v=82f60d8f1c53" download="Polka-1.5.1-measurements.json">JSON <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-4"/></svg></a>
     </div></div>
   </details>
   </section>
@@ -331,8 +343,8 @@
         <details id="development" class="development-preview">
           <summary><span><span class="preview-title">Neu in Polka</span><span class="preview-status">Polka 1.5.1</span></span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
           <div class="preview-content">
-            <p>Erstelle vor dem Update ein ZIP-Backup und aktualisiere Polka auf allen Geräten.</p>
-            <ul><li>Das offene Board durchsuchen und eingehenden oder ausgehenden Verbindungen folgen.</li><li>Optionale Tags, Board-Richtungen und Links zwischen Boards verwenden.</li><li>Eine vollständige Notiz als Markdown speichern oder eine Karten-ID für einen Agenten kopieren.</li><li>MCP-Änderungen mit Versionsprüfung und getrennten Rechten für Lesen, Bearbeiten und Wiederherstellen vorab ansehen.</li></ul>
+            <p>Das Bibliotheksformat entspricht Polka 1.5.0. Bei älteren Versionen zuerst eine ZIP-Sicherung erstellen und vor dem Synchronisieren alle Geräte aktualisieren.</p>
+            <ul><li>Die Suche in langen Notizen ist schneller. Das Regal lädt kürzere Auszüge, die Suche berücksichtigt weiterhin den ganzen Text.</li><li>Kleine Karten laden Titelbilder passend zur Pixeldichte des Bildschirms. Die Originaldateien bleiben unverändert.</li><li>Bei einem Fernzugriff kann der Server den Katalog beim Öffnen des Regals komprimieren.</li></ul>
             <p class="preview-warning">Polka 1.4.0 kann aktualisierte Bibliotheken nicht öffnen und Backups im Format 4 nicht wiederherstellen.</p>
           </div>
         </details>

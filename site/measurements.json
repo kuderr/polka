@@ -1,5 +1,5 @@
 {
-  "polka": "1.5.0",
+  "polka": "1.5.1",
   "os": "macOS 26.7.3 arm64",
   "cpu": "Apple M4 Pro",
   "memoryGiB": 24,
@@ -8,148 +8,342 @@
     1250,
     840
   ],
-  "previews": false,
-  "reducedMotion": true,
-  "command": "npm run test:load",
+  "deviceScaleFactor": 1,
+  "previews": true,
+  "reducedMotion": false,
+  "command": "npm run test:covers",
+  "archiveCommand": "npm run test:load",
   "measuredOn": "2027-01-01",
-  "serverArchive": "https://github.com/kuderr/polka/releases/download/v1.5.0/Polka-Server.zip",
+  "serverArchive": "https://github.com/kuderr/polka/releases/download/v1.5.1/Polka-Server.zip",
+  "serverArchiveSha256": "e003b64f7ec0f7a9b4da9cbd99634fc6de55ed220a2823bd838a376b030d08f9",
   "serverPath": "macos-universal/polka-server",
-  "serverSha256": "8085f10ebabfea4a3c81b65ad5e024ed09faa85748f3b7044fdd8d62d57aae63",
+  "serverSha256": "b09a7d9fdb96516eb637a7cda364a46e33085c5c87463328662914e17b1e0b66",
+  "commit": "0fff7e73bccc64241e8686eb2125b636dd581b06",
   "runs": [
     {
       "items": 10000,
-      "openToFirstCardMs": 96.4,
-      "searchEndToEndMs": 34,
+      "openToFirstCardMs": 109.8,
+      "visibleCoversMs": 154.6,
+      "settledMs": 355.7,
+      "firstQueryEndToEndMs": 50.6,
+      "repeatSearchEndToEndMs": 33,
+      "newNoteEndToEndMs": 49.8,
+      "covers": 9,
+      "mediaRequests": 15,
+      "mediaBytes": 148062,
+      "archiveItems": 12215,
+      "backupMs": 40.3,
+      "restoreMs": 139.2
+    },
+    {
+      "items": 50000,
+      "openToFirstCardMs": 176.2,
+      "visibleCoversMs": 222.4,
+      "settledMs": 405.7,
+      "firstQueryEndToEndMs": 100.2,
+      "repeatSearchEndToEndMs": 49.3,
+      "newNoteEndToEndMs": 50,
+      "covers": 9,
+      "mediaRequests": 15,
+      "mediaBytes": 148062,
+      "archiveItems": 52215,
+      "backupMs": 179.2,
+      "restoreMs": 600.7
+    },
+    {
+      "items": 100000,
+      "openToFirstCardMs": 227.9,
+      "visibleCoversMs": 273,
+      "settledMs": 473.3,
+      "firstQueryEndToEndMs": 133.3,
+      "repeatSearchEndToEndMs": 65.7,
+      "newNoteEndToEndMs": 49.7,
+      "covers": 9,
+      "mediaRequests": 15,
+      "mediaBytes": 148062,
+      "archiveItems": 102215,
+      "backupMs": 330.8,
+      "restoreMs": 1177.1
+    },
+    {
+      "items": 10000,
+      "openToFirstCardMs": 106.4,
+      "visibleCoversMs": 148.2,
+      "settledMs": 331.7,
+      "firstQueryEndToEndMs": 50,
+      "repeatSearchEndToEndMs": 33.4,
+      "newNoteEndToEndMs": 50,
+      "covers": 9,
+      "mediaRequests": 15,
+      "mediaBytes": 148062,
+      "archiveItems": 12215,
+      "backupMs": 40.7,
+      "restoreMs": 142.1
+    },
+    {
+      "items": 50000,
+      "openToFirstCardMs": 139.4,
+      "visibleCoversMs": 185.7,
+      "settledMs": 385.1,
+      "firstQueryEndToEndMs": 99.6,
+      "repeatSearchEndToEndMs": 48.9,
+      "newNoteEndToEndMs": 50.6,
+      "covers": 9,
+      "mediaRequests": 15,
+      "mediaBytes": 148062,
+      "archiveItems": 52215,
+      "backupMs": 164.8,
+      "restoreMs": 611
+    },
+    {
+      "items": 100000,
+      "openToFirstCardMs": 202.5,
+      "visibleCoversMs": 243.1,
+      "settledMs": 443,
+      "firstQueryEndToEndMs": 150.1,
+      "repeatSearchEndToEndMs": 50.1,
+      "newNoteEndToEndMs": 50,
+      "covers": 9,
+      "mediaRequests": 15,
+      "mediaBytes": 148062,
+      "archiveItems": 102215,
+      "backupMs": 346.6,
+      "restoreMs": 1180.3
+    },
+    {
+      "items": 10000,
+      "openToFirstCardMs": 102,
+      "visibleCoversMs": 148.6,
+      "settledMs": 349.4,
+      "firstQueryEndToEndMs": 50.3,
+      "repeatSearchEndToEndMs": 33,
+      "newNoteEndToEndMs": 50.7,
+      "covers": 9,
+      "mediaRequests": 15,
+      "mediaBytes": 148062,
+      "archiveItems": 12215,
+      "backupMs": 39.3,
+      "restoreMs": 140.6
+    },
+    {
+      "items": 50000,
+      "openToFirstCardMs": 143.2,
+      "visibleCoversMs": 184.3,
+      "settledMs": 367.4,
+      "firstQueryEndToEndMs": 82.6,
+      "repeatSearchEndToEndMs": 49.3,
+      "newNoteEndToEndMs": 50.5,
+      "covers": 9,
+      "mediaRequests": 15,
+      "mediaBytes": 148062,
+      "archiveItems": 52215,
+      "backupMs": 165.2,
+      "restoreMs": 603.2
+    },
+    {
+      "items": 100000,
+      "openToFirstCardMs": 205.5,
+      "visibleCoversMs": 234.8,
+      "settledMs": 434.7,
+      "firstQueryEndToEndMs": 133.3,
+      "repeatSearchEndToEndMs": 65.9,
       "newNoteEndToEndMs": 50.1,
-      "archiveItems": 12215,
-      "backupMs": 41.2,
-      "restoreMs": 131.8
-    },
-    {
-      "items": 50000,
-      "openToFirstCardMs": 148.9,
-      "searchEndToEndMs": 50.8,
-      "newNoteEndToEndMs": 50.3,
-      "archiveItems": 52215,
-      "backupMs": 157.1,
-      "restoreMs": 552.4
-    },
-    {
-      "items": 100000,
-      "openToFirstCardMs": 203.2,
-      "searchEndToEndMs": 49.7,
-      "newNoteEndToEndMs": 50,
+      "covers": 9,
+      "mediaRequests": 15,
+      "mediaBytes": 148062,
       "archiveItems": 102215,
-      "backupMs": 341.1,
-      "restoreMs": 1092.4
+      "backupMs": 339.9,
+      "restoreMs": 1197
     },
     {
       "items": 10000,
-      "openToFirstCardMs": 104.5,
-      "searchEndToEndMs": 33.3,
+      "openToFirstCardMs": 112.9,
+      "visibleCoversMs": 142.5,
+      "settledMs": 359.7,
+      "firstQueryEndToEndMs": 50,
+      "repeatSearchEndToEndMs": 33.1,
+      "newNoteEndToEndMs": 50,
+      "covers": 9,
+      "mediaRequests": 15,
+      "mediaBytes": 148062,
+      "archiveItems": 12215,
+      "backupMs": 44.3,
+      "restoreMs": 139
+    },
+    {
+      "items": 50000,
+      "openToFirstCardMs": 139.9,
+      "visibleCoversMs": 181.9,
+      "settledMs": 382.4,
+      "firstQueryEndToEndMs": 84.4,
+      "repeatSearchEndToEndMs": 49.7,
+      "newNoteEndToEndMs": 50,
+      "covers": 9,
+      "mediaRequests": 15,
+      "mediaBytes": 148062,
+      "archiveItems": 52215,
+      "backupMs": 166.2,
+      "restoreMs": 624
+    },
+    {
+      "items": 100000,
+      "openToFirstCardMs": 200.2,
+      "visibleCoversMs": 246.4,
+      "settledMs": 446.6,
+      "firstQueryEndToEndMs": 134.4,
+      "repeatSearchEndToEndMs": 65.2,
+      "newNoteEndToEndMs": 50.4,
+      "covers": 9,
+      "mediaRequests": 15,
+      "mediaBytes": 148062,
+      "archiveItems": 102215,
+      "backupMs": 329.6,
+      "restoreMs": 1185.7
+    },
+    {
+      "items": 10000,
+      "openToFirstCardMs": 121.5,
+      "visibleCoversMs": 151.3,
+      "settledMs": 351.3,
+      "firstQueryEndToEndMs": 49.8,
+      "repeatSearchEndToEndMs": 33.3,
       "newNoteEndToEndMs": 49.9,
+      "covers": 9,
+      "mediaRequests": 15,
+      "mediaBytes": 148062,
       "archiveItems": 12215,
-      "backupMs": 38.4,
-      "restoreMs": 133.5
+      "backupMs": 41.1,
+      "restoreMs": 137.5
     },
     {
       "items": 50000,
-      "openToFirstCardMs": 152.1,
-      "searchEndToEndMs": 50.1,
-      "newNoteEndToEndMs": 49.6,
+      "openToFirstCardMs": 140.8,
+      "visibleCoversMs": 185.7,
+      "settledMs": 368.8,
+      "firstQueryEndToEndMs": 101.2,
+      "repeatSearchEndToEndMs": 49.3,
+      "newNoteEndToEndMs": 50.8,
+      "covers": 9,
+      "mediaRequests": 15,
+      "mediaBytes": 148062,
       "archiveItems": 52215,
-      "backupMs": 164.1,
-      "restoreMs": 560
+      "backupMs": 166.1,
+      "restoreMs": 602.7
     },
     {
       "items": 100000,
-      "openToFirstCardMs": 181.4,
-      "searchEndToEndMs": 49.4,
+      "openToFirstCardMs": 201.9,
+      "visibleCoversMs": 231,
+      "settledMs": 447.8,
+      "firstQueryEndToEndMs": 133.1,
+      "repeatSearchEndToEndMs": 66,
       "newNoteEndToEndMs": 49.6,
+      "covers": 9,
+      "mediaRequests": 15,
+      "mediaBytes": 148062,
       "archiveItems": 102215,
-      "backupMs": 363.3,
-      "restoreMs": 1119.1
-    },
-    {
-      "items": 10000,
-      "openToFirstCardMs": 103.1,
-      "searchEndToEndMs": 32.7,
-      "newNoteEndToEndMs": 49.8,
-      "archiveItems": 12215,
-      "backupMs": 42.2,
-      "restoreMs": 133
-    },
-    {
-      "items": 50000,
-      "openToFirstCardMs": 149.4,
-      "searchEndToEndMs": 50.4,
-      "newNoteEndToEndMs": 49.7,
-      "archiveItems": 52215,
-      "backupMs": 158.8,
-      "restoreMs": 558.4
-    },
-    {
-      "items": 100000,
-      "openToFirstCardMs": 185.5,
-      "searchEndToEndMs": 50,
-      "newNoteEndToEndMs": 49.8,
-      "archiveItems": 102215,
-      "backupMs": 321,
-      "restoreMs": 1114.6
-    },
-    {
-      "items": 10000,
-      "openToFirstCardMs": 96.8,
-      "searchEndToEndMs": 33.6,
-      "newNoteEndToEndMs": 50,
-      "archiveItems": 12215,
-      "backupMs": 41.8,
-      "restoreMs": 134.8
-    },
-    {
-      "items": 50000,
-      "openToFirstCardMs": 159.4,
-      "searchEndToEndMs": 49.9,
-      "newNoteEndToEndMs": 49.7,
-      "archiveItems": 52215,
-      "backupMs": 157.3,
-      "restoreMs": 562.8
-    },
-    {
-      "items": 100000,
-      "openToFirstCardMs": 170.7,
-      "searchEndToEndMs": 50,
-      "newNoteEndToEndMs": 49.6,
-      "archiveItems": 102215,
-      "backupMs": 313.7,
-      "restoreMs": 1129.1
-    },
-    {
-      "items": 10000,
-      "openToFirstCardMs": 103,
-      "searchEndToEndMs": 33,
-      "newNoteEndToEndMs": 48.9,
-      "archiveItems": 12215,
-      "backupMs": 40.9,
-      "restoreMs": 139.8
-    },
-    {
-      "items": 50000,
-      "openToFirstCardMs": 164.4,
-      "searchEndToEndMs": 50,
-      "newNoteEndToEndMs": 50.2,
-      "archiveItems": 52215,
-      "backupMs": 159.4,
-      "restoreMs": 571.3
-    },
-    {
-      "items": 100000,
-      "openToFirstCardMs": 183.7,
-      "searchEndToEndMs": 49.7,
-      "newNoteEndToEndMs": 49.6,
-      "archiveItems": 102215,
-      "backupMs": 327.7,
-      "restoreMs": 1111.4
+      "backupMs": 326.7,
+      "restoreMs": 1172
     }
-  ]
+  ],
+  "scroll": {
+    "items": 100000,
+    "durationMs": 4000,
+    "cssPixelsPerSecond": 3000,
+    "deviceScaleFactor": 1,
+    "settleMs": 220,
+    "memory": "macOS physical footprint (proc_pid_rusage). The JS heap is part of the renderer.",
+    "runs": [
+      {
+        "mediaBytes": 1541383,
+        "mediaRequests": 156,
+        "frameP95Ms": 16.8,
+        "missingCoverFrames": 0,
+        "opened": {
+          "serverMiB": 42.94,
+          "rendererMiB": 136.58,
+          "gpuMiB": 308.66,
+          "jsHeapMiB": 84.75
+        },
+        "scrolled": {
+          "serverMiB": 46.44,
+          "rendererMiB": 221.08,
+          "gpuMiB": 404.33,
+          "jsHeapMiB": 97.48
+        }
+      },
+      {
+        "mediaBytes": 1541383,
+        "mediaRequests": 156,
+        "frameP95Ms": 16.7,
+        "missingCoverFrames": 0,
+        "opened": {
+          "serverMiB": 29.14,
+          "rendererMiB": 135.8,
+          "gpuMiB": 273.56,
+          "jsHeapMiB": 84.76
+        },
+        "scrolled": {
+          "serverMiB": 35.13,
+          "rendererMiB": 218.91,
+          "gpuMiB": 396.45,
+          "jsHeapMiB": 97.39
+        }
+      },
+      {
+        "mediaBytes": 1541383,
+        "mediaRequests": 156,
+        "frameP95Ms": 16.7,
+        "missingCoverFrames": 0,
+        "opened": {
+          "serverMiB": 44.7,
+          "rendererMiB": 137.39,
+          "gpuMiB": 291.52,
+          "jsHeapMiB": 84.78
+        },
+        "scrolled": {
+          "serverMiB": 49.03,
+          "rendererMiB": 221.11,
+          "gpuMiB": 401.74,
+          "jsHeapMiB": 97.45
+        }
+      },
+      {
+        "mediaBytes": 1541383,
+        "mediaRequests": 156,
+        "frameP95Ms": 16.8,
+        "missingCoverFrames": 0,
+        "opened": {
+          "serverMiB": 29.02,
+          "rendererMiB": 136.6,
+          "gpuMiB": 277.49,
+          "jsHeapMiB": 84.76
+        },
+        "scrolled": {
+          "serverMiB": 35.34,
+          "rendererMiB": 220.3,
+          "gpuMiB": 395.97,
+          "jsHeapMiB": 97.47
+        }
+      },
+      {
+        "mediaBytes": 1541383,
+        "mediaRequests": 156,
+        "frameP95Ms": 16.7,
+        "missingCoverFrames": 0,
+        "opened": {
+          "serverMiB": 30.42,
+          "rendererMiB": 135.85,
+          "gpuMiB": 277.75,
+          "jsHeapMiB": 84.77
+        },
+        "scrolled": {
+          "serverMiB": 35.03,
+          "rendererMiB": 219.69,
+          "gpuMiB": 394.47,
+          "jsHeapMiB": 97.48
+        }
+      }
+    ]
+  }
 }
