@@ -513,7 +513,7 @@ async function checkArticles(page, lang, widths) {
   const name = lang.toLowerCase()
   await page.goto(url + pagePath(lang))
   await rememberLinks(page)
-  assert.equal(await page.locator('#shortcuts dt:visible').count(), 10)
+  assert.equal(await page.locator('#shortcuts dt:visible').count(), 11)
   assert.equal(await page.locator('.highlights .zoom').count(), 3)
   assert.equal(
     await page.locator('#server .server-help').getAttribute('href'),
@@ -775,7 +775,7 @@ try {
       }
       assert.deepEqual(
         await page.locator('#shortcuts dt').allTextContents(),
-        copy[lang].shortcuts.commands.map((text, i) => text + (i >= 5 && i <= 7 ? '*' : ''))
+        copy[lang].shortcuts.commands.map((text, i) => text + (i >= 5 && i <= 8 ? '*' : ''))
       )
       await checkHeader(page, lang)
       await checkPosters(page, lang, '.stage', galleryTours)
@@ -1085,10 +1085,17 @@ try {
     assert((await mac.locator('#get').getAttribute('href')).endsWith('.dmg'))
     assert.equal(await mac.locator('.ctrl').first().innerText(), '⌘')
     const shortcuts = mac.locator('#shortcuts dd')
-    assert.deepEqual(await shortcuts.nth(7).locator('kbd').allTextContents(), ['⌥', 'Shift', 'V'])
+    for (const [i, key] of [...'HJKL'].entries()) {
+      assert.deepEqual(
+        await shortcuts
+          .nth(i + 5)
+          .locator('kbd')
+          .allTextContents(),
+        ['⌥', 'Shift', key]
+      )
+    }
     assert.deepEqual(await shortcuts.first().locator('kbd').allTextContents(), ['⌘', 'Shift', 'Space'])
     assert.deepEqual(await shortcuts.nth(4).locator('kbd').allTextContents(), ['⌘', '1–4'])
-    assert.deepEqual(await shortcuts.nth(6).locator('kbd').allTextContents(), ['⌥', 'Shift', 'U'])
     await mac.locator('.storage .switcher label').last().click()
     await mac.waitForFunction(
       () =>
@@ -1155,7 +1162,7 @@ try {
     await noJS.keyboard.press('Enter')
     await noJS.waitForURL(url + picturePath('ru', 'cards'))
     await noJS.goBack()
-    assert.equal(await noJS.locator('#shortcuts dt:visible').count(), 10)
+    assert.equal(await noJS.locator('#shortcuts dt:visible').count(), 11)
     await noJS.locator('#shortcuts dd').last().waitFor()
     await noJS.locator('#connect summary').click()
     await noJS.locator('#connect li').last().waitFor()

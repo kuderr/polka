@@ -11,6 +11,9 @@
   "save": {
     "message": "Seite speichern"
   },
+  "saveTabs": {
+    "message": "Seite oder markierte Tabs speichern"
+  },
   "saveTagged": {
     "message": "Seite mit Tags speichern…"
   },
@@ -24,7 +27,7 @@
     "message": "Video ab aktueller Position speichern"
   },
   "collection": {
-    "message": "Mehrere Tabs auswählen"
+    "message": "Seite oder markierte Tabs mit Tags speichern"
   },
   "quote": {
     "message": "Auswahl mit Quelllink speichern"
@@ -45,7 +48,7 @@
     "message": "Verbindung"
   },
   "connectHelp": {
-    "message": "Öffne in Polka „Einstellungen“ → „Erweiterung“, kopiere die Verbindungsdaten und füge sie hier ein."
+    "message": "Klicke für diesen Computer auf Verbinden und prüfe den Code in Polka. Ersetze für einen Server die Adresse unten durch die Verbindungsdaten aus den Polka-Einstellungen."
   },
   "pasteConnection": {
     "message": "Verbindungsdaten einfügen"
@@ -74,7 +77,7 @@
     }
   },
   "saveHelp": {
-    "message": "Mit dem Polka-Symbol speicherst du die Seite im Eingang. Zitate und Links kannst du per Rechtsklick speichern."
+    "message": "Mit dem Polka-Symbol oder dem Kürzel speicherst du alle markierten Tabs direkt im Eingang. Zitate und Links kannst du per Rechtsklick speichern."
   },
   "videoHelp": {
     "message": "Auf YouTube, Vimeo und in direkt geöffneten Videodateien kannst du einen Link zur aktuellen Sekunde speichern. Das Video bleibt auf der Website."
@@ -135,6 +138,9 @@
       }
     }
   },
+  "lastSave": {
+    "message": "Zuletzt gespeichert"
+  },
   "added": {
     "message": "Hinzugefügt · $count$",
     "placeholders": {
@@ -158,7 +164,7 @@
     "message": "Zugriff auf Tabs verweigert."
   },
   "noServerPermission": {
-    "message": "Erlaube der Erweiterung den Zugriff auf diesen Server."
+    "message": "Kein Zugriff auf den Server. Klicke in den Erweiterungseinstellungen auf „Zugriff erlauben“."
   },
   "noTabs": {
     "message": "Dieses Fenster enthält keine Webseiten zum Speichern."
@@ -216,5 +222,64 @@
   },
   "privateVideo": {
     "message": "Der Videolink oder der Titel enthält möglicherweise Zugangsdaten. Öffne einen öffentlichen Link und versuche es erneut."
+  },
+  "protectedTabs": {
+    "message": "Übersprungen wegen möglicher Zugangsdaten in URL oder Titel · $count$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "unsupported": {
+    "message": "Nicht unterstützte oder unzugängliche Adressen übersprungen · $count$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "confirmPair": {
+    "message": "Prüfe, ob Polka $code$ anzeigt, und bestätige die Verbindung in der App.",
+    "placeholders": {
+      "code": {
+        "content": "$1"
+      }
+    }
+  },
+  "pairDeclined": {
+    "message": "Verbindung nicht bestätigt. Bitte erneut versuchen."
+  },
+  "manualHelp": {
+    "message": "Kopiere für diese Version die Verbindungsdaten aus Polka und gib sie manuell ein."
+  },
+  "showConnection": {
+    "message": "Verbindungsdaten anzeigen"
+  },
+  "hideConnection": {
+    "message": "Verbindungsdaten ausblenden"
+  },
+  "copyConnection": {
+    "message": "Verbindungsdaten kopieren"
+  },
+  "copied": {
+    "message": "Kopiert"
+  },
+  "copyFailed": {
+    "message": "Kopieren fehlgeschlagen. Blende die Verbindungsdaten ein und kopiere sie manuell."
+  },
+  "serverAccess": {
+    "message": "Beim Verbinden fragt der Browser eventuell nach Zugriff auf $site$. Erlaube den Zugriff, um Einträge an diesen Server zu senden.",
+    "placeholders": {
+      "site": {
+        "content": "$1"
+      }
+    }
+  },
+  "grant": {
+    "message": "Zugriff erlauben"
+  },
+  "accessDeclined": {
+    "message": "Zugriff verweigert. Klicke auf Verbinden und bestätige die Anfrage des Browsers."
   }
 }

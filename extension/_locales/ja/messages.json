@@ -11,6 +11,9 @@
   "save": {
     "message": "ページを保存"
   },
+  "saveTabs": {
+    "message": "ページまたは選択したタブを保存"
+  },
   "saveTagged": {
     "message": "ページにタグを付けて保存…"
   },
@@ -24,7 +27,7 @@
     "message": "現在の再生位置で動画を保存"
   },
   "collection": {
-    "message": "複数のタブを選択"
+    "message": "ページまたは選択したタブにタグを付けて保存"
   },
   "quote": {
     "message": "選択したテキストをリンク付きで保存"
@@ -45,7 +48,7 @@
     "message": "接続"
   },
   "connectHelp": {
-    "message": "Polka の「設定」→「拡張機能」で接続情報をコピーし、ここに貼り付けてください。"
+    "message": "このパソコンでは「接続」を押して Polka のコードを確認します。サーバーの場合は、下のアドレスを Polka の設定からコピーした接続情報に置き換えてください。"
   },
   "pasteConnection": {
     "message": "接続情報を貼り付け"
@@ -74,7 +77,7 @@
     }
   },
   "saveHelp": {
-    "message": "Polka のアイコンでページを受信トレイに保存します。引用やリンクは右クリックで保存できます。"
+    "message": "Polka のアイコンまたはショートカットで、選択したタブをすべて受信トレイに保存します。引用やリンクは右クリックで保存できます。"
   },
   "videoHelp": {
     "message": "YouTube、Vimeo、直接開いた動画ファイルの現在の再生位置をリンクとして保存できます。動画自体はサイトに残ります。"
@@ -135,6 +138,9 @@
       }
     }
   },
+  "lastSave": {
+    "message": "前回の保存結果"
+  },
   "added": {
     "message": "追加 · $count$ 件",
     "placeholders": {
@@ -158,7 +164,7 @@
     "message": "タブへのアクセスが拒否されました。"
   },
   "noServerPermission": {
-    "message": "このサーバーへの接続を許可してください。"
+    "message": "サーバーへのアクセスが無効です。拡張機能の設定で「アクセスを許可」を押してください。"
   },
   "noTabs": {
     "message": "このウィンドウに保存できるウェブページはありません。"
@@ -216,5 +222,64 @@
   },
   "privateVideo": {
     "message": "動画のリンクまたはタイトルにアクセス情報が含まれている可能性があります。公開リンクを開いてもう一度お試しください。"
+  },
+  "protectedTabs": {
+    "message": "URL またはタイトルに認証情報の可能性があるためスキップ · $count$ 件",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "unsupported": {
+    "message": "未対応または利用できない URL をスキップ · $count$ 件",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "confirmPair": {
+    "message": "Polka のコードが $code$ と一致することを確認し、アプリで接続を許可してください。",
+    "placeholders": {
+      "code": {
+        "content": "$1"
+      }
+    }
+  },
+  "pairDeclined": {
+    "message": "接続が承認されませんでした。もう一度お試しください。"
+  },
+  "manualHelp": {
+    "message": "このバージョンでは Polka から接続情報をコピーして手動で入力してください。"
+  },
+  "showConnection": {
+    "message": "接続情報を表示"
+  },
+  "hideConnection": {
+    "message": "接続情報を隠す"
+  },
+  "copyConnection": {
+    "message": "接続情報をコピー"
+  },
+  "copied": {
+    "message": "コピーしました"
+  },
+  "copyFailed": {
+    "message": "コピーできませんでした。接続情報を表示して手動でコピーしてください。"
+  },
+  "serverAccess": {
+    "message": "接続時にブラウザが $site$ へのアクセスを求める場合があります。このサーバーに送信するには許可してください。",
+    "placeholders": {
+      "site": {
+        "content": "$1"
+      }
+    }
+  },
+  "grant": {
+    "message": "アクセスを許可"
+  },
+  "accessDeclined": {
+    "message": "アクセスが拒否されました。「接続」を押してブラウザの要求を許可してください。"
   }
 }

@@ -31,7 +31,7 @@ SERVERS = {
     'macos-universal/polka-server': 'server-macos',
 }
 DESKTOP = ['Polka.exe', 'Polka-Setup.exe', 'Polka-linux-amd64.deb', 'Polka-macOS-universal.dmg']
-EXTENSION = ['manifest.json', '32.png', '128.png', 'background.js', 'bridge.js',
+EXTENSION = ['manifest.json', '32.png', '128.png', 'background.js', 'bridge.js', 'feedback.js',
              'options.css', 'options.html', 'options.js', 'video.js', 'privacy.js',
              *[f'_locales/{lang}/messages.json' for lang in ('en', 'ru', 'es', 'pt_BR', 'de', 'fr', 'ja', 'zh_CN')]]
 

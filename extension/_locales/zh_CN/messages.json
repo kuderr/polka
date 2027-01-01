@@ -11,6 +11,9 @@
   "save": {
     "message": "保存网页"
   },
+  "saveTabs": {
+    "message": "保存网页或选中的标签页"
+  },
   "saveTagged": {
     "message": "为网页添加标签并保存…"
   },
@@ -24,7 +27,7 @@
     "message": "从当前播放位置保存视频"
   },
   "collection": {
-    "message": "选择多个标签页"
+    "message": "为网页或选中的标签页添加标签并保存"
   },
   "quote": {
     "message": "保存选中内容和来源链接"
@@ -45,7 +48,7 @@
     "message": "连接"
   },
   "connectHelp": {
-    "message": "在 Polka 中打开“设置”→“扩展程序”，复制连接信息并粘贴到此处。"
+    "message": "在这台电脑上，点击“连接”并在 Polka 中核对代码。如需连接服务器，请用从 Polka 设置中复制的连接信息替换下方地址。"
   },
   "pasteConnection": {
     "message": "粘贴连接信息"
@@ -74,7 +77,7 @@
     }
   },
   "saveHelp": {
-    "message": "点击 Polka 图标将网页存到收件箱。右键点击即可保存摘录或链接。"
+    "message": "点击 Polka 图标或使用快捷键，将选中的所有标签页直接保存到收件箱。右键点击即可保存摘录或链接。"
   },
   "videoHelp": {
     "message": "可为 YouTube、Vimeo 和直接打开的视频文件保存指向当前播放位置的链接。视频仍保留在原网站。"
@@ -135,6 +138,9 @@
       }
     }
   },
+  "lastSave": {
+    "message": "上次保存"
+  },
   "added": {
     "message": "已添加 · $count$ 项",
     "placeholders": {
@@ -158,7 +164,7 @@
     "message": "无权访问标签页。"
   },
   "noServerPermission": {
-    "message": "请允许扩展程序连接此服务器。"
+    "message": "服务器访问已关闭。请在扩展程序设置中点击“允许访问”。"
   },
   "noTabs": {
     "message": "此窗口中没有可保存的网页。"
@@ -216,5 +222,64 @@
   },
   "privateVideo": {
     "message": "视频链接或标题中可能包含访问凭据。请打开公开链接后重试。"
+  },
+  "protectedTabs": {
+    "message": "已跳过网址或标题中可能有访问凭据的标签页 · $count$ 项",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "unsupported": {
+    "message": "已跳过不支持或无法访问的网址 · $count$ 项",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "confirmPair": {
+    "message": "请确认 Polka 显示的代码为 $code$，然后在应用中允许连接。",
+    "placeholders": {
+      "code": {
+        "content": "$1"
+      }
+    }
+  },
+  "pairDeclined": {
+    "message": "未确认连接，请重试。"
+  },
+  "manualHelp": {
+    "message": "使用此版本时，请从 Polka 复制连接信息并手动输入。"
+  },
+  "showConnection": {
+    "message": "显示连接信息"
+  },
+  "hideConnection": {
+    "message": "隐藏连接信息"
+  },
+  "copyConnection": {
+    "message": "复制连接信息"
+  },
+  "copied": {
+    "message": "已复制"
+  },
+  "copyFailed": {
+    "message": "无法复制。请显示连接信息并手动复制。"
+  },
+  "serverAccess": {
+    "message": "连接时，浏览器可能会请求访问 $site$。请允许访问，以便向此服务器发送内容。",
+    "placeholders": {
+      "site": {
+        "content": "$1"
+      }
+    }
+  },
+  "grant": {
+    "message": "允许访问"
+  },
+  "accessDeclined": {
+    "message": "访问被拒绝。请点击“连接”并允许浏览器的请求。"
   }
 }

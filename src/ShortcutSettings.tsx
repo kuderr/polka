@@ -12,6 +12,7 @@ import {
   bindingIssue,
   codeFor,
   displayKeys,
+  extensionCommands,
   fromGlobal,
   shortcutGroups,
   standard,
@@ -345,7 +346,8 @@ function TouchKeys({ set }: { set: (value: string) => void }) {
         <SelectTrigger aria-label={tr('Клавиша')}>
           <SelectValue placeholder={tr('Клавиша')} />
         </SelectTrigger>
-        <SelectContent data-touch-keys="">
+        {/* A scroll button appearing after a swipe moves the key under the finger. */}
+        <SelectContent data-touch-keys="" scrollButtons={false}>
           {[
             ...Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZ', (s) => 'Key' + s),
             ...Array.from('0123456789', (s) => 'Digit' + s),
@@ -376,9 +378,16 @@ export function ExtensionShortcuts() {
     <>
       <dl className="keys shortcut-static">
         {[
-          [tr('Добавить страницу'), prettyKey('Alt+Shift+L')],
-          [tr('Сохранить со снимком'), prettyKey('Alt+Shift+U')],
-          [tr('Видео с текущей секунды'), prettyKey('Alt+Shift+V')],
+          [
+            tr('Сохранить страницу или выделенные вкладки'),
+            prettyKey(extensionCommands._execute_action.suggested_key.default),
+          ],
+          [
+            tr('Сохранить страницу или выделенные вкладки с тегами'),
+            prettyKey(extensionCommands.collection.suggested_key.default),
+          ],
+          [tr('Сохранить со снимком'), prettyKey(extensionCommands.screenshot.suggested_key.default)],
+          [tr('Видео с текущей секунды'), prettyKey(extensionCommands.moment.suggested_key.default)],
         ].map(([label, hint]) => (
           <div key={label}>
             <dt>{label}</dt>

@@ -34,6 +34,7 @@ const proc = spawn(process.env.POLKA_TEST_EXE || exe('polka'), [], {
   env: {
     ...process.env,
     POLKA_DATA: path.join(root, 'store'),
+    POLKA_PORT: String(await freePort()),
     WEBVIEW2_USER_DATA_FOLDER: path.join(root, 'webview'),
     WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:
       '--remote-debugging-address=127.0.0.1 --remote-debugging-port=' + debug,

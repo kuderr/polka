@@ -85,6 +85,8 @@ Dans l’application de bureau, choisissez **Réglages → Bibliothèque → Ouv
 
 **`Alt+Shift+V`** enregistre un lien vers la position de lecture actuelle sur YouTube, dans les lecteurs Vimeo compatibles et pour les fichiers vidéo ouverts directement dans le navigateur. Sous macOS, la touche `Option` correspond à `Alt`. Modifiez les raccourcis de l’extension dans le navigateur.
 
+**Extension en développement** · `Alt+Shift+H` enregistrer la page ou les onglets sélectionnés · `Alt+Shift+J` enregistrer avec des étiquettes · `Alt+Shift+K` enregistrer avec une capture · `Alt+Shift+L` enregistrer la position de lecture.
+
 ## Connecter un agent
 
 Dans l’application de bureau, ouvrez **Réglages → Agents · MCP** et choisissez votre agent dans la liste. Deux blocs apparaissent, chacun avec une icône de copie.

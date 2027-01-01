@@ -127,6 +127,8 @@ Browsers usually reserve `Ctrl+N` and `Ctrl+number`. The following defaults work
 
 **Restore a shortcut.** Click the circular arrow next to a changed action. For **Quick capture**, choose **Default** or **Off**. To restore every default, choose **Reset all → Reset**. Change [extension shortcuts](#chrome-and-edge-extension) in your browser.
 
+**Quick capture on macOS (in development).** After a successful save, the small window closes and focus returns to the app you were using. If you have already switched windows, Polka leaves focus there. A failed save keeps the unsaved input available for retry.
+
 A system-wide shortcut needs two modifiers, such as `Ctrl` and `Shift`, plus a main key. You can also use a single function key from `F13` through `F24`. If a browser, Wayland or your window manager intercepts a shortcut, use **Add**. When the system tray is available, closing the window leaves Polka running in the background. Use the tray or **Settings → Quit Polka** to exit completely.
 
 ## Clipboard capture
@@ -146,22 +148,35 @@ A system-wide shortcut needs two modifiers, such as `Ctrl` and `Shift`, plus a m
 
 1. In the desktop app, open **… → Settings → Extension → Extension folder**. In the web app, choose **Download ZIP** and extract `Polka-Extension.zip` into a permanent folder. You can also use the project’s `extension` directory.
 2. Open `chrome://extensions` or `edge://extensions`, enable **Developer mode** and click **Load unpacked**. Select the folder containing `manifest.json`. Leave the folder in place.
-3. In Polka, open **Settings → Extension → Copy connection**. Paste the result into the extension settings and click **Connect**. The extension’s key allows it to save items and add quotes or screenshots to existing cards. It cannot read your library.
+3. With the development desktop app running on this computer, click **Connect** in the extension. Compare the six digits and approve the request in Polka only if they match. For a server or an older app, use **Settings → Extension → Copy connection** in Polka. Replace the default address in the extension with that string and click **Connect**. Use the eye to reveal or hide the key. The copy button copies the full connection string, including the key. Keep it private. The key lets the extension add items, quotes, tags and screenshots. It cannot read your library.
+
+**HTTPS servers.** The extension names the requested site before you connect. If Chrome or Edge asks for access, approve the request to verify the connection. You can usually do this without opening browser settings. After revoking access, choose **Allow access** in the extension to request it again. Disconnecting removes the optional permission. For an HTTP-only server, use a [local SSH tunnel](SERVER.md) and paste its full connection string.
+
+**Desktop connection (in development).** The desktop app uses `127.0.0.1:37841`. If another service occupies that port, free it or set `POLKA_PORT` to a free browser-compatible port before launching Polka. Change the address in the connection field to match. The standalone server still uses `POLKA_BIND`.
+
+The extension remembers the connection. When Polka is closed, you can reopen it and retry the save without pairing again. Failed saves are not queued. While the settings tab is visible it checks local availability. For connections approved by code, the extension also checks that the same key is in use before sending a capture.
+
+**Development extension defaults.** On macOS use `Option` for `Alt`. The browser may keep existing assignments on upgrade. Open the extension settings for the actual bindings and choose **Edit shortcuts** to change them.
 
 | Save to Inbox | Action |
 | --- | --- |
-| Current page | Click the Polka icon or press `Alt+Shift+L`. |
-| Page with a screenshot of the visible area | Press `Alt+Shift+U`. |
-| Current moment in a video | Press `Alt+Shift+V` at the desired time. |
+| Current page or highlighted tabs | Click the Polka icon or press `Alt+Shift+H`. |
+| Page or highlighted tabs with tags | Press `Alt+Shift+J`, enter comma-separated tags and press `Enter`. |
+| Page with a screenshot of the visible area | Press `Alt+Shift+K`. |
+| Current moment in a video | Press `Alt+Shift+L` at the desired time. |
 | Quote with its source URL | Select text, right-click and choose **Save selection with source link**. |
 
 **Video timestamps** work on YouTube, supported Vimeo players and video files opened directly over HTTP or HTTPS. Polka saves a link to the current second. The video stays on its original site. Open embedded videos in their own tabs and wait for ads to finish. Live streams are unsupported. If the extension detects a key or temporary signature in the URL or tab title, it skips the timestamp. Try the video’s public page.
 
 For the same YouTube video, `t=94s`, `t=1m34s` and `t=94` all identify the same second. Polka also recognizes timestamps in fragments such as `#t=23s`.
 
-**Save several tabs.** In the extension settings, click **Choose tabs** and grant temporary tab access. Filter the current window’s pages by title or URL. **Select all** selects the visible results. Review the total selection, including any previously checked tabs hidden by the filter, and click **Add selected**. The extension skips tabs whose URLs or titles appear to contain credentials.
+**Save highlighted tabs directly (in development).** Use `Ctrl`-click (`⌘`-click on macOS) or `Shift`-click in the browser tab strip, then use the usual page shortcut. Polka saves the highlighted pages in this window directly to Inbox. Allow temporary tab access if prompted. An amber badge such as `1/2` means that Polka added one of the two selected pages. A duplicate or a skipped page can explain the difference.
 
-**Switch libraries.** Connect the extension separately when you change libraries in Polka. In the extension settings, click **Disconnect** and use the new library’s **Copy connection** details. A connection change clears the pending tab selection, so choose the tabs again after connecting.
+**Check a save.** If a page was already saved, skipped or could not be saved, a message appears for six seconds in the top right of the active web page where the browser allows it. It keeps keyboard focus and clicks on the page. Right-click the Polka icon and open **Last save** to read the result again, including on restricted pages. The browser also receives the result as the icon’s tooltip. These messages show counts and reasons without page titles, links or connection keys. Saving a single page directly or pasting its address into Quick capture can save the full link, including any embedded key.
+
+**Save with tags.** Press `Alt+Shift+J` to focus the tag field. One page uses only the active tab. With several tabs highlighted, the list opens with those pages checked. Search by title or URL and adjust the selection. **Choose tabs** expands the single-page form without losing draft tags. It is also available in the extension settings. **Select all** applies to visible results. Review the total, including any checked tabs hidden by the filter, then click **Add selected** or press `Ctrl+Enter` (`⌘+Enter` on macOS). Both batch actions skip detected credentials in URLs and titles and release tab access before sending. Only new cards get tags. Tagging requires Polka 1.5 or later.
+
+**Switch libraries.** Connect the extension separately when you change libraries in Polka. In the extension settings, click **Disconnect** and pair again or paste the new library’s **Copy connection** details. A connection change clears the pending tab selection, so choose the tabs again after connecting.
 
 The extension uses your browser’s language and works on regular HTTP and HTTPS pages. Screenshots require access to the active tab, which may be unavailable on internal browser pages. A green check mark confirms a save, an equals sign indicates a duplicate and a red exclamation mark signals an error. To change shortcuts, open `chrome://extensions/shortcuts` or `edge://extensions/shortcuts`.
 

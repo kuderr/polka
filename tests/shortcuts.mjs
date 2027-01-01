@@ -86,7 +86,7 @@ try {
   await dialog.waitFor()
   assert.deepEqual(await prefs(), {})
   await record('sidebar')
-  await press('Alt+Shift+v')
+  await press('Alt+Shift+h')
   await row('sidebar').getByRole('alert').waitFor()
   await press('Tab')
   await row('sidebar').locator('[aria-pressed=false]').waitFor()
@@ -330,12 +330,12 @@ try {
     window.failRemoval = false
     const setItem = Storage.prototype.setItem
     Storage.prototype.setItem = function (key, value) {
-      if (key === 'polka.shortcut' && value === 'Alt+Shift+K')
+      if (key === 'polka.shortcut' && value === 'Alt+Shift+G')
         throw new DOMException('Storage full', 'QuotaExceededError')
       return setItem.call(this, key, value)
     }
   })
-  await set('quick', 'Alt+Shift+k', host)
+  await set('quick', 'Alt+Shift+g', host)
   await row('quick', host)
     .getByRole('alert')
     .getByText(/Не удалось сохранить сочетание/)

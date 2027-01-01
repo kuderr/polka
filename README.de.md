@@ -85,6 +85,8 @@ Die Windows-Programme sind nicht digital signiert. Die macOS-App wurde von Apple
 
 **`Alt+Shift+V`** speichert einen Link zur aktuellen Wiedergabeposition. Das funktioniert auf YouTube, in unterstützten Vimeo-Playern und bei Videodateien, die du direkt im Browser öffnest. Unter macOS entspricht `Option` der Taste `Alt`. Die Tastenkürzel der Erweiterung änderst du im Browser.
 
+**Entwicklungsversion der Erweiterung** · `Alt+Shift+H` Seite oder markierte Tabs speichern · `Alt+Shift+J` mit Tags speichern · `Alt+Shift+K` mit Bildschirmfoto speichern · `Alt+Shift+L` aktuelle Videoposition speichern.
+
 ## Einen Agenten verbinden
 
 Öffne in der Desktop-App **Einstellungen → Agenten · MCP** und wähle deinen Agenten aus der Liste. Du siehst zwei Blöcke mit jeweils einem Kopiersymbol.

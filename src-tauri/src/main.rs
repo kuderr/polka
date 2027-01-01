@@ -1,12 +1,13 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+#[cfg(target_os = "macos")]
+mod capture_focus;
 mod folder_commands;
 mod updates;
 #[cfg(any(windows, test))]
 mod windows_instance;
 use polka_core::{
-    listener, serve,
+    pairing,
     store::{default_dir, Library},
-    PORT,
 };
 use serde::Serialize;
 use tauri::{
@@ -31,6 +32,7 @@ struct Local {
 struct TrayLabels {
     actions: [MenuItem<tauri::Wry>; 3],
     capture: std::sync::Mutex<&'static str>,
+    locale: std::sync::Mutex<String>,
 }
 
 #[tauri::command]
@@ -59,6 +61,7 @@ fn set_language(
         "zh-CN" => ["打开 Polka", "快速添加", "退出", "添加到 Polka"],
         _ => ["Open Polka", "Quick capture", "Quit", "Add to Polka"],
     };
+    *labels.locale.lock().unwrap_or_else(|e| e.into_inner()) = locale;
     *labels.capture.lock().unwrap_or_else(|e| e.into_inner()) = capture;
     if let Some(window) = app.get_webview_window("capture") {
         window.set_title(capture).map_err(|e| e.to_string())?;
@@ -72,6 +75,30 @@ fn set_language(
 #[tauri::command]
 fn bootstrap(state: tauri::State<'_, Local>) -> Local {
     state.inner().clone()
+}
+
+fn approve_extension(app: &tauri::AppHandle, code: &str) -> bool {
+    let labels = app.state::<TrayLabels>();
+    let locale = labels
+        .locale
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .clone();
+    let question = match locale.as_str() {
+        "ru" => "Разрешить расширению добавлять материалы в локальную библиотеку? Подтверди, только если код в расширении совпадает.",
+        "de" => "Darf die Erweiterung Einträge zur lokalen Bibliothek hinzufügen? Nur bestätigen, wenn der Code in der Erweiterung übereinstimmt.",
+        "es" => "¿Permitir que la extensión añada elementos a la biblioteca local? Confirma solo si el código coincide con el de la extensión.",
+        "pt-BR" => "Permitir que a extensão adicione itens à biblioteca local? Confirme apenas se o código for igual ao da extensão.",
+        "fr" => "Autoriser l’extension à ajouter des éléments à la bibliothèque locale ? Confirmez uniquement si le code correspond à celui de l’extension.",
+        "ja" => "拡張機能がローカルライブラリに追加することを許可しますか？ 拡張機能のコードと一致する場合のみ許可してください。",
+        "zh-CN" => "允许扩展程序向本地资料库添加内容吗？请仅在扩展程序中显示的代码与此处一致时确认。",
+        _ => "Allow the extension to add items to your local library? Confirm only if this code matches the one in the extension.",
+    };
+    app.dialog()
+        .message(format!("{question}\n\n{code}"))
+        .title("Polka")
+        .buttons(tauri_plugin_dialog::MessageDialogButtons::OkCancel)
+        .blocking_show()
 }
 
 fn reveal(app: &tauri::AppHandle) {
@@ -88,6 +115,8 @@ async fn quick(app: tauri::AppHandle) -> Result<(), String> {
     let session = app.state::<updates::windows::Session>();
     #[cfg(windows)]
     let _capture = session.capture_or_install()?;
+    #[cfg(target_os = "macos")]
+    capture_focus::remember(&app);
     if let Some(w) = app.get_webview_window("capture") {
         let _ = w.show();
         let _ = w.unminimize();
@@ -306,13 +335,26 @@ fn main() {
             download
         ])
         .setup(|app| {
+            #[cfg(target_os = "macos")]
+            app.manage(capture_focus::Origin::default());
             #[cfg(windows)]
             app.manage(updates::windows::Session::default());
             let lib = Library::open(default_dir())?;
             app.manage(lib.clone());
             folder_commands::watch_hidden(app.handle().clone(), lib.clone());
+            let port = pairing::desktop_port(std::env::var("POLKA_PORT").ok().as_deref());
             let socket =
-                tauri::async_runtime::block_on(listener(&format!("127.0.0.1:{PORT}"), true))?;
+                match port.and_then(|port| tauri::async_runtime::block_on(pairing::listen(port))) {
+                    Ok(socket) => socket,
+                    Err(err) => {
+                        let handle = app.handle().clone();
+                        app.dialog()
+                            .message(err.to_string())
+                            .title("Polka")
+                            .show(move |_| handle.exit(1));
+                        return Ok(());
+                    }
+                };
             let show = MenuItem::with_id(app, "show", "Открыть Polka", true, None::<&str>)?;
             let insert = MenuItem::with_id(app, "quick", "Быстро добавить", true, None::<&str>)?;
             let exit = MenuItem::with_id(app, "exit", "Выйти", true, None::<&str>)?;
@@ -320,6 +362,7 @@ fn main() {
             app.manage(TrayLabels {
                 actions: [show, insert, exit],
                 capture: std::sync::Mutex::new("Добавить в Polka"),
+                locale: std::sync::Mutex::new(String::new()),
             });
             let tray = TrayIconBuilder::new()
                 .tooltip("Polka")
@@ -363,8 +406,10 @@ fn main() {
                     None
                 },
             });
+            let desktop = app.handle().clone();
             tauri::async_runtime::spawn(async move {
-                let _ = serve(socket, lib).await;
+                let _ = pairing::serve(socket, lib, move |code| approve_extension(&desktop, code))
+                    .await;
             });
             if let Some(w) = app.get_webview_window("main") {
                 if tray.is_ok() {
@@ -384,6 +429,17 @@ fn main() {
         .build(context)
         .map(|app| {
             app.run(|handle, event| {
+                #[cfg(target_os = "macos")]
+                if let tauri::RunEvent::WindowEvent {
+                    label,
+                    event: tauri::WindowEvent::CloseRequested { .. },
+                    ..
+                } = &event
+                {
+                    if label == "capture" {
+                        capture_focus::restore(handle);
+                    }
+                }
                 if matches!(event, tauri::RunEvent::Exit) {
                     if let Some(lib) = handle.try_state::<polka_core::store::Shared>() {
                         folder_commands::finish(lib.inner().clone());

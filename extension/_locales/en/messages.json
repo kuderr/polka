@@ -11,6 +11,9 @@
   "save": {
     "message": "Save page"
   },
+  "saveTabs": {
+    "message": "Save page or selected tabs"
+  },
   "saveTagged": {
     "message": "Save page with tags…"
   },
@@ -24,7 +27,7 @@
     "message": "Save video at current time"
   },
   "collection": {
-    "message": "Select multiple tabs"
+    "message": "Save page or selected tabs with tags"
   },
   "quote": {
     "message": "Save selection with source link"
@@ -45,7 +48,7 @@
     "message": "Connection"
   },
   "connectHelp": {
-    "message": "In Polka, open Settings → Extension, copy the connection and paste it here."
+    "message": "For this computer, click Connect and check the code in Polka. For a server, replace the address below with the connection string from Polka settings."
   },
   "pasteConnection": {
     "message": "Paste connection"
@@ -74,7 +77,7 @@
     }
   },
   "saveHelp": {
-    "message": "Click the Polka icon to save a page to your inbox. Right-click a quote or link to save it."
+    "message": "Click the Polka icon or use the shortcut to save all selected tabs directly to your inbox. Right-click a quote or link to save it."
   },
   "videoHelp": {
     "message": "On YouTube, Vimeo or a video file opened directly, save a link to the current second. The video itself stays on the site."
@@ -135,6 +138,9 @@
       }
     }
   },
+  "lastSave": {
+    "message": "Last save"
+  },
   "added": {
     "message": "Added · $count$",
     "placeholders": {
@@ -158,7 +164,7 @@
     "message": "Tab access was denied."
   },
   "noServerPermission": {
-    "message": "Allow the extension to connect to this server."
+    "message": "Server access is off. Click Allow access in the extension settings."
   },
   "noTabs": {
     "message": "There are no web pages to save in this window."
@@ -216,5 +222,64 @@
   },
   "privateVideo": {
     "message": "The video link or title may contain access credentials. Open a public link and try again."
+  },
+  "protectedTabs": {
+    "message": "Skipped for possible credentials in URL or title · $count$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "unsupported": {
+    "message": "Skipped unsupported or inaccessible URLs · $count$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "confirmPair": {
+    "message": "Check that Polka shows $code$ and approve the connection in the app.",
+    "placeholders": {
+      "code": {
+        "content": "$1"
+      }
+    }
+  },
+  "pairDeclined": {
+    "message": "Connection not approved. Try again."
+  },
+  "manualHelp": {
+    "message": "For this version, copy the connection from Polka and enter it manually."
+  },
+  "showConnection": {
+    "message": "Show connection string"
+  },
+  "hideConnection": {
+    "message": "Hide connection string"
+  },
+  "copyConnection": {
+    "message": "Copy connection string"
+  },
+  "copied": {
+    "message": "Copied"
+  },
+  "copyFailed": {
+    "message": "Couldn’t copy. Reveal the connection string and copy it manually."
+  },
+  "serverAccess": {
+    "message": "When you connect, the browser may ask for access to $site$. Allow it to send items to this server.",
+    "placeholders": {
+      "site": {
+        "content": "$1"
+      }
+    }
+  },
+  "grant": {
+    "message": "Allow access"
+  },
+  "accessDeclined": {
+    "message": "Server access denied. Click Connect and approve the browser request."
   }
 }

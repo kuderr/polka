@@ -18,7 +18,7 @@ async fn main() -> anyhow::Result<()> {
     }
     let root = default_dir();
     let lib = Library::open(root)?;
-    let socket = listener(&local_addr(), false).await?;
+    let socket = listener(&local_addr()).await?;
     let addr = socket.local_addr()?;
     println!(
         "Полка · http://{addr}\nКлюч для входа в браузере находится в файле {}",

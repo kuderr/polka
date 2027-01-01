@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { send, sendCurrent, tagNames } from '../extension/bridge.js'
+import { send, sendBatches, sendCurrent, tagNames } from '../extension/bridge.js'
 import { Collector } from '../src/collect.ts'
 import { checkLocales } from './clipper.mjs'
 import { dir } from './fixture.mjs'
@@ -45,6 +45,10 @@ test('extension tag names are explicit, bounded and translated into all UI langu
 })
 
 test('ordinary captures keep their original one-request contract, old servers reject tagged saves', async (t) => {
+  globalThis.chrome = { permissions: { contains: async () => true } }
+  t.after(() => {
+    delete globalThis.chrome
+  })
   const calls = []
   const fetch = t.mock.method(globalThis, 'fetch', async (url, init) => {
     assert.equal(url, cfg.base + '/api/capture')
@@ -72,6 +76,34 @@ test('ordinary captures keep their original one-request contract, old servers re
   await assert.rejects(send(items, cfg, ['World']), /invalidTags/)
 })
 
+test('tab saves split at 250 items and stop on a changed destination', async (t) => {
+  let destination = cfg
+  globalThis.chrome = {
+    permissions: { contains: async () => true },
+    storage: { local: { get: async () => ({ cfg: destination }) } },
+  }
+  t.after(() => {
+    delete globalThis.chrome
+  })
+  const lengths = []
+  t.mock.method(globalThis, 'fetch', async (_, init) => {
+    const count = JSON.parse(init.body).items.length
+    lengths.push(count)
+    return answer({ count, repeated: 0 })
+  })
+  const pages = Array(501).fill(items[0])
+  assert.deepEqual(await sendBatches(pages, cfg), { count: 501, repeated: 0 })
+  assert.deepEqual(lengths, [250, 250, 1])
+  lengths.length = 0
+  await assert.rejects(
+    sendBatches(pages, cfg, [], () => {
+      destination = null
+    }),
+    /connectionChanged/
+  )
+  assert.deepEqual(lengths, [250])
+})
+
 test('tagged page action carries only a tab ID and rejects an old connection without sending data', async (t) => {
   const actions = {}
   const menus = []
@@ -86,10 +118,11 @@ test('tagged page action carries only a tab ID and rejects an old connection wit
     runtime: {
       onInstalled: listen('install'),
       onStartup: listen('startup'),
+      onMessage: listen('message'),
       getURL: (path) => 'chrome-extension://polka/' + path,
     },
     contextMenus: { onClicked: listen('menu'), removeAll() {}, create: (info) => menus.push(info.id) },
-    storage: { local: { get: async () => ({ cfg }) } },
+    storage: { local: { get: async () => ({ cfg }) }, onChanged: listen('storage') },
     action: { onClicked: listen('click') },
     commands: { onCommand: listen('command') },
     tabs: { create: ({ url }) => urls.push(url) },

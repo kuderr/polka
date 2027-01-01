@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "__MSG_product__",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "description": "__MSG_description__",
   "permissions": ["activeTab", "storage", "contextMenus", "scripting"],
   "optional_permissions": ["tabs"],
@@ -26,24 +26,27 @@
   "commands": {
     "_execute_action": {
       "suggested_key": {
-        "default": "Alt+Shift+L",
-        "mac": "Alt+Shift+L"
+        "default": "Alt+Shift+H",
+        "mac": "Alt+Shift+H"
       }
+    },
+    "collection": {
+      "suggested_key": {
+        "default": "Alt+Shift+J"
+      },
+      "description": "__MSG_collection__"
     },
     "screenshot": {
       "suggested_key": {
-        "default": "Alt+Shift+U"
+        "default": "Alt+Shift+K"
       },
       "description": "__MSG_screenshot__"
     },
     "moment": {
       "suggested_key": {
-        "default": "Alt+Shift+V"
+        "default": "Alt+Shift+L"
       },
       "description": "__MSG_moment__"
-    },
-    "collection": {
-      "description": "__MSG_collection__"
     }
   },
   "default_locale": "en"

@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import extension from '../extension/manifest.json' with { type: 'json' }
 import { isTauri } from '@tauri-apps/api/core'
 import { isEditable } from './model.ts'
 
@@ -176,6 +177,10 @@ function lookup(keys: Bindings, native: boolean) {
 
 const keyPattern =
   /^(?:(?:Mod|Ctrl)\+)?(?:Alt\+)?(?:Shift\+)?(?:Key[A-Z]|Digit\d|F(?:[1-9]|1[0-9]|2[0-4])|Enter|Space|Delete|Comma|Period|Minus|Equal|Slash|Semicolon|Quote|Backquote|BracketLeft|BracketRight|Backslash)$/
+export const extensionCommands = extension.commands
+const extensionKeys = new Set(
+  Object.values(extensionCommands).map((cmd) => fromGlobal(cmd.suggested_key.default))
+)
 const protectedKeys = new Set([
   'Mod+KeyC',
   'Mod+KeyX',
@@ -193,9 +198,7 @@ const protectedKeys = new Set([
   'Alt+Space',
   'Alt+F4',
   'Mod+F4',
-  'Alt+Shift+KeyL',
-  'Alt+Shift+KeyU',
-  'Alt+Shift+KeyV',
+  ...extensionKeys,
   'F2',
   'Shift+F10',
   'F5',
@@ -256,7 +259,8 @@ export function decodeBindings(raw: string | null, native = desktop): Bindings {
       if (!Object.hasOwn(change, id)) continue
       if (typeof change[id] !== 'string') return base
       // Betas allowed overriding the platform context menu. Keep the rest of the user's map.
-      keys[id] = change[id] === 'Shift+F10' ? '' : change[id]
+      // A new extension default must not reset unrelated user shortcuts.
+      keys[id] = change[id] === 'Shift+F10' || extensionKeys.has(change[id]) ? '' : change[id]
       assigned.add(keys[id])
     }
     // Keep every explicit choice, including swaps and disabled shortcuts.
