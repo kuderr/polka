@@ -49,7 +49,7 @@
 
 如果只在一台电脑上使用，安装桌面应用就够了。应用内置资料库、网页界面和 MCP 服务器。
 
-**打开 Polka 1.5 前，请保存 ZIP 备份并更新所有设备。Polka 1.4 无法打开升级后的资料库。**
+桌面应用默认每天检查更改，保留一天的[备份](docs/BACKUPS.md)。你可以通过 [`.polka` 文件](docs/EXCHANGE.md)分享卡片或看板。
 
 | 平台 | 下载 |
 | --- | --- |
@@ -81,11 +81,11 @@ Windows 版没有发布者签名，macOS 版未经 Apple 公证。操作系统�
 
 ### Chrome 和 Edge
 
-打开**设置 → 扩展程序**，[连接已解压的扩展程序](https://kuderr.github.io/polka/zh-cn.html#clipper)。按 `Alt+Shift+L` 保存网页，按 `Alt+Shift+U` 可同时保存截图。你还可以保存选中的引文，或一次选取多个标签页。选择器会跳过检测到登录凭据的标签页。发送前请核对所选内容。
+[连接已解压的扩展程序](https://kuderr.github.io/polka/zh-cn.html#clipper)。在此电脑上打开 Polka，点击扩展程序中的“连接”。确认两边的六位数字一致后，在 Polka 中批准连接。
 
-按 **`Alt+Shift+V`** 可保存指向视频当前播放位置的链接，适用于 YouTube、受支持的 Vimeo 播放器以及直接在浏览器中打开的视频文件。macOS 上请用 `Option` 代替 `Alt`。扩展程序的快捷键可以在浏览器中修改。
+**默认快捷键** · `Alt+Shift+H` 保存网页或选中的标签页 · `Alt+Shift+J` 添加标签并保存 · `Alt+Shift+K` 保存网页和截图 · `Alt+Shift+L` 保存视频当前播放位置。
 
-**扩展程序开发版** · `Alt+Shift+H` 保存网页或选中的标签页 · `Alt+Shift+J` 添加标签并保存 · `Alt+Shift+K` 保存网页和截图 · `Alt+Shift+L` 保存视频当前播放位置。
+在 Mac 上用 `Option` 代替 `Alt`。
 
 ## 连接智能体
 

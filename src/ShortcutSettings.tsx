@@ -384,7 +384,7 @@ export function ExtensionShortcuts() {
           ],
           [
             tr('Сохранить страницу или выделенные вкладки с тегами'),
-            prettyKey(extensionCommands.collection.suggested_key.default),
+            prettyKey(extensionCommands.saveWithTags.suggested_key.default),
           ],
           [tr('Сохранить со снимком'), prettyKey(extensionCommands.screenshot.suggested_key.default)],
           [tr('Видео с текущей секунды'), prettyKey(extensionCommands.moment.suggested_key.default)],

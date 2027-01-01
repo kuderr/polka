@@ -49,7 +49,7 @@ Right-click a folder, a card selection, a study step or a board item to see its 
 
 On one computer, the desktop app is all you need. It includes the library, web interface and MCP server.
 
-**Before opening Polka 1.5, save a ZIP backup and update every device. Polka 1.4 cannot reopen an upgraded library.**
+By default, the desktop app checks for changes daily and keeps one day of [backups](docs/BACKUPS.md). Share cards or a board as [a `.polka` file](docs/EXCHANGE.md).
 
 | Platform | Download |
 | --- | --- |
@@ -81,11 +81,11 @@ Open your desktop library in a browser via **Settings → Library → Open in br
 
 ### Chrome and Edge
 
-[Connect the unpacked extension](https://kuderr.github.io/polka/en.html#clipper) using **Settings → Extension**. Press `Alt+Shift+L` to save a page or `Alt+Shift+U` to include a screenshot. You can also save a quote or pick several tabs. The tab picker skips recognized credentials. Review your selection before sending it.
+[Connect the unpacked extension](https://kuderr.github.io/polka/en.html#clipper). Open Polka on this computer and click Connect in the extension. Approve the connection in Polka if the six digits match.
 
-**`Alt+Shift+V`** saves a link to the current playback time on YouTube, supported Vimeo players and video files opened directly in the browser. On macOS, use `Option` instead of `Alt`. Change extension shortcuts in the browser.
+**Default shortcuts** · `Alt+Shift+H` save the page or selected tabs · `Alt+Shift+J` save them with tags · `Alt+Shift+K` save with a screenshot · `Alt+Shift+L` save a video at the current time.
 
-**Development extension** · `Alt+Shift+H` save the page or selected tabs · `Alt+Shift+J` save them with tags · `Alt+Shift+K` save with a screenshot · `Alt+Shift+L` save a video at the current time.
+On Mac, use `Option` instead of `Alt`.
 
 ## Connect an agent
 

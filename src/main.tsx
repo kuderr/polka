@@ -59,6 +59,8 @@ import type { Draft } from './collect'
 import { copyMarkdown } from './share'
 import { ManualCopy } from './ManualCopy'
 import { CardExport } from './CardShare'
+import { importAction, openPackage } from './share/actions'
+import { ShareDialog } from './share/ShareDialog'
 import './style.css'
 import './sidebar.css'
 import './shelf.css'
@@ -176,6 +178,7 @@ function App({ initial }: { initial?: Startup }) {
   const plan = lib.plans.find((f) => p.type === 'plan' && p.id === f.id)
   const inPlan = !!plan && !query
   const paste = async (data: Draft[], d: Destination = dest(p), point?: DropPoint) => {
+    if (openPackage(s, data)) return
     try {
       const r = await s.submit(data, d, false, point)
       if (r.failed.length)
@@ -255,6 +258,7 @@ function App({ initial }: { initial?: Startup }) {
         e.keyCode === 229 ||
         e.defaultPrevented ||
         panel ||
+        s.sharing ||
         !lib.rev ||
         quickMode ||
         document.querySelector(
@@ -393,6 +397,7 @@ function App({ initial }: { initial?: Startup }) {
     newProject,
     newPlan,
     collect,
+    importAction(s),
     'line',
     { name: tr('Входящие'), icon: <Inbox />, on: () => go({ type: 'inbox', id: 0 }) },
     { name: tr('Корзина'), icon: <Trash2 />, on: () => go({ type: 'trash', id: 0 }) },
@@ -464,7 +469,7 @@ function App({ initial }: { initial?: Startup }) {
         .join(' ')}
       onDragOver={(e) => {
         e.preventDefault()
-        if (panel || dragKind(e.dataTransfer)) return
+        if (panel || s.sharing || dragKind(e.dataTransfer)) return
         if (!drag) setDrag(true)
       }}
       onDragLeave={(e) => {
@@ -473,7 +478,7 @@ function App({ initial }: { initial?: Startup }) {
       onDrop={(e) => {
         e.preventDefault()
         setDrag(false)
-        if (panel || dragKind(e.dataTransfer)) return
+        if (panel || s.sharing || dragKind(e.dataTransfer)) return
         const data = dropped(e.dataTransfer)
         const point =
           onBoard && e.target instanceof Element && e.target.closest('.work-area')
@@ -808,7 +813,7 @@ function App({ initial }: { initial?: Startup }) {
               shelf={shelf}
               show={show}
               findLibrary={find}
-              blocked={!!panel || mobile || searching}
+              blocked={!!panel || !!s.sharing || mobile || searching}
             />
           ) : inPlan ? (
             <Study key={plan.id} s={s} show={show} onCurrent={resume.onCurrent} />
@@ -832,6 +837,16 @@ function App({ initial }: { initial?: Startup }) {
       </div>
       <ManualCopy />
       <CardExport s={s} />
+      {s.sharing?.api === s.api && (
+        <ShareDialog
+          s={s}
+          shelf={shelf}
+          target={s.sharing}
+          imported={() => {
+            if (panel?.type === 'add') show(null)
+          }}
+        />
+      )}
       <PanelStack panel={panel} s={s} show={show} shelf={shelf} />
       {drag && (
         <div className="file-drop">

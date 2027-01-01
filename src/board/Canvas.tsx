@@ -60,7 +60,7 @@ import {
   type Wire,
 } from './scene'
 
-type Props = BoardProps & { doc: BoardDocument; snap: boolean }
+type Props = BoardProps & { doc: BoardDocument; snap: boolean; shareSelection: (ids: Set<string>) => Action }
 const motion = () => (reduced() ? 0 : 225)
 const openOverlay = () =>
   document.querySelector(
@@ -76,7 +76,7 @@ function camera(key: string): Viewport | undefined {
     /* use fit-to-content */
   }
 }
-export function Canvas({ s, shelf, doc, show, blocked, snap, findLibrary }: Props) {
+export function Canvas({ s, shelf, doc, show, blocked, snap, findLibrary, shareSelection }: Props) {
   const nodes = doc.file.scene.nodes
   const { placed, cardKey } = useMemo(() => {
     const placed = boardItemIds(nodes)
@@ -290,7 +290,7 @@ export function Canvas({ s, shelf, doc, show, blocked, snap, findLibrary }: Prop
           on: () => show({ type: 'tags', ids: cards }),
         })
     }
-    actions.push(...directions.actions(ids))
+    actions.push(shareSelection(ids), ...directions.actions(ids))
     return actions
   }
   function anchor(node?: string) {
@@ -588,6 +588,7 @@ export function Canvas({ s, shelf, doc, show, blocked, snap, findLibrary }: Prop
       selectionActions(commands, ids, {
         ctx,
         view: [...viewActions(view, ids), ...extras(ids)],
+        detach: links.detach,
         share: (item, node) => cardShareActions(s, items.get(item)!, anchor(node), shortcutLabel('markdown')),
         caption,
         background: () => showBackground(true),

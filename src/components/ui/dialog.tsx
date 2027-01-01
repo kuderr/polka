@@ -68,7 +68,16 @@ function Dialog({
   React.useLayoutEffect(() => {
     // A quick reopen can leave focus in this same outgoing portal. It is not
     // a new external origin for the eventual final close.
-    if (open && !focus.current.open && !focus.current.content?.contains(origin)) focus.current.origin = origin
+    if (open && !focus.current.open && !focus.current.content?.contains(origin)) {
+      // Reopening a retained panel by keyboard can land between unmount
+      // and Radix's deferred autofocus. The body is only a temporary focus.
+      const awaitingRestore =
+        releaseOwner &&
+        focusOrigin === undefined &&
+        origin === document.body &&
+        focus.current.origin?.isConnected
+      if (!awaitingRestore) focus.current.origin = origin
+    }
     Object.assign(focus.current, { open, modal, mounted: true, releaseOwner })
   })
   React.useLayoutEffect(

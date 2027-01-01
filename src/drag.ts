@@ -1,11 +1,14 @@
+import type { TreeSource } from './TreeMove'
+
 const types = {
   items: 'application/x-polka-items',
   step: 'application/x-polka-step',
   board: 'application/x-polka-on-board',
+  tree: 'application/x-polka-tree',
 } as const
 
 type Kind = keyof typeof types
-type Drag = { kind: Kind; ids: number[] }
+type Drag = { kind: Kind; ids: number[]; source?: TreeSource }
 let active: Drag | undefined
 const drops = new WeakMap<DataTransfer, Drag>()
 
@@ -14,10 +17,11 @@ const drops = new WeakMap<DataTransfer, Drag>()
 export function beginDrag(
   { dataTransfer: data, currentTarget }: Pick<React.DragEvent, 'dataTransfer' | 'currentTarget'>,
   kind: Kind,
-  ids: number[]
+  ids: number[],
+  source?: TreeSource
 ) {
   data.setData(types[kind], ids.join(','))
-  const drag = { kind, ids }
+  const drag = { kind, ids, source }
   active = drag
   const stop = new AbortController()
   function end(e: Event) {
@@ -35,6 +39,12 @@ export function beginDrag(
     window.addEventListener(event, end, { capture: true, signal: stop.signal })
   }
   return stop.signal
+}
+
+// Only this window knows the editor and library generation at drag start.
+// Neither a foreign MIME payload nor a dropped string authorizes a move.
+export function treeSource(data: DataTransfer) {
+  return (drops.get(data) ?? active)?.source
 }
 
 export function dragKind(data: DataTransfer): Kind | undefined {

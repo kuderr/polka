@@ -65,7 +65,7 @@ export const copy = {
         'Сохранить правки в карточке',
       ],
       extension:
-        'Сочетания для тестовой версии расширения Chrome и Edge. В браузере могут остаться прежние назначения.',
+        'Сочетания клавиш расширения для Chrome и Edge.',
     },
     pages: {
       features: 'Возможности',
@@ -192,7 +192,7 @@ export const copy = {
         'Save changes to a card',
       ],
       extension:
-        'Defaults for the development extension in Chrome and Edge. Your browser may keep previous bindings.',
+        'Extension shortcuts for Chrome and Edge.',
     },
     pages: {
       features: 'Features',
@@ -319,7 +319,7 @@ export const copy = {
         'Guardar cambios en una tarjeta',
       ],
       extension:
-        'Atajos de la extensión en desarrollo para Chrome y Edge. El navegador puede conservar los atajos anteriores.',
+        'Atajos de la extensión para Chrome y Edge.',
     },
     pages: {
       features: 'Funciones',
@@ -446,7 +446,7 @@ export const copy = {
         'Salvar alterações no cartão',
       ],
       extension:
-        'Atalhos da extensão em desenvolvimento para Chrome e Edge. O navegador pode manter os atalhos anteriores.',
+        'Atalhos da extensão para Chrome e Edge.',
     },
     pages: {
       features: 'Recursos',
@@ -573,7 +573,7 @@ export const copy = {
         'Änderungen an der Karte speichern',
       ],
       extension:
-        'Standardkürzel der Entwicklungsversion für Chrome und Edge. Der Browser kann frühere Belegungen beibehalten.',
+        'Tastenkürzel der Erweiterung für Chrome und Edge.',
     },
     pages: {
       features: 'Funktionen',
@@ -700,7 +700,7 @@ export const copy = {
         'Enregistrer les modifications de la fiche',
       ],
       extension:
-        'Raccourcis de la version en développement pour Chrome et Edge. Le navigateur peut conserver les anciens raccourcis.',
+        'Raccourcis de l’extension pour Chrome et Edge.',
     },
     pages: {
       features: 'Fonctions',
@@ -826,7 +826,7 @@ export const copy = {
         '選択項目を Markdown でコピー',
         'カードの変更を保存',
       ],
-      extension: 'Chrome・Edge 拡張機能の開発版の初期設定です。ブラウザに以前の設定が残ることがあります。',
+      extension: 'Chrome と Edge の拡張機能のショートカット。',
     },
     pages: {
       features: '機能',
@@ -952,7 +952,7 @@ export const copy = {
         '将所选内容复制为 Markdown',
         '保存卡片更改',
       ],
-      extension: '适用于 Chrome 和 Edge 扩展程序开发版。浏览器可能会保留原来的快捷键。',
+      extension: 'Chrome 和 Edge 扩展程序的快捷键。',
     },
     pages: {
       features: '功能',

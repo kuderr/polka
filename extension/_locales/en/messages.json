@@ -26,7 +26,7 @@
   "moment": {
     "message": "Save video at current time"
   },
-  "collection": {
+  "saveWithTags": {
     "message": "Save page or selected tabs with tags"
   },
   "quote": {
@@ -111,9 +111,6 @@
   },
   "invalidTags": {
     "message": "Check the names. Use up to 128 tags with up to 100 characters each."
-  },
-  "tagsUnsupported": {
-    "message": "This version of Polka doesn’t support tags. Update Polka or clear the tags and try again."
   },
   "pageUnavailable": {
     "message": "This page is unavailable or may contain sign-in details."
@@ -249,9 +246,6 @@
   },
   "pairDeclined": {
     "message": "Connection not approved. Try again."
-  },
-  "manualHelp": {
-    "message": "For this version, copy the connection from Polka and enter it manually."
   },
   "showConnection": {
     "message": "Show connection string"

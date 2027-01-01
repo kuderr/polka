@@ -8,7 +8,7 @@ export default {
       [
         '「追加」を押して、リンクを改行かスペースで区切って貼り付けます。',
         'Polka の起動中は、どのアプリでも Ctrl+Shift+Space で「クイック入力」を開けます。',
-        'Chrome や Edge の拡張機能を使うと、YouTube で Alt+Shift+V を押して、現在の再生位置へのリンクを保存できます。',
+        'Chrome や Edge の拡張機能を使うと、YouTube で Alt+Shift+L を押して、現在の再生位置へのリンクを保存できます。',
       ],
     ],
     shelf: [

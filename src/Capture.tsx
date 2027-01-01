@@ -15,6 +15,7 @@ import { draftName, isFile, type Draft } from './collect'
 import { useCaptureTags } from './TagControls'
 import { FolderSelect, IconButton, Modal } from './ui'
 import { cn } from './lib/utils'
+import { openPackage } from './share/actions'
 
 // React forwards key events from the portal to the surrounding capture form.
 function picking(e: KeyboardEvent<HTMLDivElement>) {
@@ -91,6 +92,7 @@ export function Capture({
   }, [])
   function receive(files: File[]) {
     if (!files.length) return
+    if (!quickMode && !count && openPackage(s, files)) return
     setFiles((prev) => [...prev, ...files])
     setError('')
   }

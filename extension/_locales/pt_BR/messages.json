@@ -26,7 +26,7 @@
   "moment": {
     "message": "Salvar vídeo a partir deste ponto"
   },
-  "collection": {
+  "saveWithTags": {
     "message": "Salvar página ou abas selecionadas com tags"
   },
   "quote": {
@@ -111,9 +111,6 @@
   },
   "invalidTags": {
     "message": "Confira os nomes. Use até 128 tags com no máximo 100 caracteres cada."
-  },
-  "tagsUnsupported": {
-    "message": "Esta versão do Polka não oferece suporte a tags. Atualize o Polka ou remova as tags e tente de novo."
   },
   "pageUnavailable": {
     "message": "A página está indisponível ou pode conter dados de acesso."
@@ -249,9 +246,6 @@
   },
   "pairDeclined": {
     "message": "Conexão não confirmada. Tente de novo."
-  },
-  "manualHelp": {
-    "message": "Nesta versão, copie os dados de conexão do Polka e insira-os manualmente."
   },
   "showConnection": {
     "message": "Mostrar dados de conexão"

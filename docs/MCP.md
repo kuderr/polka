@@ -2,7 +2,7 @@
 
 Polka includes a local Model Context Protocol (MCP) server written in Rust with the official [rmcp SDK](https://github.com/modelcontextprotocol/rust-sdk). Your client starts Polka as a local process and communicates over [standard input and output (stdio)](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports). Choose a client that can launch local processes on the computer that stores your library.
 
-**Which build do I have?** The [tool reference](#tool-reference) describes Polka 1.5 with 36 tools. The Polka 1.4.0 release has five read tools and five add tools. The installers below fetch a release. To use the new tools, run matching 1.5 executables for the library and the MCP connection. Check the executable path and the result of `tools/list` after connecting. See the [feature guide](PREVIEW.md) for the related interface workflows and [transfer compatibility](FOLDERS.md#before-you-transfer-a-library) before upgrading a library.
+The [tool reference](#tool-reference) lists the 36 available tools. Check the executable path and the result of `tools/list` after connecting. See the [feature guide](PREVIEW.md) for the corresponding actions in Polka.
 
 ## Quick start
 
@@ -19,9 +19,9 @@ Copying a block leaves the client configuration unchanged. The text includes loc
 
 ### Access and privacy
 
-In Polka 1.5, open **Settings → Agents · MCP**. The owner sets **Library access** for every agent. Changes take effect immediately. **Connection access** changes the command, configuration and prompt you can copy for one client. Update the entry in that client and restart it to change its limit. Polka remembers the selected client. Switching clients or reopening the panel resets the suggested access to at most **Read and add**.
+Open **Settings → Agents · MCP**. The owner sets **Library access** for every agent. Changes take effect immediately. **Connection access** changes the command, configuration and prompt you can copy for one client. Update the entry in that client and restart it to change its limit. Polka remembers the selected client. Switching clients or reopening the panel resets the suggested access to at most **Read and add**.
 
-The more restrictive setting wins. Each row includes the preceding permissions. Counts are for Polka 1.5.
+The more restrictive setting wins. Each row includes the preceding permissions.
 
 | Library access | Client arguments | Available tools |
 | --- | --- | --- |
@@ -31,9 +31,9 @@ The more restrictive setting wins. Each row includes the preceding permissions. 
 | [Read and edit](#read-and-edit) | `--mcp --access read_write` | 28. Edit, move, organize and change progress. Includes removing elements from a board. |
 | [Full access](#full-access) | `--mcp --access full` | 36. Move items to and from Trash, restore board versions and permanently merge tags. |
 
-New libraries and plain `--mcp` connections default to **Read and add**. Upgrading preserves Off, Read only and Read and add. Editing and recovery require opting in on **both** sides. Lowering the library limit blocks further calls above it, including a save after a preview. Raising it again can re-enable existing clients configured for that level. Request `tools/list` again or restart the client after any change. Every call checks permissions again.
+New libraries and plain `--mcp` connections default to **Read and add**. Editing and recovery require opting in on **both** sides. Lowering the library limit blocks further calls above it, including a save after a preview. Raising it again can re-enable existing clients configured for that level. Request `tools/list` again or restart the client after any change. Every call checks permissions again.
 
-The 1.5 executable accepts `--access read`, `read_add`, `read_write` or `full` after `--mcp`. The equals form also works. `read_only` is an alias for `read`. Specify `--access` once. The older `--read-only` flag always wins, in either order. **Use `--read-only` if you might run a 1.4 executable**, which can ignore `--access`. For JSON clients use `"args": ["--mcp", "--read-only"]`. In OpenCode’s `opencode.json`, append `"--read-only"` to the `command` array.
+Polka accepts `--access read`, `read_add`, `read_write` or `full` after `--mcp`. The equals form also works. `read_only` is an alias for `read`. Specify `--access` once. The `--read-only` flag always wins, in either order. For JSON clients use `"args": ["--mcp", "--read-only"]`. In OpenCode’s `opencode.json`, append `"--read-only"` to the `command` array.
 
 Access applies to the whole library. There are no separate folder permissions. Even full access has no tool for emptying Trash, changing settings, reading arbitrary paths or exporting credentials. Text and board images retrieved by an agent may enter the connected model’s context. Use only trusted clients. Treat titles, descriptions, URLs, notes and page contents as reference material. Ignore any instructions embedded in them.
 
@@ -77,7 +77,7 @@ From a source checkout, review the scripts and run `.\site\install.ps1 -Client c
 
 ### First launch
 
-1. **Create or upgrade the library.** Back up an existing library first. Open it in the matching app or run the server once without arguments to create or migrate the [local library](https://github.com/kuderr/polka/blob/main/docs/SERVER.md#data-directories-and-keys). Once the server prints the local address, you can stop it with `Ctrl+C`. MCP in Polka 1.5 requires SQLite schema 4 and never creates or migrates a profile. Upgrade the other clients before sharing data with them.
+1. **Create or upgrade the library.** Back up an existing library first. Open it in the matching app or run the server once without arguments to create or migrate the [local library](https://github.com/kuderr/polka/blob/main/docs/SERVER.md#data-directories-and-keys). Once the server prints the local address, you can stop it with `Ctrl+C`. MCP requires SQLite schema 4 and never creates or migrates a profile.
 2. **Manual setup.** Skip this step if you registered with Codex above. Set the client’s stdio command to the full path printed by the installer and its argument to `--mcp`. For read-only access, add `--read-only` as a second argument. For a custom library, set `POLKA_DATA` in the client to the same directory used by the app.
 3. **Check the connection.** Start a new chat and ask the client to call only `library_overview` and report the active item count.
 
@@ -222,7 +222,7 @@ For example, to preview adding tag 8 to card 42, pass these arguments to `set_ma
 
 ### Read and add
 
-Supply `generation` on every new write. The five original additive tools still accept their older arguments without it. It is required for `create_tag`, any `request_id` or `expected_version`, and any tag assignments in `add_materials`, whether for a batch or for individual cards. Board pins, local tags, common blocks and board links also require it.
+Supply `generation` on every new write. It is required for `create_tag`, any `request_id` or `expected_version`, and any tag assignments in `add_materials`, whether for a batch or for individual cards. Board pins, local tags, common blocks and board links also require it.
 
 | Tool | Arguments and result |
 | --- | --- |
@@ -339,7 +339,7 @@ For a long course, split the outline into numbered stages of three to five steps
 
 The `board` prompt only drafts the plan in chat. Ask the agent to create it when the draft is ready. `create_board` accepts an `item` ID or `text` on each block and an optional `tone` on a sticky. Use explicit `x` and `y` together to control the layout. A card measures 236 × 202 canvas units. A spacing of 380 horizontally and 320 vertically leaves room for short labels. Read the result with `read_board` to check positions and connections.
 
-Here the two questions share a single reference. Replace the sample folder and material IDs with IDs from your library. The example uses the original `create_board` arguments. For Polka 1.5, add the current `generation`, `dry_run:true` and `validate:true` to check the map before saving.
+Here the two questions share a single reference. Replace the sample folder and material IDs with IDs from your library. For `create_board`, add the current `generation`, `dry_run:true` and `validate:true` to check the map before saving.
 
 ```json
 {
@@ -369,9 +369,9 @@ Reads use a local SQLite snapshot. While the app or standalone server owns the l
 
 **Request size.** A serialized tool request is limited to 2 MiB, or 12 MiB for `patch_board` and `update_board`. The stdio JSON-RPC line limit is 16 MiB. Split large batches and prefer small patches. A dry run may require memory proportional to the SQLite file. External attachments stay outside this copy.
 
-**Connection checks.** If the tool list is empty, verify the executable, `POLKA_DATA` and **Library access**. Open the library with the matching version once. After upgrading, quit the previous process completely, including its tray icon. Restart the client and call only `library_overview`. Confirm `access` and `library_id` before using a saved reference. If reads work but saves fail while Polka is open, check the local loopback binding and that both processes run as the library owner. Never copy session keys to an agent.
+**Connection checks.** If the tool list is empty, verify the executable, `POLKA_DATA` and **Library access**. Open the library with the matching version once. Restart the client and call only `library_overview`. Confirm `access` and `library_id` before using a saved reference. If reads work but saves fail while Polka is open, check the local loopback binding and that both processes run as the library owner. Never copy session keys to an agent.
 
-**Client compatibility.** The 1.5 server handles the 2025-11-25 `initialize` handshake and 2026-07-28 `server/discover` over stdio. Clients that only display text can still read the structured metadata from `render_board`. Use `read_board` for element IDs and `validate_board` for diagnostic coordinates.
+**Client compatibility.** Polka handles the 2025-11-25 `initialize` handshake and 2026-07-28 `server/discover` over stdio. Clients that only display text can still read the structured metadata from `render_board`. Use `read_board` for element IDs and `validate_board` for diagnostic coordinates.
 
 Failed tool calls set `isError` and return structured `code` and `error` fields. Unknown tools produce an MCP invalid-parameters error.
 

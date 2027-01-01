@@ -1,6 +1,6 @@
 # Polka user guide
 
-This guide covers Polka 1.5. See [what’s new](#new-in-15) and [how to upgrade safely](FOLDERS.md#before-you-transfer-a-library).
+See [what’s new](../CHANGELOG.md) or [move your library to another computer](FOLDERS.md).
 
 [Get started](#first-five-minutes) · [Folders and gallery](#folders-and-gallery) · [Notes, tasks and links](#notes-tasks-and-links) · [Boards](#boards) · [Keyboard shortcuts](#keyboard-shortcuts) · [Clipboard capture](#clipboard-capture) · [Chrome and Edge](#chrome-and-edge-extension) · [Copy as Markdown](#card-references-and-markdown) · [Theme](#choose-a-theme) · [Connect an agent](#connect-an-agent)
 
@@ -59,7 +59,7 @@ Clear the search, select cards and click **Add to board**. **Board** reopens the
 - Hold `Shift` and drag across an empty area to select a group. `Ctrl+D` duplicates selected notes, shapes, text and drawings. Each card can appear only once on a board, so duplication is unavailable if the selection includes a card.
 - With the eraser, click an object or drag from empty space to enclose whole objects. Check the highlighted blocks and lines before releasing. Press `Escape` to cancel or undo the entire erase in one step.
 - Press `Delete` or `Backspace` to remove selected blocks from the board. The cards stay in your library. Use `Ctrl+Z` to undo and `Ctrl+Shift+Z` or `Ctrl+Y` to redo.
-- Boards save automatically. You can also press `Ctrl+S` with the default shortcuts. If two windows save conflicting changes, choose **Save a copy** to keep your version on a separate board. Use **Save as PNG** for a picture of the board. To restore an editable board, use a library ZIP backup.
+- Boards save automatically. You can also press `Ctrl+S` with the default shortcuts. If two windows save conflicting changes, choose **Save a copy** to keep your version on a separate board. Use **Save as PNG** for a picture of the board. To share an editable board, [export a `.polka` file](EXCHANGE.md).
 
 ### Focus and progress
 
@@ -108,7 +108,7 @@ Browsers usually reserve `Ctrl+N` and `Ctrl+number`. The following defaults work
 
 | Action | Shortcut |
 | --- | --- |
-| Open Settings | `Ctrl+,` |
+| Open or close Settings | `Ctrl+,` |
 | Show or hide the project sidebar | `Ctrl+B` outside a text field |
 | Search the library | `Ctrl+K` outside a text field |
 | Open the first search result or its source | `Enter` for the card or `Ctrl+Enter` for its URL while searching |
@@ -127,7 +127,7 @@ Browsers usually reserve `Ctrl+N` and `Ctrl+number`. The following defaults work
 
 **Restore a shortcut.** Click the circular arrow next to a changed action. For **Quick capture**, choose **Default** or **Off**. To restore every default, choose **Reset all → Reset**. Change [extension shortcuts](#chrome-and-edge-extension) in your browser.
 
-**Quick capture on macOS (in development).** After a successful save, the small window closes and focus returns to the app you were using. If you have already switched windows, Polka leaves focus there. A failed save keeps the unsaved input available for retry.
+**Quick capture on macOS.** After a successful save, the small window closes and focus returns to the app you were using. If you have already switched windows, Polka leaves focus there. A failed save keeps the unsaved input available for retry.
 
 A system-wide shortcut needs two modifiers, such as `Ctrl` and `Shift`, plus a main key. You can also use a single function key from `F13` through `F24`. If a browser, Wayland or your window manager intercepts a shortcut, use **Add**. When the system tray is available, closing the window leaves Polka running in the background. Use the tray or **Settings → Quit Polka** to exit completely.
 
@@ -148,15 +148,15 @@ A system-wide shortcut needs two modifiers, such as `Ctrl` and `Shift`, plus a m
 
 1. In the desktop app, open **… → Settings → Extension → Extension folder**. In the web app, choose **Download ZIP** and extract `Polka-Extension.zip` into a permanent folder. You can also use the project’s `extension` directory.
 2. Open `chrome://extensions` or `edge://extensions`, enable **Developer mode** and click **Load unpacked**. Select the folder containing `manifest.json`. Leave the folder in place.
-3. With the development desktop app running on this computer, click **Connect** in the extension. Compare the six digits and approve the request in Polka only if they match. For a server or an older app, use **Settings → Extension → Copy connection** in Polka. Replace the default address in the extension with that string and click **Connect**. Use the eye to reveal or hide the key. The copy button copies the full connection string, including the key. Keep it private. The key lets the extension add items, quotes, tags and screenshots. It cannot read your library.
+3. With the desktop app running on this computer, click **Connect** in the extension. Compare the six digits and approve the request in Polka only if they match. For a server, use **Settings → Extension → Copy connection** in Polka. Replace the default address in the extension with that string and click **Connect**. Use the eye to reveal or hide the key. The copy button copies the full connection string, including the key. Keep it private. The key lets the extension add items, quotes, tags and screenshots. It cannot read your library.
 
 **HTTPS servers.** The extension names the requested site before you connect. If Chrome or Edge asks for access, approve the request to verify the connection. You can usually do this without opening browser settings. After revoking access, choose **Allow access** in the extension to request it again. Disconnecting removes the optional permission. For an HTTP-only server, use a [local SSH tunnel](SERVER.md) and paste its full connection string.
 
-**Desktop connection (in development).** The desktop app uses `127.0.0.1:37841`. If another service occupies that port, free it or set `POLKA_PORT` to a free browser-compatible port before launching Polka. Change the address in the connection field to match. The standalone server still uses `POLKA_BIND`.
+**Desktop connection.** The desktop app uses `127.0.0.1:37841`. If another service occupies that port, free it or set `POLKA_PORT` to a free browser-compatible port before launching Polka. Change the address in the connection field to match. The standalone server still uses `POLKA_BIND`.
 
 The extension remembers the connection. When Polka is closed, you can reopen it and retry the save without pairing again. Failed saves are not queued. While the settings tab is visible it checks local availability. For connections approved by code, the extension also checks that the same key is in use before sending a capture.
 
-**Development extension defaults.** On macOS use `Option` for `Alt`. The browser may keep existing assignments on upgrade. Open the extension settings for the actual bindings and choose **Edit shortcuts** to change them.
+**Default extension shortcuts.** On macOS use `Option` for `Alt`. To change a binding, open the extension settings and choose **Edit shortcuts**.
 
 | Save to Inbox | Action |
 | --- | --- |
@@ -170,11 +170,11 @@ The extension remembers the connection. When Polka is closed, you can reopen it 
 
 For the same YouTube video, `t=94s`, `t=1m34s` and `t=94` all identify the same second. Polka also recognizes timestamps in fragments such as `#t=23s`.
 
-**Save highlighted tabs directly (in development).** Use `Ctrl`-click (`⌘`-click on macOS) or `Shift`-click in the browser tab strip, then use the usual page shortcut. Polka saves the highlighted pages in this window directly to Inbox. Allow temporary tab access if prompted. An amber badge such as `1/2` means that Polka added one of the two selected pages. A duplicate or a skipped page can explain the difference.
+**Save highlighted tabs directly.** Use `Ctrl`-click (`⌘`-click on macOS) or `Shift`-click in the browser tab strip, then use the usual page shortcut. Polka saves the highlighted pages in this window directly to Inbox. Allow temporary tab access if prompted. An amber badge such as `1/2` means that Polka added one of the two selected pages. A duplicate or a skipped page can explain the difference.
 
 **Check a save.** If a page was already saved, skipped or could not be saved, a message appears for six seconds in the top right of the active web page where the browser allows it. It keeps keyboard focus and clicks on the page. Right-click the Polka icon and open **Last save** to read the result again, including on restricted pages. The browser also receives the result as the icon’s tooltip. These messages show counts and reasons without page titles, links or connection keys. Saving a single page directly or pasting its address into Quick capture can save the full link, including any embedded key.
 
-**Save with tags.** Press `Alt+Shift+J` to focus the tag field. One page uses only the active tab. With several tabs highlighted, the list opens with those pages checked. Search by title or URL and adjust the selection. **Choose tabs** expands the single-page form without losing draft tags. It is also available in the extension settings. **Select all** applies to visible results. Review the total, including any checked tabs hidden by the filter, then click **Add selected** or press `Ctrl+Enter` (`⌘+Enter` on macOS). Both batch actions skip detected credentials in URLs and titles and release tab access before sending. Only new cards get tags. Tagging requires Polka 1.5 or later.
+**Save with tags.** Press `Alt+Shift+J` to focus the tag field. One page uses only the active tab. With several tabs highlighted, the list opens with those pages checked. Search by title or URL and adjust the selection. **Choose tabs** expands the single-page form without losing draft tags. It is also available in the extension settings. **Select all** applies to visible results. Review the total, including any checked tabs hidden by the filter, then click **Add selected** or press `Ctrl+Enter` (`⌘+Enter` on macOS). Both batch actions skip detected credentials in URLs and titles and release tab access before sending. Only new cards get tags.
 
 **Switch libraries.** Connect the extension separately when you change libraries in Polka. In the extension settings, click **Disconnect** and pair again or paste the new library’s **Copy connection** details. A connection change clears the pending tab selection, so choose the tabs again after connecting.
 
@@ -182,7 +182,7 @@ The extension uses your browser’s language and works on regular HTTP and HTTPS
 
 ## Settings and agents
 
-Open **Settings** from the **…** menu, the icon at the bottom of the project sidebar or `Ctrl+,`. Under **General**, you can change the language, theme, link previews and motion preferences.
+Open **Settings** from the **…** menu, the icon at the bottom of the project sidebar or with `Ctrl+,` (`⌘,` on macOS). Press the same shortcut again to close Settings. Under **General**, you can change the language, theme, link previews and motion preferences.
 
 ### Choose a theme
 
@@ -203,7 +203,7 @@ The desktop app fills in its own path and includes any custom library directory 
 
 ## Data and privacy
 
-Changes from another window, the extension or MCP appear on the shelf automatically. Tabs in the same browser can share a single notification connection. It carries only revision numbers and the running server’s instance ID. Each window uses its own key to fetch the cards. With older servers or when notifications are unavailable, updates can take a few seconds.
+Changes from another window, the extension or MCP appear on the shelf automatically. Tabs in the same browser can share a single notification connection. It carries only revision numbers and the running server’s instance ID. Each window uses its own key to fetch the cards. When notifications are unavailable, updates can take a few seconds.
 
 On Windows, the default data directory is `%LOCALAPPDATA%\Polka\Library`. See the [storage overview](https://kuderr.github.io/polka/en.html#storage) and [data directories for each platform](SERVER.md#data-directories-and-keys).
 
@@ -211,7 +211,7 @@ When link previews are enabled, Polka can request the public page behind a saved
 
 ### Move or share your library
 
-**Save a ZIP before upgrading and update every computer to Polka 1.5 or later before transferring a ZIP or syncing folders.** Polka 1.4.0 cannot open an upgraded database or a format 4 backup. Keep the original ZIP outside the sync folder.
+**Save a separate ZIP before transferring your library.** Keep it outside the sync folder until you have checked the copy.
 
 - **Find your files.** In the desktop app, go to **Settings → Library → On this computer**. Under **Attachments and covers**, open the folder or copy its path. Polka manages these files by content hash. To keep the original filename, save a copy from the card. The folder for syncing is configured separately.
 - **Switch between computers using a folder.** In the desktop app, go to **Settings → Library → Choose folder**. Select a local folder on your cloud drive. Wait for your sync app to transfer every file, then choose the same folder on the second computer. See the [sync walkthrough](https://kuderr.github.io/polka/en.html#sync) and [folder setup and conflict recovery](FOLDERS.md).
@@ -220,7 +220,22 @@ When link previews are enabled, Polka can request the public page behind a saved
 
 Keep the sync folder and your ZIP backups private. Both carry unencrypted library data and allow up to 16 GiB of unique attachments per snapshot. A single attachment can be up to 128 MiB. The entire ZIP can be up to 17 GiB.
 
-## New in 1.5
+### Recover or send part of a library
+
+| What you want to do | Where to start |
+| --- | --- |
+| Keep a local safety copy | A regular desktop profile keeps one day of [daily backups](BACKUPS.md) beside the library. In **Settings → Backup**, check the estimate and pick another drive for protection against disk failure. |
+| Find older copies | Choose the folder containing the backups. Review the dates before deciding whether to save new copies there. |
+| Reclaim space | Select one or more dates in the current library's backup list. Review how much space this frees, then confirm. |
+| Recover one item | Open a saved date, search for the card or board and restore it as a copy. Today's edits remain available. |
+| Bring back a block | Open **Board actions → [Board history](BOARD_HISTORY.md)**, choose an earlier version and select the missing block. |
+| Repeat a lesson | Create a variant in board history and leave the completion marks behind. Make a card independent before editing its text separately. |
+| Send someone a lesson | Select cards or open a board, choose **Share**, review the contents and save a [Polka file](EXCHANGE.md). |
+| Add a selection to an existing library | Open the `.polka` file from the main menu, inspect any matching sources and add it as a new project. |
+| Move an imported board | Drag the board onto a project or subfolder in the sidebar, or use **Move** in the board menu. The board keeps its links and progress. Cards stay in their original folder. Removing a top-level project sends its cards to the Inbox. |
+| Reorganize projects | Drop a folder onto another folder to nest it. Drop it on **Projects** to move it back to the top level. |
+
+## More ways to organize your library
 
 See the [feature guide](PREVIEW.md) for examples and the [verification report](STATUS.md) for tested platforms.
 

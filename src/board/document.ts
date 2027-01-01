@@ -290,6 +290,13 @@ export class BoardDocument {
     this.emit('ready')
     return true
   }
+  // Naming a checkpoint only advances the version. Keep local undo,
+  // the active Focus view and camera intact across this version barrier.
+  acceptCheckpoint(before: number, version: number) {
+    if (this.dirty || this.file.version !== before || version <= before) return
+    this.file = { ...this.file, version }
+    this.emit('ready')
+  }
   async rename(name: string) {
     if (!(await this.flush())) return false
     const { id, version } = this.file

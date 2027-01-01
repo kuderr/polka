@@ -154,6 +154,14 @@ try {
     await page.keyboard.press(modifier + '+,')
     await settings.waitFor()
   }
+  async function checkFooter(hasVersion) {
+    const footer = settings.locator('.settings-side .pref')
+    assert.equal(await footer.locator(':scope > span').count(), hasVersion ? 1 : 0)
+    const inset = await footer.evaluate(
+      (el) => el.firstElementChild.getBoundingClientRect().top - el.getBoundingClientRect().top
+    )
+    assert.ok(inset >= 12, 'Leave space below the divider before the version or the quit button')
+  }
   async function advance(offset) {
     await page.evaluate((offset) => {
       window.mock.offset += offset
@@ -167,6 +175,7 @@ try {
   await seed({ current, daily: true, available: release })
   await page.reload()
   await openSettings()
+  await checkFooter(true)
   assert.equal(await panel.count(), 0)
   assert.equal(await dot.count(), 0)
   assert.equal(await checks(), 0)
@@ -179,6 +188,7 @@ try {
   await page.goto(desktop)
   await openSettings()
   await settings.getByText('Polka ' + current, { exact: true }).waitFor()
+  await checkFooter(false)
   assert.equal(await daily.getAttribute('aria-checked'), 'false')
   assert.equal(await checks(), 0)
   await check.click()

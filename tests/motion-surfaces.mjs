@@ -191,6 +191,84 @@ async function outgoing(page, surface, options = {}) {
   await page.evaluate(() => window.motionProbe.cleanup())
 }
 
+async function toggleSettings(page, mode) {
+  const surface = surfaces[1]
+  await viewport(page, surface.width)
+  await page.setViewportSize({ width: surface.width, height: 480 })
+  const shortcut = 'ControlOrMeta+,'
+  const panel = page.locator(surface.selector)
+  await page.locator(surface.origin).focus()
+  await page.keyboard.press(shortcut)
+  await panel.waitFor()
+  const language = panel.locator('.language-pref [role=combobox]')
+  await language.focus()
+  if (mode === 'normal') {
+    await language.press('Enter')
+    await page.getByRole('listbox').waitFor()
+    await page.keyboard.press(shortcut)
+    await page.getByRole('listbox').waitFor()
+    await page.keyboard.press('Escape')
+    await page.getByRole('listbox').waitFor({ state: 'detached' })
+    await language.focus()
+  }
+  const scroll = await panel.evaluate(async (el) => {
+    await Promise.allSettled(el.getAnimations().map((a) => a.finished))
+    const body = el.querySelector('.settings')
+    body.scrollTop = 90
+    // Sample at the closing commit so a busy runner cannot miss the whole fade.
+    window.settingsExit = null
+    const observer = new MutationObserver(() => {
+      if (el.isConnected) return
+      observer.disconnect()
+      const layer = document.querySelector('.preferences-exit')
+      if (!layer) return
+      const copy = layer.firstElementChild
+      const [fade] = layer.getAnimations()
+      const [slide] = copy.getAnimations()
+      const duration = fade.effect.getTiming().duration
+      slide.currentTime = fade.currentTime = duration / 2
+      window.settingsExit = {
+        duration,
+        opacity: Number(getComputedStyle(layer).opacity),
+        x: copy.getBoundingClientRect().right - innerWidth,
+        inert: layer.inert && layer.getAttribute('aria-hidden') === 'true',
+        pointer: getComputedStyle(copy.querySelector('button')).pointerEvents,
+        ids: layer.querySelectorAll('[id]').length,
+        scroll: copy.querySelector('.settings').scrollTop,
+      }
+    })
+    observer.observe(document.body, { childList: true })
+    return body.scrollTop
+  })
+  assert.ok(scroll > 0)
+  await page.keyboard.press(shortcut)
+  await cleared(page, surface)
+  const exit = await page.evaluate(() => window.settingsExit)
+  if (mode === 'normal') {
+    assert.equal(exit.duration, 150)
+    assert.ok(exit.opacity > 0 && exit.opacity < 1)
+    assert.ok(exit.x > 0 && exit.x < 26)
+    assert.ok(exit.inert)
+    assert.equal(exit.pointer, 'none')
+    assert.equal(exit.ids, 0)
+    assert.equal(exit.scroll, scroll)
+    await page.locator('.preferences-exit').waitFor({ state: 'detached' })
+    // Reopen while a close is in flight. A stale exit must not cover the new panel.
+    await page.keyboard.press(shortcut)
+    await panel.waitFor()
+    await deferCloseAutoFocus(page)
+    await page.keyboard.press(shortcut)
+    await panel.waitFor({ state: 'detached' })
+    assert.ok(await page.evaluate(() => document.activeElement === document.body))
+    await page.keyboard.press(shortcut)
+    await panel.waitFor()
+    await page.evaluate(() => window.finishClose())
+    assert.equal(await page.locator('.preferences-exit').count(), 0)
+    await panel.locator('[data-slot=dialog-close]').click()
+    await cleared(page, surface)
+  } else assert.equal(exit, null)
+}
+
 // Disposal follows close-autofocus even though the interactive portal exits
 // instantly. Reopening must start a new form/section rather than revive a draft.
 async function ownerDisposal(page, surface) {
@@ -226,29 +304,30 @@ async function ownerDisposal(page, surface) {
   await cleared(page, surface)
 }
 
+// Queue Radix's delayed callbacks instead of racing a fixed delay on CI.
+async function deferCloseAutoFocus(page) {
+  await page.evaluate(() => {
+    const schedule = window.setTimeout
+    const closed = new Promise((resolve) => {
+      window.finishClose = () => {
+        window.setTimeout = schedule
+        delete window.finishClose
+        resolve()
+      }
+    })
+    window.setTimeout = (fn, ms, ...args) =>
+      ms === 0 && typeof fn === 'function'
+        ? schedule(() => closed.then(() => fn(...args)), 0)
+        : schedule(fn, ms, ...args)
+  })
+}
+
 // Open a different panel after the old content unmounts but before Radix's
 // deferred close-autofocus callback. The old owner must not dispose the new one.
 async function replacementOwner(page, lateClose = false) {
   const [dialog, preferences] = surfaces
   await open(page, preferences)
-  if (lateClose) {
-    // Let both portals disappear before Radix runs the first deferred close.
-    // Queue the callbacks in order instead of racing a fixed delay on CI.
-    await page.evaluate(() => {
-      const schedule = window.setTimeout
-      const closed = new Promise((resolve) => {
-        window.finishClose = () => {
-          window.setTimeout = schedule
-          delete window.finishClose
-          resolve()
-        }
-      })
-      window.setTimeout = (fn, ms, ...args) =>
-        ms === 0 && typeof fn === 'function'
-          ? schedule(() => closed.then(() => fn(...args)), 0)
-          : schedule(fn, ms, ...args)
-    })
-  }
+  if (lateClose) await deferCloseAutoFocus(page)
   await page.locator(preferences.selector).evaluate((node) => {
     const observer = new MutationObserver(() => {
       if (node.isConnected) return
@@ -649,6 +728,7 @@ try {
         })),
         { os: mode === 'os-reduced', local: mode === 'local-reduced' }
       )
+      await toggleSettings(page, mode)
       for (const surface of surfaces) {
         const entry = await open(page, surface)
         assert.equal(entry.name, surface.enter)

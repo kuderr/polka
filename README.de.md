@@ -49,7 +49,7 @@ Klicke mit der rechten Maustaste auf einen Ordner, eine Auswahl von Karten, eine
 
 Wenn du Polka auf einem Computer nutzt, reicht die Desktop-App. Sie enthält die Bibliothek, die Weboberfläche und den MCP-Server.
 
-**Erstelle vor dem Start von Polka 1.5 ein ZIP-Backup und aktualisiere alle Geräte. Polka 1.4 kann die aktualisierte Bibliothek nicht öffnen.**
+Die Desktop-App prüft standardmäßig täglich auf Änderungen und bewahrt [Sicherungen](docs/BACKUPS.md) einen Tag lang auf. Teile Karten oder ein Board als [`.polka`-Datei](docs/EXCHANGE.md).
 
 | Plattform | Download |
 | --- | --- |
@@ -81,11 +81,11 @@ Die Windows-Programme sind nicht digital signiert. Die macOS-App wurde von Apple
 
 ### Chrome und Edge
 
-[Verbinde die entpackte Erweiterung](https://kuderr.github.io/polka/de.html#clipper) über **Einstellungen → Erweiterung**. Mit `Alt+Shift+L` speicherst du eine Seite, mit `Alt+Shift+U` zusätzlich einen Screenshot. Du kannst auch ein Zitat speichern oder mehrere Tabs auswählen. Die Tab-Auswahl überspringt Einträge, in denen sie Zugangsdaten erkennt. Prüfe deine Auswahl vor dem Senden.
+[Verbinde die entpackte Erweiterung](https://kuderr.github.io/polka/de.html#clipper). Öffne Polka auf diesem Computer und klicke in der Erweiterung auf „Verbinden“. Bestätige die Verbindung in Polka, wenn die sechs Ziffern übereinstimmen.
 
-**`Alt+Shift+V`** speichert einen Link zur aktuellen Wiedergabeposition. Das funktioniert auf YouTube, in unterstützten Vimeo-Playern und bei Videodateien, die du direkt im Browser öffnest. Unter macOS entspricht `Option` der Taste `Alt`. Die Tastenkürzel der Erweiterung änderst du im Browser.
+**Standardkürzel** · `Alt+Shift+H` Seite oder markierte Tabs speichern · `Alt+Shift+J` mit Tags speichern · `Alt+Shift+K` mit Bildschirmfoto speichern · `Alt+Shift+L` aktuelle Videoposition speichern.
 
-**Entwicklungsversion der Erweiterung** · `Alt+Shift+H` Seite oder markierte Tabs speichern · `Alt+Shift+J` mit Tags speichern · `Alt+Shift+K` mit Bildschirmfoto speichern · `Alt+Shift+L` aktuelle Videoposition speichern.
+Auf dem Mac drückst du `Option` statt `Alt`.
 
 ## Einen Agenten verbinden
 

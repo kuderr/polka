@@ -3,8 +3,7 @@ import extension from '../extension/manifest.json' with { type: 'json' }
 import { isTauri } from '@tauri-apps/api/core'
 import { isEditable } from './model.ts'
 
-// These actions arrived after the first customizable shortcuts. An existing
-// preference may already own their default key, including on an older device.
+// Explicit user bindings take priority over these defaults.
 function additionalDefaults(desktop: boolean) {
   return {
     gallery: desktop ? 'Mod+Digit4' : 'Shift+KeyI',
@@ -313,7 +312,7 @@ export function storeBindings(next: Bindings) {
   else localStorage.removeItem(shortcutStorage)
   replace(next)
 }
-export function resolveShortcut(e: KeyboardEvent, insideSearch = false) {
+export function resolveShortcut(e: KeyboardEvent, context?: 'boardSearch' | 'settings') {
   if (
     e.isComposing ||
     e.keyCode === 229 ||
@@ -334,9 +333,11 @@ export function resolveShortcut(e: KeyboardEvent, insideSearch = false) {
   )
   if (!id) return
   if (id !== 'save' && e.target && isEditable(e.target)) {
-    // Board search can switch to library search or reselect its own query.
-    // Plain typing (including a remapped single key) must stay in the field.
-    if (!insideSearch || (id !== 'search' && id !== 'boardFind') || !(e.ctrlKey || e.metaKey)) return
+    // Let a panel handle its own modified shortcut without swallowing plain typing.
+    const scoped =
+      (context === 'boardSearch' && (id === 'search' || id === 'boardFind')) ||
+      (context === 'settings' && id === 'settings')
+    if (!scoped || !(e.ctrlKey || e.metaKey)) return
   }
   if (e.repeat && id !== 'zoomIn' && id !== 'zoomOut' && id !== 'nextItem' && id !== 'previousItem') return
   return id

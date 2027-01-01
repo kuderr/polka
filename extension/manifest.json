@@ -30,11 +30,11 @@
         "mac": "Alt+Shift+H"
       }
     },
-    "collection": {
+    "saveWithTags": {
       "suggested_key": {
         "default": "Alt+Shift+J"
       },
-      "description": "__MSG_collection__"
+      "description": "__MSG_saveWithTags__"
     },
     "screenshot": {
       "suggested_key": {

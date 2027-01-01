@@ -1,4 +1,4 @@
-Polka 1.5.2 | Third-party software
+Polka 1.6.0 | Third-party software
 
 Index of the Rust lockfile and installed npm dependencies, including build tools,
 optional features and other targets. Source packages are available at the URLs below.

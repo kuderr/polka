@@ -30,6 +30,7 @@ import { keepActiveFocus } from './MenuItems'
 import { ContextActions } from './ContextActions'
 import { openAddress } from './NoteLink'
 import { cardShareActions } from './CardShare'
+import { shareCards } from './share/actions'
 import { CardLoading } from './CardLoading'
 import { useFullItem } from './useFullItem'
 import type { CardAnchor } from './markdown'
@@ -322,6 +323,7 @@ function LoadedDetail({
     },
     !!s.lib.tags && { name: tr('Теги'), icon: <Tags />, on: () => show({ type: 'tags', ids: [id] }) },
     'line',
+    shareCards(s, [id]),
     ...cardShareActions(s, i, anchor),
     'line',
     {

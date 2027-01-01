@@ -20,6 +20,10 @@ async fn main() -> anyhow::Result<()> {
     let lib = Library::open(root)?;
     let socket = listener(&local_addr()).await?;
     let addr = socket.local_addr()?;
+    if let Some(path) = std::env::var_os("POLKA_BACKUP_DIR").filter(|s| !s.is_empty()) {
+        let backups = polka_core::snapshots::Manager::new(lib.clone(), Some(path.into()));
+        tokio::spawn(backups.watch());
+    }
     println!(
         "Полка · http://{addr}\nКлюч для входа в браузере находится в файле {}",
         lib.root.join("access.key").display()

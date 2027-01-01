@@ -8,7 +8,7 @@ export default {
       [
         'Click Add and paste the links on separate lines or with spaces between them.',
         'While Polka is running, press Ctrl+Shift+Space in any app to open Quick capture.',
-        'With the Chrome or Edge extension, press Alt+Shift+V on YouTube to save a link to the current second.',
+        'With the Chrome or Edge extension, press Alt+Shift+L on YouTube to save a link to the current second.',
       ],
     ],
     shelf: [

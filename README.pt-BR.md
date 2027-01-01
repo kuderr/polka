@@ -49,7 +49,7 @@ Clique com o botão direito em uma pasta, em um grupo de cartões selecionados, 
 
 Se você usa apenas um computador, o aplicativo para desktop é suficiente. Ele inclui a biblioteca, a interface web e o servidor MCP.
 
-**Antes de abrir o Polka 1.5, salve um backup ZIP e atualize todos os dispositivos. O Polka 1.4 não abre a biblioteca atualizada.**
+Por padrão, o aplicativo para computador verifica as alterações diariamente e mantém um dia de [backups](docs/BACKUPS.md). Compartilhe cartões ou um quadro em [um arquivo `.polka`](docs/EXCHANGE.md).
 
 | Plataforma | Download |
 | --- | --- |
@@ -81,11 +81,11 @@ Para abrir a biblioteca do aplicativo no navegador, acesse **Configurações →
 
 ### Chrome e Edge
 
-[Conecte a extensão descompactada](https://kuderr.github.io/polka/pt-br.html#clipper) em **Configurações → Extensão**. Pressione `Alt+Shift+L` para salvar uma página ou `Alt+Shift+U` para incluir uma captura de tela. Você também pode salvar uma citação ou selecionar várias abas. O seletor ignora as abas em que detecta credenciais no endereço ou no título. Revise a seleção antes de enviá-la.
+[Conecte a extensão descompactada](https://kuderr.github.io/polka/pt-br.html#clipper). Abra o Polka neste computador e clique em Conectar na extensão. Confirme a conexão no Polka se os seis dígitos coincidirem.
 
-**`Alt+Shift+V`** salva um link para o ponto atual do vídeo no YouTube, em players compatíveis do Vimeo e em arquivos de vídeo abertos diretamente no navegador. No macOS, use `Option` no lugar de `Alt`. Você pode alterar os atalhos da extensão no navegador.
+**Atalhos padrão** · `Alt+Shift+H` salvar a página ou as abas selecionadas · `Alt+Shift+J` salvar com tags · `Alt+Shift+K` salvar com captura de tela · `Alt+Shift+L` salvar o ponto atual do vídeo.
 
-**Extensão em desenvolvimento** · `Alt+Shift+H` salvar a página ou as abas selecionadas · `Alt+Shift+J` salvar com tags · `Alt+Shift+K` salvar com captura de tela · `Alt+Shift+L` salvar o ponto atual do vídeo.
+No Mac, use `Option` no lugar de `Alt`.
 
 ## Conecte um agente
 

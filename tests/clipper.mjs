@@ -283,7 +283,7 @@ export async function checkTabActions(ctx, page, worker, server, msg) {
   await trigger('action', multi, { changeSelection: other.id })
   await badge(multi, '!')
   assert.equal((await server.rpc('state')).items.length, before + 3)
-  const picker = await open('collection', await select([1, 2, 4]))
+  const picker = await open('saveWithTags', await select([1, 2, 4]))
   await picker.locator('#search').waitFor()
   assert(await picker.locator('#tags').evaluate((el) => document.activeElement === el))
   await picker.getByText(await msg('protectedTabs', '1'), { exact: true }).waitFor()
@@ -381,12 +381,12 @@ export async function checkTabActions(ctx, page, worker, server, msg) {
     await worker.evaluate(async () => (await chrome.storage.local.get('lastError')).lastError),
     undefined
   )
-  const denied = await open('collection', await select([0, 1]), { deny: true })
+  const denied = await open('saveWithTags', await select([0, 1]), { deny: true })
   await denied.getByText(await msg('noTabPermission'), { exact: true }).waitFor()
   assert(await denied.locator('#list').evaluate((el) => document.activeElement === el))
   await Promise.all([denied.waitForEvent('close'), denied.keyboard.down('Escape')])
   const requests = await worker.evaluate(() => self.access.requests)
-  const single = await open('collection', await select([0]))
+  const single = await open('saveWithTags', await select([0]))
   await single.locator('#tags').waitFor()
   assert(await single.locator('#tags').evaluate((el) => el === document.activeElement))
   assert.equal(await worker.evaluate(() => self.access.requests), requests)
@@ -403,7 +403,7 @@ export async function checkTabActions(ctx, page, worker, server, msg) {
     urls[i] = server.base + '/?sharedTag=' + i
     await pages[i].goto(urls[i])
   }
-  const both = await open('collection', await select([1, 2]))
+  const both = await open('saveWithTags', await select([1, 2]))
   await both.locator('#tags').fill('Shared batch')
   await both.locator('#tags').press('Enter')
   await both.getByText(await msg('added', '2'), { exact: true }).waitFor()
@@ -725,7 +725,7 @@ export async function checkOptions(ctx, page, worker, msg) {
     await worker.evaluate(() => chrome.i18n.getUILanguage())
   )
   const commands = await worker.evaluate(() => chrome.commands.getAll())
-  const expected = new Set(['_execute_action', 'collection', 'screenshot', 'moment'])
+  const expected = new Set(['_execute_action', 'saveWithTags', 'screenshot', 'moment'])
   assert.deepEqual(
     await page.locator('[data-command]').evaluateAll((els) => els.map((el) => el.dataset.command)),
     [...expected]

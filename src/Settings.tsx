@@ -1,6 +1,6 @@
 import { version } from '../package.json'
 import { tr } from './i18n.ts'
-import { useState, useEffect, useContext, useRef, useMemo } from 'react'
+import { useState, useEffect, useLayoutEffect, useContext, useRef, useMemo, type ComponentProps } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import {
   ArrowLeft,
@@ -38,6 +38,36 @@ import { ShortcutSettings, ExtensionShortcuts } from './ShortcutSettings'
 import { copy, native, login, switchServer, client, readRemote, openLink, explain, safeEndpoint } from './api'
 import type { Store } from './useLibrary'
 import { missingCovers } from './model'
+import { resolveShortcut } from './shortcuts'
+import { animateSettingsExit } from './settingsExit'
+
+type DesktopBackups = typeof import('./backups/BackupSettings').default
+
+// Load the local controls only on demand. A short wait should be invisible,
+// and a slow drive should never push an already-visible ZIP form down the page.
+function BackupPage({ local, ...props }: ComponentProps<DesktopBackups> & { local: boolean }) {
+  const [Controls, setControls] = useState<DesktopBackups | null>()
+  useEffect(() => {
+    if (!local) return
+    let active = true
+    import('./backups/BackupSettings').then(
+      ({ default: Panel }) => {
+        if (active) setControls(() => Panel)
+      },
+      (error) => {
+        if (active) {
+          toast.error(explain(error))
+          setControls(null)
+        }
+      }
+    )
+    return () => {
+      active = false
+    }
+  }, [local])
+  if (!local || Controls === null) return props.children
+  return Controls ? <Controls {...props} /> : props.pending
+}
 
 export function SignIn({ error }: { error: string }) {
   const [value, setValue] = useState('')
@@ -145,7 +175,7 @@ export function Settings({ s, close }: { s: Store; close: () => void }) {
             : undefined,
         })
       })
-      close()
+      dismiss()
     })
   }
 
@@ -154,13 +184,18 @@ export function Settings({ s, close }: { s: Store; close: () => void }) {
   const [compact, shrink] = useState(() => matchMedia('(max-width:680px)').matches)
   const [less, reduce] = useState(localStorage.getItem('polka.reduce') === '1')
   const bodyRef = useRef<HTMLDivElement>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
+  function dismiss() {
+    if (panelRef.current) animateSettingsExit(panelRef.current)
+    close()
+  }
   useEffect(() => {
     const mobile = matchMedia('(max-width:680px)')
     const update = () => shrink(mobile.matches)
     mobile.addEventListener('change', update)
     return () => mobile.removeEventListener('change', update)
   }, [])
-  useEffect(() => {
+  useLayoutEffect(() => {
     bodyRef.current?.scrollTo({ top: 0 })
   }, [section])
   const menu = [
@@ -205,11 +240,26 @@ export function Settings({ s, close }: { s: Store; close: () => void }) {
     <Dialog
       open={visible}
       onOpenChange={(v) => {
-        if (!v) close()
+        if (!v) dismiss()
       }}
     >
       <DialogContent
+        ref={panelRef}
         className="preferences"
+        onKeyDown={(e) => {
+          // A nested dialog, menu or shortcut recorder gets the key first.
+          if (
+            !e.currentTarget.contains(e.target as Node) ||
+            resolveShortcut(e.nativeEvent, 'settings') !== 'settings' ||
+            document.querySelector(
+              '[data-state="open"]:is([role=menu],[role=listbox],[data-slot=popover-content])'
+            )
+          )
+            return
+          e.preventDefault()
+          e.stopPropagation()
+          dismiss()
+        }}
         onEscapeKeyDown={(e) => {
           if ((compact && !general) || connection) {
             e.preventDefault()
@@ -235,7 +285,7 @@ export function Settings({ s, close }: { s: Store; close: () => void }) {
               {exit}
             </div>
           )}
-          <div ref={bodyRef} className="settings">
+          <div ref={bodyRef} className="settings" data-section={section}>
             <div className="settings-page" key={section}>
               {!compact && section !== 'agents' && (
                 <h2 className={connection ? 'connection-heading' : undefined}>
@@ -520,68 +570,86 @@ export function Settings({ s, close }: { s: Store; close: () => void }) {
                 </section>
               )}
               {section === 'backup' && (
-                <section>
-                  <h3>{tr('Перенос и резервная копия')}</h3>
-                  <p className="muted">
-                    {lib.tags
-                      ? tr(
-                          'ZIP сохраняет карточки, файлы, папки, списки, теги, ручной порядок и доски. Ключи доступа остаются на устройстве. Для импорта нужна пустая библиотека без тегов и записей в корзине.'
-                        )
-                      : tr(
-                          'ZIP сохраняет карточки, файлы, папки, списки, ручной порядок и доски. Ключи доступа в него не попадают. Импорт доступен в пустую библиотеку.'
-                        )}
-                  </p>
-                  {lib.tags && (
-                    <p className="muted text-pretty">
-                      {tr(
-                        'Обнови Polka на всех устройствах. Для тегов, точных координат, связей между досками и удалённых досок, папок и списков нужен формат 4.'
-                      )}
+                <BackupPage
+                  key={lib.generation ?? lib.identity}
+                  s={s}
+                  busy={busy}
+                  action={action}
+                  local={!!localLibrary?.root}
+                  pending={
+                    <p role="status" className="muted backup-pending">
+                      {tr('Загрузка…')}
                     </p>
-                  )}
-                  <div className="flex gap-2 flex-wrap mt-3">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      disabled={!!busy}
-                      onClick={() =>
-                        action('backup', async () => {
-                          if (await api.backup()) toast.success(tr('Копия сохранена'))
-                        })
-                      }
-                    >
-                      <Download />
-                      {busy === 'backup' ? tr('Подготовка…') : tr('Сохранить ZIP')}
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      disabled={
-                        !!busy ||
-                        !!lib.items.length ||
-                        !!lib.folders.length ||
-                        lib.plans.length > 1 ||
-                        !!lib.boards?.length ||
-                        !!lib.trashedBoards?.length ||
-                        !!lib.tags?.length ||
-                        !!lib.hasEntityTrash
-                      }
-                      onClick={() => upload.current?.click()}
-                    >
-                      <Upload />
-                      {busy === 'restore' ? tr('Импорт…') : tr('Восстановить')}
-                    </Button>
-                    <input
-                      hidden
-                      ref={upload}
-                      type="file"
-                      accept=".zip"
-                      onChange={(e) => {
-                        if (e.target.files?.[0]) void restore(e.target.files[0])
-                        e.target.value = ''
-                      }}
-                    />
-                  </div>
-                </section>
+                  }
+                >
+                  <section>
+                    <h3>{tr('Архив ZIP')}</h3>
+                    <p className="muted">
+                      {localLibrary?.root
+                        ? tr(
+                            'Копия всей библиотеки без ключей доступа и истории досок. Для восстановления нужна пустая библиотека.'
+                          )
+                        : lib.tags
+                          ? tr(
+                              'ZIP сохраняет карточки, файлы, папки, списки, теги, ручной порядок и доски. Ключи доступа остаются на устройстве. Для импорта нужна пустая библиотека без тегов и записей в корзине.'
+                            )
+                          : tr(
+                              'ZIP сохраняет карточки, файлы, папки, списки, ручной порядок и доски. Ключи доступа в него не попадают. Импорт доступен в пустую библиотеку.'
+                            )}
+                    </p>
+                    {!localLibrary?.root && lib.tags && (
+                      <p className="muted text-pretty">
+                        {tr(
+                          'Обнови Polka на всех устройствах. Для тегов, точных координат, связей между досками и удалённых досок, папок и списков нужен формат 4.'
+                        )}
+                      </p>
+                    )}
+                    <p className="muted">{tr('ZIP не зашифрован. Храни его в надёжном месте.')}</p>
+                    <div className="flex gap-2 flex-wrap mt-3">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={!!busy}
+                        onClick={() =>
+                          action('backup', async () => {
+                            if (await api.backup()) toast.success(tr('Копия сохранена'))
+                          })
+                        }
+                      >
+                        <Download />
+                        {busy === 'backup' ? tr('Подготовка…') : tr('Сохранить ZIP')}
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={
+                          !!busy ||
+                          !!lib.items.length ||
+                          !!lib.folders.length ||
+                          lib.plans.length > 1 ||
+                          !!lib.boards?.length ||
+                          !!lib.trashedBoards?.length ||
+                          !!lib.tags?.length ||
+                          !!lib.hasEntityTrash
+                        }
+                        onClick={() => upload.current?.click()}
+                      >
+                        <Upload />
+                        {busy === 'restore' ? tr('Импорт…') : tr('Восстановить')}
+                      </Button>
+                      <input
+                        hidden
+                        ref={upload}
+                        type="file"
+                        accept=".zip"
+                        onChange={(e) => {
+                          if (e.target.files?.[0]) void restore(e.target.files[0])
+                          e.target.value = ''
+                        }}
+                      />
+                    </div>
+                  </section>
+                </BackupPage>
               )}
             </div>
           </div>

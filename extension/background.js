@@ -201,8 +201,7 @@ chrome.contextMenus.onClicked.addListener((i, t) => {
   if (!i.menuItemId.startsWith('result')) return clip(t, i.menuItemId, i)
 })
 chrome.commands.onCommand.addListener(async (command, tab) => {
-  // Keep the existing command ID so Chromium preserves custom shortcuts on upgrade.
-  if (command === 'collection') {
+  if (command === 'saveWithTags') {
     const source = tab || (await chrome.tabs.query({ active: true, currentWindow: true }))[0]
     if (source) tabAction(source, true)
     return

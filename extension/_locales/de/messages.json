@@ -26,7 +26,7 @@
   "moment": {
     "message": "Video ab aktueller Position speichern"
   },
-  "collection": {
+  "saveWithTags": {
     "message": "Seite oder markierte Tabs mit Tags speichern"
   },
   "quote": {
@@ -111,9 +111,6 @@
   },
   "invalidTags": {
     "message": "Namen prüfen. Bis zu 128 Tags mit jeweils maximal 100 Zeichen sind möglich."
-  },
-  "tagsUnsupported": {
-    "message": "Diese Version von Polka unterstützt keine Tags. Aktualisiere Polka oder entferne die Tags und versuche es erneut."
   },
   "pageUnavailable": {
     "message": "Die Seite ist nicht verfügbar oder enthält möglicherweise Anmeldedaten."
@@ -249,9 +246,6 @@
   },
   "pairDeclined": {
     "message": "Verbindung nicht bestätigt. Bitte erneut versuchen."
-  },
-  "manualHelp": {
-    "message": "Kopiere für diese Version die Verbindungsdaten aus Polka und gib sie manuell ein."
   },
   "showConnection": {
     "message": "Verbindungsdaten anzeigen"
