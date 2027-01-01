@@ -1,8 +1,8 @@
 {
-  "polka": "1.4.0",
-  "os": "Windows 11 x64",
-  "cpu": "Intel Core i7-13700K",
-  "memoryGiB": 32,
+  "polka": "1.5.0",
+  "os": "macOS 26.7.3 arm64",
+  "cpu": "Apple M4 Pro",
+  "memoryGiB": 24,
   "chromium": "161.0.8219.4",
   "viewport": [
     1250,
@@ -11,96 +11,145 @@
   "previews": false,
   "reducedMotion": true,
   "command": "npm run test:load",
+  "measuredOn": "2027-01-01",
+  "serverArchive": "https://github.com/kuderr/polka/releases/download/v1.5.0/Polka-Server.zip",
+  "serverPath": "macos-universal/polka-server",
+  "serverSha256": "8085f10ebabfea4a3c81b65ad5e024ed09faa85748f3b7044fdd8d62d57aae63",
   "runs": [
     {
       "items": 10000,
-      "openToFirstCardMs": 329.2,
-      "searchEndToEndMs": 24.4,
-      "newNoteEndToEndMs": 60.6
+      "openToFirstCardMs": 96.4,
+      "searchEndToEndMs": 34,
+      "newNoteEndToEndMs": 50.1,
+      "archiveItems": 12215,
+      "backupMs": 41.2,
+      "restoreMs": 131.8
     },
     {
       "items": 50000,
-      "openToFirstCardMs": 368.7,
-      "searchEndToEndMs": 30.3,
-      "newNoteEndToEndMs": 54.4
+      "openToFirstCardMs": 148.9,
+      "searchEndToEndMs": 50.8,
+      "newNoteEndToEndMs": 50.3,
+      "archiveItems": 52215,
+      "backupMs": 157.1,
+      "restoreMs": 552.4
     },
     {
       "items": 100000,
-      "openToFirstCardMs": 523.2,
-      "searchEndToEndMs": 42.2,
-      "newNoteEndToEndMs": 70.9
+      "openToFirstCardMs": 203.2,
+      "searchEndToEndMs": 49.7,
+      "newNoteEndToEndMs": 50,
+      "archiveItems": 102215,
+      "backupMs": 341.1,
+      "restoreMs": 1092.4
     },
     {
       "items": 10000,
-      "openToFirstCardMs": 298.9,
-      "searchEndToEndMs": 24.5,
-      "newNoteEndToEndMs": 54.6
+      "openToFirstCardMs": 104.5,
+      "searchEndToEndMs": 33.3,
+      "newNoteEndToEndMs": 49.9,
+      "archiveItems": 12215,
+      "backupMs": 38.4,
+      "restoreMs": 133.5
     },
     {
       "items": 50000,
-      "openToFirstCardMs": 387.5,
-      "searchEndToEndMs": 30.3,
-      "newNoteEndToEndMs": 54.9
+      "openToFirstCardMs": 152.1,
+      "searchEndToEndMs": 50.1,
+      "newNoteEndToEndMs": 49.6,
+      "archiveItems": 52215,
+      "backupMs": 164.1,
+      "restoreMs": 560
     },
     {
       "items": 100000,
-      "openToFirstCardMs": 613.8,
-      "searchEndToEndMs": 42.4,
-      "newNoteEndToEndMs": 60.4
+      "openToFirstCardMs": 181.4,
+      "searchEndToEndMs": 49.4,
+      "newNoteEndToEndMs": 49.6,
+      "archiveItems": 102215,
+      "backupMs": 363.3,
+      "restoreMs": 1119.1
     },
     {
       "items": 10000,
-      "openToFirstCardMs": 306.8,
-      "searchEndToEndMs": 24.2,
-      "newNoteEndToEndMs": 54.6
+      "openToFirstCardMs": 103.1,
+      "searchEndToEndMs": 32.7,
+      "newNoteEndToEndMs": 49.8,
+      "archiveItems": 12215,
+      "backupMs": 42.2,
+      "restoreMs": 133
     },
     {
       "items": 50000,
-      "openToFirstCardMs": 380.9,
-      "searchEndToEndMs": 30.2,
-      "newNoteEndToEndMs": 54.8
+      "openToFirstCardMs": 149.4,
+      "searchEndToEndMs": 50.4,
+      "newNoteEndToEndMs": 49.7,
+      "archiveItems": 52215,
+      "backupMs": 158.8,
+      "restoreMs": 558.4
     },
     {
       "items": 100000,
-      "openToFirstCardMs": 571.1,
-      "searchEndToEndMs": 63.4,
-      "newNoteEndToEndMs": 66.4
+      "openToFirstCardMs": 185.5,
+      "searchEndToEndMs": 50,
+      "newNoteEndToEndMs": 49.8,
+      "archiveItems": 102215,
+      "backupMs": 321,
+      "restoreMs": 1114.6
     },
     {
       "items": 10000,
-      "openToFirstCardMs": 282.2,
-      "searchEndToEndMs": 24.2,
-      "newNoteEndToEndMs": 48.4
+      "openToFirstCardMs": 96.8,
+      "searchEndToEndMs": 33.6,
+      "newNoteEndToEndMs": 50,
+      "archiveItems": 12215,
+      "backupMs": 41.8,
+      "restoreMs": 134.8
     },
     {
       "items": 50000,
-      "openToFirstCardMs": 325.1,
-      "searchEndToEndMs": 24.3,
-      "newNoteEndToEndMs": 54.1
+      "openToFirstCardMs": 159.4,
+      "searchEndToEndMs": 49.9,
+      "newNoteEndToEndMs": 49.7,
+      "archiveItems": 52215,
+      "backupMs": 157.3,
+      "restoreMs": 562.8
     },
     {
       "items": 100000,
-      "openToFirstCardMs": 472.6,
-      "searchEndToEndMs": 41.8,
-      "newNoteEndToEndMs": 60.5
+      "openToFirstCardMs": 170.7,
+      "searchEndToEndMs": 50,
+      "newNoteEndToEndMs": 49.6,
+      "archiveItems": 102215,
+      "backupMs": 313.7,
+      "restoreMs": 1129.1
     },
     {
       "items": 10000,
-      "openToFirstCardMs": 302.3,
-      "searchEndToEndMs": 24.4,
-      "newNoteEndToEndMs": 48.5
+      "openToFirstCardMs": 103,
+      "searchEndToEndMs": 33,
+      "newNoteEndToEndMs": 48.9,
+      "archiveItems": 12215,
+      "backupMs": 40.9,
+      "restoreMs": 139.8
     },
     {
       "items": 50000,
-      "openToFirstCardMs": 348.2,
-      "searchEndToEndMs": 30.2,
-      "newNoteEndToEndMs": 54.5
+      "openToFirstCardMs": 164.4,
+      "searchEndToEndMs": 50,
+      "newNoteEndToEndMs": 50.2,
+      "archiveItems": 52215,
+      "backupMs": 159.4,
+      "restoreMs": 571.3
     },
     {
       "items": 100000,
-      "openToFirstCardMs": 511.2,
-      "searchEndToEndMs": 42.5,
-      "newNoteEndToEndMs": 66.3
+      "openToFirstCardMs": 183.7,
+      "searchEndToEndMs": 49.7,
+      "newNoteEndToEndMs": 49.6,
+      "archiveItems": 102215,
+      "backupMs": 327.7,
+      "restoreMs": 1111.4
     }
   ]
 }

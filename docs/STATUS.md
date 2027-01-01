@@ -1,6 +1,24 @@
 # Polka verification
 
-## Polka 1.5.0 release candidate
+## Polka 1.5.0
+
+The [release workflow](https://github.com/kuderr/polka/actions/runs/53137293915) published [Polka 1.5.0](https://github.com/kuderr/polka/releases/tag/v1.5.0) from `728f511`. The downloaded packages matched the published checksums.
+
+### Landing page measurements
+
+On 1 January 2027, five rounds of [the load test](https://github.com/kuderr/polka/blob/v1.5.0/tests/benchmark.mjs) used the published macOS server on an Apple M4 Pro with 24 GiB of RAM, macOS 26.7.3 arm64 and Chromium 161.0.8219.4 at 1,250 × 840. Each round tested 10,000, 50,000 and 100,000 synthetic cards in order, with previews off and reduced motion on. The [15 samples](../site/measurements.json) include the server binary checksum. The earlier Windows results used different hardware and cannot establish a speed change between releases.
+
+All times below are medians in milliseconds. The browser and server were already running. Opening starts at navigation. Each UI measurement ends two frames after the first card, search result or pasted note appears. Within each run, the test takes the median of six searches and the median of five pastes.
+
+| Initial cards | First card | Search | Paste | Cards in ZIP | ZIP download | ZIP restore |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 10,000 | 103.0 | 33.3 | 49.9 | 12,215 | 41.2 | 133.5 |
+| 50,000 | 152.1 | 50.1 | 49.7 | 52,215 | 158.8 | 560.0 |
+| 100,000 | 183.7 | 49.7 | 49.6 | 102,215 | 327.7 | 1,114.6 |
+
+Before each ZIP download, the test added five notes, 2,010 cards from concurrent writers and 200 from the extension. It restored the archive without attachments into an empty library and verified every card, its position and the folders.
+
+### Pre-release checks
 
 On 1 January 2027, a separate macOS ARM64 checkout of PR #1 with the phone menu test and 1.5.0 version changes passed the frontend build, standalone server build, 189 JavaScript tests, 222 Rust library tests and 10 desktop unit tests. The manual network download test remained ignored. The local server, live clients, capture, extension, folder UI and MCP suites passed. Device CLI requires Linux.
 
@@ -105,13 +123,13 @@ Each of five rounds opened 10,000, 50,000 and 100,000 generated cards in sequenc
 | 50,000 | 368.7 | 30.2 | 54.5 | 782.4 |
 | 100,000 | 523.2 | 42.4 | 66.3 | 1,714.9 |
 
-The [chart data](../site/measurements.json) records all 15 opening, search and paste measurements from [the load test](../tests/benchmark.mjs). Timings vary with other activity on the machine.
+The [1.4.0 chart data](https://github.com/kuderr/polka/blob/v1.4.0/site/measurements.json) records all 15 opening, search and paste measurements from [the load test](https://github.com/kuderr/polka/blob/v1.4.0/tests/benchmark.mjs). Timings vary with other activity on the machine.
 
 In the 1.4.0 web build, the initial library request runs alongside UI loading. In five alternating pairs at 10,000 cards the median fell from 350 ms to 309 ms. The new build was faster in four pairs. With the library already open, 24 switches between two folders of 5,000 cards took a median 30.4 ms from click through two frames (p95 34.1 ms). No server requests were made during these switches.
 
 For a matched comparison, the same Windows machine alternated the public 1.3.0 server and the local 1.4.0 release build five times at each library size. At 10,000 cards, median opening time went from 328.7 to 289.3 ms. At 100,000 it went from 609.1 to 507.6 ms. The 1.4 build opened faster in each of the ten pairs. Search and paste at 100,000 were within one millisecond of 1.3. ZIP restore at 100,000 took 1,443.9 and 1,467.6 ms respectively.
 
-GitHub runner times varied more. The [1.3.0 reference](https://github.com/kuderr/polka/actions/runs/52805298978) opened 100,000 cards in 678.4 ms. The 1.4.0 tagged build measured 644.7 ms. The trial measured 776.1 ms and the separate CI run on the same commit measured 1,044.4 ms. Those runs were on different machines. The website reports the local five-round medians above.
+GitHub runner times varied more. The [1.3.0 reference](https://github.com/kuderr/polka/actions/runs/52805298978) opened 100,000 cards in 678.4 ms. The 1.4.0 tagged build measured 644.7 ms. The trial measured 776.1 ms and the separate CI run on the same commit measured 1,044.4 ms. Those runs were on different machines. The 1.4.0 website reported the local five-round medians above.
 
 ## Version 1.3
 

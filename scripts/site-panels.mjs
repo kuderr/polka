@@ -6,15 +6,25 @@ import { picturePath } from './site-languages.mjs'
 // sizes share a zero baseline and the same maximum. Never re-scale on input.
 const results = JSON.parse(await readFile(new URL('../site/measurements.json', import.meta.url), 'utf8'))
 const sizes = [10000, 50000, 100000]
-const metrics = ['openToFirstCardMs', 'searchEndToEndMs', 'newNoteEndToEndMs']
 assert.equal(results.runs.length, sizes.length * 5)
-const timings = metrics.map((metric) =>
-  sizes.map((count) => {
-    const values = results.runs.filter((run) => run.items === count).map((run) => run[metric])
-    assert.equal(values.length, 5)
-    assert(values.every((value) => typeof value === 'number' && Number.isFinite(value) && value > 0))
-    return values.sort((a, b) => a - b)[2]
-  })
+const added = results.runs[0].archiveItems - results.runs[0].items
+assert(Number.isSafeInteger(added) && added > 0)
+const samples = sizes.map((count) => {
+  const runs = results.runs.filter((run) => run.items === count)
+  assert.equal(runs.length, 5)
+  assert(runs.every((run) => run.archiveItems === count + added))
+  return runs
+})
+function median(runs, metric) {
+  const values = runs.map((run) => run[metric])
+  assert(
+    values.every((value) => Number.isFinite(value) && value > 0),
+    metric
+  )
+  return values.sort((a, b) => a - b)[2]
+}
+const timings = ['openToFirstCardMs', 'searchEndToEndMs', 'newNoteEndToEndMs'].map((metric) =>
+  samples.map((runs) => median(runs, metric))
 )
 
 const inline = (s) =>
@@ -79,32 +89,44 @@ function speed({ speed: s }, lang, icon, repo) {
     useGrouping: 'always',
   })
   const groups = sizes.map((n) => count.format(n))
-  const seconds = new Intl.NumberFormat(lang, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-  const time = (ms) => duration.format(ms)
+  const time = (ms) => `${duration.format(ms)} ${s.ms}`
   const stat = (label, i) => {
     const row = timings[i]
     const max = Math.max(...row)
     return `<article class="timing">
       <h3>${icon(['screen', 'find', 'note'][i], 21)}${label}</h3>
-      <div class="reading">${row.map((ms, k) => `<span data-series="${k}">${i === 0 ? seconds.format(ms / 1000) : time(ms)} <small>${i === 0 ? s.second : s.ms}</small></span>`).join('')}</div>
+      <div class="reading">${row.map((ms, k) => `<span data-series="${k}">${duration.format(ms)} <small>${s.ms}</small></span>`).join('')}</div>
       <div class="bars" aria-hidden="true">${row
         .map(
           (ms, k) =>
-            `<label for="size-${k}" data-series="${k}" title="${groups[k]} · ${time(ms)} ${s.ms}"><i style="height:${((ms / max) * 100).toFixed(2)}%"></i><span>${groups[k]}</span></label>`
+            `<label for="size-${k}" data-series="${k}" title="${groups[k]} · ${time(ms)}"><i style="height:${((ms / max) * 100).toFixed(2)}%"></i><span>${groups[k]}</span></label>`
         )
         .join('')}</div>
     </article>`
   }
   const method = `<p>${s.notes[0]}</p>
     <p>${s.notes[1]} ${s.scale}</p>
-    <p class="machine">Polka ${results.polka} · ${results.cpu} · ${results.memoryGiB} GiB · Chromium ${results.chromium} · ${results.viewport.join(' × ')}</p>
+    <table>
+      <caption>${s.archive.replace('{added}', count.format(added))}</caption>
+      <thead><tr>${s.columns.map((label) => `<th scope="col">${label}</th>`).join('')}</tr></thead>
+      <tbody>${samples
+        .map(
+          (runs) => `<tr>
+        <th scope="row">${count.format(runs[0].archiveItems)}</th>
+        <td>${time(median(runs, 'backupMs'))}</td>
+        <td>${time(median(runs, 'restoreMs'))}</td>
+      </tr>`
+        )
+        .join('')}</tbody>
+    </table>
+    <p class="machine">Polka ${results.polka} · ${results.os} · ${results.cpu} · ${results.memoryGiB} GiB · Chromium ${results.chromium} · ${results.viewport.join(' × ')}</p>
     <div class="test-links">
-      <a class="text-link" href="${repo}/blob/main/tests/benchmark.mjs">${s.test} ${icon('arrow', 16)}</a>
+      <a class="text-link" href="${repo}/blob/v${results.polka}/tests/benchmark.mjs">${s.test} ${icon('arrow', 16)}</a>
       <a class="text-link" href="measurements.json" download="Polka-${results.polka}-measurements.json">JSON ${icon('download', 16)}</a>
     </div>`
   return `<section id="speed" class="speed wrap" aria-labelledby="speed-title">
     <div class="speed-heading">
-      <div><h2 id="speed-title">${s.title}</h2><p>${s.lead}</p></div>
+      <div><h2 id="speed-title">${s.title}</h2><p>${s.lead.replace('{version}', results.polka).replace('{cpu}', results.cpu)}</p></div>
       ${chooser('size', groups, s.label, 2)}
     </div>
     <div class="bench-grid" aria-live="polite" aria-atomic="true">${s.metrics.map(stat).join('\n    ')}</div>

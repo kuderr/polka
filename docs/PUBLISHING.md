@@ -107,9 +107,11 @@ For a real service check, use a disposable Linux x64 account with `systemd --use
 
 ### Update the measurements
 
-The storage diagram and charts work without JavaScript. The charts show the median of five runs for each library size. To refresh them, build the server with `npm run server` and run `npm run test:load` with `POLKA_BENCH_ITEMS` set to `10000`, `50000` and `100000` in turn. Repeat the series five times on the same machine with the same settings. Save `tests/results/benchmark-load.json` after each run, before the next one overwrites it.
+The storage diagram, charts and ZIP table work without JavaScript. For published measurements, check out the release tag in a separate worktree and run `npm ci`. Download `Polka-Server.zip` and `SHA256SUMS.txt` from the [matching release](https://github.com/kuderr/polka/releases). Verify the archive, then put the executable for your platform in the [test fixture](../tests/fixture.mjs) directory, `src-tauri/target/release/` by default. Record the version, archive URL, path inside the archive, executable SHA-256, date and test environment in [site/measurements.json](../site/measurements.json).
 
-Update the environment details and the 15 measurements in [site/measurements.json](../site/measurements.json). Each entry contains `items`, `openToFirstCardMs`, `searchEndToEndMs` and `newNoteEndToEndMs`. Each chart uses a zero baseline and the largest median for that operation as its upper bound. Rebuild and test the site after updating the file.
+Run `npm run test:load` with `POLKA_BENCH_ITEMS` set to `10000`, `50000` and `100000` in turn. Repeat the series five times on the same machine with the same settings. Save `tests/results/benchmark-load.json` after each run, before the next one overwrites it.
+
+Copy `items`, `openToFirstCardMs`, `searchEndToEndMs`, `newNoteEndToEndMs`, `backupMs` and `restoreMs` from all 15 results. Set `archiveItems` to the actual count at backup time. In the [1.5.0 test](https://github.com/kuderr/polka/blob/v1.5.0/tests/benchmark.mjs) this is `items + 5 + concurrentAdds + clipAdds`. The site shows the median of five runs per size in milliseconds. Each chart starts at zero and ends at the largest median for that operation. Rebuild and test the site after updating the file.
 
 ### Refresh screenshots and artwork
 

@@ -677,7 +677,15 @@ try {
           .evaluateAll((as) => as.filter((a) => /\.md$/i.test(new URL(a.href).pathname)).map((a) => a.href)),
         []
       )
-      const data = await page.evaluate(async () => (await fetch('measurements.json')).json())
+      const measurements = page.locator('#method a[download]')
+      const href = await measurements.getAttribute('href')
+      assert.match(href, /^measurements\.json\?v=[a-f0-9]{12}$/)
+      const data = await page.evaluate(async (file) => (await fetch(file)).json(), href)
+      assert.deepEqual(data, JSON.parse(await fs.readFile(path.join(root, 'measurements.json'), 'utf8')))
+      assert.equal(await measurements.getAttribute('download'), `Polka-${data.polka}-measurements.json`)
+      const lead = await page.locator('.speed-heading p').textContent()
+      assert(lead.includes(data.polka) && lead.includes(data.cpu))
+      assert((await page.locator('#method .machine').textContent()).includes(data.os))
       assert.equal(data.runs.length, 15)
       assert.equal(await page.locator('#connect li').count(), 2)
       assert.equal(await page.locator('#sync li').count(), 3)
@@ -686,7 +694,6 @@ try {
         await page.locator('#storage .route-description p:visible').textContent(),
         guide[lang].storage.cloud
       )
-      assert.equal(await page.locator('#method a[download]').getAttribute('href'), 'measurements.json')
       assert.deepEqual(await page.locator('#connect li').allTextContents(), guide[lang].connect)
       assert.doesNotMatch(await page.locator('#connect').textContent(), /library_overview|POLKA_DATA/)
       assert.equal(await page.locator('details.explain').count(), 9)
@@ -780,7 +787,7 @@ try {
           if (headline.clientHeight / parseFloat(getComputedStyle(headline).lineHeight) > 2.15)
             problems.push('headline wraps')
           for (const el of document.querySelectorAll(
-            'h1,h2,.primary,.platforms,.files a,.platform,.prompts button,.chooser button,.demo-toolbar,.tour,.tour-buttons,.sample,.keys kbd,.key-guide dd,.agents,.agent-text,.header a,.resources-toggle,.hero p,.language summary,.meta,.prompt-text code,.copy,.explain,.explain summary,.highlights,.key-guide dt,.features-link,.switcher,.switcher label span,.storage-demo,.reading,.timing h3,.bars,.bars span,.route-description p,.sync-point span'
+            'h1,h2,.primary,.platforms,.files a,.platform,.prompts button,.chooser button,.demo-toolbar,.tour,.tour-buttons,.sample,.keys kbd,.key-guide dd,.agents,.agent-text,.header a,.resources-toggle,.hero p,.language summary,.meta,.prompt-text code,.copy,.explain,.explain summary,.highlights,.key-guide dt,.features-link,.switcher,.switcher label span,.storage-demo,.reading,.timing h3,.bars,.bars span,#method table,#method th,#method td,.route-description p,.sync-point span'
           )) {
             // Closed details can retain stale link geometry from a prior viewport.
             // checkHeader measures the resource picker while it is open.
@@ -823,6 +830,18 @@ try {
       )
       assert.equal(await page.locator('.storage .archive').isVisible(), false)
       assert.equal(await page.locator('.storage .display:visible').count(), 2)
+      const cardCount = new Intl.NumberFormat(lang, { useGrouping: 'always' })
+      const duration = new Intl.NumberFormat(lang, {
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1,
+        useGrouping: 'always',
+      })
+      assert.deepEqual(await page.locator('#method thead th').allTextContents(), guide[lang].speed.columns)
+      const added = data.runs[0].archiveItems - data.runs[0].items
+      assert.equal(
+        await page.locator('#method caption').textContent(),
+        guide[lang].speed.archive.replace('{added}', cardCount.format(added))
+      )
       for (const [k, count] of [10000, 50000, 100000].entries()) {
         if (k === 1) {
           await page.locator('#size-0').focus()
@@ -832,19 +851,24 @@ try {
         assert.ok(await page.locator('#size-' + k).isChecked())
         const rows = data.runs.filter((run) => run.items === count)
         assert.equal(rows.length, 5)
-        for (const [j, key] of ['openToFirstCardMs', 'searchEndToEndMs', 'newNoteEndToEndMs'].entries()) {
-          const value = rows.map((row) => row[key]).sort((a, b) => a - b)[2]
-          const shown = page.locator('.timing').nth(j).locator('.reading span:visible')
-          const format = new Intl.NumberFormat(lang, {
-            minimumFractionDigits: j ? 1 : 2,
-            maximumFractionDigits: j ? 1 : 2,
-          })
-          const expected =
-            format.format(j ? value : value / 1000) +
-            ' ' +
-            (j ? guide[lang].speed.ms : guide[lang].speed.second)
-          assert.equal(await shown.textContent(), expected)
+        const time = (key) => {
+          const median = rows.map((row) => row[key]).sort((a, b) => a - b)[2]
+          return duration.format(median) + ' ' + guide[lang].speed.ms
         }
+        for (const [j, key] of ['openToFirstCardMs', 'searchEndToEndMs', 'newNoteEndToEndMs'].entries()) {
+          const chart = page.locator('.timing').nth(j)
+          assert.equal(await chart.locator('.reading span:visible').textContent(), time(key))
+          assert.equal(
+            await chart.locator('.bars label').nth(k).getAttribute('title'),
+            cardCount.format(count) + ' · ' + time(key)
+          )
+        }
+        const archive = page.locator('#method tbody tr').nth(k)
+        assert.deepEqual(await archive.locator('th,td').allTextContents(), [
+          cardCount.format(rows[0].archiveItems),
+          time('backupMs'),
+          time('restoreMs'),
+        ])
       }
       await page.locator('.explain[open]').evaluateAll((ds) =>
         ds.forEach((d) => {

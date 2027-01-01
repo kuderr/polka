@@ -16,11 +16,11 @@ const homepage = 'https://kuderr.github.io/polka/'
 const release = repo + '/releases/latest'
 const download = release + '/download/'
 const source = repo + '/archive/refs/heads/main.zip'
-// Pages may cache CSS and JavaScript for longer than the HTML that uses them.
+// Pages may cache assets for longer than the HTML that uses them.
 // Fingerprint each file independently so unrelated assets remain cacheable.
 const browserAssets = new Map()
 for (const name of await readdir(site)) {
-  if (!/\.(css|js)$/.test(name)) continue
+  if (!/\.(css|js|json)$/.test(name)) continue
   const digest = createHash('sha256')
     .update(await readFile(join(site, name)))
     .digest('hex')
@@ -380,7 +380,7 @@ for (const file of ['index', ...locales]) {
       verify(content, await get('ru'), lang + '.' + kind)
     }
     const output = page(lang, entry, kind, content)
-      .replace(/((?:src|href)=")([\w-]+\.(?:js|css))"/g, (_, attr, name) => {
+      .replace(/((?:src|href)=")([\w-]+\.(?:js|css|json))"/g, (_, attr, name) => {
         assert(browserAssets.has(name), 'Unversioned page asset ' + name)
         return attr + browserAssets.get(name) + '"'
       })

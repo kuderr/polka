@@ -30,17 +30,19 @@ export const guide = {
     },
     speed: {
       title: 'Скорость на большой полке',
-      lead: 'От открытия страницы до появления первых карточек в сетке. Сервер и браузер уже запущены.',
+      lead: 'Polka {version} на {cpu}. Для каждого размера библиотеки показана медиана пяти замеров.',
       label: 'Карточек в библиотеке',
       metrics: ['Открытие библиотеки', 'Поиск по библиотеке', 'Добавление заметки'],
       ms: 'мс',
-      second: 'с',
       scale: 'На каждом графике своя шкала от нуля до наибольшего времени для этой операции.',
-      method: 'Как измеряли',
+      method: 'Условия теста и замеры для ZIP',
       notes: [
-        'Медиана пяти запусков для каждого размера. Windows 11, Chromium, локальный сервер Polka. В тесте использованы синтетические карточки, загрузка обложек и анимации отключены.',
-        'При открытии измеряем время от перехода на страницу до отрисовки первой карточки в сетке. Во все три замера входят два кадра браузера. На твоём компьютере время может отличаться.',
+        'Браузер и локальный сервер уже работали. Мы использовали тестовые карточки, отключили загрузку обложек и включили настройку «Уменьшение движения».',
+        'Измеряли время до появления первой карточки, результата поиска или вставленной заметки. Каждый замер включает ещё два кадра браузера. На твоём компьютере время может отличаться.',
       ],
+      archive:
+        'Затем мы добавили ещё {added} карточек, скачали ZIP без вложений и восстановили его в пустой библиотеке.',
+      columns: ['Карточек', 'Скачивание', 'Восстановление'],
       test: 'Код теста',
     },
     connect: [
@@ -96,17 +98,19 @@ export const guide = {
     },
     speed: {
       title: 'Speed with large libraries',
-      lead: 'From opening the page to seeing the first cards in the grid. The server and browser are already running.',
+      lead: 'Polka {version} on {cpu}. Each time is the median of five runs per library size.',
       label: 'Cards in the library',
       metrics: ['Opening the library', 'Search to results', 'Paste to visible note'],
       ms: 'ms',
-      second: 's',
       scale: 'Each chart runs from zero to the longest median time for that action.',
-      method: 'How we measured',
+      method: 'Test setup and ZIP timings',
       notes: [
-        'Median of five runs per library size on Windows 11 with Chromium and a local Polka server. We used synthetic cards with cover loading and animations turned off.',
-        'Opening time starts when you navigate to the page. Search and paste times include rendering and two browser frames. Times may vary on your computer.',
+        'The browser and local server were already running. We used synthetic cards with cover loading off and reduced motion on.',
+        'We timed the first visible card, search result and pasted note. Each measurement includes two more browser frames. Times may vary on your computer.',
       ],
+      archive:
+        'We then added {added} cards, downloaded a ZIP without attachments and restored it into an empty library.',
+      columns: ['Cards in ZIP', 'Download', 'Restore'],
       test: 'Test code',
     },
     connect: [
@@ -162,17 +166,19 @@ export const guide = {
     },
     speed: {
       title: 'Velocidad con bibliotecas grandes',
-      lead: 'Desde que se abre la página hasta que se ven las primeras tarjetas en la cuadrícula. El servidor y el navegador ya están en marcha.',
+      lead: 'Polka {version} en {cpu}. Cada tiempo es la mediana de cinco pruebas por tamaño de biblioteca.',
       label: 'Tarjetas en la biblioteca',
       metrics: ['Abrir la biblioteca', 'De buscar a ver resultados', 'De pegar a ver la nota'],
       ms: 'ms',
-      second: 's',
       scale: 'Cada gráfico va de cero a la mediana más alta de esa acción.',
-      method: 'Cómo lo medimos',
+      method: 'Condiciones de la prueba y tiempos del ZIP',
       notes: [
-        'Mediana de cinco pruebas por tamaño en Windows 11 con Chromium y un servidor local de Polka. Usamos tarjetas de prueba y desactivamos las animaciones y la carga de portadas.',
-        'Medimos la apertura desde que el navegador empieza a abrir la página. Los tiempos de búsqueda y pegado incluyen el renderizado y dos fotogramas del navegador. Pueden variar en tu equipo.',
+        'El navegador y el servidor local ya estaban en marcha. Usamos tarjetas de prueba, desactivamos la carga de portadas y activamos el movimiento reducido.',
+        'Medimos cuánto tarda en aparecer la primera tarjeta, el resultado de búsqueda o la nota pegada. Cada medición incluye dos fotogramas más del navegador. Los tiempos pueden variar en tu equipo.',
       ],
+      archive:
+        'Después añadimos {added} tarjetas, descargamos un ZIP sin adjuntos y lo restauramos en una biblioteca vacía.',
+      columns: ['Tarjetas en el ZIP', 'Descarga', 'Restauración'],
       test: 'Código de la prueba',
     },
     connect: [
@@ -228,17 +234,19 @@ export const guide = {
     },
     speed: {
       title: 'Desempenho em bibliotecas grandes',
-      lead: 'Da abertura da página até os primeiros cartões aparecerem na grade. O servidor e o navegador já estão em execução.',
+      lead: 'Polka {version} com {cpu}. Cada tempo é a mediana de cinco testes por tamanho de biblioteca.',
       label: 'Cartões na biblioteca',
       metrics: ['Abrir a biblioteca', 'Da busca ao resultado', 'Da colagem à exibição da nota'],
       ms: 'ms',
-      second: 's',
       scale: 'Cada gráfico vai de zero à maior mediana daquela ação.',
-      method: 'Como medimos',
+      method: 'Condições do teste e tempos do ZIP',
       notes: [
-        'Mediana de cinco testes por tamanho de biblioteca no Windows 11, com Chromium e um servidor local do Polka. Usamos cartões de teste e desativamos as animações e o carregamento de capas.',
-        'A medição começa ao abrir a página. Os tempos de busca e colagem incluem a renderização e dois quadros do navegador. Os resultados podem variar no seu computador.',
+        'O navegador e o servidor local já estavam em execução. Usamos cartões de teste, desativamos o carregamento de capas e ativamos a redução de movimento.',
+        'Medimos o tempo até aparecer o primeiro cartão, o resultado da busca ou a nota colada. Cada medição inclui mais dois quadros do navegador. Os tempos podem variar no seu computador.',
       ],
+      archive:
+        'Depois adicionamos mais {added} cartões, baixamos um ZIP sem anexos e restauramos o arquivo em uma biblioteca vazia.',
+      columns: ['Cartões no ZIP', 'Download', 'Restauração'],
       test: 'Código do teste',
     },
     connect: [
@@ -294,17 +302,19 @@ export const guide = {
     },
     speed: {
       title: 'Tempo bei großen Bibliotheken',
-      lead: 'Vom Aufruf der Seite bis zu den ersten sichtbaren Karten im Raster. Server und Browser laufen bereits.',
+      lead: 'Polka {version} auf einem {cpu}. Jede Zeit ist der Median aus fünf Messungen pro Bibliotheksgröße.',
       label: 'Karten in der Bibliothek',
       metrics: ['Bibliothek öffnen', 'Von der Suche zum Ergebnis', 'Vom Einfügen zur sichtbaren Notiz'],
       ms: 'ms',
-      second: 's',
       scale: 'Jedes Diagramm reicht von null bis zum höchsten Median für diesen Vorgang.',
-      method: 'So haben wir gemessen',
+      method: 'Testbedingungen und Zeiten für ZIP-Dateien',
       notes: [
-        'Median aus fünf Durchläufen pro Größe unter Windows 11 mit Chromium und lokalem Polka-Server. Wir haben Testkarten verwendet und Animationen sowie das Laden von Titelbildern deaktiviert.',
-        'Die Zeit bis zur ersten Karte messen wir ab dem Seitenaufruf. Bei Suche und Einfügen zählen das Rendern und zwei Browserframes mit. Auf deinem Rechner können die Zeiten abweichen.',
+        'Browser und lokaler Server liefen bereits. Wir verwendeten Testkarten, deaktivierten das Laden der Titelbilder und aktivierten die Einstellung für reduzierte Bewegung.',
+        'Wir haben gemessen, wie lange es dauert, bis die erste Karte, das Suchergebnis oder die eingefügte Notiz erscheint. Jede Messung umfasst zwei weitere Browserframes. Auf deinem Rechner können die Zeiten abweichen.',
       ],
+      archive:
+        'Anschließend haben wir {added} weitere Karten hinzugefügt, eine ZIP-Datei ohne Anhänge heruntergeladen und sie in einer leeren Bibliothek wiederhergestellt.',
+      columns: ['Karten im ZIP', 'Download', 'Wiederherstellung'],
       test: 'Testcode',
     },
     connect: [
@@ -360,7 +370,7 @@ export const guide = {
     },
     speed: {
       title: 'Vitesse des grandes bibliothèques',
-      lead: 'Du chargement de la page aux premières fiches visibles dans la grille. Le serveur et le navigateur sont déjà lancés.',
+      lead: 'Polka {version} sur {cpu}. Chaque durée est la médiane de cinq essais par taille de bibliothèque.',
       label: 'Fiches dans la bibliothèque',
       metrics: [
         'Ouverture de la bibliothèque',
@@ -368,13 +378,15 @@ export const guide = {
         'Du collage à la note visible',
       ],
       ms: 'ms',
-      second: 's',
       scale: 'Chaque graphique va de zéro à la médiane la plus élevée pour cette action.',
-      method: 'Méthode de mesure',
+      method: 'Conditions de mesure et durée des opérations ZIP',
       notes: [
-        'Médiane de cinq essais par taille de bibliothèque sous Windows 11 avec Chromium et un serveur Polka local. Nous avons utilisé des fiches fictives et désactivé les animations et le chargement des couvertures.',
-        'La mesure démarre à l’ouverture de la page. Pour la recherche et le collage, elle inclut le rendu et deux images du navigateur. Les temps peuvent varier sur votre ordinateur.',
+        'Le navigateur et le serveur local étaient déjà lancés. Nous avons utilisé des fiches de test, désactivé le chargement des couvertures et activé la réduction des animations.',
+        'Nous avons mesuré le délai d’affichage de la première fiche, du résultat de recherche ou de la note collée. Chaque mesure inclut deux images supplémentaires du navigateur. Les durées peuvent varier sur votre ordinateur.',
       ],
+      archive:
+        'Nous avons ensuite ajouté {added} fiches, téléchargé un ZIP sans pièces jointes et restauré son contenu dans une bibliothèque vide.',
+      columns: ['Fiches', 'Téléchargement', 'Restauration'],
       test: 'Code du test',
     },
     connect: [
@@ -430,17 +442,19 @@ export const guide = {
     },
     speed: {
       title: '大規模なライブラリでの速度',
-      lead: 'ページを開いてからグリッドに最初のカードが表示されるまでの時間です。サーバーとブラウザは起動済みです。',
+      lead: '{cpu} で Polka {version} を実行しました。各値はカード数ごとに 5 回測定した中央値です。',
       label: 'ライブラリのカード数',
       metrics: ['ライブラリを開く', '検索から結果の表示まで', 'メモの貼り付けから表示まで'],
       ms: 'ミリ秒',
-      second: '秒',
       scale: '各グラフの縦軸はゼロから、その操作の中央値のうち最大の値までを示します。',
-      method: '測定方法',
+      method: '測定条件と ZIP の処理時間',
       notes: [
-        'カード数ごとに 5 回測定した中央値です。Windows 11 上で Chromium と Polka のローカルサーバーを使用しました。テスト用のカードを使い、カバー画像の読み込みとアニメーションは無効にしています。',
-        '最初のカードの表示時間はページへの移動を開始した時点から測定します。検索と貼り付けの時間には、描画とブラウザの 2 フレーム分を含みます。結果はお使いの環境によって変わります。',
+        'ブラウザとローカルサーバーは起動済みです。テスト用のカードを使い、カバー画像の読み込みをオフにし、視差効果を減らす設定をオンにしました。',
+        '最初のカード、検索結果、貼り付けたメモが表示されるまでの時間に、ブラウザの描画 2 フレーム分を加えています。結果はお使いの環境によって変わります。',
       ],
+      archive:
+        'その後、カードを {added} 枚追加して添付ファイルなしの ZIP をダウンロードし、空のライブラリに復元しました。',
+      columns: ['カード数', 'ダウンロード', '復元'],
       test: 'テストコード',
     },
     connect: [
@@ -496,17 +510,18 @@ export const guide = {
     },
     speed: {
       title: '大型资料库的响应速度',
-      lead: '从打开页面到网格中出现首批卡片所用的时间。服务器和浏览器均已启动。',
+      lead: '在 {cpu} 上运行 Polka {version}。每种资料库规模测试 5 次，取中位数。',
       label: '资料库中的卡片数',
       metrics: ['打开资料库', '从搜索到显示结果', '从粘贴到显示笔记'],
       ms: '毫秒',
-      second: '秒',
       scale: '每张图表的纵轴从零开始，上限为该操作耗时中位数的最大值。',
-      method: '测试方法',
+      method: '测试条件和 ZIP 处理时间',
       notes: [
-        '每种规模测试 5 次，取中位数。测试环境为 Windows 11、Chromium 和本地 Polka 服务器。使用模拟卡片，关闭封面加载和动画。',
-        '打开用时从开始跳转到页面时算起。搜索和粘贴用时包含页面渲染和浏览器绘制两帧的时间。实际用时因电脑而异。',
+        '浏览器和本地服务器均已启动。测试使用模拟卡片，关闭了封面加载，并启用了减少动态效果的设置。',
+        '计时到首张卡片、搜索结果或粘贴的笔记出现，再加上浏览器绘制两帧的时间。实际用时因电脑而异。',
       ],
+      archive: '随后又添加了 {added} 张卡片，下载了不含附件的 ZIP 文件，并将其恢复到空资料库中。',
+      columns: ['ZIP 内卡片数', '下载', '恢复'],
       test: '测试代码',
     },
     connect: [

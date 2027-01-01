@@ -2367,6 +2367,34 @@ kbd {
 .speed .explain > div {
   max-width: 760px;
 }
+.speed table {
+  width: 100%;
+  margin: 20px 0;
+  border-collapse: collapse;
+  overflow-wrap: normal;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.speed caption {
+  margin-bottom: 8px;
+  text-align: left;
+}
+.speed th,
+.speed td {
+  padding: 8px 0 8px 8px;
+  border-bottom: 1px solid var(--rule);
+}
+.speed th {
+  font-weight: 550;
+  color: var(--ink);
+}
+.speed th:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+.speed td {
+  white-space: nowrap;
+}
 .speed .machine {
   font-size: 13px;
   color: var(--quiet);
@@ -2578,6 +2606,10 @@ kbd {
   .reading {
     font-size: clamp(28px, 7.8vw, 48px);
     margin: 9px 0 0;
+  }
+  .speed th,
+  .speed td {
+    font-size: 13px;
   }
   .timing h3 {
     align-self: end;
