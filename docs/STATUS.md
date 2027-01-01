@@ -1,5 +1,13 @@
 # Polka verification
 
+## Capture changes in development
+
+The macOS arm64 checks used disposable libraries and browser profiles. The code at `9be90a8` passed the production frontend and server builds, 190 JS tests, 227 Rust library tests, 10 desktop tests, formatting and the server Clippy check. The desktop suite leaves one release download test disabled. The server, transfer, live updates, capture, shortcut, language and MV3 scenarios passed. The Linux device CLI check skipped on macOS. Chromium checked the local website at 19 widths in eight languages.
+
+- Chromium saved two selected pages with the ordinary action. The extension tests also covered denied access, changed selection, a private URL in a batch, an explicit single save, duplicate and protection counts in the tooltip, the searchable picker and a different service on the same port. These tests dispatch extension actions and simulate the optional tabs grant. A separate headed run of the earlier shortcut change exercised the actual macOS shortcut and permission prompt. Reloading the unpacked extension in place preserved a custom shortcut and the existing connection.
+- A separate macOS build with its own identifier and no main window paired with Chromium. The extension detected shutdown, reconnected after a restart on the same port and recognized both saved URLs as duplicates. An instrumented quick capture build on the 1.5.1 base returned focus to the previous app and respected a subsequent window switch.
+- The final arm64 app passed ad hoc signature verification. All 19 packaged extension files matched the server ZIP and source. The final bundle was inspected separately from the launch tests. No publisher signature, notarization, Windows or Linux desktop run, or Pages deployment was performed for these changes.
+
 ## Polka 1.5.2
 
 The macOS arm64 release candidate based on `5f85766` passed the production frontend, server and desktop builds, 189 JavaScript tests, 226 Rust library tests, 10 desktop tests, rustfmt and server Clippy with warnings denied. The opt-in installer download test was skipped. The desktop executable passed the isolated stdio MCP test. The server, transfer, browser extension, concurrent clients, capture, folder, keyboard and language checks also passed. npm and RustSec reported no known vulnerabilities in the locked dependencies. RustSec flagged four unmaintained transitive crates (`ttf-parser`, `zbus_names`, `zvariant` and `zvariant_derive`).
