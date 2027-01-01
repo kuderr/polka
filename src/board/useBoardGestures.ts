@@ -54,8 +54,10 @@ export function useBoardGestures(surface: RefObject<HTMLDivElement | null>, manu
         move({ x: x - event.deltaX, y: y - event.deltaY, zoom })
         return
       }
-      const rate = event.deltaMode === 0 ? 0.02 : event.deltaMode === 1 ? 0.05 : 1
-      anchor(element, event)(2 ** (-event.deltaY * rate))
+      // Match React Flow's wheelDelta on the drawing overlay, including macOS pinch sensitivity.
+      const factor = event.ctrlKey && navigator.userAgent.includes('Mac') ? 10 : 1
+      const rate = event.deltaMode === 0 ? 0.002 : event.deltaMode === 1 ? 0.05 : 1
+      anchor(element, event)(2 ** (-event.deltaY * rate * factor))
     }
     function start(event: Event) {
       const element = canvas(event)
