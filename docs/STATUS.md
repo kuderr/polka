@@ -4,6 +4,10 @@
 
 The web client and standalone server ran on macOS arm64 with disposable profiles. Chromium, Firefox and WebKit restored page 2 of a two-page PDF at 125% from its card and from Resume. Checks covered restarting both the browser and server, keyboard focus, touch, attachment changes, missing responses, overlapping opens, unavailable history storage and clearing from another window. The PDF controls fit at 360 and 1,280 px in all eight languages.
 
+The continuous reader tests used a 500-page PDF with mixed portrait and landscape pages. All three engines covered independent thumbnail scrolling, direct jumps, keyboard navigation, page changes during scrolling and switching between desktop and narrow layouts. Scrolling and zooming in the same frame preserved the reading position on page 213 after reopening. WebKit also kept the chosen zoom in 12 consecutive immediate-close trials. A single-page file hid the thumbnail controls. A damaged document kept the original download available and created no position.
+
+In a separate Chromium run at 1,280 × 820, a test sampled the reader during 60 jumps through a 1,000-page document. The largest sample contained 11 mounted canvases across both columns. This measures the rendered window only. The reader still loads the original file into memory. An automated axe-core check found no violations in six reader states. Native screen reader and physical touch testing remain open.
+
 Local WAV and WebM recordings reopened paused after a seek, pause or close during playback. Completed recordings returned to the beginning. An MP4 reopened paused after a restart. A damaged MP4 produced no saved position. The ZIP catalog, the original WAV and the library revision stayed unchanged during reading. At `read` access, MCP returned identical material metadata and study lists before and after reading, including Today. The server denied a progress change preview at that access level. Native desktop playback and other codecs remain unverified.
 
 ## Polka 1.6.0

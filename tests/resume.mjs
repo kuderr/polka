@@ -3,6 +3,7 @@ import { launchBrowser } from './browser.mjs'
 import { fresh, start } from './fixture.mjs'
 import { twoPages, uploadFile } from './reader.mjs'
 import { inspectFileHistory } from './resume-files.mjs'
+import { inspectPdfScrolling } from './pdf-scrolling.mjs'
 
 const root = await fresh()
 let db = await start(root)
@@ -230,6 +231,7 @@ try {
   )
   await page.close()
   await inspectFileHistory(db, browser)
+  await inspectPdfScrolling(db, browser)
 } finally {
   await browser?.close()
   await db.stop()

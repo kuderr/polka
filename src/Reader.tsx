@@ -162,7 +162,17 @@ export function Reader({
     <Modal
       title={item.title}
       close={close}
-      width={type.startsWith('audio') ? 'sm:max-w-lg' : 'sm:max-w-[min(940px,94vw)]'}
+      width={
+        type === 'pdf'
+          ? 'sm:max-w-[min(1120px,96vw)] max-sm:p-3 max-sm:gap-2'
+          : type.startsWith('audio')
+            ? 'sm:max-w-lg'
+            : 'sm:max-w-[min(940px,94vw)]'
+      }
+      onEscapeKeyDown={(event) => {
+        // Let Escape cancel a pending page number before it closes the reader.
+        if (type === 'pdf' && event.target instanceof HTMLInputElement) event.preventDefault()
+      }}
     >
       {problem ? (
         <p className="muted" role="alert">

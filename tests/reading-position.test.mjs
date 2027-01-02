@@ -65,6 +65,9 @@ test('Invalid PDF, elapsed time and malformed or oversized history are ignored',
     { ...page, page: 5 },
     { ...page, page: 1.5 },
     { ...page, zoom: 10 },
+    { ...page, offset: -1 },
+    { ...page, offset: 1 },
+    { ...page, offset: 'private' },
     { ...playback, seconds: -1 },
     { ...playback, seconds: 7 },
     { ...playback, seconds: '3' },
@@ -81,6 +84,14 @@ test('Invalid PDF, elapsed time and malformed or oversized history are ignored',
   data.set(key, JSON.stringify([{ ...file(1), position: { ...page, extra: 'private' } }]))
   beginReading(key, file(2)).save(playback)
   assert.doesNotMatch(data.get(key), /private|personal/i)
+  clearBookmarks(key)
+})
+
+test('Reader offsets are optional and preserved without storing document content', () => {
+  for (const offset of [0.412, -0.02, 0]) {
+    beginReading(key, file(1)).save({ ...page, offset })
+    assert.deepEqual(beginReading(key, file(1)).initial, offset ? { ...page, offset } : page)
+  }
   clearBookmarks(key)
 })
 
