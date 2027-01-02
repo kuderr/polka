@@ -1256,5 +1256,7 @@
   "На слайде нет текста": "No text on this slide",
   "Предыдущий слайд": "Previous slide",
   "Следующий слайд": "Next slide",
-  "На листе нет видимых значений": "No visible values on this sheet"
+  "На листе нет видимых значений": "No visible values on this sheet",
+  "Миниатюры слайдов": "Slide thumbnails",
+  "Номер слайда": "Slide number"
 }

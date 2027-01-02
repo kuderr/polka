@@ -1256,5 +1256,7 @@
   "На слайде нет текста": "Diese Folie enthält keinen Text",
   "Предыдущий слайд": "Vorherige Folie",
   "Следующий слайд": "Nächste Folie",
-  "На листе нет видимых значений": "Keine sichtbaren Werte auf diesem Blatt"
+  "На листе нет видимых значений": "Keine sichtbaren Werte auf diesem Blatt",
+  "Миниатюры слайдов": "Folienminiaturen",
+  "Номер слайда": "Foliennummer"
 }

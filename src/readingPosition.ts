@@ -42,8 +42,8 @@ function valid(position: Position) {
       offset < 1 &&
       [0.75, 1, 1.25, 1.5, 1.75].includes(zoom)
     ) {
-      if (position.slide === true) return { page, pages, zoom, slide: true as const }
-      return offset ? { page, pages, zoom, offset } : { page, pages, zoom }
+      const location = offset ? { page, pages, zoom, offset } : { page, pages, zoom }
+      return position.slide === true ? { ...location, slide: true as const } : location
     }
   } else {
     const { seconds, duration } = position

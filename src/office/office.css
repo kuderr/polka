@@ -11,8 +11,8 @@
 }
 .card-full > .office-reader,
 .office-deck,
-.office-document,
-.office-stage {
+.office-stage,
+.office-document {
   flex: 1;
 }
 .office-notice {
@@ -34,15 +34,12 @@
   font-size: 14px;
   font-weight: 500;
 }
-.office-document,
-.office-stage {
+.office-document {
   min-height: 0;
   border-radius: 10px;
   border: 1px solid var(--border);
 }
 .office-document,
-.office-viewport,
-.office-strip,
 .office-document-table {
   overflow: auto;
   overscroll-behavior: contain;
@@ -91,6 +88,8 @@
   padding: 6px 12px;
 }
 .office-stage {
+  min-width: 0;
+  min-height: 0;
   position: relative;
   container: office-stage / size;
   overflow: hidden;
@@ -102,14 +101,12 @@
   inset: 0;
 }
 .office-viewport {
-  overflow-anchor: none;
-  scroll-snap-type: y proximity;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
 }
-.office-viewport:focus-visible {
-  outline: 0;
-}
-.office-stage:has(.office-viewport:focus-visible) {
-  border-color: var(--ring);
+.office-viewport .pdf-page:focus-visible {
+  outline: 2px solid var(--ring);
 }
 .office-stage > [data-expanded='false'] {
   display: none;
@@ -127,18 +124,43 @@
     border-radius: 0;
   }
 }
-.office-frame,
-.office-strip button > span {
+.office-frame {
   display: grid;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
   place-items: center;
   container-type: size;
-  overflow: hidden;
 }
-.office-frame {
-  height: 100%;
-  scroll-snap-align: start;
+.office-deck .pdf-reader {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+}
+.office-deck .pdf-view {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+}
+.office-deck .pdf-paper {
   user-select: text;
-  content-visibility: auto;
+  box-shadow: none;
+}
+.office-deck .pdf-thumbnails .office-canvas {
+  border-radius: 2px;
+  box-shadow:
+    0 0 0 1px var(--border),
+    0 1px 4px #0001;
+}
+.office-deck .pdf-thumbnails [aria-selected='true'] .office-canvas {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.office-text-toggle {
+  position: absolute;
+  right: 0;
 }
 .office-canvas {
   position: relative;
@@ -170,71 +192,40 @@
 .office-shape > span + span {
   margin-top: 0.2em;
 }
-.office-controls {
-  display: grid;
-  grid-template-columns: minmax(68px, 1fr) minmax(0, auto) minmax(68px, 1fr);
-  gap: 6px;
-  align-items: center;
-  color: var(--muted-foreground);
-}
-.office-controls output {
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-}
-.office-controls > button {
-  justify-self: end;
-}
-.office-turn,
-.office-strip {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-}
-.office-strip {
-  position: relative;
-  padding: 4px;
-  gap: 8px;
-  scrollbar-width: thin;
-}
-.office-strip button {
-  flex: none;
-  padding: 2px;
-  border-radius: 6px;
-  background: var(--muted);
-  cursor: pointer;
-}
-.office-strip button > span {
-  width: 76px;
-  height: 44px;
-  border-radius: 4px;
-  pointer-events: none;
-}
-.office-strip button:hover {
-  background: var(--muted-foreground);
-}
-.office-strip [aria-current] {
-  outline: 2px solid var(--primary);
-  outline-offset: 0;
-}
-.office-strip button:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
-}
-@media (max-width: 520px), (max-height: 540px) {
+@media (max-width: 719px) {
   .office-reader,
-  .office-deck,
-  .office-controls {
+  .office-deck {
     gap: 4px;
   }
-  .office-controls {
-    grid-template-columns: minmax(52px, 1fr) minmax(0, auto) minmax(36px, 1fr);
+  .office-deck .pdf-toolbar {
+    margin-bottom: 4px;
   }
-  .office-controls output {
+  .office-text-toggle {
+    position: static;
+    margin-left: auto;
+  }
+  .office-deck .pdf-view {
+    position: relative;
+  }
+  .office-deck .pdf-thumbnails {
+    position: absolute;
+    inset: 0 auto 0 0;
+    z-index: 1;
+    width: min(140px, 48%);
+    box-shadow: 3px 0 15px #0001;
+  }
+}
+@media (max-width: 374px) {
+  .office-deck .pdf-toolbar button:not(.pdf-number) {
+    width: 29px;
+  }
+  .office-deck .pdf-toolbar > div > span {
+    min-width: 34px;
     font-size: 12px;
   }
-  .office-strip button > span {
+  .office-deck .pdf-number {
     width: 48px;
-    height: 32px;
+    min-width: 48px;
+    font-size: 12px;
   }
 }

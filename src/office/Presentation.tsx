@@ -1,9 +1,10 @@
-import { memo, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
-import { ChevronLeft, ChevronRight, TextAlignStart } from 'lucide-react'
+import { memo, useLayoutEffect, useRef, useState } from 'react'
+import { TextAlignStart } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { tr } from '../i18n'
 import type { Position } from '../readingPosition'
-import { Hint, IconButton } from '../ui'
+import { Hint } from '../ui'
+import { PageReader } from '../PageReader'
 
 type Line = {
   text: string
@@ -91,179 +92,81 @@ type Props = { deck: Deck; initial?: Position; save: (position: Position) => voi
 
 export function Presentation({ deck, initial, save }: Props) {
   const { slides } = deck
-  const count = slides.length
-  const [page, setPage] = useState(
-    initial && 'page' in initial && initial.pages === count ? initial.page - 1 : 0
-  )
+  const pages = slides.length
+  const start =
+    initial && 'page' in initial && initial.pages === pages
+      ? { ...initial, slide: true as const }
+      : { page: 1, pages, zoom: 1, slide: true as const }
   const [text, showText] = useState(false)
-  const viewport = useRef<HTMLDivElement>(null)
-  const strip = useRef<HTMLDivElement>(null)
-  const transcript = useRef<HTMLDivElement>(null)
-  const active = useRef(page)
-  const measuredHeight = useRef(0)
-  const label = (index: number) => tr('Слайд {page} из {pages}', { page: index + 1, pages: count })
-  function go(index: number) {
-    const next = Math.max(0, Math.min(count - 1, index))
-    setPage(next)
-    active.current = next
-    const node = viewport.current
-    if (node) node.scrollTop = (node.children[next] as HTMLElement).offsetTop
-  }
-
-  useLayoutEffect(() => {
-    const node = viewport.current!
-    const fit = () => {
-      measuredHeight.current = node.scrollHeight
-      node.scrollTop = (node.children[active.current] as HTMLElement).offsetTop
-    }
-    fit()
-    node.focus({ preventScroll: true })
-    const observer = new ResizeObserver(fit)
-    observer.observe(node)
-    return () => observer.disconnect()
-  }, [])
-  useLayoutEffect(() => {
-    const list = strip.current!
-    const thumb = list.children[page] as HTMLButtonElement
-    const reveal = () => {
-      const offset = thumb.offsetLeft
-      if (offset < list.scrollLeft || offset + thumb.offsetWidth > list.scrollLeft + list.clientWidth)
-        list.scrollLeft = offset - (list.clientWidth - thumb.offsetWidth) / 2
-    }
-    reveal()
-    if (list.contains(document.activeElement)) thumb.focus({ preventScroll: true })
-    if (transcript.current) transcript.current.scrollTop = 0
-    const observer = new ResizeObserver(reveal)
-    observer.observe(list)
-    return () => observer.disconnect()
-  }, [page])
-  useEffect(() => {
-    save({ page: page + 1, pages: count, zoom: 1, slide: true })
-  }, [page, count, save])
-
-  function navigate(event: KeyboardEvent) {
-    if (
-      event.defaultPrevented ||
-      event.ctrlKey ||
-      event.altKey ||
-      event.metaKey ||
-      event.shiftKey ||
-      event.nativeEvent.isComposing
-    )
-      return
-    const next =
-      event.key === 'Home'
-        ? 0
-        : event.key === 'End'
-          ? count - 1
-          : ['ArrowRight', 'PageDown'].includes(event.key)
-            ? page + 1
-            : ['ArrowLeft', 'PageUp'].includes(event.key)
-              ? page - 1
-              : undefined
-    if (next === undefined) return
-    event.preventDefault()
-    go(next)
-  }
-
-  const lines = slides[page].shapes.flatMap((shape) => shape.lines)
   const description = tr('Текст слайда')
+  const notes =
+    deck.width >= deck.height && slides.some((slide) => slide.shapes.some((shape) => shape.lines.length))
   return (
-    <div className="office-deck" onKeyDown={navigate}>
-      <div
-        className="office-stage"
-        data-notes={
-          deck.width >= deck.height &&
-          slides.some((slide) => slide.shapes.some((shape) => shape.lines.length))
+    <div className="office-deck">
+      <PageReader
+        start={start}
+        ratio={deck.height / deck.width}
+        save={save}
+        render={({ number, width }) => (
+          <span
+            className="office-frame"
+            data-slide={number}
+            aria-hidden={!width}
+            role={width ? 'group' : undefined}
+            aria-label={width ? tr('Слайд {page} из {pages}', { page: number, pages }) : undefined}
+          >
+            <Canvas slide={slides[number - 1]} deck={deck} />
+          </span>
+        )}
+        tools={
+          <Hint label={description}>
+            <Button
+              className="office-text-toggle"
+              size="icon"
+              variant={text ? 'secondary' : 'ghost'}
+              aria-label={description}
+              aria-pressed={text}
+              onClick={() => showText(!text)}
+            >
+              <TextAlignStart />
+            </Button>
+          </Hint>
         }
-      >
-        <div
-          className="office-viewport"
-          ref={viewport}
-          role="region"
-          tabIndex={0}
-          aria-label={tr('Слайды')}
-          inert={text}
-          onScroll={(event) => {
-            const node = event.currentTarget
-            // A resize can emit a scroll with the old offset before the
-            // ResizeObserver gets a chance to realign the current slide.
-            if (!node.clientHeight || node.scrollHeight !== measuredHeight.current) return
-            const next = Math.max(
-              0,
-              Math.min(count - 1, Math.round((node.scrollTop * count) / node.scrollHeight))
-            )
-            active.current = next
-            setPage(next)
-          }}
-        >
-          {slides.map((slide, i) => (
-            <div className="office-frame" key={i} role="group" aria-label={label(i)}>
-              <Canvas slide={slide} deck={deck} />
+        wrap={(viewport, page) => (
+          <div className="office-stage" data-notes={notes}>
+            <div className="office-viewport" inert={text}>
+              {viewport}
             </div>
-          ))}
-        </div>
-        <div
-          className="office-document"
-          data-expanded={text}
-          ref={transcript}
-          role="region"
-          tabIndex={0}
-          aria-label={description}
-        >
-          <article>
-            {lines.length ? (
-              lines.map((line, i) => <p key={i}>{line.bold ? <strong>{line.text}</strong> : line.text}</p>)
-            ) : (
-              <p>{tr('На слайде нет текста')}</p>
-            )}
-          </article>
-        </div>
-      </div>
-      <div className="office-controls">
-        <output aria-label={label(page)}>
-          {page + 1} / {count}
-        </output>
-        <div className="office-turn">
-          <IconButton label={tr('Предыдущий слайд')} disabled={!page} onClick={() => go(page - 1)}>
-            <ChevronLeft />
-          </IconButton>
-          <div className="office-strip" ref={strip}>
-            {slides.map((slide, i) => (
-              <button
-                type="button"
-                key={i}
-                aria-label={label(i)}
-                aria-current={page === i ? 'page' : undefined}
-                tabIndex={page === i ? 0 : -1}
-                onClick={() => go(i)}
-              >
-                <span aria-hidden>
-                  <Canvas slide={slide} deck={deck} />
-                </span>
-              </button>
-            ))}
+            <Transcript slide={slides[page - 1]} expanded={text} />
           </div>
-          <IconButton
-            label={tr('Следующий слайд')}
-            disabled={page === count - 1}
-            onClick={() => go(page + 1)}
-          >
-            <ChevronRight />
-          </IconButton>
-        </div>
-        <Hint label={description}>
-          <Button
-            size="icon"
-            variant={text ? 'secondary' : 'ghost'}
-            aria-label={description}
-            aria-pressed={text}
-            onClick={() => showText(!text)}
-          >
-            <TextAlignStart />
-          </Button>
-        </Hint>
-      </div>
+        )}
+      />
+    </div>
+  )
+}
+
+function Transcript({ slide, expanded }: { slide: Slide; expanded: boolean }) {
+  const transcript = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    if (transcript.current) transcript.current.scrollTop = 0
+  }, [slide])
+  const lines = slide.shapes.flatMap((shape) => shape.lines)
+  return (
+    <div
+      className="office-document"
+      data-expanded={expanded}
+      ref={transcript}
+      role="region"
+      tabIndex={0}
+      aria-label={tr('Текст слайда')}
+    >
+      <article>
+        {lines.length ? (
+          lines.map((line, i) => <p key={i}>{line.bold ? <strong>{line.text}</strong> : line.text}</p>)
+        ) : (
+          <p>{tr('На слайде нет текста')}</p>
+        )}
+      </article>
     </div>
   )
 }

@@ -1256,5 +1256,7 @@
   "На слайде нет текста": "Esta diapositiva no tiene texto",
   "Предыдущий слайд": "Diapositiva anterior",
   "Следующий слайд": "Diapositiva siguiente",
-  "На листе нет видимых значений": "Esta hoja no tiene valores visibles"
+  "На листе нет видимых значений": "Esta hoja no tiene valores visibles",
+  "Миниатюры слайдов": "Miniaturas de diapositivas",
+  "Номер слайда": "Número de diapositiva"
 }

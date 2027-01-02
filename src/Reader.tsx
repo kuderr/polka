@@ -46,7 +46,10 @@ function elapsed(seconds: number) {
 
 export function positionLabel(position: Position) {
   if ('page' in position && position.slide)
-    return tr('Слайд {page} из {pages}', { page: position.page, pages: position.pages })
+    return (
+      tr('Слайд {page} из {pages}', { page: position.page, pages: position.pages }) +
+      (position.zoom === 1 ? '' : ' · ' + Math.round(position.zoom * 100) + '%')
+    )
   return 'page' in position
     ? tr('Стр. {page} из {pages} · {zoom}%', {
         page: position.page,
@@ -191,7 +194,8 @@ export function Reader({
         // Let Escape cancel a pending page number or clear a search before closing.
         if (
           event.target instanceof HTMLInputElement &&
-          (type === 'pdf' || (event.target.type === 'search' && event.target.value))
+          (event.target.classList.contains('pdf-number') ||
+            (event.target.type === 'search' && event.target.value))
         )
           event.preventDefault()
         else screen.onEscapeKeyDown(event)
