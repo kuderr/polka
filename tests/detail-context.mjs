@@ -110,6 +110,20 @@ try {
     el.scrollTop = 0
   })
 
+  // An earlier scroll can be delivered after the context menu has opened.
+  // Only a new movement of the viewport should dismiss it.
+  await right(body)
+  await scroll.dispatchEvent('scroll')
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+  assert.ok(await menu.isVisible(), 'A delayed scroll at the opening offset must keep the menu open')
+  await scroll.evaluate((el) => {
+    el.scrollTop += 48
+  })
+  await menu.waitFor({ state: 'hidden' })
+  await scroll.evaluate((el) => {
+    el.scrollTop = 0
+  })
+
   await right(body)
   await action('Копирование и экспорт').click()
   await choose('Скопировать ссылку на источник')

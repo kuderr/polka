@@ -24,6 +24,13 @@ type Pointer = ReactMouseEvent<HTMLElement>
 type Offer = { items: Actions; owner: Element; onCloseAutoFocus?: (event: Event) => void }
 const offers = new WeakMap<Event, Offer>()
 
+function scrollOffsets(target: EventTarget) {
+  const offsets = new WeakMap<Element, { left: number; top: number }>()
+  for (let node: Element | null = target instanceof Element ? target : null; node; node = node.parentElement)
+    offsets.set(node, { left: node.scrollLeft, top: node.scrollTop })
+  return offsets
+}
+
 function preserve(target: EventTarget | null) {
   return (
     !(target instanceof Element) ||
@@ -181,6 +188,7 @@ export function ContextHost({ children }: { children: ReactNode }) {
   const [offer, prepare] = useState<Offer | null>(null)
   const [open, change] = useState(false)
   const opening = useRef<{ x: number; y: number } | null>(null)
+  const offsets = useRef<ReturnType<typeof scrollOffsets> | null>(null)
   useEffect(() => {
     // Suppress unrelated webview commands on desktop chrome and empty dialogs.
     function fallback(e: MouseEvent) {
@@ -204,11 +212,15 @@ export function ContextHost({ children }: { children: ReactNode }) {
     owner.setAttribute('data-context-open', '')
     const close = () => change(false)
     const scroll = (e: Event) => {
-      if (!(
-        e.target instanceof Element &&
-        e.target.closest('[data-slot=context-menu-content],[data-slot=context-menu-sub-content]')
-      ))
-        close()
+      const target = e.target === document ? document.scrollingElement : e.target
+      if (target instanceof Element) {
+        if (target.closest('[data-slot=context-menu-content],[data-slot=context-menu-sub-content]')) return
+        // A scroll that brought the target into view can arrive after the
+        // menu opens. Only dismiss it if that viewport actually moved.
+        const before = offsets.current?.get(target)
+        if (before && target.scrollTop === before.top && target.scrollLeft === before.left) return
+      }
+      close()
     }
     const observer = new MutationObserver(() => {
       if (!owner.isConnected) close()
@@ -231,6 +243,7 @@ export function ContextHost({ children }: { children: ReactNode }) {
         asChild
         onContextMenu={(event) => {
           opening.current = { x: event.clientX, y: event.clientY }
+          offsets.current = scrollOffsets(event.target)
         }}
       >
         <Surface prepare={prepare}>
