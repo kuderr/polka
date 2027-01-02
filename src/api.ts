@@ -1,11 +1,14 @@
 import { tr, translatedError } from './i18n.ts'
 import { invoke, isTauri } from '@tauri-apps/api/core'
+import type { GlobalId } from './shortcuts'
 import type { Destination, Item, Library, Outcome } from './model'
 import { webURL } from './model'
 import { shareApi, shareError } from './share/api'
 import { decodeCatalog, type CatalogResponse } from './catalogRows'
+import type { Word } from './imageText/regions'
 
 export const native = isTauri()
+export const referenceMode = native && new URLSearchParams(location.search).has('reference')
 export const quickMode = native && new URLSearchParams(location.search).has('capture')
 type Connection = {
   base: string
@@ -15,8 +18,10 @@ type Connection = {
   launcher?: string
   tray?: boolean
   profile?: string
+  imageText?: boolean
 }
 export type Api = ReturnType<typeof client>
+export class AccessDenied extends Error {}
 const keyName = 'polka.key.1'
 export function readRemote(): Connection | null {
   if (!native) return null
@@ -39,7 +44,7 @@ export function safeEndpoint(raw: string) {
   return u.origin
 }
 export async function switchServer(conn: Connection | null) {
-  if (native && !(await invoke<boolean>('can_switch')))
+  if (native && !(await invoke<boolean>('can_switch', { resetReference: true })))
     throw Error(tr('Заверши быстрый ввод, затем смени библиотеку.'))
   if (native && conn) {
     await invoke('sync_folder', { action: 'pause', allowPull: false }).catch(() => {
@@ -55,7 +60,7 @@ export async function switchServer(conn: Connection | null) {
 export async function connect() {
   if (native) {
     const remote = readRemote()
-    return client(remote ?? (await invoke<Connection>('bootstrap')))
+    return client(remote ? { ...remote, imageText: false } : await invoke<Connection>('bootstrap'))
   }
   const fragment = new URLSearchParams(location.hash.slice(1))
   const pass = fragment.get('pass')
@@ -86,13 +91,17 @@ export function canReplaceLibrary() {
     !quickMode &&
     !writes &&
     !document.querySelector(
-      'body.item-dragging,.react-flow__node.dragging,.board-editor,.board-frame[data-unsaved],[role=dialog]:not(.preferences),[role=alertdialog],[role=menu],input:focus:not(.board-find input),textarea:focus,[contenteditable=true]:focus'
+      'body.item-dragging,.react-flow__node.dragging,.board-editor,.board-frame[data-unsaved],[role=dialog]:not(.preferences,.card-dialog.card-browsing),[role=alertdialog],[role=menu],input:focus:not(.board-find input),textarea:focus,[contenteditable=true]:focus'
     )
   )
 }
 export type LinkPreview = { title: string; description: string; image: string }
 export function client(conn: Connection, generation?: string) {
-  async function request(path: string, options: RequestInit = {}) {
+  function request(path: string, options?: RequestInit): Promise<Response>
+  function request(path: string, options: RequestInit, read: 'blob'): Promise<Blob>
+  async function request(path: string, options: RequestInit = {}, read?: 'blob') {
+    if (referenceMode && !(path === '/api/rpc' || (!options.method && path.startsWith('/api/media/'))))
+      throw Error(tr('Материал недоступен'))
     const write = options.method === 'POST' && path !== '/api/rpc' && path !== '/api/link-preview'
     if (write) ++writes
     const controller = new AbortController()
@@ -112,15 +121,21 @@ export function client(conn: Connection, generation?: string) {
         headers: { Authorization: 'Bearer ' + conn.key, ...options.headers },
       })
       if (!r.ok) {
+        if (referenceMode && !controller.signal.aborted && (r.status === 401 || r.status === 403))
+          window.dispatchEvent(new Event('polka-reference-denied'))
         if (r.status === 404 && path.startsWith('/api/share/'))
           throw Error(tr('Обновите сервер Polka, чтобы обмениваться материалами'))
         const j = await r.json().catch(() => ({}))
         if (j.code && path.startsWith('/api/share/')) throw Error(shareError(j))
+        if (r.status === 401 || r.status === 403)
+          throw new AccessDenied(j.error || tr('Ошибка сервера') + ' ' + r.status)
         throw Error(
           j.error || (r.status === 413 ? tr('Слишком большой файл') : tr('Ошибка сервера') + ' ' + r.status)
         )
       }
-      return r
+      // Keep cancellation connected through the response body. Switching
+      // images can happen after headers arrive but before a large file does.
+      return read === 'blob' ? await r.blob() : r
     } catch (e) {
       if (e instanceof TypeError || controller.signal.aborted)
         throw Error(tr('Не удалось связаться с Polka. Проверь подключение.'))
@@ -148,8 +163,14 @@ export function client(conn: Connection, generation?: string) {
       'boardCardText',
       'cardBody',
       'bodySearch',
+      'filterMaterials',
       'openWeb',
     ].includes(op)
+    if (
+      referenceMode &&
+      ('op' in args || !['state', 'watch', 'board', 'cardBody', 'bodySearch'].includes(op))
+    )
+      throw Error(tr('Материал недоступен'))
     const body = JSON.stringify({
       op,
       ...args,
@@ -165,6 +186,7 @@ export function client(conn: Connection, generation?: string) {
           'usages',
           'cardBody',
           'bodySearch',
+          'filterMaterials',
         ].includes(op)
           ? generation
           : undefined,
@@ -212,6 +234,10 @@ export function client(conn: Connection, generation?: string) {
   return {
     conn,
     rpc,
+    recognizeImage:
+      native && !quickMode && conn.root && conn.imageText && generation
+        ? (id: number, original: string) => invoke<Word[]>('recognize_image', { generation, id, original })
+        : undefined,
     share: shareApi(request, generation, native && !!conn.root),
     async fullItem(item: Item, signal?: AbortSignal): Promise<Item> {
       if (!item.bodyPartial) return item
@@ -245,21 +271,29 @@ export function client(conn: Connection, generation?: string) {
     },
     watch: (since: number, instance: string, signal: AbortSignal) =>
       rpc<{ rev: number; instance: string }>('watch', { since, instance }, signal),
-    state: (since = 0, instance = '') =>
+    state: (since = 0, instance = '', signal?: AbortSignal) =>
       !quickMode && !since && !instance && !generation
-        ? rpc<CatalogResponse>('state', {
-            since,
-            instance,
-            incremental: true,
-            itemRows: 1,
-            bodyPreview: 2,
-          }).then(decodeCatalog)
-        : rpc<CatalogResponse>(quickMode ? 'navigation' : 'state', {
-            since,
-            instance,
-            incremental: true,
-            bodyPreview: 2,
-          }).then((view) => (view.items ? decodeCatalog(view) : (view as Library))),
+        ? rpc<CatalogResponse>(
+            'state',
+            {
+              since,
+              instance,
+              incremental: true,
+              itemRows: 1,
+              bodyPreview: 2,
+            },
+            signal
+          ).then(decodeCatalog)
+        : rpc<CatalogResponse>(
+            quickMode ? 'navigation' : 'state',
+            {
+              since,
+              instance,
+              incremental: true,
+              bodyPreview: 2,
+            },
+            signal
+          ).then((view) => (view.items ? decodeCatalog(view) : (view as Library))),
     info: async (): Promise<{ clip: string; app: string; v: number }> =>
       (await request('/api/connection')).json(),
     async upload(file: File, d: Destination, cover = 0): Promise<Outcome> {
@@ -303,9 +337,7 @@ export function client(conn: Connection, generation?: string) {
     },
     async media(hash: string, signal?: AbortSignal, tile = false) {
       if (!/^[a-f0-9]{64}$/.test(hash)) throw Error(tr('Нет файла'))
-      const r = await request('/api/media/' + hash + (tile ? '?tile=1' : ''), { signal })
-      if (signal?.aborted) throw new Error(tr('Прервано'))
-      return r.blob()
+      return request('/api/media/' + hash + (tile ? '?tile=1' : ''), { signal }, 'blob')
     },
     async download(hash: string, name: string) {
       if (native && conn.root) return invoke<boolean>('export_local', { hash, name })
@@ -362,33 +394,98 @@ export async function copy(s: string) {
 export function explain(err: unknown) {
   return translatedError(err instanceof Error ? err.message : String(err))
 }
-let registered: string | undefined
+type GlobalKeys = Record<GlobalId, string>
+type Reservation = 'system' | 'occupied' | 'unchecked' | 'unavailable'
+export class RegistrationError extends Error {
+  readonly action: GlobalId
+  readonly reason: Reservation
+  constructor(action: GlobalId, reason: Reservation) {
+    super(reason)
+    this.action = action
+    this.reason = reason
+  }
+}
+let registered: GlobalKeys | undefined
+const active = new Map<string, symbol>()
 let registration = Promise.resolve()
-export function registerKey(key: string) {
-  if (!native || quickMode) return Promise.resolve()
-  // Serialize startup and edits. Keep the working shortcut until the
-  // operating system accepts its replacement, including on a failed edit.
+export function registeredKey(id: GlobalId) {
+  return registered?.[id] ?? ''
+}
+export function registerKeys(changes: Partial<GlobalKeys>, save?: () => void) {
+  if (!native || quickMode || referenceMode) return Promise.resolve()
+  // The main WebView owns both registrations. Reserve replacements before
+  // releasing any working chord, even during startup or Reset all.
   const task = registration.then(async () => {
     const g = await import('@tauri-apps/plugin-global-shortcut')
-    if (registered === undefined) {
+    if (!registered) {
       await g.unregisterAll()
-      registered = ''
+      registered = { quick: '', reference: '' }
     }
-    if (key === registered) return
-    if (key)
-      await g.register(key, (e) => {
-        if (e.state !== 'Pressed' || registered !== key) return
-        if (document.hasFocus() && !window.dispatchEvent(new Event('polka-quick-key', { cancelable: true })))
-          return
-        void invoke('quick')
-      })
+    const next = { ...registered, ...changes }
+    if (next.quick && next.quick === next.reference) throw Error(tr('Сочетание уже используется'))
+    const wanted = new Set(Object.values(next).filter(Boolean))
+    async function add(key: string, owner: GlobalKeys) {
+      const action = owner.reference === key ? 'reference' : 'quick'
+      // macOS allows shared registrations. Check the actual chord, including
+      // a replacement or a saved choice, before relying on the plugin.
+      if (action === 'reference' && /Mac/.test(navigator.platform)) {
+        const status = await invoke('reference_shortcut', { key }).catch(() => undefined)
+        if (status === 'system' || status === 'occupied') throw new RegistrationError(action, status)
+        if (status !== 'available') throw new RegistrationError(action, 'unchecked')
+      }
+      const token = Symbol()
+      let pressed = false
+      await g
+        .register(key, (e) => {
+          if (active.get(key) !== token) return
+          const action =
+            registered?.quick === key ? 'quick' : registered?.reference === key ? 'reference' : undefined
+          if (!action) return
+          if (e.state === 'Released') {
+            pressed = false
+            return
+          }
+          if (e.state !== 'Pressed' || (pressed && action === 'reference')) return
+          pressed = true
+          if (
+            document.hasFocus() &&
+            !window.dispatchEvent(new Event('polka-' + action + '-key', { cancelable: true }))
+          )
+            return
+          void invoke(action)
+        })
+        .catch(() => {
+          throw new RegistrationError(action, 'unavailable')
+        })
+      active.set(key, token)
+    }
+    async function remove(key: string) {
+      await g.unregister(key)
+      active.delete(key)
+    }
+    const previous = new Set(active.keys())
     try {
-      if (registered) await g.unregister(registered)
+      for (const key of wanted) if (!active.has(key)) await add(key, next)
+      for (const key of previous) if (!wanted.has(key)) await remove(key)
+      // A settings write can fail after a successful OS registration.
+      // Roll back the actual active keys, even after a startup conflict.
+      save?.()
     } catch (error) {
-      if (key) await g.unregister(key).catch(() => {})
+      for (const key of active.keys()) if (!previous.has(key)) await remove(key).catch(() => {})
+      // Another app can take a released key during rollback. Never show
+      // that key as active or retry it while editing the other shortcut.
+      for (const key of previous) {
+        if (active.has(key)) continue
+        try {
+          await add(key, registered)
+        } catch {
+          if (registered.quick === key) registered.quick = ''
+          if (registered.reference === key) registered.reference = ''
+        }
+      }
       throw error
     }
-    registered = key
+    registered = next
   })
   registration = task.catch(() => {})
   return task

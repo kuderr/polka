@@ -1,0 +1,105 @@
+.collection-dialog {
+  font-size: 13px;
+}
+.collection-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.collection-field {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.collection-field > :first-child {
+  font-weight: 520;
+}
+.collection-field :is(.folder-select, [data-slot='select-trigger'], input) {
+  min-height: 38px;
+  color: var(--foreground);
+  font-size: 14px;
+}
+.collection-field .folder-select svg {
+  color: var(--muted-foreground);
+}
+.collection-subfolders,
+.collection-actions,
+.collection-summary,
+.collection-rule {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.collection-subfolders {
+  min-height: 28px;
+  color: var(--muted-foreground);
+}
+.collection-field .tag-chips {
+  max-height: 18dvh;
+  overflow-y: auto;
+}
+.collection-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.collection-actions > span {
+  margin-right: auto;
+  font-variant-numeric: tabular-nums;
+}
+.collection-summary {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: var(--muted-foreground);
+  margin: -10px 0 15px;
+}
+.collection-summary > span {
+  font-variant-numeric: tabular-nums;
+}
+.collection-rule {
+  border-radius: 7px;
+  padding: 6px 8px;
+  margin-left: -8px;
+  min-height: 34px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.collection-rule:is(:hover, :focus-visible) {
+  background: var(--muted);
+  color: var(--foreground);
+}
+.collection-rule > svg {
+  width: 15px;
+  height: 15px;
+}
+.collection-rule > :is(span, bdi) {
+  max-width: min(230px, 100%);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.collection-rule > :is(span, bdi) + :is(span, bdi)::before {
+  content: '·';
+  margin-right: 8px;
+}
+.collection-rule .tag-dot {
+  display: inline-block;
+  vertical-align: 1px;
+  margin-right: 5px;
+}
+@media (max-width: 440px) {
+  .collection-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .collection-summary {
+    gap: 0 8px;
+  }
+}
+@media (pointer: coarse) {
+  .collection-dialog
+    :is(button[data-slot='button'], [data-slot='select-trigger'], input, .collection-subfolders),
+  .collection-rule {
+    min-height: 44px;
+  }
+}

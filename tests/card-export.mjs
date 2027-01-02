@@ -122,6 +122,7 @@ async function launch(desktop = false) {
               return window.outcome === 'success'
             }
             if (name.startsWith('plugin:clipboard')) window.clipboardCalls++
+            if (name === 'reference_shortcut') return 'available'
             if (name === 'set_language' || name.startsWith('plugin:')) return 1
             throw Error('Unexpected native call')
           },
@@ -416,7 +417,10 @@ try {
   await button(saveDialog(page), 'Повторить').click()
   await file(page, 'Конспект.md', '# Конспект\n\n' + large)
   fault = 'stale'
-  await card(page, longNote).press('Enter')
+  await page.keyboard.press('ControlOrMeta+k')
+  const search = page.locator('.quick-search input')
+  await search.fill('последняя')
+  await search.press('Enter')
   await page.getByRole('dialog').getByRole('alert').waitFor()
   assert.equal(await detail.count(), 0)
   await page.unroute(rpc, failRead)
@@ -425,6 +429,9 @@ try {
   assert.ok(
     await detail.locator('.detail-text').evaluate((node) => node.textContent.endsWith('Последняя строка'))
   )
+  const match = detail.locator('mark[data-active]')
+  await match.waitFor()
+  assert.equal(await match.textContent(), 'Последняя')
   assert.equal(await detail.locator('.note-resource').count(), 2)
   assert.ok(await detail.getByRole('checkbox', { name: 'Готово' }).isChecked())
   await button(detail, 'Ещё').click()
@@ -436,6 +443,10 @@ try {
   )
   await button(detail, 'Закрыть').click()
   await detail.waitFor(hidden)
+  await search.and(page.locator(':focus')).waitFor()
+  assert.equal(await search.inputValue(), 'последняя')
+  await page.keyboard.press('Escape')
+  await search.waitFor(hidden)
   await labels(page, lesson)
   assert.equal(count, 8)
   assert.equal(await page.evaluate(() => window.clipboardCalls), 0)

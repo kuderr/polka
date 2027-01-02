@@ -92,6 +92,13 @@ function createDates() {
   }
 }
 let formatter = createDates()
+// A long-lived window can cross a time zone boundary without changing
+// languages. Refresh both row formatters when checking the calendar.
+export function calendarZone() {
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+  if (formatter.short.resolvedOptions().timeZone !== zone) formatter = createDates()
+  return zone
+}
 function dates() {
   if (formatter.locale !== language()) formatter = createDates()
   return formatter

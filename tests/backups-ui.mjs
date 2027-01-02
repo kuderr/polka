@@ -114,6 +114,7 @@ function bridge({ mode, language, key, base }) {
     invoke: async (command, args) => {
       if (command === 'bootstrap') return local
       if (command === 'sync_folder') return { state: 'off' }
+      if (command === 'reference_shortcut') return 'available'
       if (command === 'set_language' || command.startsWith('plugin:')) return 1
       if (command !== 'snapshots') throw Error(command)
       window.calls.push(JSON.parse(JSON.stringify(args)))

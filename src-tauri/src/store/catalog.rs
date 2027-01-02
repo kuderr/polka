@@ -205,6 +205,7 @@ fn read_state(db: &Connection, rev: u64, since: Option<u64>, view: View) -> Resu
         crate::agents::entities::append_archive(db, &mut result)?;
         result["format"] = json!(crate::backup::archive_format(&result));
     } else if view == View::Shelf {
+        result["materialFilters"] = json!(true);
         let has_trash = crate::agents::entities::has_trash(db)?;
         result["hasEntityTrash"] = json!(has_trash);
         if has_trash {

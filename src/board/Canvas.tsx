@@ -20,7 +20,6 @@ import { Modal, Preview, type Action } from '../ui'
 import { cardShareActions } from '../CardShare'
 import { copyMarkdown } from '../share'
 import { explain, openLink } from '../api'
-import { coverRatio } from '../imageMetrics'
 import { offerContext } from '../ContextActions'
 import { reduced } from '../Motion'
 import { Context, nodeTypes, edgeTypes, type CardNode, type LinkEdge, pack, withPorts } from './Flow'
@@ -33,7 +32,8 @@ import { useNeighbors } from './Neighbors'
 import { DirectionContext, useDirections } from './directions/DirectionControls'
 import { viewActions } from './ViewOptions'
 import { useGraph } from './useGraph'
-import { boardCaption, boardItemIds, boardItems, imageSize } from './images'
+import { boardItemIds, boardItems, cardSizes } from './images'
+import { boardCardOrigin, boardCardSequence } from './cardSequence'
 import { useImageDetails } from './detail'
 import { Tools, ShelfPicker, icons } from './Tools'
 import { canvasActions, selectionActions } from './actions'
@@ -89,7 +89,7 @@ export function Canvas({ s, shelf, doc, show, blocked, snap, findLibrary, shareS
   latest.current = s.lib.items
   const links = useBoardLinks()
   const returning = !s.targetItem ? links.arrival?.position : undefined
-  const g = useGraph(doc, items, returning?.selection)
+  const g = useGraph(doc, items, returning?.selection, links.arrival?.undo)
   const placing = useRef(Promise.resolve())
   const flow = useReactFlow<CardNode, LinkEdge>()
   const surface = useRef<HTMLDivElement>(null)
@@ -280,16 +280,14 @@ export function Canvas({ s, shelf, doc, show, blocked, snap, findLibrary, shareS
         on: () => links.open(link),
         shortcut: 'Enter',
       })
-    if (s.lib.tags) {
-      const cards = materialIds(ids)
-      if (cards.length)
-        actions.push({
-          name: tr('Теги'),
-          icon: <Tags />,
-          shortcut: shortcutLabel('tags'),
-          on: () => show({ type: 'tags', ids: cards }),
-        })
-    }
+    const cards = materialIds(ids)
+    if (s.lib.tags && cards.length)
+      actions.push({
+        name: tr('Теги'),
+        icon: <Tags />,
+        shortcut: shortcutLabel('tags'),
+        on: () => show({ type: 'tags', ids: cards }),
+      })
     actions.push(shareSelection(ids), ...directions.actions(ids))
     return actions
   }
@@ -396,18 +394,7 @@ export function Canvas({ s, shelf, doc, show, blocked, snap, findLibrary, shareS
     }
     const existing = new Set(g.current.current.nodes.map((n) => n.data.block.item))
     const covers = [...requested].filter((id) => !existing.has(id) && current(id)?.cover)
-    const sizes = new Map<number, ReturnType<typeof imageSize>>()
-    let index = 0
-    async function measure() {
-      while (surface.current && index < covers.length) {
-        const id = covers[index++]
-        const item = current(id)
-        if (!item || item.trashed) continue
-        const ratio = await coverRatio(s.api, item.cover)
-        if (ratio) sizes.set(id, imageSize(ratio, boardCaption(item).height))
-      }
-    }
-    if (covers.length) await Promise.all(Array.from({ length: Math.min(4, covers.length) }, measure))
+    const sizes = covers.length ? await cardSizes(s.api, covers, current, () => !!surface.current) : undefined
     if (!surface.current) return
     const valid = ids.filter((id) => {
       const item = current(id)
@@ -435,6 +422,7 @@ export function Canvas({ s, shelf, doc, show, blocked, snap, findLibrary, shareS
   useLayoutEffect(() => {
     links.canvas.current = {
       capture: () => find.origin.current ?? view.snapshot(),
+      undo: g.captureUndo,
       visible: view.visible,
       insert: (block, at) => {
         const point = at ?? center()
@@ -467,6 +455,8 @@ export function Canvas({ s, shelf, doc, show, blocked, snap, findLibrary, shareS
       fit(target ? [target] : nodes, true)
       id = target ? target.id : undefined
     }
+    // A tab switch keeps focus in the strip for repeated keyboard navigation.
+    if (arrival.tab) return
     // Pin after restore/fit: they begin their own camera request. A newer
     // command or focus change must also invalidate this deferred arrival.
     const request = requests.begin()
@@ -510,6 +500,10 @@ export function Canvas({ s, shelf, doc, show, blocked, snap, findLibrary, shareS
     }
     s.target(0)
   }, [ready, s.targetItem, doc, shelf.activeBoard])
+  // Read the latest projection on open without rerendering every card
+  // whenever the camera, selection or Focus changes.
+  const currentView = useRef({ view, items })
+  currentView.current = { view, items }
   // Memoized blocks also render localized button labels and placeholders.
   const locale = language()
   const ctx = useMemo(
@@ -520,13 +514,23 @@ export function Canvas({ s, shelf, doc, show, blocked, snap, findLibrary, shareS
       tool,
       editing: g.editing,
       connecting,
-      open: (id: number, node?: string) => {
-        const item = items.get(id)
+      open: (id: number, node: string) => {
+        if (!surface.current || s.activeBoardDocument.current !== doc) return
+        const current = currentView.current
+        const item = current.items.get(id)
         if (!item || item.trashed) {
           toast(item ? tr('Материал в корзине') : tr('Материал удалён'))
           return
         }
-        show({ type: 'detail', id, anchor: anchor(node) })
+        const board = boardCardSequence(doc.key, current.view, current.items, g.selection(), node)
+        if (board?.blocks.get(id) !== node) return
+        show({
+          type: 'detail',
+          id,
+          anchor: anchor(node),
+          board,
+          focusOrigin: boardCardOrigin(surface.current, node),
+        })
       },
       write: g.write,
       finish: g.finish,

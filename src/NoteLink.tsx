@@ -40,22 +40,27 @@ export function InlineLink({ url, children }: { url: string; children: ReactNode
   )
 }
 
-export function LinkedText({ text }: { text: string }) {
-  if (text.length > 120000) return text
+export type DecorateText = (text: string, href?: string) => ReactNode
+export function linkedText(text: string, decorate: DecorateText = (value) => value) {
+  if (text.length > 120000) return decorate(text)
   const parts = text.split(/(\[[^\]\n]{1,500}\]\(https?:\/\/[^\s)]+\)|https?:\/\/[^\s<>"]+)/gi)
   return (
     <>
       {parts.map((part, i) => {
         const block = part.match(/^\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)$/i)
         const url = block ? block[2] : part.replace(/[.,!;:]+$/, '')
-        if (!webURL(url)) return part
+        if (!webURL(url)) return <Fragment key={i}>{decorate(part)}</Fragment>
         return (
           <Fragment key={i}>
-            <InlineLink url={url}>{block?.[1] || url}</InlineLink>
-            {!block && part.slice(url.length)}
+            <InlineLink url={url}>{decorate(block?.[1] || url, url)}</InlineLink>
+            {!block && decorate(part.slice(url.length))}
           </Fragment>
         )
       })}
     </>
   )
+}
+
+export function LinkedText({ text }: { text: string }) {
+  return linkedText(text)
 }

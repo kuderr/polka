@@ -4,6 +4,31 @@ import { chain, type BoardInfo, type Item, type Library } from '../model.ts'
 import { emptyScene, uid, type Block, type Scene } from './scene.ts'
 
 export type BoardFile = BoardInfo & { scene: Scene }
+const draftPrefix = (generation: string, scope: number) => 'polka.draft.' + generation + '.' + scope + '.'
+
+// Search can unmount the editor while its last save is still pending. Leave
+// unsaved copies to the editor which owns its recovery and conflict UI.
+function* savedDrafts(prefix: string, file: BoardInfo) {
+  for (const key of Object.keys(localStorage)) {
+    if (!key.startsWith(prefix + file.id + '.')) continue
+    try {
+      const draft = JSON.parse(localStorage.getItem(key) || 'null') as BoardFile
+      if (
+        draft?.scope === file.scope &&
+        draft.id === file.id &&
+        Array.isArray(draft.scene?.nodes) &&
+        Array.isArray(draft.scene?.edges)
+      )
+        yield { key, draft }
+    } catch {
+      // Ignore malformed drafts and keep looking for a valid one.
+    }
+  }
+}
+
+export function hasBoardDraft(generation: string, board: BoardInfo) {
+  return !!savedDrafts(draftPrefix(generation, board.scope), board).next().value
+}
 type Stamp = Pick<BoardInfo, 'id' | 'version'>
 export type Phase = 'ready' | 'pending' | 'saving' | 'failed' | 'conflict'
 export type SaveState = { phase: Phase; reason: string; id: number; version: number; name: string }
@@ -168,7 +193,7 @@ export class BoardDocument {
   private changed: (file: BoardFile) => void
   constructor(api: Api, identity: string, file: BoardFile, onSaved: (file: BoardFile) => void) {
     this.file = file
-    this.prefix = 'polka.draft.' + identity + '.' + file.scope + '.'
+    this.prefix = draftPrefix(identity, file.scope)
     this.api = api
     this.changed = onSaved
     this.state = { phase: 'ready', id: file.id, name: file.name, version: file.version, reason: '' }
@@ -215,17 +240,7 @@ export class BoardDocument {
   }
   recover() {
     try {
-      const keys = Object.keys(localStorage).filter((k) => k.startsWith(this.prefix + this.file.id + '.'))
-      for (const k of keys) {
-        const draft = JSON.parse(localStorage.getItem(k) || 'null') as BoardFile
-        if (
-          !draft ||
-          draft.scope !== this.file.scope ||
-          draft.id !== this.file.id ||
-          !Array.isArray(draft.scene?.nodes) ||
-          !Array.isArray(draft.scene?.edges)
-        )
-          continue
+      for (const { key: k, draft } of savedDrafts(this.prefix, this.file)) {
         if (sameContent(draft.scene, this.file.scene)) {
           localStorage.removeItem(k)
           continue

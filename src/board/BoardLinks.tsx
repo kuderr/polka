@@ -117,7 +117,7 @@ export function useLinkedBoards(s: Store, shelf: Shelf, doc: BoardDocument) {
     return destination?.node && !hasAnchor(doc.file.scene, destination.node, s.lib) ? undefined : destination
   })
   const previous = previousBoard(s.lib, trail)
-  const canvas = useRef<LinkCanvas | null>(null)
+  const canvas = shelf.boardCanvas
   const [dialog, show] = useState<Dialog | undefined>(() =>
     trail?.arrival?.node && !arrival
       ? { type: 'missing', request: { link: { board: id } }, board: doc.file }
@@ -159,10 +159,14 @@ export function useLinkedBoards(s: Store, shelf: Shelf, doc: BoardDocument) {
   // a manual reload must not jump the camera back to an old anchor.
   useLayoutEffect(() => {
     if (trail) {
+      // Show can target a board the user has already reopened. Its editor
+      // remains mounted, so the initial state above won't see this arrival.
+      if (trail.file && doc.file.version < trail.file.version) return
+      if (trail.arrival?.node && hasAnchor(doc.file.scene, trail.arrival.node, s.lib)) arrive(trail.arrival)
       delete trail.file
       delete trail.arrival
     }
-  }, [trail])
+  }, [trail, doc])
   useLayoutEffect(() => () => pending.current?.abort(), [])
 
   function active() {

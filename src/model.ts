@@ -46,9 +46,11 @@ export type Library = {
   agentModeMax?: number
   tags?: Tag[]
   itemTags?: [number, number][]
+  materialFilters?: boolean
   hasEntityTrash?: boolean
   entityTrash?: { folders: RemovedGroup[]; studyLists: RemovedGroup[] }
   boardHistory?: boolean
+  boardPlacement?: boolean
   treeMoves?: boolean
   boards?: BoardInfo[]
   trashedBoards?: BoardInfo[]
@@ -102,7 +104,9 @@ export function applyChanges(current: Library, next: Library): Library {
 }
 export type Entry = TagAssignment & { url?: string; body?: string; title?: string; screenshot?: string }
 export type Outcome = { id: number; count: number; ids: number[]; duplicates: number[] }
-export type Place = { type: 'all' | 'folder' | 'inbox' | 'plan' | 'trash'; id: number }
+export type Place =
+  | { type: 'all' | 'folder' | 'inbox' | 'plan' | 'trash'; id: number }
+  | { type: 'collection'; id: number; generation: string }
 export type Destination = TagAssignment & { folder: number; plan: number }
 export const empty: Library = { rev: 0, folders: [], items: [], plans: [], steps: [], previews: true }
 export const all: Place = { type: 'all', id: 0 }
@@ -275,6 +279,7 @@ export function tree(folders: Folder[]) {
   return out
 }
 export function label(lib: Library, p: Place): string {
+  if (p.type === 'collection') return tr('Подборки')
   return p.type === 'all'
     ? tr('Все материалы')
     : p.type === 'inbox'
@@ -318,7 +323,14 @@ function searchable(item: Item) {
   return text
 }
 export type BodyHits = ReadonlyMap<number, ReadonlySet<string>>
-export function filterItems(items: Item[], query: string, folders: Folder[], bodies?: BodyHits) {
+export type ImageTexts = ReadonlyMap<number, { text: string }>
+export function filterItems(
+  items: Item[],
+  query: string,
+  folders: Folder[],
+  bodies?: BodyHits,
+  images?: ImageTexts
+) {
   const q = alias(query.trim()).split(/\s+/).filter(Boolean)
   if (!q.length) return items
   clearTimeout(searchExpiry)
@@ -348,7 +360,8 @@ export function filterItems(items: Item[], query: string, folders: Folder[], bod
       if (
         !text.includes(word) &&
         !folder.includes(word) &&
-        !(it.bodyPartial && bodies?.get(it.id)?.has(word))
+        !(it.bodyPartial && bodies?.get(it.id)?.has(word)) &&
+        !images?.get(it.id)?.text.includes(word)
       )
         return false
     return true

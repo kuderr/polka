@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useRef } from 'react'
+import { useState, useMemo, useEffect, useRef, type ReactNode } from 'react'
 import {
   Check,
   CheckSquare,
@@ -30,6 +30,7 @@ import type { Store } from './useLibrary'
 
 function Reference({
   link,
+  highlight,
   api,
   item,
   open,
@@ -38,6 +39,7 @@ function Reference({
   remove,
 }: {
   link: NoteLink
+  highlight?: ReactNode
   api: Api
   item?: Item
   open?: (id: number) => void
@@ -114,7 +116,7 @@ function Reference({
             )}
           </span>
           <span className="resource-info">
-            <strong>{name}</strong>
+            <strong>{highlight ?? name}</strong>
             <small>
               {item?.kind === 'link' ? source(item) : domain(url)}
               {!internal && <ArrowUpRight />}
@@ -151,6 +153,8 @@ type Props = {
   body: string
   tasks: NoteTask[]
   links: NoteLink[]
+  highlights?: Map<number, ReactNode>
+  currentLine?: number
   fresh: Map<string, Promise<LinkPreview>>
   disabled: boolean
   draft?: SideDraft
@@ -160,12 +164,24 @@ type Props = {
   open?: (id: number) => void
   mutate: (value: string, removed?: 'task' | 'link') => void
 }
+// Include a deep match without loading every preceding link preview.
+function pageWithMatch<T extends NoteLink | NoteTask>(entries: T[], limit: number, line?: number) {
+  const page = entries.slice(0, limit)
+  if (line !== undefined && page.length < entries.length && line > page.at(-1)!.line) {
+    const current = entries.find((entry) => entry.line === line)
+    if (current) page.push(current)
+  }
+  return page
+}
+
 export function CardExtras({
   s,
   item,
   body,
   tasks,
   links,
+  highlights,
+  currentLine,
   fresh,
   disabled,
   draft,
@@ -180,7 +196,8 @@ export function CardExtras({
   const field = useRef<HTMLInputElement>(null)
   const first = draft?.kind
   const readOnly = !!item.trashed
-  const visible = links.slice(0, limit)
+  const visible = pageWithMatch(links, limit, currentLine)
+  const visibleTasks = pageWithMatch(tasks, taskLimit, currentLine)
   const relevant = JSON.stringify(visible.map((link) => link.url))
   const matches = useMemo(
     () => relatedItems(s.lib.items, JSON.parse(relevant), item.id),
@@ -296,7 +313,7 @@ export function CardExtras({
             {!readOnly && <div className="extra-actions">{add('task')}</div>}
           </div>
           {form('task')}
-          {tasks.slice(0, taskLimit).map((task) => (
+          {visibleTasks.map((task) => (
             <div className="task-line" key={task.line} data-done={task.done}>
               <Checkbox
                 checked={task.done}
@@ -304,9 +321,7 @@ export function CardExtras({
                 disabled={locked}
                 onCheckedChange={() => mutate(toggleTask(body, task.line))}
               />
-              <div className="task-text">
-                <LinkedText text={task.text} />
-              </div>
+              <div className="task-text">{highlights?.get(task.line) ?? <LinkedText text={task.text} />}</div>
               {!readOnly && (
                 <IconButton
                   className="row-action"
@@ -319,9 +334,9 @@ export function CardExtras({
               )}
             </div>
           ))}
-          {tasks.length > taskLimit && (
+          {tasks.length > visibleTasks.length && (
             <Button variant="ghost" size="sm" onClick={() => moreTasks(taskLimit + 25)}>
-              {tr('Ещё {count}', { count: tasks.length - taskLimit })}
+              {tr('Ещё {count}', { count: tasks.length - visibleTasks.length })}
             </Button>
           )}
         </section>
@@ -349,6 +364,7 @@ export function CardExtras({
               )}
               <Reference
                 link={link}
+                highlight={highlights?.get(link.line)}
                 item={matches.get(link.url)}
                 api={s.api}
                 open={open}
@@ -358,9 +374,9 @@ export function CardExtras({
               />
             </div>
           ))}
-          {links.length > limit && (
+          {links.length > visible.length && (
             <Button variant="ghost" size="sm" onClick={() => more(limit + 20)}>
-              {tr('Ещё {count}', { count: links.length - limit })}
+              {tr('Ещё {count}', { count: links.length - visible.length })}
             </Button>
           )}
         </section>

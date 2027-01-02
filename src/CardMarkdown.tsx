@@ -1,11 +1,11 @@
-import { Fragment, useState, useEffect, type ReactNode } from 'react'
+import { Fragment, useState, useEffect, useMemo, type ReactNode } from 'react'
 import type { Token, Tokens } from 'marked'
-import { InlineLink, LinkedText } from './NoteLink'
+import { InlineLink, linkedText, type DecorateText } from './NoteLink'
 import { webURL } from './model'
 
-function content(tokens: Token[], depth = 0): ReactNode {
-  if (depth > 20) return tokens.map((t) => t.raw).join('')
-  const render = (pieces: Token[] = []) => content(pieces, depth + 1)
+function content(tokens: Token[], decorate: DecorateText, depth = 0): ReactNode {
+  if (depth > 20) return decorate(tokens.map((t) => t.raw).join(''))
+  const render = (pieces: Token[] = []) => content(pieces, decorate, depth + 1)
   const cell = (c: Tokens.TableCell) => render(c.tokens)
   function block(t: Token): ReactNode {
     switch (t.type) {
@@ -16,9 +16,9 @@ function content(tokens: Token[], depth = 0): ReactNode {
       case 'paragraph':
         return depth === 0 && tokens.length === 1 ? render(t.tokens) : <p>{render(t.tokens)}</p>
       case 'text':
-        return t.tokens ? render(t.tokens) : t.text
+        return t.tokens ? render(t.tokens) : decorate(t.text)
       case 'escape':
-        return t.text
+        return decorate(t.text)
       case 'heading': {
         const Tag = (['h3', 'h4', 'h5', 'h6'] as const)[Math.min(3, t.depth - 1)]
         return <Tag>{render(t.tokens)}</Tag>
@@ -36,15 +36,19 @@ function content(tokens: Token[], depth = 0): ReactNode {
       case 'code':
         return (
           <pre>
-            <code>{t.text}</code>
+            <code>{decorate(t.text)}</code>
           </pre>
         )
       case 'codespan':
-        return <code>{t.text}</code>
+        return <code>{decorate(t.text)}</code>
       case 'link':
       case 'image': {
         const href = t.href
-        return webURL(href) ? <InlineLink url={href}>{t.text || href}</InlineLink> : t.raw
+        return webURL(href) ? (
+          <InlineLink url={href}>{decorate(t.text || href, href)}</InlineLink>
+        ) : (
+          decorate(t.raw)
+        )
       }
       case 'list': {
         const items = (t.items as Tokens.ListItem[]).map((child, i) => (
@@ -80,13 +84,13 @@ function content(tokens: Token[], depth = 0): ReactNode {
         )
       }
       default:
-        return t.raw
+        return decorate(t.raw)
     }
   }
   return tokens.map((t, i) => <Fragment key={i}>{block(t)}</Fragment>)
 }
 
-export function CardMarkdown({ text }: { text: string }) {
+export function useCardMarkup(text: string) {
   const [parsed, set] = useState<{ text: string; tokens: Token[] | null } | null>(null)
   const needsWorker = !!text && text.length <= 120000 && /[`*_[~<\n]|^ {0,3}(?:[#>+-]|\d+\.)/.test(text)
   useEffect(() => {
@@ -102,6 +106,7 @@ export function CardMarkdown({ text }: { text: string }) {
     }
     const timer = setTimeout(() => finish(null), 1400)
     const stop = () => {
+      worker.onmessage = worker.onerror = null
       clearTimeout(timer)
       worker.terminate()
     }
@@ -114,16 +119,21 @@ export function CardMarkdown({ text }: { text: string }) {
     worker.postMessage(text)
     return stop
   }, [text, needsWorker])
-  const ready = text === parsed?.text
-  return (
-    <div className={ready && parsed.tokens ? 'detail-text note-markdown' : 'detail-text'}>
-      {ready && parsed.tokens ? (
-        content(parsed.tokens)
-      ) : needsWorker && !ready ? (
-        text
-      ) : (
-        <LinkedText text={text} />
-      )}
-    </div>
+  const ready = !needsWorker || text === parsed?.text
+  const tokens = text === parsed?.text && parsed.tokens
+  return useMemo(
+    () => ({
+      ready,
+      render: (decorate: DecorateText = (value) => value) => (
+        <div className={tokens ? 'detail-text note-markdown' : 'detail-text'}>
+          {tokens ? content(tokens, decorate) : ready ? linkedText(text, decorate) : text}
+        </div>
+      ),
+    }),
+    [text, ready, tokens]
   )
+}
+
+export function CardMarkdown({ text }: { text: string }) {
+  return useCardMarkup(text).render()
 }

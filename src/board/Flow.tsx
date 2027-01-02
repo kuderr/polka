@@ -36,7 +36,7 @@ export type CanvasContext = {
   tool: Tool
   editing: string
   connecting: string
-  open: (id: number, node?: string) => void
+  open: (id: number, node: string) => void
   write: (id: string, text: string) => void
   finish: () => void
 }

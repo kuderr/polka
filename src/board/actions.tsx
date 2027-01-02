@@ -67,7 +67,7 @@ export function selectionActions(g: GraphActions, ids: Set<string>, commands: Se
       actions.push({
         name: tr('Открыть карточку'),
         icon: <PenLine />,
-        shortcut: 'F2',
+        shortcut: 'Enter',
         on: () => ctx.open(item.id, block.id),
       })
       if (item.url)

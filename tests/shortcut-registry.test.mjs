@@ -3,11 +3,13 @@ import test from 'node:test'
 import {
   actions,
   bindingIssue,
+  cardInfoKey,
   codeFor,
   decodeBindings,
   defaults,
   resolveShortcut,
   shortcutGroups,
+  tabCommand,
 } from '../src/shortcuts.ts'
 
 const additions = {
@@ -18,6 +20,7 @@ const additions = {
   shelfSelect: 'KeyX',
   shelfMove: 'KeyM',
   shelfToday: 'Shift+KeyT',
+  zenCard: 'KeyZ',
   editCard: 'Shift+KeyE',
   markDone: 'KeyG',
   boardFind: 'Mod+KeyF',
@@ -58,6 +61,40 @@ test('Explicit shortcuts take precedence over implicit desktop and web defaults'
     const swapped = { nextItem: 'KeyK', previousItem: 'KeyJ', editCard: '', boardFocus: 'KeyU' }
     assert.deepEqual(read(swapped), { ...keys, ...swapped })
     assert.deepEqual(read({ unknown: 'KeyJ' }), keys)
+    // An obsolete preview binding cannot claim Q or discard unrelated preferences.
+    assert.deepEqual(read({ quickPreview: 'KeyQ', note: 'KeyQ', shelfSelect: 'KeyL' }), {
+      ...keys,
+      note: 'KeyQ',
+      shelfSelect: 'KeyL',
+    })
+  }
+})
+
+test('Full screen uses physical Z without overriding card details, undo or redo', () => {
+  assert.ok(shortcutGroups.card.includes('zenCard'))
+  const mod = /Mac|iPhone|iPad/.test(navigator.platform) ? { metaKey: true } : { ctrlKey: true }
+  const press = { code: 'KeyZ', key: 'я' }
+  assert.equal(resolveShortcut(press), 'zenCard')
+  assert.equal(resolveShortcut({ ...press, ...mod }), 'undo')
+  assert.equal(resolveShortcut({ ...press, ...mod, shiftKey: true }), 'redo')
+  assert.equal(resolveShortcut({ ...press, shiftKey: true }), undefined)
+  for (const native of [true, false]) {
+    const keys = defaults(native)
+    const remapped = { ...keys, openItem: '', undo: '', redo: '' }
+    for (const key of ['KeyI', 'Mod+KeyZ', 'Mod+Shift+KeyZ', 'Ctrl+KeyZ', 'Ctrl+Shift+KeyZ', 'Mod+KeyY'])
+      assert.deepEqual(bindingIssue('zenCard', key, remapped, '', native), { issue: 'reserved' })
+    for (const zenCard of ['', 'Shift+KeyZ'])
+      assert.deepEqual(decodeBindings(JSON.stringify({ zenCard }), native), { ...keys, zenCard })
+  }
+})
+
+test('Space remains reserved for selection and board panning across shortcut profiles', () => {
+  for (const native of [true, false]) {
+    const keys = defaults(native)
+    for (const id of ['nextItem', 'previousItem', 'openItem']) {
+      assert.deepEqual(bindingIssue(id, 'Space', keys, '', native), { issue: 'reserved' })
+      assert.deepEqual(decodeBindings(JSON.stringify({ [id]: 'Space' }), native), keys)
+    }
   }
 })
 
@@ -119,4 +156,45 @@ test('New commands use physical codes and only J/K navigation repeats', () => {
     ])
       assert.equal(resolveShortcut({ ...event, ...flags }), undefined)
   }
+})
+
+test('Window tab commands respect IME, existing native bindings and browser reservations', () => {
+  const keys = defaults(true)
+  assert.equal(keys.newTab, 'Mod+KeyT')
+  assert.equal(defaults(false).newTab, '')
+  const search = decodeBindings(JSON.stringify({ search: keys.newTab }), true)
+  assert.equal(search.search, 'Mod+KeyT')
+  assert.equal(search.newTab, '')
+  assert.equal(decodeBindings(JSON.stringify({ newTab: 'Shift+KeyY' }), true).newTab, 'Shift+KeyY')
+  assert.equal(bindingIssue('newTab', 'Mod+KeyT', defaults(false), '', false).issue, 'reserved')
+  for (const apple of [true, false]) {
+    const mod = apple ? { metaKey: true } : { ctrlKey: true }
+    for (const [command, code, shiftKey] of [
+      ['close', 'KeyW', false],
+      ['restore', 'KeyT', true],
+    ]) {
+      const press = { ...mod, code, shiftKey, key: 'е' }
+      const key = codeFor(press, apple)
+      assert.equal(bindingIssue('newTab', key, keys, '', true).issue, 'reserved')
+      assert.equal(tabCommand(press, true, apple), command)
+      assert.equal(tabCommand(press, false, apple), undefined)
+      for (const flags of [
+        { repeat: true },
+        { isComposing: true },
+        { keyCode: 229 },
+        { key: 'Dead' },
+        { defaultPrevented: true },
+        { getModifierState: () => true },
+      ])
+        assert.equal(tabCommand({ ...press, ...flags }, true, apple), undefined)
+    }
+  }
+})
+
+test('The fixed details hint respects earlier card commands assigned to I', () => {
+  const keys = { ...defaults(false), openItem: 'KeyL' }
+  assert.equal(cardInfoKey(keys), 'I')
+  for (const action of ['editCard', 'previousItem', 'nextItem', 'shelfSelect'])
+    assert.equal(cardInfoKey({ ...keys, [action]: 'KeyI' }), undefined)
+  assert.equal(cardInfoKey({ ...keys, shelfSelect: 'KeyI' }, false), 'I')
 })

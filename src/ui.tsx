@@ -16,6 +16,7 @@ import {
   Globe2,
   Inbox,
   Library,
+  ListFilter,
   MoreHorizontal,
   Plus,
   Settings2,
@@ -48,6 +49,11 @@ import { MenuItems, keepActiveFocus, leaveMenuGroup } from './MenuItems'
 import type { Store } from './useLibrary'
 import type { TrashBoardTarget } from './TrashBoard'
 import type { BoardTarget } from './TreeMove'
+import type { CollectionPanel } from './Collections'
+import type { Collections } from './useCollections'
+import { collectionPlace } from './collectionRules'
+import type { BoardPlacementTarget } from './BoardPlacement'
+import type { BoardCardSequence } from './board/cardSequence'
 import type { CardAnchor } from './markdown'
 type Node = React.ReactNode
 export type Action = {
@@ -62,16 +68,27 @@ export type Action = {
 }
 export type ActionGroup = { name: string; icon: Node; items: Actions }
 export type Actions = (Action | ActionGroup | false | null | 'line')[]
-export type CardTarget = { type: 'detail'; id: number; anchor?: CardAnchor; reader?: string }
+export type CardTarget = {
+  type: 'detail'
+  id: number
+  anchor?: CardAnchor
+  reader?: string
+  board?: BoardCardSequence
+  browsed?: boolean
+  focusOrigin?: Element | null
+}
 export type Panel =
-  | { type: 'add' | 'settings' | 'pickItems' }
+  | { type: 'add' | 'pickItems' }
+  | { type: 'settings'; section?: 'shortcuts' }
   | { type: 'collect'; tags?: import('./model').TagAssignment }
   | { type: 'folder'; folder?: FolderT; parent: number; focusOrigin?: Element | null }
   | { type: 'plan'; plan?: { name: string; id: number } }
   | { type: 'move' | 'pickPlan' | 'remove'; ids: number[] }
   | { type: 'tags'; ids: number[] }
   | { type: 'deleteFolder' | 'deletePlan'; id: number }
+  | CollectionPanel
   | TrashBoardTarget
+  | BoardPlacementTarget
   | ({ type: 'moveBoard' } & BoardTarget)
   | CardTarget
   | { type: 'uses'; id: number }
@@ -94,7 +111,7 @@ export function IconButton({
 }: {
   label: string
   children: Node
-  onClick: () => void
+  onClick: (origin: HTMLButtonElement) => void
   className?: string
   disabled?: boolean
 }) {
@@ -104,7 +121,7 @@ export function IconButton({
         variant="ghost"
         size="icon"
         aria-label={label}
-        onClick={onClick}
+        onClick={(e) => onClick(e.currentTarget)}
         disabled={disabled}
         className={cn('text-muted-foreground', className)}
       >
@@ -243,6 +260,8 @@ export function FolderSelect({
   root = tr('Входящие'),
   exclude,
   wide = false,
+  allowAll = false,
+  board = false,
 }: {
   folders: FolderT[]
   value: number
@@ -250,18 +269,29 @@ export function FolderSelect({
   root?: string
   exclude?: Set<number>
   wide?: boolean
+  allowAll?: boolean
+  board?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState('')
   const [limit, setLimit] = useState(80)
-  const selected = folders.find((f) => f.id === value)?.name ?? root
+  const selected =
+    board && value === -1
+      ? tr('Входящие')
+      : allowAll && value === -1
+        ? tr('Все материалы')
+        : (folders.find((f) => f.id === value)?.name ?? (allowAll && value ? tr('Папка не найдена') : root))
+  const icon = (id: number) =>
+    id > 0 ? <Folder /> : (board ? id === 0 : id === -1) ? <Library /> : <Inbox />
   const choices = React.useMemo(() => {
     if (!open) return []
     const names = new Map(folders.map((f) => [f.id, f.name]))
-    return [{ id: 0, parent: 0, name: root, depth: 0 }, ...tree(folders)]
+    const inbox = board ? [{ id: -1, parent: 0, name: tr('Входящие'), depth: 0 }] : []
+    const allItems = allowAll ? [{ id: -1, parent: 0, name: tr('Все материалы'), depth: 0 }] : []
+    return [...allItems, { id: 0, parent: 0, name: root, depth: 0 }, ...inbox, ...tree(folders)]
       .filter((f) => !exclude?.has(f.id))
       .map((f) => ({ ...f, parentName: names.get(f.parent), match: alias(f.name) }))
-  }, [open, folders, root, exclude])
+  }, [open, folders, root, exclude, allowAll, board])
   const query = alias(search.trim())
   const matches = query ? choices.filter((f) => f.match.includes(query)) : choices
   const visible = matches.slice(0, limit)
@@ -293,7 +323,7 @@ export function FolderSelect({
             }
           }}
         >
-          {value ? <Folder /> : <Inbox />}
+          {icon(value)}
           <span dir="auto">{selected}</span>
           <ChevronDown />
         </Button>
@@ -330,7 +360,7 @@ export function FolderSelect({
                   toggle(false)
                 }}
               >
-                {f.id ? <Folder /> : <Inbox />}
+                {icon(f.id)}
                 <span className="min-w-0 flex-1" dir="auto">
                   {f.name}
                   {query && f.parentName && <small>{f.parentName}</small>}
@@ -344,13 +374,12 @@ export function FolderSelect({
     </Popover>
   )
 }
-export function Navigator({ s, show }: { s: Store; show: Show }) {
+export function Navigator({ s, show, collections }: { s: Store; show: Show; collections: Collections }) {
   const { place: p, lib } = s
   const [open, setOpen] = useState(false),
     [filter, setFilter] = useState('')
   const [expanded, expand] = useState<Set<number>>(new Set())
-  function nav(place: Place, icon: Node, depth = 0) {
-    const name = label(lib, place)
+  function nav(place: Place, icon: Node, depth = 0, name = label(lib, place)) {
     if (filter && !alias(name).includes(alias(filter))) return null
     return (
       <button
@@ -393,10 +422,14 @@ export function Navigator({ s, show }: { s: Store; show: Show }) {
           sideOffset={10}
           className="p-2 rounded-xl flex flex-col gap-1 w-[min(310px,calc(100vw-24px))] max-h-[80vh] overflow-y-auto"
         >
-          {lib.folders.length + lib.plans.length > 7 && (
+          {lib.folders.length + lib.plans.length + collections.rules.length > 7 && (
             <Input
-              placeholder={tr('Найти папку или список')}
-              aria-label={tr('Найти папку или список')}
+              placeholder={collections.rules.length ? tr('Найти…') : tr('Найти папку или список')}
+              aria-label={
+                collections.rules.length
+                  ? tr('Найти папку, список или подборку')
+                  : tr('Найти папку или список')
+              }
               value={filter}
               onChange={(e) => setFilter(e.target.value)}
             />
@@ -452,6 +485,10 @@ export function Navigator({ s, show }: { s: Store; show: Show }) {
               {tr('Создать проект')}
             </button>
           )}
+          {!!collections.rules.length && <div className="nav-head">{tr('Подборки')}</div>}
+          {collections.rules.map((rule) =>
+            nav(collectionPlace(collections.generation!, rule.id), <ListFilter />, 0, rule.name)
+          )}
           <div className="nav-head">
             {tr('Списки изучения')}
             <IconButton
@@ -497,7 +534,7 @@ export function Navigator({ s, show }: { s: Store; show: Show }) {
         )}
         <ChevronRight />
         <span aria-current="page" className="truncate">
-          {label(lib, p)}
+          {collections.active?.name ?? label(lib, p)}
         </span>
       </nav>
     </div>

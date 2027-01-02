@@ -1,3 +1,4 @@
+import { ScreenButton, useCardScreen } from './CardScreen'
 import { tr } from './i18n.ts'
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { ArrowLeft, Download, LoaderCircle } from 'lucide-react'
@@ -111,6 +112,7 @@ export function Reader({
 }) {
   const [state, set] = useState<{ blob?: Blob; text?: string; url?: string }>({})
   const [problem, error] = useState('')
+  const screen = useCardScreen()
   const type = readerType(item)
   const [session] = useState(() => beginReading(files, item))
   const [temporary, warn] = useState(session.temporary)
@@ -162,16 +164,20 @@ export function Reader({
     <Modal
       title={item.title}
       close={close}
+      onKeyDownCapture={screen.onKeyDownCapture}
       width={
-        type === 'pdf'
+        'card-media ' +
+        (screen.full ? 'card-full ' : '') +
+        (type === 'pdf'
           ? 'sm:max-w-[min(1120px,96vw)] max-sm:p-3 max-sm:gap-2'
           : type.startsWith('audio')
             ? 'sm:max-w-lg'
-            : 'sm:max-w-[min(940px,94vw)]'
+            : 'sm:max-w-[min(940px,94vw)]')
       }
       onEscapeKeyDown={(event) => {
         // Let Escape cancel a pending page number before it closes the reader.
         if (type === 'pdf' && event.target instanceof HTMLInputElement) event.preventDefault()
+        else screen.onEscapeKeyDown(event)
       }}
     >
       {problem ? (
@@ -228,6 +234,8 @@ export function Reader({
           {tr('Сохранить файл')}
         </Button>
       </div>
+      {/* Keep initial focus in the reader. A focused tooltip would consume Escape. */}
+      <ScreenButton />
     </Modal>
   )
 }

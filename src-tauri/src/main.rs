@@ -2,8 +2,11 @@
 #[cfg(target_os = "macos")]
 mod capture_focus;
 mod folder_commands;
+mod reference;
 mod share_commands;
 mod snapshot_commands;
+#[cfg(target_os = "macos")]
+mod tab_menu;
 mod updates;
 #[cfg(any(windows, test))]
 mod windows_instance;
@@ -21,12 +24,14 @@ use tauri_plugin_dialog::DialogExt;
 
 // Filesystem pickers belong to the bundled main window only.
 fn main_origin(label: &str, url: &url::Url) -> bool {
-    label == "main"
-        && (matches!(
-            (url.scheme(), url.host_str(), url.port()),
-            ("tauri", Some("localhost"), None) | ("http" | "https", Some("tauri.localhost"), None)
-        ) || (cfg!(debug_assertions)
-            && url.origin().ascii_serialization() == "http://localhost:5173"))
+    label == "main" && bundled_origin(url)
+}
+
+fn bundled_origin(url: &url::Url) -> bool {
+    matches!(
+        (url.scheme(), url.host_str(), url.port()),
+        ("tauri", Some("localhost"), None) | ("http" | "https", Some("tauri.localhost"), None)
+    ) || (cfg!(debug_assertions) && url.origin().ascii_serialization() == "http://localhost:5173")
 }
 
 #[derive(Clone, Serialize)]
@@ -37,12 +42,15 @@ struct Local {
     files: String,
     launcher: String,
     tray: bool,
+    #[cfg(target_os = "macos")]
+    #[serde(rename = "imageText")]
+    image_text: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     profile: Option<String>,
 }
 
 struct TrayLabels {
-    actions: [MenuItem<tauri::Wry>; 3],
+    actions: [MenuItem<tauri::Wry>; 4],
     capture: std::sync::Mutex<&'static str>,
     locale: std::sync::Mutex<String>,
 }
@@ -52,7 +60,14 @@ fn set_language(
     app: tauri::AppHandle,
     labels: tauri::State<'_, TrayLabels>,
     locale: String,
+    tabs: Option<(bool, [String; 3])>,
 ) -> Result<(), String> {
+    #[cfg(target_os = "macos")]
+    if let Some((shortcut, names)) = tabs {
+        tab_menu::update(&app, shortcut, names).map_err(|e| e.to_string())?;
+    }
+    #[cfg(not(target_os = "macos"))]
+    let _ = tabs;
     let [open, add, quit, capture] = match locale.as_str() {
         "ru" => [
             "Открыть Polka",
@@ -73,20 +88,57 @@ fn set_language(
         "zh-CN" => ["打开 Polka", "快速添加", "退出", "添加到 Polka"],
         _ => ["Open Polka", "Quick capture", "Quit", "Add to Polka"],
     };
+    let reference = reference::title(&locale);
+    if let Some(window) = app.get_webview_window("reference") {
+        window.set_title(reference).map_err(|e| e.to_string())?;
+    }
     *labels.locale.lock().unwrap_or_else(|e| e.into_inner()) = locale;
     *labels.capture.lock().unwrap_or_else(|e| e.into_inner()) = capture;
     if let Some(window) = app.get_webview_window("capture") {
         window.set_title(capture).map_err(|e| e.to_string())?;
     }
-    for (item, text) in labels.actions.iter().zip([open, add, quit]) {
+    for (item, text) in labels.actions.iter().zip([open, add, reference, quit]) {
         item.set_text(text).map_err(|e| e.to_string())?;
     }
     Ok(())
 }
 
 #[tauri::command]
-fn bootstrap(state: tauri::State<'_, Local>) -> Local {
-    state.inner().clone()
+fn bootstrap(window: tauri::WebviewWindow, state: tauri::State<'_, Local>) -> Local {
+    let mut local = state.inner().clone();
+    if window.label() == "reference" {
+        local.root.clear();
+        local.files.clear();
+        local.launcher.clear();
+        local.profile = None;
+    }
+    local
+}
+
+#[cfg(target_os = "macos")]
+#[tauri::command]
+async fn recognize_image(
+    window: tauri::WebviewWindow,
+    library: tauri::State<'_, polka_core::store::Shared>,
+    generation: String,
+    id: i64,
+    original: String,
+) -> Result<Vec<polka_core::screenshot_text::Word>, &'static str> {
+    if !main_origin(window.label(), &window.url().map_err(|_| "unavailable")?) {
+        return Err("unavailable");
+    }
+    // The viewer may overlap a background request. Decode one original at
+    // a time and keep both the UI thread and the library writer free.
+    static SLOT: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(1);
+    let permit = SLOT.acquire().await.map_err(|_| "unavailable")?;
+    let db = library.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let _permit = permit;
+        polka_core::screenshot_text::recognize(&db, &generation, id, &original)
+            .map_err(|_| "unavailable")
+    })
+    .await
+    .map_err(|_| "unavailable")?
 }
 
 fn approve_extension(app: &tauri::AppHandle, code: &str) -> bool {
@@ -195,8 +247,14 @@ fn extension_folder(
     Ok(path)
 }
 #[tauri::command]
-fn can_switch(app: tauri::AppHandle) -> bool {
-    app.get_webview_window("capture").is_none()
+async fn can_switch(app: tauri::AppHandle, reset_reference: Option<bool>) -> Result<bool, String> {
+    if app.get_webview_window("capture").is_some() {
+        return Ok(false);
+    }
+    if reset_reference.unwrap_or(false) {
+        reference::reset(&app).await?;
+    }
+    Ok(true)
 }
 #[tauri::command]
 fn quit(app: tauri::AppHandle) {
@@ -311,7 +369,10 @@ fn main() {
     if !windows_instance::allow_launch(&context.config().identifier) {
         return;
     }
-    let result = tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    #[cfg(target_os = "macos")]
+    let builder = builder.menu(tab_menu::create);
+    let result = builder
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             reveal(app)
         }))
@@ -326,7 +387,7 @@ fn main() {
                         | tauri_plugin_window_state::StateFlags::POSITION
                         | tauri_plugin_window_state::StateFlags::MAXIMIZED,
                 )
-                .with_denylist(&["capture"])
+                .with_denylist(&["capture", "reference"])
                 .build(),
         )
         .invoke_handler(tauri::generate_handler![
@@ -337,6 +398,14 @@ fn main() {
             #[cfg(windows)]
             updates::windows::install_update,
             quick,
+            reference::reference,
+            #[cfg(target_os = "macos")]
+            reference::shortcut::reference_shortcut,
+            reference::reference_state,
+            reference::reference_select,
+            reference::reference_present,
+            reference::reference_opacity,
+            reference::reference_hide,
             show_library,
             can_switch,
             folder_commands::sync_folder,
@@ -344,6 +413,8 @@ fn main() {
             share_commands::share_inspect_folder,
             share_commands::share_import_folder,
             snapshot_commands::snapshots,
+            #[cfg(target_os = "macos")]
+            recognize_image,
             open_files_folder,
             extension_folder,
             quit,
@@ -357,6 +428,7 @@ fn main() {
             app.manage(updates::windows::Session::default());
             let lib = Library::open(default_dir())?;
             app.manage(lib.clone());
+            app.manage(reference::Panel::default());
             let backups = polka_core::snapshots::Manager::desktop(lib.clone());
             app.manage(backups.clone());
             tauri::async_runtime::spawn(backups.watch());
@@ -376,10 +448,12 @@ fn main() {
                 };
             let show = MenuItem::with_id(app, "show", "Открыть Polka", true, None::<&str>)?;
             let insert = MenuItem::with_id(app, "quick", "Быстро добавить", true, None::<&str>)?;
+            let reference =
+                MenuItem::with_id(app, "reference", reference::title("ru"), true, None::<&str>)?;
             let exit = MenuItem::with_id(app, "exit", "Выйти", true, None::<&str>)?;
-            let menu = Menu::with_items(app, &[&show, &insert, &exit])?;
+            let menu = Menu::with_items(app, &[&show, &insert, &reference, &exit])?;
             app.manage(TrayLabels {
-                actions: [show, insert, exit],
+                actions: [show, insert, reference, exit],
                 capture: std::sync::Mutex::new("Добавить в Polka"),
                 locale: std::sync::Mutex::new(String::new()),
             });
@@ -394,6 +468,12 @@ fn main() {
                         let a = app.clone();
                         tauri::async_runtime::spawn(async move {
                             let _ = quick(a).await;
+                        });
+                    }
+                    "reference" => {
+                        let app = app.clone();
+                        tauri::async_runtime::spawn(async move {
+                            let _ = reference::toggle(&app, None).await;
                         });
                     }
                     "exit" => app.exit(0),
@@ -419,6 +499,8 @@ fn main() {
                     .to_string(),
                 launcher: std::env::current_exe()?.display().to_string(),
                 tray: tray.is_ok(),
+                #[cfg(target_os = "macos")]
+                image_text: polka_core::screenshot_text::available(),
                 profile: if std::env::var_os("POLKA_DATA").is_some() {
                     Some(std::path::absolute(&lib.root)?.display().to_string())
                 } else {
@@ -438,6 +520,17 @@ fn main() {
                             api.prevent_close();
                             let _ = win.emit("polka-pause", ());
                             let _ = win.hide();
+                        }
+                    });
+                } else {
+                    // A hidden auxiliary window must not keep a tray-less process alive.
+                    let handle = app.handle().clone();
+                    w.on_window_event(move |event| {
+                        if matches!(event, tauri::WindowEvent::Destroyed) {
+                            let app = handle.clone();
+                            tauri::async_runtime::spawn(async move {
+                                reference::shutdown(&app).await;
+                            });
                         }
                     });
                 }
