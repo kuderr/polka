@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { LoaderCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { filePoster } from '../posters'
+import { FilePoster } from '../FilePoster'
 import { loadImage } from '../ImageViewer'
 import { original } from '../board/detail'
 import { imageBackground } from '../board/images'
@@ -107,10 +109,12 @@ export function Text({ item: row, api }: Props) {
       </div>
     )
   if (!item) return <LoaderCircle className="m-auto animate-spin text-muted-foreground" />
+  const poster = filePoster(item)
   return (
     <article className="reference-text" tabIndex={0} aria-label={item.title}>
       <small>{source(item)}</small>
       <h1>{item.title}</h1>
+      {poster && <FilePoster file={poster} api={api} />}
       {item.body && <p>{item.body}</p>}
       {item.description && item.description !== item.body && <p>{item.description}</p>}
       {item.filename && item.filename !== item.title && <p>{item.filename}</p>}

@@ -1,6 +1,8 @@
 import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { Check, File, FileText, Globe2, Presentation, Search, X } from 'lucide-react'
 import { Input } from '@/components/ui/input'
+import { filePoster } from '../posters'
+import { FilePoster } from '../FilePoster'
 import { boardCatalog } from '../boardCatalog'
 import { cardWindow } from '../cardWindow'
 import { language, tr } from '../i18n'
@@ -123,6 +125,7 @@ export function Picker({
         : item?.kind === 'note'
           ? FileText
           : File
+    const poster = item && filePoster(item)
     const selected = current?.kind === kind && current.id === id
     return (
       <button
@@ -141,9 +144,17 @@ export function Picker({
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => open(at)}
       >
-        <span className={'reference-icon ' + kind}>
-          {item?.cover ? <RemoteImage key={item.cover} hash={item.cover} api={api} adaptive /> : <Icon />}
-        </span>
+        <div className={'reference-icon ' + kind}>
+          {item?.cover ? (
+            <RemoteImage key={item.cover} hash={item.cover} api={api} adaptive />
+          ) : poster ? (
+            <FilePoster file={poster} api={api}>
+              <Icon />
+            </FilePoster>
+          ) : (
+            <Icon />
+          )}
+        </div>
         <span className="reference-caption">
           <strong>{name}</strong>
           <small>{path}</small>

@@ -1,0 +1,211 @@
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import path from 'node:path'
+import { launchBrowser } from './browser.mjs'
+import { dir, fresh, start } from './fixture.mjs'
+import { closeMcpClients, connectToMcp } from './mcp-client.mjs'
+import { pdfPages, twoPages, uploadFile } from './reader.mjs'
+import { referenceBridge } from './reference-bridge.mjs'
+
+const db = await start(await fresh())
+let browser
+try {
+  await db.rpc('previews', { done: false })
+  await db.rpc('agentAccess', { id: 1 })
+  const folder = (await db.rpc('folder', { name: 'Тетрадь и видео' })).id
+  // Existing attachment, assigned cover, broken file and renamed playlist.
+  const pdf = await uploadFile(db, 'Свет.PDF', twoPages(), folder)
+  const custom = await uploadFile(db, 'Схема.pdf', pdfPages(3), folder)
+  const response = await fetch(db.base + '/api/file?cover=' + custom + '&name=cover.jpg', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + db.key },
+    body: await readFile(path.join(dir, 'public/examples/forest.jpg')),
+  })
+  assert.ok(response.ok)
+  const broken = await uploadFile(db, 'Чертёж.pdf', Buffer.from('%PDF-1.6\ninvalid'), folder)
+  const renamed = await uploadFile(
+    db,
+    'Поток.mp4',
+    Buffer.from('#EXTM3U\nhttps://never.invalid/a.ts'),
+    folder
+  )
+  browser = await launchBrowser()
+  const page = await browser.newPage({
+    locale: 'ru-RU',
+    reducedMotion: 'reduce',
+    viewport: { width: 1280, height: 840 },
+  })
+  page.setDefaultTimeout(15000)
+  const calls = new Map(),
+    errors = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  page.on('request', (request) => {
+    const url = new URL(request.url())
+    if (url.pathname.startsWith('/api/media/')) {
+      const hash = url.pathname.split('/').pop()
+      calls.set(hash, (calls.get(hash) || 0) + 1)
+    }
+  })
+  await page.route(
+    (url) => url.origin !== db.base,
+    (route) => {
+      errors.push('Unexpected request to ' + new URL(route.request().url()).origin)
+      return route.abort()
+    }
+  )
+  await page.addInitScript(() => {
+    window.played = 0
+    const play = HTMLMediaElement.prototype.play
+    HTMLMediaElement.prototype.play = function () {
+      window.played++
+      return play.call(this)
+    }
+  })
+  const card = (id) => page.locator('.material[data-itemid="' + id + '"]')
+  const button = (name) => page.getByRole('button', { name, exact: true })
+  const press = (key) => page.keyboard.press(key)
+  const ready = async (selector) =>
+    page.waitForFunction((selector) => {
+      const img = document.querySelector(selector)
+      return img?.complete && img.naturalWidth > 0
+    }, selector)
+  const shelf = async () => {
+    await ready('.material img[data-poster=pdf]')
+    await ready('.material img[data-poster=video]')
+  }
+  await page.goto(db.url)
+  await page.locator('.drawer').getByRole('button', { name: 'Тетрадь и видео', exact: true }).click()
+  await ready('.material img[data-poster=pdf]')
+  const color = await card(pdf)
+    .locator('img[data-poster]')
+    .evaluate((img) => {
+      const ctx = document.createElement('canvas').getContext('2d')
+      ctx.drawImage(img, 0, 0, 20, 20)
+      return Array.from(ctx.getImageData(10, 10, 1, 1).data)
+    })
+  // Page 1 is green and page 2 is orange.
+  assert.ok(color[1] > 125 && color[0] < 60 && color[2] > 75)
+
+  // A new upload should appear without a reload. Use the same real local
+  // clip in WebM on platforms where H.264 playback isn't available.
+  const ext = await page.evaluate(() =>
+    document.createElement('video').canPlayType('video/mp4; codecs="avc1.42E01E"') ? 'mp4' : 'webm'
+  )
+  const film = await uploadFile(
+    db,
+    'Этюд.' + ext,
+    await readFile(path.join(dir, 'site/tours/board-ru.' + ext)),
+    folder
+  )
+  await shelf()
+  const sample = await card(film)
+    .locator('img[data-poster]')
+    .evaluate((img) => {
+      const ctx = document.createElement('canvas').getContext('2d')
+      ctx.drawImage(img, 0, 0, 100, 50)
+      const red = ctx.getImageData(0, 0, 100, 50).data.filter((_, i) => i % 4 === 0)
+      return Math.max(...red) - Math.min(...red)
+    })
+  assert.ok(sample > 60)
+  const state = await db.rpc('state')
+  const generation = state.generation ?? state.identity
+  const hash = (id) => state.items.find((i) => i.id === id).attachment
+  assert.ok(await card(custom).locator('img.remote:not([data-poster])').count())
+  assert.equal(calls.has(hash(custom)), false)
+  for (const id of [broken, renamed]) assert.equal(await card(id).locator('.file-art').count(), 1)
+  await card(pdf).locator('.material-body').press('Space')
+  for (const mode of ['Галерея', 'Список', 'Полка']) {
+    await button(mode).click()
+    await shelf()
+    await card(pdf).and(page.locator('.selected')).waitFor()
+  }
+  await card(pdf).locator('.material-body').press('Space')
+  const board = await db.rpc('saveBoard', {
+    generation,
+    scope: folder,
+    name: 'Кадры',
+    scene: {
+      nodes: [pdf, film, custom].map((item, i) => ({
+        id: 'c' + i,
+        kind: 'card',
+        item,
+        x: i * 320,
+        y: 0,
+        w: 300,
+        h: 216,
+      })),
+      edges: [],
+    },
+  })
+  await button('Доска').click()
+  await ready('.live-card img[data-poster=pdf]')
+  await ready('.live-card img[data-poster=video]')
+  await button('Полка').click()
+  await shelf()
+  const before = await db.rpc('state')
+  const { call } = await connectToMcp(db, { access: 'read' })
+  const read = () => call('read_material', { id: pdf, library_id: generation })
+  const original = await read()
+  await card(pdf).locator('.material-body').click()
+  await ready('.card-strip img[data-poster=video]')
+  await ready('.detail-main img[data-poster=pdf]')
+  for (const id of [pdf, film]) assert.equal(calls.get(hash(id)), 1)
+  assert.equal(await page.evaluate(() => window.played), 0)
+  assert.equal(await page.locator('video').count(), 0)
+  await press('z')
+  await page.locator('.card-full').waitFor()
+  await press('i')
+  await page.locator('.card-info-toggle[aria-expanded=false]').waitFor()
+  await page.locator('.detail-main .file-poster button').click()
+  await page.locator('.pdf-page canvas[data-current][aria-busy=false]').first().waitFor()
+  await button('К карточке').click()
+  await ready('.card-full .detail-main img[data-poster=pdf]')
+  await press('Escape')
+  await page.locator('.card-full').waitFor({ state: 'hidden' })
+  await press('Escape')
+  await card(film).locator('.material-body').click()
+  await button('Воспроизвести').click()
+  await page.waitForFunction(() => document.querySelector('video')?.duration > 0)
+  assert.ok(await page.locator('video').evaluate((video) => video.paused && video.currentTime === 0))
+  await press('Escape')
+  await press('Escape')
+
+  const context = await browser.newContext({ locale: 'ru-RU', reducedMotion: 'reduce' })
+  await referenceBridge(context, db, {
+    sequence: 1,
+    visible: true,
+    pin: { kind: 'board', id: board.id, generation },
+  })
+  const panel = await context.newPage()
+  panel.setDefaultTimeout(15000)
+  panel.on('pageerror', (e) => errors.push(e.message))
+  await panel.goto(db.base + '/?reference=1')
+  await panel.waitForFunction(() => {
+    const canvas = document.querySelector('.reference-scene canvas')
+    const box = document.querySelector('.reference-scene svg')?.viewBox.baseVal
+    if (!canvas || !box) return false
+    const [r, g] = canvas
+      .getContext('2d')
+      .getImageData(
+        ((150 - box.x) * canvas.width) / box.width,
+        ((75 - box.y) * canvas.height) / box.height,
+        1,
+        1
+      ).data
+    return r < 60 && g > 125
+  })
+  await panel.evaluate((pin) => window.updateReference({ pin }), { kind: 'item', id: film, generation })
+  await panel.locator('.reference-text img[data-poster=video]').waitFor()
+  await panel.locator('.reference-title').click()
+  await panel.locator('.reference-icon img[data-poster=pdf]').first().waitFor()
+  assert.deepEqual(await read(), original)
+  const after = await db.rpc('state')
+  assert.deepEqual(after.items, before.items)
+  assert.equal(after.rev, before.rev)
+  assert.deepEqual(errors, [])
+  console.log('File posters passed', browser.browserType().name(), ext)
+} finally {
+  await closeMcpClients()
+  await browser?.close()
+  await db.stop()
+}

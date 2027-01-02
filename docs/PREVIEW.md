@@ -12,6 +12,14 @@ The shelf loads shorter excerpts from long notes. Search still checks the entire
 
 Grid and list views can load smaller covers for compact cards. Polka takes display density into account and requests the full cover when a tile grows. Originals and backups stay unchanged. A remote server can also compress the initial catalog. See [measurements with covers and normal motion](PERFORMANCE.md).
 
+### PDF and video thumbnails
+
+The shelf, gallery, list and board show the first page of a PDF or a still frame from a video. Existing attachments work without another import. A cover you chose takes precedence. Open a card and click its generated thumbnail to open the reader. Making a thumbnail never starts playback or changes your reading position.
+
+Polka reads visible attachments from the connected library and keeps the thumbnails in memory. Files over 32 MiB retain their icons to avoid large automatic transfers. Protected PDFs, missing files and formats the browser or desktop webview cannot decode may also show an icon. You can still open or save the original.
+
+These images stay on the viewing device. They do not change the saved card, its cover, its board, backups or the data an authorized agent can retrieve with [`read_material`](MCP.md#ask-about-one-card).
+
 ## Try a build without changing your main library
 
 For a trial, [build from source](GUIDE.md#development) and set `POLKA_DATA` to a new, empty directory. Check the executable path and source revision before testing.

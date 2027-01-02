@@ -60,7 +60,7 @@ function words(
     ctx.fillText(lines[k], x, top + (k + 0.78) * line, width)
   }
 }
-type ReferenceCovers = Map<string, HTMLImageElement | null>
+export type ReferenceCovers = Map<string, HTMLImageElement | null>
 type Rendered = { hash: string; thumb: HTMLImageElement; detail: HTMLImageElement | null }
 function renderedImages(frame: HTMLElement) {
   const ready = new Map<string, Rendered>()
@@ -100,12 +100,13 @@ async function preview(
     ctx.fillRect(0, 0, w, h)
   }
   let painted = false
-  if (it.cover && references?.get(it.cover) !== null)
+  const poster = !it.cover && it.kind === 'file' && references?.get('file:' + it.attachment)
+  if (poster || (it.cover && references?.get(it.cover) !== null))
     try {
       // Reuse already decoded thumbnails. Offscreen covers and larger originals
       // are read one at a time to keep memory bounded on large boards.
       const current = live?.hash === it.cover ? live : undefined
-      let thumb = current?.thumb ?? references?.get(it.cover)
+      let thumb = poster || current?.thumb || references?.get(it.cover)
       let src = ''
       try {
         if (!thumb?.naturalWidth) {
@@ -232,18 +233,14 @@ export async function renderPicture(
   boards?: BoardInfo[],
   signal?: AbortSignal,
   progress = false,
-  mode: 'export' | 'reference' = 'export'
+  covers?: ReferenceCovers
 ) {
   const { nodes, edges } = file.scene
   if (!nodes.length) throw Error(tr('На доске пока ничего нет'))
   const colors = snapshotColors(frame)
   const images = renderedImages(frame)
   const library = boardItems(nodes, items)
-  const reference = mode === 'reference'
-  // Share identical covers for one bounded render. A failed read consumes
-  // a slot too, so a broken library cannot trigger unbounded retries.
-  const covers: ReferenceCovers | undefined = reference ? new Map() : undefined
-  const content = bounds(nodes, reference ? 28 : 72)
+  const content = bounds(nodes, covers ? 28 : 72)
   const ctx = canvas.getContext('2d')
   if (!ctx) throw Error(tr('Не удалось подготовить изображение'))
   await document.fonts.ready

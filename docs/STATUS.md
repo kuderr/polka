@@ -6,6 +6,12 @@ The [input](../tests/board-input.mjs), [Focus](../tests/board-focus.mjs), [menu]
 
 Selection and the camera stay local. An agent can choose block IDs from [`read_board`](MCP.md#read-only) without changing the saved scene.
 
+## PDF and video thumbnails
+
+The production frontend and standalone server built on macOS arm64. [The browser scenario](../tests/file-posters.mjs) passed in Chromium, Firefox and WebKit using disposable libraries. It checked the color of the first PDF page, a nonblank MP4 frame, an existing PDF, a live upload, a custom cover, malformed files and no playback. Switching between the shelf, gallery, list, board and card strip reused the same thumbnail. The panel test used a simulated desktop bridge. Opening a full-screen card and the reader preserved the catalog revision and the read-only MCP response.
+
+[Queue tests](../tests/file-posters.test.mjs) covered the two-job limit, deduplication, cancellation, pausing during reading, failure throttling and cache eviction. The JavaScript suite passed 239 tests. These checks cover browser decoding on this Mac. Codec availability in a native webview depends on the platform.
+
 ## Full-screen card
 
 The [card reader](PREVIEW.md#work-on-one-card-in-full-screen) built with the production frontend and Rust server. The [browser checks](../tests/card-screen.mjs) passed on isolated data in Chromium, Firefox and WebKit. They covered full viewport bounds, navigation between cards, the independent details panel, photographs, a PDF, a text file, caret and selection in the editor, italic and undo, saving, the 320-pixel layout, remapping and refusal of the platform request. A separate check in each engine confirmed real document full screen, system exit, an existing full-screen document, an IME, physical keys on a Russian layout and previous bindings of `I` and `Z`. The [adapter tests](../tests/card-fullscreen.test.mjs) simulate delayed desktop transitions and missing resize events. The integrated JavaScript suite passed 235 tests.
