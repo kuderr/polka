@@ -46,6 +46,7 @@ export function wireActions(g: GraphActions, wire: Wire): Action[] {
 
 type SelectionCommands = {
   view: Action[]
+  preview?: Action
   share: (item: number, node: string) => Actions
   detach?: (node: string, origin?: Element | null) => void
   ctx: CanvasContext
@@ -61,15 +62,17 @@ export function selectionActions(g: GraphActions, ids: Set<string>, commands: Se
   const block = ids.size === 1 ? nodes[0]?.data.block : undefined
   const wire = !nodes.length && g.current.current.edges.find((e) => ids.has(e.id))?.data?.wire
   const actions: Actions = []
+  if (!block && commands.preview) actions.push(commands.preview)
   if (block?.kind === 'card' && block.item) {
     const item = ctx.items.get(block.item)
     if (item && !item.trashed) {
       actions.push({
         name: tr('Открыть карточку'),
         icon: <PenLine />,
-        shortcut: 'F2',
+        shortcut: 'Enter',
         on: () => ctx.open(item.id, block.id),
       })
+      if (commands.preview) actions.push(commands.preview)
       if (item.url)
         actions.push({ name: tr('Открыть источник'), icon: <ExternalLink />, on: () => source(item.url) })
       actions.push(...commands.share(item.id, block.id))

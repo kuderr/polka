@@ -60,7 +60,8 @@ In order of priority, protect the data, minimize the number of actions, keep the
 ### Shelf and navigation
 
 - Request smaller covers only for grid and list tiles that fit at the display's pixel density. Upgrade the image if a tile grows. Preserve the usual image for gallery layout, boards, detail, downloads and backups.
-- **Quick preview.** In Gallery, Shelf and List, open a focused image or cover with the physical `Q` key or its card menu. Follow the filtered order and skip cards without images. Use arrows to browse, Space or `X` to toggle selection and `Q` or Escape to return to the current card. Keep the query, selection and scroll position whenever the card is still visible. Load only the current original and a short strip of neighboring covers. Discard stale images on navigation, deletion and library changes. Keep the ordinary card, image viewer and board controls available.
+- **Quick preview.** On the shelf and on a board, use the physical `Q` key or the card menu to compare images and covers. Arrows browse, Enter opens the current card and Escape or `Q` returns to the current image's source. Tab gives Enter and Space to the focused control. Load only the current original and a short strip of neighboring covers. Discard stale images on navigation, deletion and library changes.
+- On Shelf, Gallery and List, follow the filtered order and skip cards without images. Space or `X` in the preview toggles selection. Keep the query, selection and scroll position whenever the card is still visible.
 
 - Give projects and settings separate controls. The left sidebar contains a tree of folders, subfolders, boards and study lists. Provide a toggle button, `Ctrl+B` or `⌘B`, a resize handle, tree search and a compact slide-out version.
 - Move boards and folders by dragging them within the sidebar. Provide the same choices through menus. Keep board identity, progress, links, history and card locations intact. Reject cycles and stale moves.
@@ -72,6 +73,8 @@ In order of priority, protect the data, minimize the number of actions, keep the
 - Keep transitions for additions, changes and removals brief. Animate only visible items. Respect the system preference and Polka’s **Reduce motion** setting. Test several quick saves in succession and verify where focus returns after a panel closes.
 
 ### Boards
+
+- Preview the focused or selected picture with `Q`. Follow the current direction and Focus in stored block order. Skip duplicates, unavailable cards and blocks outside the active branch. With two or more selected pictures, compare just those when starting from one of them. Keep the board selection and camera unchanged while browsing. Enter opens the displayed card with its board reference. Space still pans the canvas or follows a block in Focus.
 
 - Offer **Board** for projects, subfolders, Inbox and All items. Allow several named boards per folder. The board name opens a picker with search across board names and folder paths, device-local favorites and navigation across folders.
 - Users can start with an empty board, place a selection, search the library for items or paste through the standard capture flow. Store card references and read titles and previews from the current library. Show uncaptioned images without a frame. Preserve their proportions on resize and in PNG export. Use higher-resolution local images when available for zoom and export.

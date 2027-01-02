@@ -66,6 +66,7 @@ type DetailProps = {
   open: (id: number) => void
   back?: () => void
   anchor?: CardAnchor
+  focusOrigin?: Element | null
 }
 type Removal = { kind: 'task' | 'link'; before: string; after: string; updated: number }
 export function Detail(props: DetailProps) {
@@ -76,7 +77,7 @@ export function Detail(props: DetailProps) {
   const [draft, pin] = useState<Item>()
   const source = draft ?? item
   const visible = useContext(ModalVisible)
-  const [focusOrigin] = useState(captureDialogOrigin)
+  const [focusOrigin] = useState(() => props.focusOrigin ?? captureDialogOrigin())
   const replacement = useRef(false)
   useLayoutEffect(() => {
     replacement.current = !!source && visible

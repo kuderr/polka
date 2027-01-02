@@ -115,6 +115,7 @@
   opacity: 0.8;
 }
 .preview-strip {
+  grid-column: 2;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -209,6 +210,12 @@
     height: 42px;
   }
 }
+@media (max-width: 860px) and (height > 480px) {
+  .preview-controls[data-board='true'] > button:last-child {
+    grid-column: 1 / -1;
+    justify-self: center;
+  }
+}
 @media (pointer: coarse) {
   .quick-preview [data-slot='button'] {
     min-height: 44px;
@@ -222,7 +229,7 @@
     padding: 4px 0;
   }
   .preview-strip {
-    grid-area: auto;
+    grid-area: auto / 2;
   }
   .preview-thumbnail {
     display: none;

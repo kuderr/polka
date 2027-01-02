@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { launchBrowser } from './browser.mjs'
+import { launchBrowser, pressTab } from './browser.mjs'
 import { fresh, start, wait } from './fixture.mjs'
 import { closeMcpClients, connectToMcp, inspectTools } from './mcp-client.mjs'
 
@@ -219,6 +219,27 @@ try {
   )
   assert.equal(await query.inputValue(), 'Этюд')
   assert.equal((await db.rpc('state')).rev, initial.rev)
+
+  // The dialog starts on the picture. Enter opens it, while Tab hands
+  // Enter and Space back to the focused controls, including zoom.
+  await card(ids[2]).press('q')
+  await image(2)
+  await page.locator('.quick-preview:focus').waitFor()
+  await pressTab(page)
+  await preview.locator('.preview-heading button:focus').waitFor()
+  await key('Space')
+  await preview.locator('.image-viewer .actual').waitFor()
+  await key('Enter')
+  await preview.locator('.image-viewer .actual').waitFor({ state: 'hidden' })
+  await key('ArrowRight')
+  await image(3)
+  await page.locator('.quick-preview:focus').waitFor()
+  await key('Enter')
+  await page.locator('.card-dialog[data-state=open]').getByText(title(3), { exact: true }).first().waitFor()
+  await key('Escape')
+  await focused(ids[3])
+  assert.deepEqual(await selected(), [ids[0], ids[3]])
+  assert.equal(await query.inputValue(), 'Этюд')
 
   // Slow original followed by a newer one. Keep the saved cover visible,
   // then reject the late result and allow a failed original to be retried.

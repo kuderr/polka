@@ -83,7 +83,15 @@ Focus a picture in **Gallery** with the arrow keys or `J` and `K`. Press `Q` or 
 
 Use the arrows, swipe a fitted picture or choose a thumbnail to compare neighboring images. The order follows the current search, filters and sort. Cards without pictures are skipped. Click the image to inspect it at 100% and again to fit it. If the original is unavailable, you can retry or move on.
 
-Press Space or `X` to toggle the current card without clearing earlier choices. `Q` or Escape returns to that card. Polka keeps the scroll position if the card is in view. Use `I` to open the full card. You can change or disable the preview shortcut in **Settings → Shortcuts**. An existing assignment for `Q` keeps priority.
+Press Space or `X` to toggle the current card without clearing earlier choices. `Q` or Escape returns to that card. Polka keeps the scroll position if the card is in view.
+
+Press Enter to open the full card when you want to edit the note, follow a link or check a task. The **Open card** shortcut (`I` by default) works here too. If you use Tab to focus a button, Enter and Space activate that button. You can change or disable **Quick preview** in **Settings → Shortcuts**. An existing assignment for `Q` keeps priority.
+
+### Compare pictures on a board
+
+Select a picture on the board and press `Q`, or choose **Quick preview** in the selection toolbar or context menu. Browse with the arrows and press Enter to open the displayed card. Escape returns to the board. The camera, selection and saved board stay as they were.
+
+Polka follows block order in the current direction or Focus branch, including pictures outside the viewport. For a smaller comparison, select two or more pictures and start the preview on one of them. The viewer skips sticky notes, missing cards and cards without images. Space on the board still lets you pan or follow a block in Focus.
 
 ## Recover removed objects and keep keyboard control
 

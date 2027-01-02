@@ -1,6 +1,6 @@
 import { language, tr } from '../i18n.ts'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { LayoutGrid, Plus, Presentation, Tags } from 'lucide-react'
+import { LayoutGrid, Plus, Presentation, ScanEye, Tags } from 'lucide-react'
 import {
   ReactFlow,
   useReactFlow,
@@ -20,7 +20,7 @@ import { Modal, Preview, type Action } from '../ui'
 import { cardShareActions } from '../CardShare'
 import { copyMarkdown } from '../share'
 import { explain, openLink } from '../api'
-import { coverRatio } from '../imageMetrics'
+import { coverRatio, hasPreviewImage } from '../imageMetrics'
 import { offerContext } from '../ContextActions'
 import { reduced } from '../Motion'
 import { Context, nodeTypes, edgeTypes, type CardNode, type LinkEdge, pack, withPorts } from './Flow'
@@ -34,6 +34,7 @@ import { DirectionContext, useDirections } from './directions/DirectionControls'
 import { viewActions } from './ViewOptions'
 import { useGraph } from './useGraph'
 import { boardCaption, boardItemIds, boardItems, imageSize } from './images'
+import { boardPreview, boardPreviewSource } from './preview'
 import { useImageDetails } from './detail'
 import { Tools, ShelfPicker, icons } from './Tools'
 import { canvasActions, selectionActions } from './actions'
@@ -269,7 +270,7 @@ export function Canvas({ s, shelf, doc, show, blocked, snap, findLibrary, shareS
     }
     return [...result]
   }
-  function extras(ids: Set<string>) {
+  function extras(ids: Set<string>, toolbar = false) {
     if (!ids.size) return []
     const actions: Action[] = []
     const link = ids.size === 1 && g.current.current.nodes.find((n) => ids.has(n.id))?.data.block.link
@@ -280,16 +281,16 @@ export function Canvas({ s, shelf, doc, show, blocked, snap, findLibrary, shareS
         on: () => links.open(link),
         shortcut: 'Enter',
       })
-    if (s.lib.tags) {
-      const cards = materialIds(ids)
-      if (cards.length)
-        actions.push({
-          name: tr('Теги'),
-          icon: <Tags />,
-          shortcut: shortcutLabel('tags'),
-          on: () => show({ type: 'tags', ids: cards }),
-        })
-    }
+    const cards = materialIds(ids)
+    const preview = toolbar && previewAction(ids, undefined, cards)
+    if (preview) actions.push(preview)
+    if (s.lib.tags && cards.length)
+      actions.push({
+        name: tr('Теги'),
+        icon: <Tags />,
+        shortcut: shortcutLabel('tags'),
+        on: () => show({ type: 'tags', ids: cards }),
+      })
     actions.push(shareSelection(ids), ...directions.actions(ids))
     return actions
   }
@@ -576,6 +577,32 @@ export function Canvas({ s, shelf, doc, show, blocked, snap, findLibrary, shareS
     const { nodes, edges } = g.current.current
     g.select(new Set([...nodes, ...edges].map((n) => n.id)))
   }
+  function previewAction(
+    ids: Set<string>,
+    target?: string,
+    cards = materialIds(target ? new Set([target]) : ids)
+  ): Action | undefined {
+    if (target && view.area && !view.area.nodes.has(target)) return
+    if (!cards.some((id) => hasPreviewImage(items.get(id)!))) return
+    return {
+      name: tr('Быстрый просмотр'),
+      icon: <ScanEye />,
+      shortcut: shortcutLabel('quickPreview'),
+      on: () => {
+        if (!surface.current || s.activeBoardDocument.current !== doc) return
+        const preview = boardPreview(view.visible().nodes, items, ids, target)
+        if (!preview) return
+        show({
+          type: 'quickPreview',
+          id: preview.id,
+          api: s.api,
+          place: s.place,
+          origin: surface.current,
+          board: boardPreviewSource(doc.key, preview.blocks, view),
+        })
+      },
+    }
+  }
   function selectionMenu(e: React.MouseEvent, id?: string) {
     if (blocked || label || isEditable(e.target)) return
     const selected = g.selection()
@@ -587,6 +614,7 @@ export function Canvas({ s, shelf, doc, show, blocked, snap, findLibrary, shareS
       e.nativeEvent,
       selectionActions(commands, ids, {
         ctx,
+        preview: previewAction(ids, id),
         view: [...viewActions(view, ids), ...extras(ids)],
         detach: links.detach,
         share: (item, node) => cardShareActions(s, items.get(item)!, anchor(node), shortcutLabel('markdown')),
@@ -662,7 +690,15 @@ export function Canvas({ s, shelf, doc, show, blocked, snap, findLibrary, shareS
       }
       if (picker) return
       if (action) {
-        if (action === 'boardFind') openFind()
+        if (action === 'quickPreview') {
+          if (tool !== 'select' || spaceHeld.current || hand || connecting || !(e.target instanceof Element))
+            return
+          if (e.target !== document.body && !surface.current?.contains(e.target)) return
+          const block = e.target.closest<HTMLElement>('.react-flow__node,.react-flow__edge')
+          const preview = previewAction(g.selection(), block?.dataset.id)
+          if (!preview) return
+          preview.on()
+        } else if (action === 'boardFind') openFind()
         else if (action === 'boardDirections' && s.lib.tags) directions.open()
         else if (action === 'boardBack' && links.back) links.back()
         else if ((action === 'previousNeighbor' || action === 'nextNeighbor') && tool === 'select') {
@@ -1129,7 +1165,7 @@ export function Canvas({ s, shelf, doc, show, blocked, snap, findLibrary, shareS
         find={openFind}
         directions={directions.trigger}
         branches={neighbors.controls}
-        extras={extras(selected)}
+        extras={extras(selected, true)}
         link={links.enabled ? () => links.pick() : undefined}
         color={darkInk ? setPen : setFill}
         insert={!!picker}

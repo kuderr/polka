@@ -70,9 +70,9 @@ export const actions = Object.keys(standard) as Shortcut[]
 export const shortcutGroups = {
   navigation: ['add', 'search', 'sidebar', 'settings', 'inbox', 'grid', 'list', 'gallery', 'board'],
   browsing: ['nextItem', 'previousItem', 'openItem'],
-  shelf: ['shelfSelect', 'quickPreview', 'shelfMove', 'shelfToday'],
+  shelf: ['shelfSelect', 'shelfMove', 'shelfToday'],
   card: ['editCard', 'save'],
-  shared: ['tags', 'markdown', 'markDone', 'selectAll', 'remove', 'undo', 'redo'],
+  shared: ['quickPreview', 'tags', 'markdown', 'markDone', 'selectAll', 'remove', 'undo', 'redo'],
   board: [
     'boardFind',
     'boardFocus',

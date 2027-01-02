@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { boardPreview } from '../src/board/preview.ts'
 import { boardCaption, fitImage, imageSize } from '../src/board/images.ts'
 import { needsDetail, rasterSize } from '../src/board/raster.ts'
 import { bounds, emptyScene, makeCards, sceneLimit } from '../src/board/scene.ts'
@@ -14,6 +15,55 @@ const image = {
   description: '',
   trashed: 0,
 }
+
+test('board preview follows the projected scene, not catalog or click order', () => {
+  const items = new Map([
+    [1, { ...image, id: 1 }],
+    [2, { ...image, id: 2, kind: 'note' }],
+    [3, { ...image, id: 3, cover: '', attachment: 'original' }],
+    [4, { ...image, id: 4, trashed: 1 }],
+    [5, { ...image, id: 5, kind: 'link', cover: '' }],
+  ])
+  const card = (id, item) => ({ kind: 'card', id, item })
+  const nodes = [
+    card('b', 2),
+    { kind: 'note', id: 'note' },
+    card('a', 1),
+    card('again', 2),
+    card('c', 3),
+    card('trash', 4),
+    card('plain', 5),
+    card('gone', 6),
+  ]
+  const all = new Map([
+    [2, 'b'],
+    [1, 'a'],
+    [3, 'c'],
+  ])
+  const preview = (ids, target) => boardPreview(nodes, items, new Set(ids), target)
+  assert.deepEqual(preview(['a']), { id: 1, blocks: all })
+  assert.deepEqual(preview(['c', 'a', 'note'], 'c'), {
+    id: 3,
+    blocks: new Map([
+      [1, 'a'],
+      [3, 'c'],
+    ]),
+  })
+  assert.deepEqual(preview(['c', 'a', 'note']), {
+    id: 1,
+    blocks: new Map([
+      [1, 'a'],
+      [3, 'c'],
+    ]),
+  })
+  assert.deepEqual(preview(['c', 'a'], 'b'), { id: 2, blocks: all })
+  assert.deepEqual(preview([], 'again'), { id: 2, blocks: new Map(all).set(2, 'again') })
+  for (const id of ['note', 'plain', 'trash', 'gone', 'outside', 'wire']) {
+    assert.equal(preview(['a'], id), undefined)
+    assert.equal(preview([id]), undefined)
+  }
+  assert.equal(preview([]), undefined)
+})
 
 test('ordinary, small and letterboxed previews do not request an original', () => {
   const thumbnail = { naturalWidth: 780, naturalHeight: 439 }

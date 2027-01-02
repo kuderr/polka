@@ -48,6 +48,7 @@ import { MenuItems, keepActiveFocus } from './MenuItems'
 import type { Store } from './useLibrary'
 import type { TrashBoardTarget } from './TrashBoard'
 import type { BoardTarget } from './TreeMove'
+import type { BoardPreviewSource } from './board/preview'
 import type { CardAnchor } from './markdown'
 type Node = React.ReactNode
 export type Action = {
@@ -61,7 +62,7 @@ export type Action = {
   disabled?: boolean
 }
 export type Actions = (Action | false | null | 'line')[]
-export type CardTarget = { type: 'detail'; id: number; anchor?: CardAnchor }
+export type CardTarget = { type: 'detail'; id: number; anchor?: CardAnchor; focusOrigin?: Element | null }
 export type Panel =
   | { type: 'add' | 'settings' | 'pickItems' }
   | { type: 'collect'; tags?: import('./model').TagAssignment }
@@ -73,7 +74,14 @@ export type Panel =
   | TrashBoardTarget
   | ({ type: 'moveBoard' } & BoardTarget)
   | CardTarget
-  | { type: 'quickPreview'; id: number; api: Api; place: Place; origin: Element | null }
+  | {
+      type: 'quickPreview'
+      id: number
+      api: Api
+      place: Place
+      origin: Element | null
+      board?: BoardPreviewSource
+    }
   | { type: 'uses'; id: number; back?: CardTarget }
   | null
 export type Show = (p: Panel) => void
