@@ -1,6 +1,6 @@
 {
   "identifier": "reference",
-  "description": "Bundle-only read-only reference panel, with no clipboard, opener or shortcut permissions",
+  "description": "Bundle-only reference panel, with no clipboard, opener or shortcut permissions",
   "windows": ["reference"],
   "permissions": ["core:event:allow-listen", "core:event:allow-unlisten", "core:window:allow-set-theme"]
 }

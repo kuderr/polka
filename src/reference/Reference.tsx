@@ -21,7 +21,7 @@ import { languageState, tr, watchLanguage } from '../i18n'
 import { resolveShortcut, useShortcuts, withShortcut } from '../shortcuts'
 import { startTheme } from '../theme'
 import { IconButton } from '../ui'
-import { resolvePin, useCatalog, useSavedBoard, type Catalog, type Target } from './catalog'
+import { resolvePin, useCatalog, useSavedBoard, type LiveCatalog, type Target } from './catalog'
 import { Photo, Text } from './Material'
 import { Picker } from './Picker'
 import { Scene, type Member } from './Scene'
@@ -48,11 +48,13 @@ function Problem({ error, retry }: { error: string; retry: () => void }) {
   )
 }
 
-function Viewer({ lib, api, target, change, opacity, setOpacity }: Catalog & Controls) {
+function Viewer({ lib, api, refresh, target, change, opacity, setOpacity }: LiveCatalog & Controls) {
   useShortcuts()
   const current = resolvePin(lib, target)
   const { board, path } = current ?? {}
-  const { file, error, retry } = useSavedBoard(api, board)
+  const { file, error, pending, retry } = useSavedBoard(api, board)
+  const [tools, toolbar] = useState<HTMLDivElement | null>(null)
+  const [scale, zoom] = useState<HTMLDivElement | null>(null)
   const members = useMemo(() => {
     if (!file) return []
     const items = boardItems(file.scene.nodes, lib.items)
@@ -111,6 +113,7 @@ function Viewer({ lib, api, target, change, opacity, setOpacity }: Catalog & Con
   }
   useEffect(() => {
     function key(e: KeyboardEvent) {
+      if (document.querySelector('.reference-add[open]')) return
       if (e.isComposing || e.keyCode === 229 || e.defaultPrevented || e.key === 'Process' || e.repeat) return
       if (e.key === 'Escape') {
         e.preventDefault()
@@ -160,6 +163,7 @@ function Viewer({ lib, api, target, change, opacity, setOpacity }: Catalog & Con
           </span>
           <ChevronDown />
         </button>
+        {board && !member && <div ref={toolbar} className="reference-tools" />}
         {item?.cover && hasText && (
           <IconButton label={photo ? tr('Карточка') : tr('Обложка')} onClick={() => read((v) => !v)}>
             {photo ? <FileText /> : <Image />}
@@ -169,7 +173,21 @@ function Viewer({ lib, api, target, change, opacity, setOpacity }: Catalog & Con
           <X />
         </IconButton>
       </header>
-      {file && <Scene api={api} lib={lib} file={file} members={members} open={browse} hidden={!!member} />}
+      {file && (
+        <Scene
+          key={file.id}
+          api={api}
+          lib={lib}
+          refresh={refresh}
+          pending={pending}
+          file={file}
+          members={members}
+          open={browse}
+          hidden={!!member}
+          tools={tools}
+          scale={scale}
+        />
+      )}
       {item &&
         (photo ? (
           <Photo key={item.id + '-' + item.cover} api={api} item={item} block={member?.block} />
@@ -198,6 +216,7 @@ function Viewer({ lib, api, target, change, opacity, setOpacity }: Catalog & Con
           />
           <output>{opacity}%</output>
         </label>
+        {board && !member && <div ref={zoom} className="reference-scale" />}
         {!!members.length &&
           (member ? (
             <div className="reference-pager">

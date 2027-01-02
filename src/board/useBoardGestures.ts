@@ -5,15 +5,39 @@ import { useReactFlow, type Viewport } from '@xyflow/react'
 export const minZoom = 0.001
 export const maxZoom = 3.5
 
+export function zoomAt(initial: Viewport, x: number, y: number, scale: number) {
+  const zoom = Math.max(minZoom, Math.min(initial.zoom * scale, maxZoom))
+  return {
+    x: x - (x - initial.x) * (zoom / initial.zoom),
+    y: y - (y - initial.y) * (zoom / initial.zoom),
+    zoom,
+  }
+}
+
 // React Flow handles pixel scrolling, pinch via Ctrl+wheel and direct touch.
 // Line/page wheels and WebKit's desktop GestureEvents need a separate zoom path.
 export function useBoardGestures(surface: RefObject<HTMLDivElement | null>, manual: () => void) {
   const flow = useReactFlow()
-  const current = useEffectEvent(() => flow.getViewport())
-  const move = useEffectEvent((next: Viewport) => {
-    manual()
-    void flow.setViewport(next)
-  })
+  useCanvasGestures(
+    surface,
+    () => flow.getViewport(),
+    (next) => {
+      manual()
+      void flow.setViewport(next)
+    }
+  )
+}
+
+// The compact panel has no React Flow instance. Share the same pinch
+// anchor, scale limits and WebKit gesture handling with its canvas.
+export function useCanvasGestures(
+  surface: RefObject<HTMLDivElement | null>,
+  read: () => Viewport,
+  update: (next: Viewport) => void,
+  panWheel = false
+) {
+  const current = useEffectEvent(read)
+  const move = useEffectEvent(update)
 
   useEffect(() => {
     const area = surface.current
@@ -21,7 +45,7 @@ export function useBoardGestures(surface: RefObject<HTMLDivElement | null>, manu
     const canvas = (event: Event) => {
       const target = event.target
       if (!(target instanceof Element) || target.closest('.nowheel, [inert]')) return
-      return target.closest('.react-flow, .paint-layer')
+      return panWheel ? area : target.closest('.react-flow, .paint-layer')
     }
     const anchor = (element: Element, event: MouseEvent) => {
       const rect = element.getBoundingClientRect()
@@ -30,12 +54,7 @@ export function useBoardGestures(surface: RefObject<HTMLDivElement | null>, manu
       const initial = current()
       return (scale: number) => {
         if (!Number.isFinite(scale) || scale <= 0) return
-        const zoom = Math.max(minZoom, Math.min(initial.zoom * scale, maxZoom))
-        move({
-          x: x - (x - initial.x) * (zoom / initial.zoom),
-          y: y - (y - initial.y) * (zoom / initial.zoom),
-          zoom,
-        })
+        move(zoomAt(initial, x, y, scale))
       }
     }
 
@@ -43,15 +62,16 @@ export function useBoardGestures(surface: RefObject<HTMLDivElement | null>, manu
     function wheel(event: WheelEvent) {
       const element = canvas(event)
       if (!element) return
-      const paint = element.classList.contains('paint-layer')
+      const paint = panWheel || element.classList.contains('paint-layer')
       if (!paint && !pinch && (event.ctrlKey || event.deltaMode === 0 || !event.deltaY)) return
       event.preventDefault()
       event.stopPropagation()
       if (pinch) return
       // The drawing overlay sits above the React Flow renderer.
-      if (paint && !event.ctrlKey && event.deltaMode === 0) {
+      if (paint && !event.ctrlKey && !(panWheel && event.metaKey) && (panWheel || event.deltaMode === 0)) {
         const { x, y, zoom } = current()
-        move({ x: x - event.deltaX, y: y - event.deltaY, zoom })
+        const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? element.clientHeight : 1
+        move({ x: x - event.deltaX * unit, y: y - event.deltaY * unit, zoom })
         return
       }
       // Match React Flow's wheelDelta on the drawing overlay, including macOS pinch sensitivity.
@@ -82,5 +102,5 @@ export function useBoardGestures(surface: RefObject<HTMLDivElement | null>, manu
     window.addEventListener('gestureend', end, options)
     window.addEventListener('blur', end, options)
     return () => controller.abort()
-  }, [surface])
+  }, [surface, panWheel])
 }

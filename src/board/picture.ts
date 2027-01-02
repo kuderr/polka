@@ -9,7 +9,17 @@ import { needsDetail } from './raster'
 import { pictureLines } from './pictureText'
 import { directionLegend } from './directions/legend'
 import { buildDirections } from './directions/projection'
-import { bounds, inkPath, ports, paintVariable, toneFor, toneNames, type Side, type Block } from './scene'
+import {
+  bounds,
+  inkPath,
+  ports,
+  paintVariable,
+  toneFor,
+  toneNames,
+  type Side,
+  type Block,
+  type Frame,
+} from './scene'
 
 type Paint = CanvasRenderingContext2D
 // Computed styles are live. Snapshot them before awaiting fonts or cover images
@@ -114,6 +124,7 @@ async function preview(
           thumb = new Image()
           thumb.src = src = URL.createObjectURL(await api.media(it.cover, signal))
           await thumb.decode()
+          signal?.throwIfAborted()
           references?.set(it.cover, thumb)
         }
         let image = thumb
@@ -233,13 +244,39 @@ export async function renderPicture(
   boards?: BoardInfo[],
   signal?: AbortSignal,
   progress = false,
-  covers?: ReferenceCovers
+  reference?: { covers: ReferenceCovers; recent?: number[]; viewport?: { box: Frame; scale: number } }
 ) {
   const { nodes, edges } = file.scene
   if (!nodes.length) throw Error(tr('На доске пока ничего нет'))
   const colors = snapshotColors(frame)
   const images = renderedImages(frame)
   const library = boardItems(nodes, items)
+  // Keep the 24-cover budget across moves. Give newly inserted images a
+  // slot even on a large board. Otherwise preserve the saved scene order.
+  const { covers, recent, viewport } = reference ?? {}
+  const wanted = new Set<string>()
+  if (covers) {
+    for (const id of recent ?? []) {
+      const item = library.get(id)
+      if (item?.cover && !item.trashed) wanted.add(item.cover)
+      if (wanted.size === 24) break
+    }
+    for (const n of nodes) {
+      if (wanted.size === 24) break
+      const item = n.item && library.get(n.item)
+      if (item && !item.trashed && item.cover) wanted.add(item.cover)
+    }
+    // Retain already decoded document frames while a card moves or changes
+    // position. Real covers always take priority within the same budget.
+    for (const n of nodes) {
+      if (wanted.size === 24) break
+      const item = n.item && library.get(n.item)
+      if (!item || item.trashed || item.cover || !item.attachment) continue
+      const key = 'file:' + item.attachment
+      if (covers.get(key)) wanted.add(key)
+    }
+    for (const [hash, image] of covers) if (!image || !wanted.has(hash)) covers.delete(hash)
+  }
   const content = bounds(nodes, covers ? 28 : 72)
   const ctx = canvas.getContext('2d')
   if (!ctx) throw Error(tr('Не удалось подготовить изображение'))
@@ -253,8 +290,14 @@ export async function renderPicture(
     colors['--background'],
     ctx
   )
-  const box = legend?.box ?? content
-  const scale = Math.min(2, 8192 / box.width, 8192 / box.height, Math.sqrt(16e6 / (box.width * box.height)))
+  const box = viewport?.box ?? legend?.box ?? content
+  const scale = Math.min(
+    viewport?.scale ?? 2,
+    2,
+    8192 / box.width,
+    8192 / box.height,
+    Math.sqrt(16e6 / (box.width * box.height))
+  )
   canvas.width = Math.ceil(box.width * scale)
   canvas.height = Math.ceil(box.height * scale)
   ctx.fillStyle = colors['--canvas']
@@ -313,10 +356,7 @@ export async function renderPicture(
       const row = library.get(n.item!)
       // Keep every placement interactive. Large reference scenes replace
       // excess thumbnails with text and never download originals in bulk.
-      const it =
-        covers && row?.cover && !row.trashed && covers.size >= 24 && !covers.has(row.cover)
-          ? { ...row, cover: '' }
-          : row
+      const it = covers && row?.cover && !row.trashed && !wanted.has(row.cover) ? { ...row, cover: '' } : row
       if (!it || it.trashed || it.kind !== 'image' || !it.cover) {
         rounded(ctx, 0, 0, w, h, it?.cover && !it.trashed ? 0 : 12)
         ctx.fillStyle = colors['--board-card']

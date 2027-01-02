@@ -8,6 +8,7 @@ import type { Pin } from './actions'
 
 export type Target = Pin & { member?: { node: string; item: number } }
 export type Catalog = { api: Api; lib: Library }
+export type LiveCatalog = Catalog & { refresh: () => Promise<Library> }
 
 export function folderPath(lib: Library, scope: number) {
   if (scope === -1) return tr('Входящие')
@@ -31,7 +32,7 @@ export function resolvePin(lib: Library, target?: Target) {
 // Do not mount the editable library here. In particular, opening a reference
 // must never replay a pending order, recover an edit or register shortcuts.
 export function useCatalog() {
-  const [snapshot, set] = useState<Catalog>()
+  const [snapshot, set] = useState<LiveCatalog>()
   const [revoked, revoke] = useState(false)
   const [error, fail] = useState('')
   const [attempt, retry] = useState(0)
@@ -59,7 +60,7 @@ export function useCatalog() {
       if (signal.aborted) return
       let lib = empty
       let api = connection
-      async function refresh() {
+      async function delta() {
         try {
           const next = await connection.state(lib.rev, lib.instance, signal)
           if (signal.aborted || !next.items) return
@@ -67,13 +68,28 @@ export function useCatalog() {
             api = client(connection.conn, next.generation ?? next.identity)
           }
           lib = applyChanges(lib, next)
-          set({ api, lib })
+          set({ api, lib, refresh })
         } catch (reason) {
           failed(explain(reason))
         }
       }
+      // Uploads need their new shelf rows before measuring them. Serialize
+      // the delta with watch notifications, even when both arrive together.
+      let reading = Promise.resolve()
+      function refresh() {
+        reading = reading.then(() => (signal.aborted ? undefined : delta()))
+        return reading.then(() => (signal.aborted ? empty : lib))
+      }
       await refresh()
-      if (!signal.aborted) unwatch = watchLibrary(connection, () => lib, refresh, 1800)
+      if (!signal.aborted)
+        unwatch = watchLibrary(
+          connection,
+          () => lib,
+          async () => {
+            await refresh()
+          },
+          1800
+        )
     }
     window.addEventListener('polka-reference-denied', denied)
     void read().catch((e) => failed(explain(e)))
@@ -118,5 +134,13 @@ export function useSavedBoard(api: Api, board?: BoardInfo) {
       })
     return () => controller.abort()
   }, [request])
-  return { ...(result?.request === request ? result : {}), retry: () => retry((n) => n + 1) }
+  // Keep the camera and the previous painting alive while the next version
+  // loads. A different target or connection must lose both immediately.
+  const current = result?.request.api === api && result.request.id === board?.id ? result : undefined
+  return {
+    file: current?.file,
+    pending: current?.request !== request,
+    error: current?.request === request ? current.error : undefined,
+    retry: () => retry((n) => n + 1),
+  }
 }
