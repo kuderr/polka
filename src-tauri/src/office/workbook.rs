@@ -1,6 +1,6 @@
 //! Sheets in workbook order. Only cached values are read. Never evaluate
 //! formulas, load linked workbooks or interpret strings as markup.
-use super::{xml::Node, Package};
+use super::{excerpt, xml::Node, Package, POSTER_ROWS};
 use crate::store::MB;
 use anyhow::{ensure, Context, Result};
 use serde::Serialize;
@@ -41,7 +41,12 @@ fn hidden(node: &Node) -> bool {
     matches!(node.attr("hidden"), Some("1" | "true"))
 }
 
-fn values(root: &Node, strings: &[String], budget: &mut Budget) -> Result<Vec<Vec<String>>> {
+fn values(
+    root: &Node,
+    strings: &[String],
+    budget: &mut Budget,
+    poster: bool,
+) -> Result<Vec<Vec<String>>> {
     ensure!(root.name == "worksheet", "wrong sheet type");
     let mut masked = [false; COLUMNS];
     if let Some(cols) = root.child("cols") {
@@ -56,6 +61,7 @@ fn values(root: &Node, strings: &[String], budget: &mut Budget) -> Result<Vec<Ve
 
     let mut rows = Vec::new();
     let mut previous = 0;
+    let mut last_populated = 0;
     for row in root
         .child("sheetData")
         .context("no sheet data")?
@@ -110,14 +116,25 @@ fn values(root: &Node, strings: &[String], budget: &mut Budget) -> Result<Vec<Ve
                 budget.bytes <= 2 * MB && budget.cells <= 100_000,
                 "cell budget"
             );
+            let value = if poster { excerpt(value, 128) } else { value };
+            if poster && value.trim().is_empty() {
+                continue;
+            }
             cells.resize_with(col - 1, String::new);
             cells.push(value.to_owned());
         }
         if !cells.is_empty() {
-            budget.rows += line - rows.len();
+            // Count skipped rows even when the small shelf sample omits them.
+            budget.rows += line - last_populated;
+            last_populated = line;
             ensure!(budget.rows <= 20_000, "row budget");
-            rows.resize_with(line - 1, Vec::new);
+            if !poster {
+                rows.resize_with(line - 1, Vec::new);
+            }
             rows.push(cells);
+            if poster && rows.len() == POSTER_ROWS {
+                break;
+            }
         }
     }
     Ok(rows)
@@ -136,6 +153,7 @@ pub(super) fn read(package: &mut Package) -> Result<Vec<Sheet>> {
     };
     let mut budget = Budget::default();
     let mut result = Vec::new();
+    let mut visible = 0;
     for sheet in book.child("sheets").context("sheets")?.each("sheet") {
         if sheet.attr("state").is_some_and(|s| s != "visible") {
             continue;
@@ -143,16 +161,24 @@ pub(super) fn read(package: &mut Package) -> Result<Vec<Sheet>> {
         let Some(path) = rels.target(sheet.link(), "worksheet") else {
             continue;
         };
+        visible += 1;
         ensure!(
-            path.starts_with("xl/worksheets/") && path.ends_with(".xml") && result.len() < 64,
+            path.starts_with("xl/worksheets/") && path.ends_with(".xml") && visible <= 64,
             "invalid sheet"
         );
         let name = sheet.attr("name").context("name")?;
         ensure!(name.len() <= 256, "sheet name");
+        let rows = values(&package.xml(path)?, &strings, &mut budget, package.poster)?;
+        if package.poster && rows.is_empty() {
+            continue;
+        }
         result.push(Sheet {
             name: name.to_owned(),
-            rows: values(&package.xml(path)?, &strings, &mut budget)?,
+            rows,
         });
+        if package.poster {
+            break;
+        }
     }
     ensure!(!result.is_empty(), "no worksheets");
     Ok(result)

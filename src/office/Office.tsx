@@ -7,27 +7,9 @@ import type { Item } from '../model'
 import type { Position } from '../readingPosition'
 import { DataTable } from '../structured/DataTable'
 import { Hint } from '../ui'
-import { Presentation, type Deck } from './Presentation'
+import { Presentation } from './Presentation'
+import { raster, type Document, type Workbook, type Content } from './content'
 import './office.css'
-
-type Block =
-  | { kind: 'text'; text: string; level: number }
-  | { kind: 'image'; image: number; alt: string }
-  | { kind: 'table'; rows: string[][] }
-type Document = { kind: 'document'; blocks: Block[] }
-type Workbook = { kind: 'workbook'; sheets: { name: string; rows: string[][] }[] }
-type Content = (Deck | Document | Workbook) & { images: string[] }
-
-// A photo can appear many times on a slide, in its thumbnail and in a
-// document. Give the DOM one short, shared URL for each decoded raster.
-function raster(data: string) {
-  const prefix = /^data:(image\/(?:png|jpeg));base64,/.exec(data)
-  if (!prefix) throw Error()
-  const binary = atob(data.slice(prefix[0].length))
-  const bytes = new Uint8Array(binary.length)
-  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i)
-  return URL.createObjectURL(new Blob([bytes], { type: prefix[1] }))
-}
 
 function Article({ blocks, images }: Document & { images: string[] }) {
   return (

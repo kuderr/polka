@@ -472,6 +472,11 @@ function LoadedDetail({
   ]
   if (!i.trashed) imageActions.push('line', ...coverActions)
 
+  const openFile =
+    type && !i.trashed && canAct
+      ? { name: tr('Открыть ·') + ' ' + i.title, on: () => read(i.attachment) }
+      : undefined
+  const activateCover = openFile ?? enlarge
   const cover =
     !!i.cover &&
     (editing ? (
@@ -480,7 +485,12 @@ function LoadedDetail({
       </div>
     ) : (
       <ContextActions items={imageActions}>
-        <button type="button" className="zoomable card-cover" aria-label={enlarge.name} onClick={enlarge.on}>
+        <button
+          type="button"
+          className={cn('card-cover', !openFile && 'zoomable')}
+          aria-label={activateCover.name}
+          onClick={activateCover.on}
+        >
           <Preview api={s.api} it={i} large />
         </button>
       </ContextActions>
@@ -629,11 +639,11 @@ function LoadedDetail({
                     </div>
                   )}
                   {cover}
-                  {poster && canAct && (
+                  {poster && openFile && (
                     <FilePoster
                       api={s.api}
                       file={poster}
-                      open={{ label: tr('Открыть ·') + ' ' + i.title, onClick: () => read(i.attachment) }}
+                      open={{ label: openFile.name, onClick: openFile.on }}
                     />
                   )}
                   {editing ? (

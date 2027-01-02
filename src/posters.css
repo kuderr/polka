@@ -41,13 +41,18 @@
   display: grid;
   place-items: center;
   width: 100%;
-  aspect-ratio: 1 / 1.414;
+  cursor: pointer;
+  aspect-ratio: 1.92;
   max-height: min(52dvh, 570px);
   border-radius: 11px;
   overflow: hidden;
   color: var(--muted-foreground);
   background: var(--muted);
 }
+.detail-main .file-poster button[data-type='pdf'] {
+  aspect-ratio: 1 / 1.414;
+}
+.detail-main .file-poster button[data-type='pptx'],
 .detail-main .file-poster button[data-type='video'] {
   aspect-ratio: 16 / 9;
 }

@@ -53,22 +53,28 @@ impl Node {
     }
 
     pub fn plain(&self) -> String {
-        fn append(node: &Node, out: &mut String) {
+        self.paragraph(false)
+    }
+
+    pub fn paragraph(&self, poster: bool) -> String {
+        fn append(node: &Node, out: &mut String, poster: bool) {
             match node.name.as_str() {
                 "t" => out.push_str(&node.text),
                 "tab" => out.push('\t'),
                 "br" | "cr" => out.push('\n'),
                 // Ignore phonetic guides, tracked deletions and optional fallbacks.
                 "rPh" | "del" | "Fallback" => {}
+                "moveFrom" | "object" if poster => {}
+                "r" if poster && node.path(&["rPr", "vanish"]).is_some() => {}
                 _ => {
                     for child in &node.children {
-                        append(child, out)
+                        append(child, out, poster)
                     }
                 }
             }
         }
         let mut out = String::new();
-        append(self, &mut out);
+        append(self, &mut out, poster);
         out
     }
 }

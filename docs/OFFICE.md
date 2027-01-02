@@ -1,6 +1,6 @@
 # Read an Office attachment
 
-Open a card and choose **Read**. You can check a slide, read an assignment or look up a value without opening another application. **Back to card** returns to the note. **Save file** always exports the original attachment, including when a preview fails.
+Open a card and click its preview or choose **Read**. You can check a slide, read an assignment or look up a value without opening another application. **Back to card** returns to the note. **Save file** always exports the original attachment, including when a preview fails.
 
 | File | In the reader | What may differ |
 | --- | --- | --- |
@@ -13,6 +13,12 @@ The **Slide thumbnails** button in the upper left toggles the same left panel us
 The slide counter and zoom controls sit at the bottom, just as in the PDF reader. On a wide screen they fit between **Back to card** and **Save file**. On a narrow phone they sit directly above those actions. Click the counter, enter a number and press **Enter** to jump. **Escape** cancels a pending number. Left, Right, Page Up and Page Down step through slides. Home and End go to the first and last. With focus on the thumbnails, Up and Down also work. The zoom controls range from 75% to 175%.
 
 The full-screen control and the default **Z** shortcut keep the current file open. **Escape** clears an active sheet search first. Polka remembers the slide, scroll offset and zoom in the same local history as PDF and playback positions. Clearing recent history also clears saved slides. Sheet selection, filters and Word scrolling last only while that file is open.
+
+## Card previews
+
+Visible cards request a small sample with `poster=true` on the same authorized Office route as the reader. Polka verifies the original archive on disk, then reads the first slide, up to eight Word blocks, or up to eight nonempty rows from the first visible sheet with values. A hidden first slide keeps the file icon. Only the reader needs the rest of the deck. A separate queue keeps preview requests from occupying reader slots.
+
+Images in this sample have a maximum dimension of 640 pixels and the response is limited to 6 MiB. Larger, encrypted or damaged content can keep a file icon. A saved custom cover takes precedence.
 
 ## Access and limits
 

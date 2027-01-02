@@ -1,10 +1,11 @@
 //! Flowing document view. Preserve paragraph, drawing and table order without
 //! attempting to reproduce Word pagination.
-use super::{package::Links, xml::Node, Package};
+use super::{excerpt, package::Links, xml::Node, Package, POSTER_ROWS};
 use anyhow::{ensure, Context, Result};
 use serde::Serialize;
 
 const DOCUMENT: &str = "word/document.xml";
+const POSTER_BLOCKS: usize = 8;
 
 #[derive(Serialize)]
 #[serde(tag = "kind", rename_all = "lowercase")]
@@ -14,8 +15,11 @@ pub(super) enum Block {
     Table { rows: Vec<Vec<String>> },
 }
 
-fn flush(out: &mut Vec<Block>, text: &mut String, level: u8) {
+fn flush(out: &mut Vec<Block>, text: &mut String, level: u8, poster: bool) {
     if !text.trim().is_empty() {
+        if poster {
+            text.truncate(excerpt(text, 1024).len());
+        }
         out.push(Block::Text {
             text: std::mem::take(text),
             level,
@@ -40,8 +44,13 @@ fn run(
         "tab" => text.push('\t'),
         "br" | "cr" => text.push('\n'),
         "drawing" => {
+            // A paragraph before the drawing may fill the last visible block.
+            if package.poster && out.len() + 1 == POSTER_BLOCKS && !text.trim().is_empty() {
+                flush(out, text, level, true);
+                return Ok(());
+            }
             if let Some(image) = package.image(node, rels) {
-                flush(out, text, level);
+                flush(out, text, level, package.poster);
                 let alt = node
                     .find("docPr")
                     .and_then(|n| n.attr("descr"))
@@ -54,6 +63,9 @@ fn run(
         "r" if node.path(&["rPr", "vanish"]).is_some() => {}
         _ => {
             for child in &node.children {
+                if package.poster && out.len() >= POSTER_BLOCKS {
+                    break;
+                }
                 run(child, text, level, out, package, rels)?;
             }
         }
@@ -84,21 +96,33 @@ fn body(
             };
             let mut text = String::new();
             run(node, &mut text, level, out, package, rels)?;
-            flush(out, &mut text, level);
+            flush(out, &mut text, level, package.poster);
         }
         "tbl" => {
             let mut rows = Vec::new();
             for row in node.each("tr") {
+                if package.poster && rows.len() >= POSTER_ROWS {
+                    break;
+                }
+                if package.poster && row.path(&["trPr", "hidden"]).is_some() {
+                    continue;
+                }
                 let mut values = Vec::new();
                 for cell in row.each("tc") {
+                    if package.poster && values.len() >= 12 {
+                        break;
+                    }
                     *cells += 1;
                     ensure!(*cells <= 10_000 && values.len() < 256, "table size");
-                    values.push(
-                        cell.each("p")
-                            .map(Node::plain)
-                            .collect::<Vec<_>>()
-                            .join("\n"),
-                    );
+                    let mut value = cell
+                        .each("p")
+                        .map(|p| p.paragraph(package.poster))
+                        .collect::<Vec<_>>()
+                        .join("\n");
+                    if package.poster {
+                        value.truncate(excerpt(&value, 128).len());
+                    }
+                    values.push(value);
                 }
                 if !values.is_empty() {
                     rows.push(values);
@@ -110,6 +134,9 @@ fn body(
         }
         "body" | "sdt" | "sdtContent" | "customXml" | "ins" | "moveTo" => {
             for child in &node.children {
+                if package.poster && out.len() >= POSTER_BLOCKS {
+                    break;
+                }
                 body(child, out, cells, package, rels)?;
             }
         }

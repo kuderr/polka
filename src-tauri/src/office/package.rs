@@ -13,6 +13,7 @@ pub(super) const MAX_ARCHIVE: usize = 64 * MB;
 
 pub(super) struct Package<'a> {
     zip: ZipArchive<Cursor<&'a [u8]>>,
+    pub poster: bool,
     read: usize,
     xml_read: usize,
     pixels: u64,
@@ -67,7 +68,7 @@ fn resolve(base: &str, target: &str) -> Option<String> {
 }
 
 impl<'a> Package<'a> {
-    pub fn open(bytes: &'a [u8]) -> Result<Self> {
+    pub fn open(bytes: &'a [u8], poster: bool) -> Result<Self> {
         // Cap the central directory before allocating the ZIP index. Office
         // packages this small do not need ZIP64, comments or multipart trailers.
         ensure!((22..=MAX_ARCHIVE).contains(&bytes.len()), "archive size");
@@ -113,6 +114,7 @@ impl<'a> Package<'a> {
         }
         Ok(Self {
             zip,
+            poster,
             read: 0,
             xml_read: 0,
             pixels: 0,
@@ -183,7 +185,9 @@ impl<'a> Package<'a> {
         if let Some(index) = self.seen.get(key) {
             return *index;
         }
-        if self.seen.len() >= 160 {
+        if self.seen.len() >= 160
+            || (self.poster && (self.seen.len() >= 24 || self.image_bytes >= 3 * MB))
+        {
             return None;
         }
         let result = self.raster(key).ok();
@@ -211,12 +215,14 @@ impl<'a> Package<'a> {
         );
         let (w, h) = reader.into_dimensions()?;
         let area = u64::from(w) * u64::from(h);
+        let pixels = if self.poster { 24_000_000 } else { 80_000_000 };
         ensure!(
-            w <= 16384 && h <= 16384 && area <= 20_000_000 && self.pixels + area <= 80_000_000,
+            w <= 16384 && h <= 16384 && area <= 20_000_000 && self.pixels + area <= pixels,
             "image dimensions"
         );
         self.pixels += area;
-        let image = metadata::scaled_image(&data, 1440, 1440)?;
+        let edge = if self.poster { 640 } else { 1440 };
+        let image = metadata::scaled_image(&data, edge, edge)?;
         let (mime, format) = if image.color().has_alpha() {
             ("png", ImageFormat::Png)
         } else {
@@ -225,7 +231,8 @@ impl<'a> Package<'a> {
         let mut output = Cursor::new(Vec::new());
         image.write_to(&mut output, format)?;
         self.image_bytes += output.get_ref().len();
-        ensure!(self.image_bytes <= 12 * MB, "image budget");
+        let budget = if self.poster { 3 * MB } else { 12 * MB };
+        ensure!(self.image_bytes <= budget, "image budget");
         let index = self.images.len();
         self.images.push(format!(
             "data:image/{mime};base64,{}",

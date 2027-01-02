@@ -1,5 +1,6 @@
 import type { Api } from './api'
 import type { Item } from './model'
+import { maxText, textFormat } from './structured/fileText.ts'
 
 // A poster is only a local rendering of an attachment, never the saved cover.
 // The import limit is 128 MiB. Never automatically read more than 32 MiB.
@@ -13,7 +14,13 @@ const formats: Record<string, string> = {
   ogv: 'video/ogg',
 }
 
-export type Poster = { hash: string; type: string; size: number }
+export type DocumentFormat = NonNullable<ReturnType<typeof textFormat>> | 'pptx' | 'docx' | 'xlsx'
+export type Poster = { hash: string; size: number } & (
+  { type: string; id?: never } | { type: DocumentFormat; id: number }
+)
+function posterKey(file: Poster) {
+  return file.type + '/' + file.hash + '/' + (file.id ?? '')
+}
 
 export function filePoster(item: Item): Poster | undefined {
   if (
@@ -25,7 +32,15 @@ export function filePoster(item: Item): Poster | undefined {
   )
     return
   const ext = item.filename.split('.').pop()?.toLowerCase() || ''
-  if (Object.hasOwn(formats, ext)) return { hash: item.attachment, type: formats[ext], size: item.size }
+  const source = { hash: item.attachment, size: item.size }
+  if (Object.hasOwn(formats, ext)) return { ...source, type: formats[ext] }
+  if (item.trashed || !(item.id > 0)) return
+  if (ext === 'pptx' || ext === 'docx' || ext === 'xlsx') {
+    if (item.size <= 64 * 1024 * 1024) return { ...source, id: item.id, type: ext }
+    return
+  }
+  const format = textFormat(item.filename)
+  if (format && item.size <= maxText) return { ...source, id: item.id, type: format }
 }
 
 type Receive = (image: Blob | null) => void
@@ -40,7 +55,13 @@ type Result = { image: Blob | null; expires: number }
 // Each API client belongs to one connection and one library generation. Never
 // let an identical hash reuse data or work after a library switch.
 const queues = new WeakMap<Api, PosterQueue>()
-async function load(api: Api, { type, hash, size }: Poster, signal: AbortSignal) {
+async function load(api: Api, file: Poster, signal: AbortSignal) {
+  if (file.id !== undefined) {
+    const { documentPoster } = await import('./documentPoster')
+    signal.throwIfAborted()
+    return documentPoster(api, file, signal)
+  }
+  const { type, hash, size } = file
   if (type !== 'application/pdf' && !document.createElement('video').canPlayType(type)) return null
   const { renderPoster } = await import('./renderPoster')
   signal.throwIfAborted()
@@ -101,12 +122,12 @@ export class PosterQueue {
   }
 
   cached(file: Poster) {
-    return this.cache.get(file.type + '/' + file.hash)?.image
+    return this.cache.get(posterKey(file))?.image
   }
 
   request(file: Poster, signal: AbortSignal, priority = false): Promise<Blob | null> {
     if (signal.aborted) return Promise.resolve(null)
-    const key = file.type + '/' + file.hash
+    const key = posterKey(file)
     const hit = this.cache.get(key)
     if (hit && hit.expires > Date.now()) {
       this.cache.delete(key)

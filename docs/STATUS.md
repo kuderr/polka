@@ -6,6 +6,10 @@ The [input](../tests/board-input.mjs), [Focus](../tests/board-focus.mjs), [menu]
 
 Selection and the camera stay local. An agent can choose block IDs from [`read_board`](MCP.md#read-only) without changing the saved scene.
 
+## Document thumbnails
+
+The [card checks](../tests/document-posters.mjs) on macOS arm64 compared pixels on the shelf, board, filmstrip and open card for 11 attachments in Chromium, Firefox and WebKit. Clicking a thumbnail or pressing Enter opened the correct file. The checks covered a user-selected cover, two different files with the same name and size, a UTF-8 character split across the 64 KiB boundary, a narrow window, a damaged file, no external requests and an unchanged library revision. The Office module passed 11 Rust tests including hidden content, independent reader capacity, bounded image sizes and skipping later slides.
+
 ## PDF and video thumbnails
 
 The production frontend and standalone server built on macOS arm64. [The browser scenario](../tests/file-posters.mjs) passed in Chromium, Firefox and WebKit using disposable libraries. It checked the color of the first PDF page, a nonblank MP4 frame, an existing PDF, a live upload, a custom cover, malformed files and no playback. Switching between the shelf, gallery, list, board and card strip reused the same thumbnail. The panel test used a simulated desktop bridge. Opening a full-screen card and the reader preserved the catalog revision and the read-only MCP response.

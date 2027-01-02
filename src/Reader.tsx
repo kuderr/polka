@@ -8,7 +8,7 @@ import { Modal } from './ui'
 import { explain, type Api } from './api'
 import type { Item } from './model'
 import { beginReading, type Playback, type Position } from './readingPosition'
-import { decodeText, maxText, structuredFormat } from './structured/fileText'
+import { decodeText, maxText, structuredFormat, textFormat } from './structured/fileText'
 const StructuredText = lazy(() => import('./structured/StructuredText'))
 const Pdf = lazy(() => import('./Pdf'))
 const Office = lazy(() => import('./office/Office'))
@@ -30,11 +30,7 @@ export function readerType(i: Item) {
   const ext = i.filename.toLowerCase().split('.').pop() || ''
   if (ext === 'pdf') return 'pdf'
   if (['pptx', 'docx', 'xlsx'].includes(ext)) return 'office'
-  if (
-    i.size <= maxText &&
-    (structuredFormat(i.filename) || ['txt', 'log', 'cpp', 'h', 'rs', 'ts', 'srt', 'vtt'].includes(ext))
-  )
-    return 'text'
+  if (i.size <= maxText && textFormat(i.filename)) return 'text'
   return Object.hasOwn(media, ext) ? media[ext] : ''
 }
 
