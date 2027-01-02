@@ -186,6 +186,24 @@ try {
   await dialog.waitFor(hidden)
   await focusOnCard(longNote)
 
+  // A rendered match must not leak markup or normalized text into the document.
+  await page.keyboard.press('ControlOrMeta+k')
+  const search = page.locator('.quick-search input')
+  await search.fill('ежик')
+  await search.press('Enter')
+  const detail = page.locator('.card-dialog')
+  await detail.locator('mark[data-active]').waitFor()
+  assert.equal(await detail.locator('mark[data-active]').textContent(), 'Е\u0308жик')
+  await button('Ещё', detail).click()
+  await command('Сохранить как Markdown…').click()
+  await button('Скопировать').click()
+  await written(expected())
+  await dialog.waitFor(hidden)
+  await button('Закрыть', detail).click()
+  await search.and(page.locator(':focus')).waitFor()
+  await page.keyboard.press('Escape')
+  await search.waitFor(hidden)
+
   // Mobile/dark uses the same complete document, with explicitly selected tags.
   await page.setViewportSize({ width: 360, height: 740 })
   await page.emulateMedia({ colorScheme: 'dark' })

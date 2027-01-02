@@ -47,6 +47,14 @@ In the editor, choose **Save** to keep all changes or **Cancel** to discard them
 
 When a link matches another card, click it in **Links** to open that card. Choose **Open source** from the link’s menu to visit the website. Opening a note uses saved covers and cached previews. With **Load link previews** enabled, Polka can fetch previews when you save new links or choose **Refresh preview**. These cached previews stay out of backups.
 
+### Find a passage
+
+In search, press `Enter` to open the first result or `↓` to focus it. Use `Ctrl+Enter` (`⌘+Enter` on Mac) to open its source. Polka brings the first matching word in the note into view, even when it falls beyond the shelf excerpt.
+
+The bar in the card shows the current field and counts matches within this card. Use its arrows, or press `Enter` and `Shift+Enter` with the bar focused to step forward and back. The count includes non-overlapping matches in the note, tasks, links, title, description, filename and URL. Tag filters and folder names do not add to the count. Copying, editing and exporting use the original Markdown.
+
+Press `Esc` to return to the same place in the results with your query and selection intact. Press `Esc` again to close search.
+
 ## Boards
 
 Clear the search, select cards and click **Add to board**. **Board** reopens the last board in that folder or starts with a blank canvas. Click the board name to choose **New board**, search by board or folder name, or switch to another folder’s board. Click a star to add a board to **Favorites** on this device.

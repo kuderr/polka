@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { launchBrowser } from './browser.mjs'
 import { fresh, start } from './fixture.mjs'
+import { verifyPassages } from './match-navigation.mjs'
 
 const db = await start(await fresh())
 let browser
@@ -142,6 +143,32 @@ try {
   await cards(target)
   assert.deepEqual(queries.at(-1), ['архипелаг', 'café', 'ежик'])
 
+  await input.press('Enter')
+  const active = dialog.locator('mark[data-active]')
+  await active.waitFor()
+  assert.equal(await active.textContent(), 'Е\u0308жик')
+  assert.equal(await dialog.locator('.passage-count').textContent(), '1 из 2')
+  await page.keyboard.press('Enter')
+  assert.equal(await active.textContent(), 'Cafe\u0301')
+  await page.keyboard.press('Escape')
+  await input.and(page.locator(':focus')).waitFor()
+  assert.equal(await input.inputValue(), '#Контур архипелаг CAFÉ ЕЖИК')
+
+  // Only a bounded window needs DOM highlights, even when navigating to
+  // the last occurrence in a frequently repeated word.
+  await input.fill('#Контур архипелаг юг')
+  await cards(target)
+  await input.press('Enter')
+  await active.waitFor()
+  assert.equal(await dialog.locator('.passage-count').textContent(), '1 из 293')
+  assert.ok((await dialog.locator('mark').count()) <= 161)
+  await page.keyboard.press('Shift+Enter')
+  assert.equal(await dialog.locator('.passage-count').textContent(), '293 из 293')
+  assert.equal(await active.textContent(), 'Юг')
+  assert.ok((await dialog.locator('mark').count()) <= 161)
+  await page.keyboard.press('Escape')
+  await input.and(page.locator(':focus')).waitFor()
+
   // A queued Enter belongs only to its original query.
   await delayedEnter('импульс')
   await input.fill('реликт')
@@ -204,6 +231,8 @@ try {
   await lesson.waitFor()
   assert.equal(await lesson.textContent(), updated)
   assert.deepEqual(errors, [])
+  await page.close()
+  await verifyPassages(browser, db)
   console.log(
     'LONG NOTES PASS · shelf, Unicode, tags, pagination, delayed Enter, retry, live updates and study'
   )

@@ -30,6 +30,8 @@ Use the connected tool schemas to verify that the requested scope, ordering and 
 4. Start with one hop in `context.connections`. Separate incoming, outgoing and undirected links. Report edge IDs, labels, adjacent notes and `context.study_lists`. Distinguish explicit connections from proximity or URLs in text. Continue with `context.next_offset` as `context_offset`, keeping the selected board and its `board_version`. Report unavailable neighbors and incomplete pages.
 5. For study order use `read_study_list`. Today has ID 1. Find the first unfinished step without changing progress during a review.
 
+For an exact passage, call `read_material` with the current `library_id`, result `id` and result `version` as `expected_version`. Join successive body pages at that revision. Verify the match with a bounded read using zero-based `offset` and `limit` in Unicode scalar values of the original Markdown. Count formatting and combining marks. If the revision changed, repeat the search.
+
 ## Plan a readable board
 
 - Put the goal and first step on the left. Add a short plan on large maps. Run genuine prerequisites from left to right. Separate branches vertically, name them and keep a consistent color per topic. Reuse one card where paths meet. Label important arrows with actions such as “test the lock”. Put a short explanation or self-check beside the step it helps.

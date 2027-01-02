@@ -202,6 +202,12 @@ For example, to inspect the two outgoing arrows from the shared reference in the
 }
 ```
 
+### Verify a matching passage
+
+With read access, get the `library_id` from `library_overview` and pass it to `search_materials`. For a hit beyond the excerpt, call `read_material` with that library ID, the result’s `id` and its `version` as `expected_version`. Follow each body `next_offset` as `offset` with the same IDs and version. Join consecutive pages to find words that cross a page boundary. On a conflict, repeat the search.
+
+To verify the exact passage, read it again with `offset` set to the number of Unicode scalar values before it and `limit` to its length in the same units. Count from zero in the original Markdown, including formatting. For example, in `🧭 **Dusk**` the word starts at offset 4 and has length 4. A single compass emoji counts as one scalar value. A letter followed by a combining accent counts as two. Normalization and UTF-16 indexing can shift those positions. The card’s highlight and scroll position stay on the reader’s device.
+
 ### Preview and save changes
 
 1. **Check the request.** Only write when asked. Use `library_overview.library_id` as `generation`. A restore or library replacement changes it, even when numeric IDs match. Read the current entity’s `version` and send that value as `expected_version`. For a list operation use the list version. For a batch, `items` contains 1–500 distinct `{id, expected_version}` targets unless the tool specifies an array of material IDs.

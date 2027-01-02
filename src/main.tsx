@@ -274,8 +274,8 @@ function App({ initial }: { initial?: Startup }) {
       }
       if ((!wide && mobile) || document.querySelector('[role=dialog][data-state=open]')) return
       if (e.key === 'Escape') {
-        if (selected.size) select(new Set())
-        else if (searching) clear()
+        if (searching && (query || !selected.size)) clear()
+        else if (selected.size) select(new Set())
         return
       }
       if (isEditable(e.target)) return
@@ -535,6 +535,7 @@ function App({ initial }: { initial?: Startup }) {
                   if (
                     e.defaultPrevented ||
                     e.nativeEvent.isComposing ||
+                    e.keyCode === 229 ||
                     (!grid.length && !shelf.searchPending)
                   )
                     return

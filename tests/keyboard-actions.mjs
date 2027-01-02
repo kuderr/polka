@@ -18,6 +18,8 @@ page.on('request', (request) => {
 })
 await page.addInitScript(() => {
   window.writes = []
+  window.visits = []
+  window.open = (url) => window.visits.push(url)
   Object.defineProperty(navigator, 'clipboard', {
     value: { writeText: async (text) => window.writes.push(text) },
   })
@@ -136,6 +138,28 @@ try {
   await button('Закрыть поиск').click()
   await checkTrash()
 
+  // Plain Enter and Down open the same result. Modified Enter still follows a
+  // source. Neither IME confirmation nor a second Escape should lose context.
+  await press('ControlOrMeta+k')
+  const search = page.locator('.quick-search input')
+  await search.fill('свет')
+  for (const key of ['Enter', 'ArrowDown']) {
+    await search.dispatchEvent('keydown', { key, code: key, isComposing: true })
+    await search.dispatchEvent('keydown', { key, code: key, keyCode: 229 })
+    assert.ok(await search.evaluate((el) => el === document.activeElement))
+    assert.equal(await dialog.count(), 0)
+  }
+  await search.press('ControlOrMeta+Enter')
+  assert.deepEqual(await page.evaluate(() => window.visits), ['https://example.test/light'])
+  await search.press('ArrowDown')
+  await card(d).and(page.locator(':focus')).waitFor()
+  await press('Enter')
+  await dialog.locator('.detail-title mark[data-active]').waitFor()
+  await press('Escape')
+  await card(d).and(page.locator(':focus')).waitFor()
+  assert.equal(await search.inputValue(), 'свет')
+  await press('Escape')
+  await search.waitFor({ state: 'hidden' })
   await card(d).press('Space')
   await card(d).press('Shift+ArrowRight')
   await selected(d, c)

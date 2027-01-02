@@ -1,4 +1,6 @@
 import { useBodyQuery } from './useBodyQuery'
+import { useSearchResult } from './useSearchResult'
+import { cardRow } from './useFullItem'
 import { tr } from './i18n.ts'
 import { useContext, useEffect, useLayoutEffect, useState, useMemo, useRef } from 'react'
 import { Detail } from './Detail'
@@ -30,7 +32,13 @@ import {
 import type { Store } from './useLibrary'
 import type { Shelf } from './useShelf'
 
-type Props = { s: Store; show: Show; shelf: Shelf; panel: NonNullable<Panel> }
+type Props = {
+  s: Store
+  show: Show
+  shelf: Shelf
+  panel: NonNullable<Panel>
+  result?: ReturnType<typeof useSearchResult>
+}
 // Retain the owner only until Radix's deferred close-autofocus has released it.
 export function PanelStack({ panel, s, show, shelf }: { panel: Panel; s: Store; show: Show; shelf: Shelf }) {
   const [last, hold] = useState<Panel>(panel)
@@ -38,10 +46,13 @@ export function PanelStack({ panel, s, show, shelf }: { panel: Panel; s: Store; 
     if (panel) hold(panel)
   }, [panel])
   const active = panel || last
+  const result = useSearchResult(panel, active, s, shelf)
   // A library update during exit must not replace the root (including its
   // generation/item key or the missing-item branch) before close-autofocus.
   const content = useExitSnapshot(
-    active ? <Panels key={active.type} panel={active} s={s} show={show} shelf={shelf} /> : null,
+    active ? (
+      <Panels key={active.type} panel={active} s={s} show={show} shelf={shelf} result={result} />
+    ) : null,
     !!active && !panel
   )
   if (!active) return null
@@ -51,7 +62,7 @@ export function PanelStack({ panel, s, show, shelf }: { panel: Panel; s: Store; 
     </DialogOwnerContext.Provider>
   )
 }
-function Panels({ s, show, panel: p, shelf }: Props) {
+function Panels({ s, show, panel: p, shelf, result }: Props) {
   const visible = useContext(ModalVisible)
   const accepted = useRef({ panel: p, visible, mounted: true })
   const running = useRef(false)
@@ -108,7 +119,8 @@ function Panels({ s, show, panel: p, shelf }: Props) {
     return it ? (
       <Detail
         key={`${lib.generation ?? lib.identity}-${it.id}`}
-        item={it}
+        item={cardRow(p, s.api, it)}
+        search={result?.version === it.updated ? result.query : undefined}
         anchor={p.anchor}
         s={s}
         show={show}

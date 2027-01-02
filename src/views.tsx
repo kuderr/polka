@@ -1,4 +1,4 @@
-import { useFullItem } from './useFullItem'
+import { loadedCardTarget, useFullItem } from './useFullItem'
 import { tr } from './i18n.ts'
 import {
   useEffect,
@@ -326,7 +326,18 @@ function Card({
     selected = s.selected.has(id),
     ids = selected && s.selected.size > 1 ? controls.group : [id]
   const [menu, setMenu] = useState(false)
-  const dragNote = useRef<{ source: typeof i; body?: string }>(undefined)
+  const dragNote = useRef<{ source: Item; full?: Item; started?: boolean }>(undefined)
+  function prepareDragNote() {
+    const record = dragNote.current
+    if (!record || record.started || record.source !== i) return
+    record.started = true
+    void s.api.fullItem(i).then(
+      (full) => {
+        if (dragNote.current === record) record.full = full
+      },
+      () => {}
+    )
+  }
   const single = ids.length === 1
   const shortcutApplies = selected || !s.selected.size
   const inPlan = single ? controls.today.has(i.id) : controls.groupToday
@@ -433,17 +444,27 @@ function Card({
         className="material-surface"
         draggable={!i.trashed}
         onPointerDown={(e) => {
+          dragNote.current = undefined
           if (e.button !== 0 || !i.bodyPartial || i.url || i.trashed) return
-          const record: { source: typeof i; body?: string } = { source: i }
-          dragNote.current = record
-          void s.api.fullItem(i).then(
-            (full) => {
-              if (dragNote.current === record) record.body = full.body
-            },
-            () => {}
-          )
+          dragNote.current = { source: i }
+          // Selecting results needs no body. A drag can still prepare the
+          // complete text as soon as the pointer moves with its button down.
+          if (s.query && (e.ctrlKey || e.metaKey || e.shiftKey || s.selected.size)) return
+          prepareDragNote()
+        }}
+        onPointerMove={(e) => {
+          if (e.buttons === 1) prepareDragNote()
         }}
         onPointerUp={() => {
+          // A slow click can finish preparing the drag payload before the
+          // dialog opens. Let this click take it, then drop any unused copy.
+          const press = dragNote.current
+          if (press)
+            setTimeout(() => {
+              if (dragNote.current === press) dragNote.current = undefined
+            }, 0)
+        }}
+        onPointerCancel={() => {
           dragNote.current = undefined
         }}
         onDragStart={(e) => {
@@ -465,7 +486,7 @@ function Card({
           // Browser drag data is synchronous. Never export a partial document.
           const text = i.bodyPartial
             ? dragNote.current?.source === i
-              ? dragNote.current.body
+              ? dragNote.current.full?.body
               : undefined
             : i.body
           e.dataTransfer.setData('text/plain', i.url || text || i.title)
@@ -510,8 +531,12 @@ function Card({
           title={i.title}
           onKeyDown={(e) => keyboard(e, id)}
           onClick={(e) => {
+            const press = dragNote.current
+            dragNote.current = undefined
             if (e.ctrlKey || e.metaKey || e.shiftKey || s.selected.size)
               shelf.mark(id, e.ctrlKey || e.metaKey, e.shiftKey)
+            else if (e.detail && press?.source === i && press.full)
+              show(loadedCardTarget(s.api, i, press.full))
             else details()
           }}
         />

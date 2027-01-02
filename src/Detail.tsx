@@ -48,7 +48,7 @@ import {
   type Actions,
   type Show,
 } from './ui'
-import { CardMarkdown } from './CardMarkdown'
+import { PassageIndex, useCardPassages } from './CardPassages'
 import { CardExtras } from './CardExtras'
 import { useCardRecovery } from './cardRecovery'
 import { resolveShortcut, withShortcut } from './shortcuts'
@@ -66,16 +66,17 @@ type DetailProps = {
   open: (id: number) => void
   back?: () => void
   anchor?: CardAnchor
+  search?: string
 }
 type Removal = { kind: 'task' | 'link'; before: string; after: string; updated: number }
 export function Detail(props: DetailProps) {
-  const { item, error, retry } = useFullItem(props.s.api, props.item)
+  const visible = useContext(ModalVisible)
+  const { item, error, retry } = useFullItem(props.s.api, visible ? props.item : undefined)
   const [undo, remember] = useState<Removal>()
   // Keep the editor mounted while another window's newer revision loads.
   // A stale save must fail against the original version without losing input.
   const [draft, pin] = useState<Item>()
   const source = draft ?? item
-  const visible = useContext(ModalVisible)
   const [focusOrigin] = useState(captureDialogOrigin)
   const replacement = useRef(false)
   useLayoutEffect(() => {
@@ -118,6 +119,7 @@ function LoadedDetail({
   open,
   back,
   anchor,
+  search,
   pin,
   undo,
   remember,
@@ -154,7 +156,10 @@ function LoadedDetail({
   }, [editing])
   const type = readerType(i)
   const raw = editing ? body : i.body
-  const { text, links, tasks } = useMemo(() => parseCardNotes(raw), [raw])
+  const notes = useMemo(() => parseCardNotes(raw), [raw])
+  const { text, links, tasks } = notes
+  const passages = useCardPassages(i, notes, s.lib, search ?? '', !editing && !large && !reading)
+  const summaryHit = passages.current?.field === 'description'
   const pending = !!extra?.value.trim()
   useLayoutEffect(() => {
     pin(editing || pending || saving ? i : undefined)
@@ -377,12 +382,20 @@ function LoadedDetail({
         </button>
       </ContextActions>
     ))
-  return (
+  const dialog = (
     <Modal
       title={editing ? tr('Изменить материал') : i.title}
       hideTitle
       showCloseButton={false}
       focusOrigin={focusOrigin}
+      onOpenAutoFocus={(event) => {
+        if (!(event.target instanceof HTMLElement)) return
+        const bar = event.target.querySelector<HTMLElement>('.card-passages')
+        if (bar) {
+          event.preventDefault()
+          bar.focus({ preventScroll: true })
+        }
+      }}
       onCloseAutoFocus={(event) => {
         // An immediately following shortcut may already have focused search.
         keepActiveFocus(event)
@@ -438,6 +451,7 @@ function LoadedDetail({
               <X />
             </DialogClose>
           </div>
+          {passages.bar}
           <ScrollArea viewportTabIndex={0} className="detail-combined">
             <div className="detail-columns">
               <ScrollArea viewportTabIndex={0} className="detail-pane">
@@ -474,22 +488,22 @@ function LoadedDetail({
                   ) : (
                     <>
                       <div className="detail-title" aria-hidden="true">
-                        {i.title}
+                        {passages.title ?? i.title}
                       </div>
                       {tags.control}
                       {i.description && (
                         <div className="card-summary">
-                          <p ref={description} className={expanded ? '' : 'line-clamp-5'}>
-                            {i.description}
+                          <p ref={description} className={expanded || summaryHit ? '' : 'line-clamp-5'}>
+                            {passages.description ?? i.description}
                           </p>
-                          {long && (
+                          {long && !summaryHit && (
                             <button aria-expanded={expanded} onClick={() => expand(!expanded)}>
                               {expanded ? tr('Свернуть описание') : tr('Раскрыть описание')}
                             </button>
                           )}
                         </div>
                       )}
-                      {text.trim() && <CardMarkdown text={text} />}
+                      {text.trim() && passages.body}
                     </>
                   )}
                 </div>
@@ -502,6 +516,8 @@ function LoadedDetail({
                     body={raw}
                     tasks={tasks}
                     links={links}
+                    highlights={passages.lines}
+                    currentLine={passages.current?.line}
                     fresh={fresh}
                     disabled={saving || blocked}
                     draft={extra}
@@ -680,4 +696,5 @@ function LoadedDetail({
       </ContextActions>
     </Modal>
   )
+  return <PassageIndex.Provider value={passages.index}>{dialog}</PassageIndex.Provider>
 }

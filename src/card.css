@@ -710,3 +710,98 @@
     max-height: 145px;
   }
 }
+
+.card-passages {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 4px;
+  min-height: 42px;
+  padding: 4px 12px 4px var(--pad);
+  border-bottom: 1px solid var(--border);
+  color: var(--muted-foreground);
+  font-size: 13px;
+  background: color-mix(in srgb, var(--muted) 40%, var(--background));
+  outline: none;
+}
+.card-passages > svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin-right: 5px;
+}
+.card-passages:focus-visible > svg {
+  color: var(--bright);
+}
+.passage-context {
+  display: flex;
+  padding: 1px;
+}
+.passage-context > span:first-child {
+  min-width: 0;
+  max-width: 32%;
+  overflow: hidden;
+  display: flex;
+  justify-content: flex-end;
+}
+.passage-context mark {
+  flex: none;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.passage-query {
+  flex: 1;
+  font-weight: 500;
+  color: var(--foreground);
+}
+.passage-position {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  max-width: 48%;
+  margin: 0 6px;
+  font-size: 12px;
+}
+.passage-count {
+  flex: none;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: var(--foreground);
+}
+.card-passages button {
+  flex: none;
+}
+.detail-shell mark {
+  color: inherit;
+  background: #fff0b9;
+  border-radius: 3px;
+  box-decoration-break: clone;
+}
+.dark .detail-shell mark {
+  background: #66542a;
+}
+.detail-shell mark[data-active] {
+  background: #ffce63;
+  color: #382200;
+  box-shadow: 0 0 0 1px #e6a31c;
+}
+.detail-shell .resource-info strong:has(mark[data-active]) {
+  display: block;
+}
+@media (max-width: 755px) {
+  .card-passages {
+    padding-right: 7px;
+    gap: 2px;
+  }
+  .passage-position {
+    gap: 7px;
+    margin-inline: 5px;
+  }
+}
+@media (forced-colors: active) {
+  .detail-shell mark[data-active] {
+    outline: 2px solid Highlight;
+  }
+}

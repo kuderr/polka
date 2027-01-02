@@ -52,6 +52,7 @@ In order of priority, protect the data, minimize the number of actions, keep the
 ### Notes, tasks and links
 
 - Keep the note as editable Markdown text. Provide formatting controls, list continuation and a preview that never executes embedded HTML. Within the editor, `Ctrl+B`, `Ctrl+I` and `Ctrl+K` format bold, italic and link text. Use `⌘` on Mac.
+- Open a search result at the first matching passage, including text beyond the shelf excerpt. Highlight the rendered text, identify the field and let the reader step through repeated matches. Keep the original Markdown intact. Return to the same result, query, selection and keyboard focus when the card closes.
 - Show checklist lines as **Tasks** and standalone public links and image URLs under **Links**. Adding, toggling or removing an entry changes the corresponding text. Save these actions immediately in reading mode and keep them in the draft during editing. Warn before closing a changed draft. Reject stale edits and leave the text available to copy.
 - **Tidy up** previews proposed changes line by line. Apply only checked suggestions to the draft. Keep the original sentence when extracting a link and skip fenced code.
 - For local desktop libraries with folder sync off, keep up to four recovery copies of unsaved card edits on the device. Store only changed title, URL and note fields. Skip oversized edits and detected secrets. Offer **Restore** or **Delete** only for the same library and card revision within seven days. Restore into the editor and wait for **Save** before writing to the library.
