@@ -143,10 +143,12 @@ On a Mac, use `⌘` in place of `Ctrl` and `Option` in place of `Alt`. Polka use
 | Action | Desktop app | Web app |
 | --- | --- | --- |
 | Open **Add** | `Ctrl+N` | `Shift+N` |
-| Shelf | `Ctrl+1` | `Shift+G` |
-| List | `Ctrl+2` | `Shift+L` |
-| Board | `Ctrl+3` | `Shift+B` |
-| Gallery | `Ctrl+4` | `Shift+I` |
+| Go to a [tab](TABS.md) by position | `Ctrl+1` to `Ctrl+8` | Select the tab |
+| Go to the last tab | `Ctrl+9` | Select the last tab |
+| Shelf | `Alt+1` | `Shift+G` |
+| List | `Alt+2` | `Shift+L` |
+| Board | `Alt+3` | `Shift+B` |
+| Gallery | `Alt+4` | `Shift+I` |
 | Show or hide the [Reference window](REFERENCE.md) | `Alt+Shift+R` if available while Polka is running | Desktop only |
 | Open **Quick capture** from another app | `Ctrl+Shift+Space` while Polka is running | Desktop only |
 

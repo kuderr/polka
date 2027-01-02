@@ -105,7 +105,7 @@ try {
   assert.deepEqual(await names(), [])
   assert.ok(
     await page.evaluate(() =>
-      ['KeyT', 'KeyW', 'KeyT'].every((code, i) =>
+      ['KeyT', 'KeyW', 'KeyT', 'Digit1', 'Digit8', 'Digit9'].every((code, i) =>
         document.dispatchEvent(
           new KeyboardEvent('keydown', {
             code,
@@ -141,6 +141,19 @@ try {
   await input.fill('Схема света')
   await input.press('Enter')
   await active('a')
+  assert.equal(await tabs.and(page.locator('[aria-keyshortcuts]')).count(), 0)
+  assert.ok(
+    await page.evaluate(() =>
+      document.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          code: 'Digit1',
+          bubbles: true,
+          cancelable: true,
+          [/Mac/.test(navigator.platform) ? 'metaKey' : 'ctrlKey']: true,
+        })
+      )
+    )
+  )
   await button('Увеличить').click()
   await tab('Референсы').click()
   await card(ids.at(-1))

@@ -10,6 +10,8 @@ import {
   resolveShortcut,
   shortcutGroups,
   tabCommand,
+  tabIndex,
+  tabNumbers,
 } from '../src/shortcuts.ts'
 
 const additions = {
@@ -189,6 +191,52 @@ test('Window tab commands respect IME, existing native bindings and browser rese
         assert.equal(tabCommand({ ...press, ...flags }, true, apple), undefined)
     }
   }
+})
+
+test('Desktop digits address tabs by physical position, leaving Alt for views', () => {
+  const keys = defaults(true)
+  assert.deepEqual(
+    [keys.grid, keys.list, keys.board, keys.gallery],
+    ['Alt+Digit1', 'Alt+Digit2', 'Alt+Digit3', 'Alt+Digit4']
+  )
+  assert.deepEqual(tabNumbers(keys), [1, 2, 3, 4, 5, 6, 7, 8, 9])
+  assert.equal(tabIndex(8, 12), 7)
+  assert.equal(tabIndex(9, 12), 11)
+  assert.equal(tabIndex(9, 2), 1)
+  for (const apple of [true, false]) {
+    const mod = apple ? { metaKey: true } : { ctrlKey: true }
+    for (let digit = 1; digit <= 9; digit++) {
+      const event = { ...mod, code: 'Digit' + digit, key: '&' }
+      assert.equal(tabCommand(event, true, apple), digit)
+      assert.equal(tabCommand(event, false, apple), undefined)
+      assert.equal(bindingIssue('search', codeFor(event, apple), keys, '', true)?.issue, 'tab')
+      for (const flags of [
+        { code: 'Digit0' },
+        { code: 'Numpad' + digit },
+        { repeat: true },
+        { isComposing: true },
+        { keyCode: 229 },
+        { key: 'Dead' },
+        { defaultPrevented: true },
+        { ctrlKey: true, metaKey: true },
+        { altKey: true },
+        { shiftKey: true },
+        { getModifierState: () => true },
+      ])
+        assert.equal(tabCommand({ ...event, ...flags }, true, apple), undefined)
+    }
+  }
+})
+
+test('Explicit bindings keep priority over both tab and view defaults', () => {
+  const old = { grid: 'Mod+Digit2', list: '', nextItem: 'Mod+Digit9', search: 'Alt+Digit3' }
+  const keys = decodeBindings(JSON.stringify(old), true)
+  assert.deepEqual(keys, { ...defaults(true), ...old, board: '' })
+  assert.deepEqual(tabNumbers(keys), [1, 3, 4, 5, 6, 7, 8])
+  assert.equal(bindingIssue('grid', keys.grid, keys, '', true), undefined)
+  assert.deepEqual(bindingIssue('search', 'Mod+Digit2', keys, '', true), { issue: 'conflict', other: 'grid' })
+  assert.equal(bindingIssue('grid', 'Mod+Digit3', keys, '', true)?.issue, 'tab')
+  assert.equal(bindingIssue('board', 'Alt+Digit3', keys, '', true)?.other, 'search')
 })
 
 test('The fixed details hint respects earlier card commands assigned to I', () => {

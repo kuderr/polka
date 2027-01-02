@@ -76,7 +76,7 @@ Du kannst für jeden Ordner festlegen, ob Einträge aus Unterordnern erscheinen.
 - Wähle im Menü einer Karte **Verwendet in**. Von dort gelangst du zu ihrem Ordner, zum passenden Lernschritt oder zu ihrer Position auf einem Board.
 - Mit **Als Markdown kopieren** im Ordner- oder Listenmenü kopierst du Titel und Links. Bei Lernlisten werden die Kontrollkästchen samt aktuellem Stand übernommen, bei Notizen und Dateien nur die Titel. Mit `Shift+M` kopierst du die ausgewählten Karten.
 - Solange Polka läuft, öffnest du die **Schnelleingabe** mit `Ctrl+Shift+Space` aus jeder App. Starte eine fünfminütige Sitzung, um mehrere Links aus der Zwischenablage zu sammeln. Prüfe sie vor dem Speichern.
-- Mit `Ctrl+K` öffnest du die **Suche**. `Ctrl+B` blendet die Seitenleiste ein oder aus. In der Desktop-App öffnet `Ctrl+1` das Regal, `Ctrl+2` die Liste, `Ctrl+3` das Board und `Ctrl+4` die Galerie. Unter macOS übernimmt `⌘` die Funktion von `Ctrl`. Unter **Einstellungen → Tastenkürzel** kannst du die Tasten neu belegen.
+- Mit `Ctrl+K` öffnest du die **Suche**. `Ctrl+B` blendet die Seitenleiste ein oder aus. In der Desktop-App wechselst du mit `Ctrl+1` bis `Ctrl+8` zum jeweiligen Tab und mit `Ctrl+9` zum letzten Tab. `Alt+1` öffnet das Regal, `Alt+2` die Liste, `Alt+3` das Board und `Alt+4` die Galerie. Unter macOS verwendest du `⌘` statt `Ctrl` und `⌥` statt `Alt`. Unter **Einstellungen → Tastenkürzel** kannst du die Kürzel für die Ansichten ändern.
 - Unter **Einstellungen → Allgemein → Design** kannst du **Hell** oder **Dunkel** wählen. Mit **System** übernimmt Polka die Einstellung deines Geräts.
 
 ### Chrome und Edge

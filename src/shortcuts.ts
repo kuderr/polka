@@ -10,9 +10,9 @@ export function defaults(desktop: boolean) {
     search: 'Mod+KeyK',
     sidebar: 'Mod+KeyB',
     settings: 'Mod+Comma',
-    grid: desktop ? 'Mod+Digit1' : 'Shift+KeyG',
-    list: desktop ? 'Mod+Digit2' : 'Shift+KeyL',
-    board: desktop ? 'Mod+Digit3' : 'Shift+KeyB',
+    grid: desktop ? 'Alt+Digit1' : 'Shift+KeyG',
+    list: desktop ? 'Alt+Digit2' : 'Shift+KeyL',
+    board: desktop ? 'Alt+Digit3' : 'Shift+KeyB',
     save: 'Mod+Enter',
     selectAll: 'Mod+KeyA',
     markdown: 'Shift+KeyM',
@@ -35,7 +35,7 @@ export function defaults(desktop: boolean) {
     zoomIn: 'Equal',
     zoomOut: 'Minus',
     resetZoom: 'Digit0',
-    gallery: desktop ? 'Mod+Digit4' : 'Shift+KeyI',
+    gallery: desktop ? 'Alt+Digit4' : 'Shift+KeyI',
     inbox: 'Shift+KeyU',
     nextItem: 'KeyJ',
     previousItem: 'KeyK',
@@ -70,7 +70,7 @@ export function cardInfoKey(keys: Bindings, canSelect = true) {
 export type Shortcut = keyof Bindings
 export type GlobalId = 'quick' | 'reference'
 export type BindingId = Shortcut | GlobalId
-export type BindingIssue = 'unsupported' | 'modifier' | 'global' | 'reserved' | 'conflict'
+export type BindingIssue = 'unsupported' | 'modifier' | 'global' | 'reserved' | 'conflict' | 'tab'
 type Problem = { issue: BindingIssue; other?: BindingId }
 type Press = Pick<KeyboardEvent, 'code' | 'ctrlKey' | 'altKey' | 'metaKey' | 'shiftKey'>
 const desktop = isTauri()
@@ -78,7 +78,7 @@ const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator
 export const standard = defaults(desktop)
 export const actions = Object.keys(standard) as Shortcut[]
 export const shortcutGroups = {
-  navigation: ['add', 'newTab', 'search', 'sidebar', 'settings', 'inbox', 'grid', 'list', 'gallery', 'board'],
+  navigation: ['add', 'newTab', 'search', 'sidebar', 'settings', 'inbox', 'grid', 'list', 'board', 'gallery'],
   shelf: ['openItem', 'shelfSelect', 'nextItem', 'previousItem', 'shelfMove', 'shelfToday'],
   card: ['zenCard', 'editCard', 'save'],
   shared: ['tags', 'markdown', 'markDone', 'selectAll', 'remove', 'undo', 'redo'],
@@ -196,6 +196,7 @@ const protectedKeys = new Set([
   'F11',
   'F12',
 ])
+const numberedTab = /^Mod\+Digit([1-9])$/
 const browserKeys =
   /^(?:Mod\+(?:Digit[0-9]|Key[HLNOPTU]|Minus|Equal|Shift\+Key[BCIJNPT])|Alt\+Key[DF]|F[136])$/
 function reserved(key: string, native: boolean) {
@@ -242,6 +243,9 @@ export function bindingIssue(
     const other = taken.get(candidate)
     if (other && other !== id) return { issue: 'conflict', other }
   }
+  // Keep old explicit assignments valid when loading the whole map. New
+  // assignments cannot silently take a position away from the tab strip.
+  if (native && !global && numberedTab.test(key) && keys[id] !== key) return { issue: 'tab' }
   // Keep the card's fixed details key and system undo/redo available
   // even when the corresponding shelf and board shortcuts are remapped.
   if (id === 'zenCard' && (key === 'KeyI' || /^(?:Mod|Ctrl)\+(?:KeyY|(?:Shift\+)?KeyZ)$/.test(key)))
@@ -349,6 +353,14 @@ export function resolveShortcut(e: KeyboardEvent, context?: 'boardSearch' | 'set
   if (e.repeat && id !== 'zoomIn' && id !== 'zoomOut' && id !== 'nextItem' && id !== 'previousItem') return
   return id
 }
+export const tabModifier = mac ? 'Meta' : 'Control'
+export function tabNumbers(keys: Bindings) {
+  const taken = new Set(Object.values(keys))
+  return [1, 2, 3, 4, 5, 6, 7, 8, 9].filter((n) => !taken.has('Mod+Digit' + n))
+}
+export function tabIndex(digit: number, count: number) {
+  return (digit === 9 ? count : digit) - 1
+}
 // The native window owns close/reopen. Keep both chords reserved even
 // while recording. A pre-existing Mod+T assignment overrides New Tab.
 export function tabCommand(e: KeyboardEvent, native = desktop, apple = mac) {
@@ -357,6 +369,8 @@ export function tabCommand(e: KeyboardEvent, native = desktop, apple = mac) {
     const key = codeFor(e, apple)
     if (key === 'Mod+KeyW') return 'close'
     if (key === 'Mod+Shift+KeyT') return 'restore'
+    const digit = numberedTab.exec(key)
+    if (digit && !byCode.has(key)) return Number(digit[1])
   }
   if (resolveShortcut(e) === 'newTab') return 'new'
 }
