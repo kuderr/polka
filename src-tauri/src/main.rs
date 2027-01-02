@@ -37,6 +37,9 @@ struct Local {
     files: String,
     launcher: String,
     tray: bool,
+    #[cfg(target_os = "macos")]
+    #[serde(rename = "imageText")]
+    image_text: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     profile: Option<String>,
 }
@@ -87,6 +90,32 @@ fn set_language(
 #[tauri::command]
 fn bootstrap(state: tauri::State<'_, Local>) -> Local {
     state.inner().clone()
+}
+
+#[cfg(target_os = "macos")]
+#[tauri::command]
+async fn recognize_image(
+    window: tauri::WebviewWindow,
+    library: tauri::State<'_, polka_core::store::Shared>,
+    generation: String,
+    id: i64,
+    original: String,
+) -> Result<Vec<polka_core::screenshot_text::Word>, &'static str> {
+    if !main_origin(window.label(), &window.url().map_err(|_| "unavailable")?) {
+        return Err("unavailable");
+    }
+    // The viewer may overlap a background request. Decode one original at
+    // a time and keep both the UI thread and the library writer free.
+    static SLOT: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(1);
+    let permit = SLOT.acquire().await.map_err(|_| "unavailable")?;
+    let db = library.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let _permit = permit;
+        polka_core::screenshot_text::recognize(&db, &generation, id, &original)
+            .map_err(|_| "unavailable")
+    })
+    .await
+    .map_err(|_| "unavailable")?
 }
 
 fn approve_extension(app: &tauri::AppHandle, code: &str) -> bool {
@@ -344,6 +373,8 @@ fn main() {
             share_commands::share_inspect_folder,
             share_commands::share_import_folder,
             snapshot_commands::snapshots,
+            #[cfg(target_os = "macos")]
+            recognize_image,
             open_files_folder,
             extension_folder,
             quit,
@@ -419,6 +450,8 @@ fn main() {
                     .to_string(),
                 launcher: std::env::current_exe()?.display().to_string(),
                 tray: tray.is_ok(),
+                #[cfg(target_os = "macos")]
+                image_text: polka_core::screenshot_text::available(),
                 profile: if std::env::var_os("POLKA_DATA").is_some() {
                     Some(std::path::absolute(&lib.root)?.display().to_string())
                 } else {

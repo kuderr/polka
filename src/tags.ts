@@ -1,4 +1,4 @@
-import { filterItems, type BodyHits, type Item, type Library, type Tag } from './model.ts'
+import { filterItems, type BodyHits, type ImageTexts, type Item, type Library, type Tag } from './model.ts'
 
 export type TagChoice = { ids: number[]; names: string[] }
 export type TagFilter = { mode: 'any' | 'all' | 'untagged'; ids: number[] }
@@ -110,12 +110,13 @@ export function filterByTagQuery(
   items: Item[],
   query: string,
   lib: Pick<Library, 'tags' | 'folders'>,
-  bodies?: BodyHits
+  bodies?: BodyHits,
+  images?: ImageTexts
 ) {
   const { text, missing, ids } = parseTagQuery(query, lib.tags)
   if (missing) return []
   const matches = ids.length ? items.filter(matchTags({ mode: 'all', ids }, lib.tags)) : items
-  return text ? filterItems(matches, text, lib.folders, bodies) : matches
+  return text ? filterItems(matches, text, lib.folders, bodies, images) : matches
 }
 
 export function countTags(items: readonly Item[], tags?: readonly Tag[]) {

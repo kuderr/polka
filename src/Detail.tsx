@@ -66,6 +66,7 @@ type DetailProps = {
   open: (id: number) => void
   back?: () => void
   anchor?: CardAnchor
+  imageQuery?: string
 }
 type Removal = { kind: 'task' | 'link'; before: string; after: string; updated: number }
 export function Detail(props: DetailProps) {
@@ -118,6 +119,7 @@ function LoadedDetail({
   open,
   back,
   anchor,
+  imageQuery,
   pin,
   undo,
   remember,
@@ -135,7 +137,7 @@ function LoadedDetail({
   const [version, setVersion] = useState(i.updated)
   const [editing, edit] = useState(false),
     [saving, busy] = useState(false),
-    [large, zoom] = useState(false)
+    [large, zoom] = useState(!!imageQuery)
   const id = i.id,
     up = useRef<HTMLInputElement>(null)
   const [extra, setExtra] = useState<SideDraft>()
@@ -288,7 +290,17 @@ function LoadedDetail({
   const inPlan = s.lib.steps.some((st) => st.item === id && st.plan === 1)
   const flag = s.lib.folders.find((f) => f.id === i.folder)
   if (reading && type) return <Reader item={i} api={s.api} close={() => read(false)} download={download} />
-  if (large) return <ImageViewer key={i.cover} api={s.api} item={i} close={close} />
+  if (large)
+    return (
+      <ImageViewer
+        key={i.originalCover || i.attachment || i.cover}
+        api={s.api}
+        item={i}
+        close={close}
+        imageQuery={imageQuery}
+        imageText={s.imageText}
+      />
+    )
   const editAction = {
     name: i.body ? tr('Изменить') : tr('Добавить заметку'),
     icon: <PenLine />,

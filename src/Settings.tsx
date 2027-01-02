@@ -32,6 +32,7 @@ import { ModalVisible, IconButton } from './ui'
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { AgentConnection } from './AgentConnection'
 import { FolderSettings } from './FolderSettings'
+import { ImageTextSettings } from './imageText/ImageTextSettings'
 import { LanguageSelect } from './Language'
 import './settings.css'
 import { ShortcutSettings, ExtensionShortcuts } from './ShortcutSettings'
@@ -397,6 +398,7 @@ export function Settings({ s, close }: { s: Store; close: () => void }) {
                 <>
                   <TagSettings s={s} key={lib.generation ?? lib.identity} />
                   {localLibrary?.root && <FolderSettings />}
+                  {localLibrary && s.imageText && <ImageTextSettings index={s.imageText} />}
                   <section>
                     <h3>
                       {remote ? tr('Общий сервер') : native ? tr('На этом компьютере') : tr('Веб-версия')}

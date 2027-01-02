@@ -23,10 +23,11 @@ path = "src/lib.rs"
 [features]
 default = ["desktop"]
 server = []
-desktop = ["dep:tauri", "dep:tauri-build", "dep:tauri-plugin-global-shortcut", "dep:tauri-plugin-clipboard-manager", "dep:tauri-plugin-dialog", "dep:tauri-plugin-opener", "dep:tauri-plugin-single-instance", "dep:tauri-plugin-window-state", "dep:objc2", "dep:objc2-app-kit"]
+desktop = ["dep:tauri", "dep:tauri-build", "dep:tauri-plugin-global-shortcut", "dep:tauri-plugin-clipboard-manager", "dep:tauri-plugin-dialog", "dep:tauri-plugin-opener", "dep:tauri-plugin-single-instance", "dep:tauri-plugin-window-state", "dep:objc2", "dep:objc2-app-kit", "dep:cc"]
 
 [build-dependencies]
 tauri-build = { version = "2", optional = true , features = [] }
+cc = { version = "1", optional = true }
 
 [dependencies]
 unicode-normalization = "0.1"

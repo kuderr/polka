@@ -109,6 +109,7 @@ function Panels({ s, show, panel: p, shelf }: Props) {
       <Detail
         key={`${lib.generation ?? lib.identity}-${it.id}`}
         item={it}
+        imageQuery={shelf.imageHits?.get(it.id)}
         anchor={p.anchor}
         s={s}
         show={show}

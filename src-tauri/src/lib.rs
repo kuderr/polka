@@ -12,6 +12,8 @@ pub mod metadata;
 pub mod pairing;
 pub mod recovery;
 mod related;
+#[cfg(all(feature = "desktop", target_os = "macos"))]
+pub mod screenshot_text;
 mod shelf_images;
 pub mod snapshots;
 pub mod store;

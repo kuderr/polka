@@ -35,6 +35,12 @@ Choose **Shelf** for a grid, **Gallery** for uncropped previews in their origina
 
 Drag one or more cards onto a folder in the sidebar to move them, or onto a study list to add steps. To arrange cards by hand, clear the search and type filter. Your first move switches the sort order to **Custom order**. Rearranging the cards in **Folders and items** keeps nested cards in their existing positions.
 
+### Find words inside a saved image
+
+The [development build](SCREENSHOT_TEXT.md) offers local English and Russian text recognition on macOS 13 or later. Open a saved PNG or JPEG at full size and choose **Find text**. Type a label like `Multiply`. Use `Enter` and `Shift+Enter` to move between matches and **Zoom in** to center the current one. Press `Escape` to close the search.
+
+To include images in shelf results, turn on **Settings → Library → Search text in screenshots**. A result marked **In image** opens at the matching label. This checks up to 100 recent cards with images or uploaded covers. Switch it off or quit Polka to clear the in-memory index.
+
 ## Notes, tasks and links
 
 Open a card to visit its source, view a cover at full size or read a PDF or text file. Audio and video playback depends on your device’s codecs.

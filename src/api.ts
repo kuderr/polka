@@ -4,6 +4,7 @@ import type { Destination, Item, Library, Outcome } from './model'
 import { webURL } from './model'
 import { shareApi, shareError } from './share/api'
 import { decodeCatalog, type CatalogResponse } from './catalogRows'
+import type { Word } from './imageText/regions'
 
 export const native = isTauri()
 export const quickMode = native && new URLSearchParams(location.search).has('capture')
@@ -15,6 +16,7 @@ type Connection = {
   launcher?: string
   tray?: boolean
   profile?: string
+  imageText?: boolean
 }
 export type Api = ReturnType<typeof client>
 const keyName = 'polka.key.1'
@@ -55,7 +57,7 @@ export async function switchServer(conn: Connection | null) {
 export async function connect() {
   if (native) {
     const remote = readRemote()
-    return client(remote ?? (await invoke<Connection>('bootstrap')))
+    return client(remote ? { ...remote, imageText: false } : await invoke<Connection>('bootstrap'))
   }
   const fragment = new URLSearchParams(location.hash.slice(1))
   const pass = fragment.get('pass')
@@ -212,6 +214,10 @@ export function client(conn: Connection, generation?: string) {
   return {
     conn,
     rpc,
+    recognizeImage:
+      native && !quickMode && conn.root && conn.imageText && generation
+        ? (id: number, original: string) => invoke<Word[]>('recognize_image', { generation, id, original })
+        : undefined,
     share: shareApi(request, generation, native && !!conn.root),
     async fullItem(item: Item, signal?: AbortSignal): Promise<Item> {
       if (!item.bodyPartial) return item

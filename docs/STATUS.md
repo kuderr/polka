@@ -1,5 +1,11 @@
 # Polka verification
 
+## Screenshot search in development
+
+The local macOS arm64 desktop and server builds, 196 core tests, two native image tests, 12 desktop tests and Clippy passed. Apple Vision located all 56 generated English and Russian [word regions](SCREENSHOT_TEXT.md#measurements) and returned no words for the empty graph.
+
+Chromium, Firefox and WebKit used an isolated server and a test bridge for image search. Checks covered repeated words, zoom and resize, a delayed read during edits, replacing a cover, trash and restore, switching libraries and clearing the index. The exported ZIP stayed byte-for-byte identical. The desktop executable in MCP mode returned the same search results and counts with recognition on or off, and denied access after revocation. These checks did not launch the packaged desktop UI or test other operating systems.
+
 ## Polka 1.6.0
 
 The macOS arm64 checks used disposable libraries and test profiles. The production frontend, server and desktop builds passed. The test run covered 194 JavaScript tests, 290 Rust library tests, 12 desktop tests, and a separate Git round trip for unpacked exports. Both Clippy targets passed. The desktop suite leaves the public installer download check to release verification.

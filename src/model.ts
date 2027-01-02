@@ -318,7 +318,14 @@ function searchable(item: Item) {
   return text
 }
 export type BodyHits = ReadonlyMap<number, ReadonlySet<string>>
-export function filterItems(items: Item[], query: string, folders: Folder[], bodies?: BodyHits) {
+export type ImageTexts = ReadonlyMap<number, { text: string }>
+export function filterItems(
+  items: Item[],
+  query: string,
+  folders: Folder[],
+  bodies?: BodyHits,
+  images?: ImageTexts
+) {
   const q = alias(query.trim()).split(/\s+/).filter(Boolean)
   if (!q.length) return items
   clearTimeout(searchExpiry)
@@ -348,7 +355,8 @@ export function filterItems(items: Item[], query: string, folders: Folder[], bod
       if (
         !text.includes(word) &&
         !folder.includes(word) &&
-        !(it.bodyPartial && bodies?.get(it.id)?.has(word))
+        !(it.bodyPartial && bodies?.get(it.id)?.has(word)) &&
+        !images?.get(it.id)?.text.includes(word)
       )
         return false
     return true

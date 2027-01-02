@@ -60,6 +60,7 @@ In order of priority, protect the data, minimize the number of actions, keep the
 ### Shelf and navigation
 
 - Request smaller covers only for grid and list tiles that fit at the display's pixel density. Upgrade the image if a tile grows. Preserve the usual image for gallery layout, boards, detail, downloads and backups.
+- **[Screenshot search](docs/SCREENSHOT_TEXT.md).** On a supported local Mac, recognize English and Russian labels on demand in the image viewer. A separate opt-in brings recent images into shelf search for this session. Keep saving independent of recognition, distinguish image-only hits and let people navigate, magnify and clear them. Keep derived text and coordinates out of the library, transfers and MCP.
 
 - Give projects and settings separate controls. The left sidebar contains a tree of folders, subfolders, boards and study lists. Provide a toggle button, `Ctrl+B` or `⌘B`, a resize handle, tree search and a compact slide-out version.
 - Move boards and folders by dragging them within the sidebar. Provide the same choices through menus. Keep board identity, progress, links, history and card locations intact. Reject cycles and stale moves.

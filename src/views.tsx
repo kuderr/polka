@@ -29,6 +29,7 @@ import {
   LoaderCircle,
   PenLine,
   Plus,
+  ScanText,
   Search,
   SquareCheck,
   Tags,
@@ -322,6 +323,12 @@ function Card({
 }: Props & { i: Item; list: boolean; controls: Controls; box?: CSSProperties }) {
   const { shelf, keyboard, forget, over, drop } = controls
   const photo = shelf.mode === 'gallery' && imageOnly(i)
+  const imageLabel = shelf.imageHits?.has(i.id) && (
+    <span className="on-image" id={'card-image-' + i.id}>
+      <ScanText className="size-3.5 shrink-0" />
+      {tr('На снимке')}
+    </span>
+  )
   const id = i.id,
     selected = s.selected.has(id),
     ids = selected && s.selected.size > 1 ? controls.group : [id]
@@ -474,13 +481,14 @@ function Card({
       >
         <Preview api={s.api} it={i} small={list} adaptive={shelf.mode !== 'gallery'} />
         {photo && !!i.tagIds?.length && <TagSummary item={i} tags={s.lib.tags} />}
+        {photo && imageLabel}
         {!photo && (
           <span className="caption">
             <span className="mat-title" id={'card-title-' + id}>
               {i.title}
             </span>
             <span className="mat-source" id={'card-source-' + id}>
-              <span>{source(i)}</span>
+              {imageLabel || <span>{source(i)}</span>}
               {!!i.tagIds?.length && <TagSummary item={i} tags={s.lib.tags} />}
             </span>
           </span>
@@ -506,7 +514,7 @@ function Card({
           className="material-body"
           aria-label={photo ? i.title || i.filename || tr('Изображение') : undefined}
           aria-labelledby={photo ? undefined : 'card-title-' + id}
-          aria-describedby={photo ? undefined : 'card-source-' + id}
+          aria-describedby={photo ? (imageLabel ? 'card-image-' + id : undefined) : 'card-source-' + id}
           title={i.title}
           onKeyDown={(e) => keyboard(e, id)}
           onClick={(e) => {
@@ -690,9 +698,17 @@ export function Grid({ s, show, shelf, layout }: Props & { shelf: Shelf; layout:
   )
   const visible = useMemo(() => (viewport ? items.slice(start, end) : items), [items, start, end, !!viewport])
   const empty = !items.length
+  const index = !shelf.isTrash && s.query ? s.imageText : undefined
+  const processed = index?.scans?.size ?? 0
   return (
     <>
-      {empty && shelf.hasTagFilter ? (
+      {index && processed < index.total ? (
+        <p role="status" className="muted flex items-center gap-2 pb-3 tabular-nums">
+          <ScanText className="size-4" />
+          {tr('Распознаём на этом Mac…')}{' '}
+          {tr('Обработано {count} из {total}', { count: processed, total: index.total })}
+        </p>
+      ) : empty && shelf.hasTagFilter ? (
         <div className="empty small-empty">
           <h2>{tr('Ничего не найдено')}</h2>
           <Button variant="outline" onClick={() => shelf.filterTags(noTagFilter)}>

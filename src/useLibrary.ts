@@ -27,6 +27,7 @@ import {
 import { Collector, initialSession, type Draft, isFile } from './collect'
 import { resumeOrder } from './shelfOrder'
 import { LibraryActivity, watchLibrary } from './watchLibrary'
+import { useImageText } from './imageText/useImageText'
 import type { Startup } from './prefetch'
 import type { ShareTarget } from './share/actions'
 import type { BoardDocument } from './board/document'
@@ -71,6 +72,7 @@ export function useLibrary(
     [connection, generation]
   )
   const [sharing, share] = useState<ShareTarget>()
+  const imageText = useImageText(paused ? undefined : api?.recognizeImage, lib.items, activity)
   useEffect(() => {
     if (sharing && sharing.api !== api) share(undefined)
   }, [api, sharing])
@@ -477,6 +479,7 @@ export function useLibrary(
   )
   return {
     api: api!,
+    imageText,
     activity,
     error: translatedError(error),
     offline,

@@ -1,5 +1,6 @@
 import { shelfSearch } from './shelfSearch'
 import { useBodyQuery } from './useBodyQuery'
+import { imageMatches } from './imageText/regions'
 import { tr, language } from './i18n.ts'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
@@ -178,6 +179,7 @@ export function useShelf(s: Store) {
   )
   const locale = language()
   const searching = !!query
+  const images = searching && !isTrash ? s.imageText?.scans : undefined
   const matching = useMemo(() => {
     if (nonCardTrash || (p.type === 'plan' && !searching)) return () => []
     const available = () =>
@@ -187,7 +189,7 @@ export function useShelf(s: Store) {
           (onBoard || !kind || i.kind === kind) &&
           ((!scoped && searching) || p.type !== 'inbox' || !i.folder)
       )
-    return searching ? shelfSearch(available(), { folders: lib.folders, tags: lib.tags }) : available
+    return searching ? shelfSearch(available(), { folders: lib.folders, tags: lib.tags }, images) : available
   }, [
     source,
     lib.items,
@@ -201,6 +203,7 @@ export function useShelf(s: Store) {
     onBoard,
     nonCardTrash,
     scoped,
+    images,
   ])
   const { candidates, grid } = useMemo(() => {
     const candidates = matching(query, bodyQuery.hits)
@@ -208,6 +211,10 @@ export function useShelf(s: Store) {
     // ordered sorts in place. Keep that array local so a new sort also updates virtual rows and keyboard order.
     return { candidates, grid: ordered(matches, sort, order) }
   }, [matching, query, bodyQuery.hits, lib.tags, onBoard, locale, tagFilter, hasTagFilter, sort, order])
+  const imageHits = useMemo(
+    () => imageMatches(grid, query, lib, images, bodyQuery.hits),
+    [grid, query, lib, images, bodyQuery.hits]
+  )
   function filterTags(filter: TagFilter) {
     // A hidden selection cannot be acted on. Bring it back when the filter
     // clears, unless another selection or navigation has taken its place.
@@ -392,6 +399,7 @@ export function useShelf(s: Store) {
   }
   return {
     grid,
+    imageHits,
     searchPending: bodyQuery.pending,
     searchError: bodyQuery.error,
     retrySearch: bodyQuery.retry,
