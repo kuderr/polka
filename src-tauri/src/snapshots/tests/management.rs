@@ -39,19 +39,23 @@ async fn ordinary_desktop_starts_private_backups_without_webview_and_honors_disc
     assert_eq!(initial["canDelete"], false);
     let expected = dir.path().join(FOLDER).join(identity(&m.lib)?);
     assert!(expected.is_dir());
+    let versions = expected.join("versions");
     let worker = tokio::spawn(m.clone().watch());
     tokio::time::timeout(Duration::from_secs(10), async {
-        // The success receipt is durable before rotation releases the worker
-        // lease. Wait for both, then stop the actual background task.
-        while Profile::load(&m.lib, false).unwrap().verified.is_none()
+        // Wait for the worker to start writing before probing its lease. It
+        // uses try_lock too. Reading the profile during its atomic replacement
+        // can open an unlinked file, which the managed directory rejects.
+        while fs::read_dir(&versions)?.next().transpose()?.is_none()
             || m.session.try_lock().is_err()
         {
             tokio::time::sleep(Duration::from_millis(10)).await;
         }
+        Ok::<_, std::io::Error>(())
     })
-    .await?;
+    .await??;
     worker.abort();
     let _ = worker.await;
+    assert!(Profile::load(&m.lib, false)?.verified.is_some());
     let current = status(&m)?;
     assert_eq!(current["copies"][0]["kind"], "scheduled");
     assert_eq!(current["copies"][0]["items"], 1);
