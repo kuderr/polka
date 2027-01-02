@@ -486,13 +486,23 @@ try {
   })
   assert.ok(scroll > 0)
   // Reflow after a non-wheel scroll must not reveal the first match again.
-  // Wait for the resized card to paint before opening its placement menu.
-  await page.setViewportSize({ width: 1280, height: 760 })
-  await page.evaluate(
-    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
-  )
-  assert.equal(await pane.evaluate((el) => el.scrollTop), scroll)
-  await page.setViewportSize({ width: 1280, height: 820 })
+  // WebKit may compensate for the changing 5vh padding by anchoring a
+  // visible line. Check that the same passage stays at the reading edge.
+  const readingLine = () =>
+    pane.evaluate((el) => {
+      const top = el.getBoundingClientRect().top
+      return [...el.querySelectorAll('mark')].findIndex((mark) => mark.getBoundingClientRect().top >= top)
+    })
+  const line = await readingLine()
+  assert.ok(line > 0)
+  for (const height of [760, 820]) {
+    await page.setViewportSize({ width: 1280, height })
+    await page.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+    )
+    assert.equal(await readingLine(), line)
+  }
+  const beforeMenu = await pane.evaluate((el) => el.scrollTop)
   async function fromDetail() {
     await ellipsis.click()
     await item(page, 'На доску').click()
@@ -504,7 +514,7 @@ try {
   await fromDetail()
   await row(destination).click()
   await focused(ellipsis)
-  assert.equal(await pane.evaluate((el) => el.scrollTop), scroll)
+  assert.equal(await pane.evaluate((el) => el.scrollTop), beforeMenu)
   assert.equal((await read(destination)).scene.nodes.at(-1).item, current)
   await button(detail, 'Отменить').click()
   await button(detail, 'Показать').waitFor({ state: 'hidden' })
