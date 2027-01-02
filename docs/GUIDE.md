@@ -29,11 +29,21 @@ Windows builds have no publisher signature. The macOS build has an ad hoc signat
 
 ## Folders and gallery
 
-Open a project with subfolders and choose **Folder view**. **Include items in subfolders** shows cards from the entire branch. **Folders and items** shows the immediate subfolders and the cards saved directly here. Polka remembers this choice for each folder on this device. A search covers the whole library. Clear it to return to the folder.
+Open a project with subfolders and choose **Folder view**. **Include items in subfolders** shows cards from the entire branch. **Folders and items** shows the immediate subfolders and the cards saved directly here. Polka remembers this choice for each folder on this device.
+
+Press `Ctrl+K` (`⌘K` on Mac) and type a few words. Plain text searches the entire library, including folder names. In a folder or Inbox, adding a tag like `#lighting` or using the tag filter starts a local search. Check **Search scope** beside your text. Choose **Entire library**, **This folder only** or **Include subfolders** to change where Polka looks. In Inbox you can switch between Inbox and the library. Your text and tags stay in place, and the number beside **Search** updates. Close search to return to your usual folder view. Search in Trash always stays in Trash.
 
 Choose **Shelf** for a grid, **Gallery** for uncropped previews in their original proportions or **List** for compact rows. Switching between these views keeps the folder and sort order and clears the selection. Use the view controls to resize cards or filter by type. In List, click a column heading to sort.
 
 Drag one or more cards onto a folder in the sidebar to move them, or onto a study list to add steps. To arrange cards by hand, clear the search and type filter. Your first move switches the sort order to **Custom order**. Rearranging the cards in **Folders and items** keeps nested cards in their existing positions.
+
+## Reading a PDF
+
+Open the card and choose **Open PDF**. Scroll through the document or select a thumbnail on the left. The strip scrolls independently, so you can look ahead without leaving the current page. **Page thumbnails** hides or reveals the strip. On narrow screens, open it with the same button and tap a page to return to reading.
+
+Click the page counter, enter a page number and press `Enter`. Press `Escape` to cancel. Use `←` and `→` to switch pages, `Home` or `End` for the first or last page, and `Page Up` or `Page Down` to scroll through a tall page. With focus in the thumbnail strip, `↑` and `↓` select adjacent pages.
+
+**Resume** reopens the file at your reading position and zoom. This device keeps up to 32 file positions per library, including playback times for local recordings. **Recent items → Clear history** removes those positions. Reading a file leaves your study plan unchanged.
 
 ## Notes, tasks and links
 

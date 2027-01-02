@@ -43,6 +43,7 @@ import { type ShelfView } from './shelf'
 import { dragKind } from './drag'
 import { ShelfOptions } from './ShelfOptions'
 import { TagSuggestions } from './TagControls'
+import { SearchScopeMenu, searchFieldLabel } from './SearchScopeMenu'
 import { FolderViewMenu } from './FolderViewMenu'
 import { FolderShelf } from './FolderShelf'
 import { SignIn } from './Settings'
@@ -129,7 +130,7 @@ function App({ initial }: { initial?: Startup }) {
   const shelf = useShelf(s)
   const resume = useResume(s, shelf, panel, show)
   useFolderSync(s, !!(drag || shelf.arranging || shelf.queued || (panel && panel.type !== 'settings')))
-  const { kind, pick, grid, isTrash, folder, onBoard } = shelf
+  const { kind, pick, grid, isTrash, folder, onBoard, showingResults } = shelf
   const wide = useWide()
   const [sidebar, setSidebar] = useState<boolean | undefined>(() =>
     localStorage.getItem('polka.sidebar') === null ? undefined : localStorage.getItem('polka.sidebar') === '1'
@@ -148,15 +149,28 @@ function App({ initial }: { initial?: Startup }) {
   useEffect(() => setMobile(false), [wide])
   const searchField = useRef<HTMLInputElement>(null)
   type SearchAction = 'focus' | 'open' | 'link'
-  const queuedSearch = useRef<{ query: string; action: SearchAction; api: typeof s.api }>(undefined)
+  const queuedSearch = useRef<{
+    query: string
+    scope: typeof shelf.searchScope
+    action: SearchAction
+    api: typeof s.api
+  }>(undefined)
   function actOnResult(action: SearchAction) {
     if (shelf.searchPending) {
-      queuedSearch.current = { query, action, api: s.api }
+      queuedSearch.current = { query, scope: shelf.searchScope, action, api: s.api }
       return
     }
     if (!grid.length || shelf.searchError) return
-    if (action === 'focus') document.querySelector<HTMLButtonElement>('.material-body')?.focus()
-    else if (action === 'link' && grid[0].url) void s.run(() => openLink(grid[0].url))
+    if (action === 'focus') {
+      // Move synchronously when the row is mounted so a second keystroke
+      // goes to the card. Otherwise materialize the first virtual row by ID.
+      const first = grid[0].id
+      const button = document.querySelector<HTMLButtonElement>(
+        `.material[data-itemid="${first}"] .material-body`
+      )
+      if (button) button.focus()
+      else if (!onBoard) shelf.focusCard(first)
+    } else if (action === 'link' && grid[0].url) void s.run(() => openLink(grid[0].url))
     else show({ type: 'detail', id: grid[0].id })
   }
   useEffect(() => {
@@ -165,6 +179,7 @@ function App({ initial }: { initial?: Startup }) {
     if (
       !searching ||
       next.query !== query ||
+      next.scope !== shelf.searchScope ||
       s.api !== next.api ||
       document.activeElement !== searchField.current
     ) {
@@ -176,7 +191,7 @@ function App({ initial }: { initial?: Startup }) {
   })
 
   const plan = lib.plans.find((f) => p.type === 'plan' && p.id === f.id)
-  const inPlan = !!plan && !query
+  const inPlan = !!plan && !showingResults
   const paste = async (data: Draft[], d: Destination = dest(p), point?: DropPoint) => {
     if (openPackage(s, data)) return
     try {
@@ -214,6 +229,7 @@ function App({ initial }: { initial?: Startup }) {
   }
   const clear = () => {
     setSearch(false)
+    shelf.chooseSearchScope()
     search('')
     select(new Set())
   }
@@ -222,8 +238,8 @@ function App({ initial }: { initial?: Startup }) {
     setDrag(false)
   }, [p])
   useEffect(() => {
-    if (query) setSearch(true)
-  }, [query])
+    if (showingResults) setSearch(true)
+  }, [showingResults])
   const shelfKey = useShelfKeys(s, shelf, panel, show)
   useEffect(() => {
     function protectHistory(e: KeyboardEvent) {
@@ -454,7 +470,8 @@ function App({ initial }: { initial?: Startup }) {
         },
       ]
     : []
-  const searchLabel = isTrash ? tr('Поиск в корзине') : tr('Поиск по всей библиотеке')
+  const searchLabel = searchFieldLabel(shelf)
+  const canChooseScope = !!folder || p.type === 'inbox'
   const page = label(lib, p)
   const back = folder?.parent ? { type: 'folder' as const, id: folder.parent } : all
   return (
@@ -527,7 +544,7 @@ function App({ initial }: { initial?: Startup }) {
                 <Search />
               )}
               <Input
-                placeholder={searchLabel}
+                placeholder={canChooseScope ? tr('Поиск') : searchLabel}
                 aria-label={searchLabel}
                 ref={searchField}
                 value={query}
@@ -535,13 +552,14 @@ function App({ initial }: { initial?: Startup }) {
                   if (
                     e.defaultPrevented ||
                     e.nativeEvent.isComposing ||
+                    e.nativeEvent.keyCode === 229 ||
                     (!grid.length && !shelf.searchPending)
                   )
                     return
                   if (e.key === 'ArrowDown') {
                     e.preventDefault()
                     actOnResult('focus')
-                  } else if (e.key === 'Enter' && query.trim()) {
+                  } else if (e.key === 'Enter' && (query.trim() || shelf.searchPreference)) {
                     e.preventDefault()
                     actOnResult(e.ctrlKey || e.metaKey ? 'link' : 'open')
                   }
@@ -552,7 +570,14 @@ function App({ initial }: { initial?: Startup }) {
                 }}
                 autoFocus
               />
-              <TagSuggestions query={query} tags={lib.tags} onSelect={search} input={searchField} />
+              <TagSuggestions
+                key={shelf.searchScope}
+                query={query}
+                tags={shelf.searchTags}
+                onSelect={search}
+                input={searchField}
+              />
+              {canChooseScope && <SearchScopeMenu shelf={shelf} input={searchField} />}
               <IconButton label={tr('Закрыть поиск')} onClick={clear}>
                 <X />
               </IconButton>
@@ -621,6 +646,7 @@ function App({ initial }: { initial?: Startup }) {
         s={s}
         show={show}
         activeBoard={shelf.activeBoard}
+        showingResults={showingResults}
         visit={shelf.visit}
         visitShelf={shelf.visitShelf}
         paste={(data, d) => void paste(data, d)}
@@ -647,7 +673,7 @@ function App({ initial }: { initial?: Startup }) {
                 },
                 inPlan
                   ? { name: tr('Выбрать с полки'), icon: <Layers />, on: () => show({ type: 'pickItems' }) }
-                  : folder && !query
+                  : folder && !showingResults
                     ? {
                         name: tr('Создать подпапку'),
                         icon: <FolderPlus />,
@@ -715,16 +741,26 @@ function App({ initial }: { initial?: Startup }) {
             <div
               className="page-label"
               onContextMenu={(e) => {
-                if (!query) offerContext(e, inPlan ? planActions : folderActions)
+                if (!showingResults) offerContext(e, inPlan ? planActions : folderActions)
               }}
             >
-              {p.type !== 'all' && !query && (
+              {p.type !== 'all' && !showingResults && (
                 <IconButton label={tr('Назад')} onClick={() => shelf.visitShelf(back)}>
                   <ArrowLeft />
                 </IconButton>
               )}
-              <h1>{query ? tr('Поиск') : page}</h1>
-              {!query && folder && (
+              <h1>{showingResults ? tr('Поиск') : page}</h1>
+              {showingResults && !shelf.nonCardTrash && (
+                <span aria-live="polite" className="search-count">
+                  {!shelf.searchPending && !shelf.searchError && (
+                    <>
+                      <span className="sr-only">{tr('Найдено · {count}', { count: grid.length })}</span>
+                      <span aria-hidden="true">{grid.length}</span>
+                    </>
+                  )}
+                </span>
+              )}
+              {!showingResults && folder && (
                 <Menu label={tr('Изменить папку')} items={folderActions}>
                   <Button size="icon-sm" variant="ghost" aria-label={tr('Действия с папкой')}>
                     <ChevronDown className="text-muted-foreground" />
@@ -803,7 +839,7 @@ function App({ initial }: { initial?: Startup }) {
               stopDrag={() => setDrag(false)}
               addDrafts={dropIntoFolder}
             />
-          ) : !pinned && !onBoard && !isTrash ? (
+          ) : !pinned && !onBoard && !isTrash && !showingResults ? (
             <FolderBar s={s} show={show} folders={lib.folders} addDrafts={dropIntoFolder} />
           ) : null}
           {onBoard ? (

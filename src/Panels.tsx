@@ -110,6 +110,7 @@ function Panels({ s, show, panel: p, shelf }: Props) {
         key={`${lib.generation ?? lib.identity}-${it.id}`}
         item={it}
         anchor={p.anchor}
+        reader={p.reader}
         s={s}
         show={show}
         renderUses={(dismiss) => <UsedIn s={s} shelf={shelf} show={show} id={p.id} close={dismiss} />}

@@ -62,7 +62,7 @@ export type Action = {
 }
 export type ActionGroup = { name: string; icon: Node; items: Actions }
 export type Actions = (Action | ActionGroup | false | null | 'line')[]
-export type CardTarget = { type: 'detail'; id: number; anchor?: CardAnchor }
+export type CardTarget = { type: 'detail'; id: number; anchor?: CardAnchor; reader?: string }
 export type Panel =
   | { type: 'add' | 'settings' | 'pickItems' }
   | { type: 'collect'; tags?: import('./model').TagAssignment }
@@ -194,6 +194,7 @@ export function Modal({
   showCloseButton = true,
   onOpenAutoFocus,
   onCloseAutoFocus,
+  onEscapeKeyDown,
   onKeyDownCapture,
   focusOrigin,
 }: {
@@ -206,6 +207,7 @@ export function Modal({
   showCloseButton?: boolean
   onOpenAutoFocus?: (event: Event) => void
   onCloseAutoFocus?: (event: Event) => void
+  onEscapeKeyDown?: (event: KeyboardEvent) => void
   onKeyDownCapture?: React.KeyboardEventHandler<HTMLDivElement>
   focusOrigin?: Element | null
 }) {
@@ -221,6 +223,7 @@ export function Modal({
         showCloseButton={showCloseButton}
         onOpenAutoFocus={onOpenAutoFocus}
         onCloseAutoFocus={onCloseAutoFocus}
+        onEscapeKeyDown={onEscapeKeyDown}
         onKeyDownCapture={onKeyDownCapture}
         className={cn('rounded-2xl p-5 sm:p-6 max-h-[92dvh] overflow-y-auto gap-4', width)}
       >

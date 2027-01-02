@@ -25,6 +25,24 @@ After returning from an image to a long note, Chromium occasionally delivered an
 
 The [card menu test](../tests/card-menu.mjs) reached the last command in all eight languages at 320 × 248 in each engine. Tests covered touch emulation, right-click, keyboard access, focused-card keys, remapped and disabled alternatives, Trash, disappearing cards and selection changes. Closing **Share…** or **Where it’s used** from an [open card](../tests/detail-context.mjs) preserved the note’s scroll position and returned focus to the menu button. Following a [board reference](../tests/sharing.mjs) closed both dialogs and selected the exact occurrence. The UI and MCP agreed on card IDs, Today order, moves and tags at the corresponding access levels. Export tests used a simulated clipboard and desktop calls. No physical phone, Windows app or native file picker was exercised for this change.
 
+## Development build · Resume for local files
+
+The web client and standalone server ran on macOS arm64 with disposable profiles. Chromium, Firefox and WebKit restored page 2 of a two-page PDF at 125% from its card and from Resume. Checks covered restarting both the browser and server, keyboard focus, touch, attachment changes, missing responses, overlapping opens, unavailable history storage and clearing from another window. The PDF controls fit at 360 and 1,280 px in all eight languages.
+
+The continuous reader tests used a 500-page PDF with mixed portrait and landscape pages. All three engines covered independent thumbnail scrolling, direct jumps, keyboard navigation, page changes during scrolling and switching between desktop and narrow layouts. Scrolling and zooming in the same frame preserved the reading position on page 213 after reopening. WebKit also kept the chosen zoom in 12 consecutive immediate-close trials. A single-page file hid the thumbnail controls. A damaged document kept the original download available and created no position.
+
+In a separate Chromium run at 1,280 × 820, a test sampled the reader during 60 jumps through a 1,000-page document. The largest sample contained 11 mounted canvases across both columns. This measures the rendered window only. The reader still loads the original file into memory. An automated axe-core check found no violations in six reader states. Native screen reader and physical touch testing remain open.
+
+Local WAV and WebM recordings reopened paused after a seek, pause or close during playback. Completed recordings returned to the beginning. An MP4 reopened paused after a restart. A damaged MP4 produced no saved position. The ZIP catalog, the original WAV and the library revision stayed unchanged during reading. At `read` access, MCP returned identical material metadata and study lists before and after reading, including Today. The server denied a progress change preview at that access level. Native desktop playback and other codecs remain unverified.
+
+## Search scope in development
+
+The three engines also covered a selection spanning a project and a subfolder. Tagging into a narrower scope excluded hidden cards from bulk actions. Clearing the filter restored the original selection only if the visible selection was untouched.
+
+The shared web client and server used disposable libraries on macOS arm64. Chromium, Firefox and WebKit passed the [search scope scenario](../tests/search-scope.mjs), including a live move to a subfolder, a delayed note, keyboard navigation after scrolling through 240 results, and a 360 px touch viewport. Chromium also ran the scope picker in all eight languages at 320, 360, 720 and 1,280 px. The composition test uses keyboard events, so a physical input method remains a separate check.
+
+On 10,000 generated cards, the shelf and read-only MCP returned the same ordered IDs with pages of seven. A text query matched 40 cards. Adding a tag in a project found 20 in its branch and 10 directly in the project. An ancestor name plus decomposed `Café` matched 20 cards. The comparison used the default newest-first order.
+
 ## Polka 1.6.0
 
 The macOS arm64 checks used disposable libraries and test profiles. The production frontend, server and desktop builds passed. The test run covered 194 JavaScript tests, 290 Rust library tests, 12 desktop tests, and a separate Git round trip for unpacked exports. Both Clippy targets passed. The desktop suite leaves the public installer download check to release verification.

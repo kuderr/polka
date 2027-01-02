@@ -174,7 +174,7 @@ These calls leave the library unchanged. Normal reads exclude Trash. Supply `lib
 | Tool | Arguments and result |
 | --- | --- |
 | `library_overview` | Pass `{}`. Returns `access`, `library_id`, `generation`, the active `materials` count, live `tag_ids` and versioned `folders`, `study_lists` and `boards` with parents, progress or scope. |
-| `search_materials` | `query?`, `folder?`, `kind?`, `tag_ids?`, `tag_mode?`, `library_id?`, `offset?`, `limit?`. Returns IDs, versions, tags and excerpts, 15/50 cards. Empty query lists recent cards. Search up to 32 words and 1,024 UTF-8 bytes. Folder includes descendants, `0` means Inbox and omission searches everywhere. Kinds are `link`, `note`, `image` and `file`. Match `any` (default) or `all` of up to 128 distinct live tags. Use `untagged` without IDs. |
+| `search_materials` | `query?`, `folder?`, `include_subfolders?`, `kind?`, `tag_ids?`, `tag_mode?`, `library_id?`, `offset?`, `limit?`. Returns IDs, versions, tags and excerpts, 15/50 cards, newest first. Empty query lists recent cards. Search up to 32 words and 1,024 UTF-8 bytes. Every word must occur in the title, note, description, file name, URL or folder path, including ancestors. Text uses NFC, lowercasing and `ё` → `е`. Omit `folder` for the whole live library. Use `0` for Inbox or a folder ID for its entire branch. Set `include_subfolders: false` for direct cards only. This option requires `folder`. Kinds are `link`, `note`, `image` and `file`. Match `any` (default) or `all` of up to 128 distinct live tags. Use `untagged` without IDs. |
 | `read_material` | `id`, `library_id?`, `expected_version?`, `offset?`, `limit?`. Returns the title, URL, body, description, file metadata, tags, version and [context](#ask-about-one-card). Body pages count Unicode characters, 6,000/16,000. |
 | `batch_read_materials` | `ids` (1–100), `library_id?`, `offset?`, `limit?`, `body_limit?`. Preserves order and repeats. Missing entries return `{id, unavailable:true}`. Pages hold 20/50 cards within 256 KiB. Each body has 6,000/16,000 characters. Continue the ID array with the outer `next_offset`. Use an individual card’s `next_offset` with `read_material`. |
 | `read_study_list` | `id`, `offset?`, `limit?`. Returns the list version and ordered visible `steps` with material IDs, versions, tags, positions and `done` flags, 40/100 steps. Today has ID `1`. |
@@ -186,6 +186,8 @@ These calls leave the library unchanged. Normal reads exclude Trash. Supply `lib
 | `list_board_versions` | `id`. Returns the current `version` and a newest-first `versions` array with `version`, `node_count` and `edge_count` for each local snapshot. History keeps up to 20 earlier versions and 32 MiB per board. |
 
 ### Ask about one card
+
+At `read` access, `read_material` includes file metadata. The PDF reader renders pages and thumbnails locally. The current page, scroll offset, zoom and playback times stay in the local viewer profile and are unavailable to MCP. Opening a file leaves the step and Today unchanged. Use `read_study_list` to check completion. Only request `set_study_progress` for an explicit progress change with edit access.
 
 On the shelf or in an open card, choose **Copy and export → Copy ID for agent**. A block on a saved board offers **Copy ID for agent** directly. Pass the copied `library_id` to `read_material` and use the copied `material_id` as `id`. If present, include `board_id` and `node_id` together. A reference grants no access. Matching a title or a URL alone can select the wrong occurrence.
 

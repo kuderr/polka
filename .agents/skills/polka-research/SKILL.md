@@ -18,7 +18,7 @@ Write only when the user asks. A review or a draft stays in chat. The stricter o
 | `read_write`                | Also edit, move, tag, change progress and patch or replace an existing board                                 |
 | `full`                      | Also move objects to Trash, restore them or an earlier board version, and merge tags. MCP cannot purge Trash |
 
-For `search_materials`, omit `folder` for the whole library, use `0` for Inbox or pass a folder ID to include its descendants. For `add_materials`, omitted `folder` means Inbox. For `create_board`, `scope` is a folder ID, `0` for All items or `-1` for Inbox.
+For `search_materials`, omit `folder` for the whole library, use `0` for Inbox or pass a folder ID to include its descendants. For direct cards only, pass the folder ID and `include_subfolders: false`. Check the tool schema first. If the option is missing, explain the limitation before reading anything outside the requested scope. Words can match parent folder names. Use tag IDs for `#tag` filters. For `add_materials`, omitted `folder` means Inbox. For `create_board`, `scope` is a folder ID, `0` for All items or `-1` for Inbox.
 
 Use the connected tool schemas to verify that the requested scope, ordering and side effects can be expressed. If the UI can do more, identify the precise gap. Report partial results and any local filtering. Never silently search a wider scope, change permissions, or replace a missing action with a more destructive one.
 
