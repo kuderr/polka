@@ -339,6 +339,11 @@ export function client(conn: Connection, generation?: string) {
       if (!/^[a-f0-9]{64}$/.test(hash)) throw Error(tr('Нет файла'))
       return request('/api/media/' + hash + (tile ? '?tile=1' : ''), { signal }, 'blob')
     },
+    async office(hash: string, id: number, signal: AbortSignal) {
+      if (!generation || !/^[a-f0-9]{64}$/.test(hash)) throw Error(tr('Нет файла'))
+      const query = new URLSearchParams({ id: String(id), generation })
+      return request('/api/media/' + hash + '/office?' + query, { signal }, 'blob')
+    },
     async download(hash: string, name: string) {
       if (native && conn.root) return invoke<boolean>('export_local', { hash, name })
       return save(await this.media(hash), name)

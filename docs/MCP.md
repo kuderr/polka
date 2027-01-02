@@ -208,6 +208,8 @@ For a board, use `read_board` and follow its blocks in order. Resolve each disti
 
 ### Ask about one card
 
+[Office attachments](OFFICE.md) use the same file metadata as other saved files. An agent can identify a presentation, document or workbook and read the card notes. Slide text, document pictures, cell values and viewer state stay outside MCP. Even a full-access agent token cannot call the reader endpoint.
+
 At `read` access, `read_material` includes file metadata. The PDF reader renders pages and thumbnails locally. The current page, scroll offset, zoom and playback times stay in the local viewer profile and are unavailable to MCP. Opening a file leaves the step and Today unchanged. Use `read_study_list` to check completion. Only request `set_study_progress` for an explicit progress change with edit access.
 
 On the shelf or in an open card, choose **Copy and export → Copy ID for agent**. A block on a saved board offers **Copy ID for agent** directly. Pass the copied `library_id` to `read_material` and use the copied `material_id` as `id`. If present, include `board_id` and `node_id` together. A reference grants no access. Matching a title or a URL alone can select the wrong occurrence.

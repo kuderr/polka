@@ -11,6 +11,7 @@ import { beginReading, type Playback, type Position } from './readingPosition'
 import { decodeText, maxText, structuredFormat } from './structured/fileText'
 const StructuredText = lazy(() => import('./structured/StructuredText'))
 const Pdf = lazy(() => import('./Pdf'))
+const Office = lazy(() => import('./office/Office'))
 const media: Record<string, string> = {
   mp3: 'audio/mpeg',
   wav: 'audio/wav',
@@ -28,6 +29,7 @@ export function readerType(i: Item) {
   if (i.kind !== 'file' || !i.attachment) return ''
   const ext = i.filename.toLowerCase().split('.').pop() || ''
   if (ext === 'pdf') return 'pdf'
+  if (['pptx', 'docx', 'xlsx'].includes(ext)) return 'office'
   if (
     i.size <= maxText &&
     (structuredFormat(i.filename) || ['txt', 'log', 'cpp', 'h', 'rs', 'ts', 'srt', 'vtt'].includes(ext))
@@ -43,6 +45,8 @@ function elapsed(seconds: number) {
 }
 
 export function positionLabel(position: Position) {
+  if ('page' in position && position.slide)
+    return tr('Слайд {page} из {pages}', { page: position.page, pages: position.pages })
   return 'page' in position
     ? tr('Стр. {page} из {pages} · {zoom}%', {
         page: position.page,
@@ -135,6 +139,7 @@ export function Reader({
     [session, save]
   )
   useEffect(() => {
+    if (type === 'office') return
     const abort = new AbortController()
     let address = ''
     void api
@@ -176,7 +181,7 @@ export function Reader({
       width={
         'card-media ' +
         (screen.full ? 'card-full ' : '') +
-        (type === 'pdf' || format
+        (type === 'pdf' || type === 'office' || format
           ? 'sm:max-w-[min(1120px,96vw)] max-sm:p-3 max-sm:gap-2'
           : type.startsWith('audio')
             ? 'sm:max-w-lg'
@@ -196,6 +201,17 @@ export function Reader({
         <p className="muted" role="alert">
           {problem}
         </p>
+      ) : type === 'office' ? (
+        <Suspense fallback={loading}>
+          <Office
+            api={api}
+            item={item}
+            initial={session.initial}
+            save={save}
+            error={error}
+            loading={loading}
+          />
+        </Suspense>
       ) : state.blob ? (
         <Suspense fallback={loading}>
           <Pdf file={state.blob} initial={session.initial} save={save} error={error} />
@@ -235,7 +251,7 @@ export function Reader({
       ) : (
         loading
       )}
-      {!problem && temporary && type !== 'text' && (
+      {!problem && temporary && type !== 'text' && (type !== 'office' || /\.pptx$/i.test(item.filename)) && (
         <p className="muted" role="status">
           {tr('Позиция сохранится только до перезагрузки окна.')}
         </p>

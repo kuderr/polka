@@ -490,7 +490,11 @@ function LoadedDetail({
       <SourceButton item={i} />
       {type && (
         <Button ref={readButton} onClick={() => read(i.attachment)}>
-          {type === 'pdf' ? tr('Открыть PDF') : type === 'text' ? tr('Читать') : tr('Воспроизвести')}
+          {type === 'pdf'
+            ? tr('Открыть PDF')
+            : type === 'text' || type === 'office'
+              ? tr('Читать')
+              : tr('Воспроизвести')}
         </Button>
       )}
       {!!i.attachment &&

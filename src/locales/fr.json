@@ -1243,5 +1243,18 @@
   "Исходник": "Source",
   "Файл слишком большой для разбора. Показан исходный текст.": "Le fichier est trop volumineux pour être analysé. Affichage du texte source.",
   "Не удалось разобрать файл. Показан исходный текст.": "Impossible d’analyser le fichier. Affichage du texte source.",
-  "Не удалось прочитать текст. Сохраните файл, чтобы открыть его в другом приложении.": "Impossible de lire le texte. Enregistrez le fichier pour l’ouvrir dans une autre application."
+  "Не удалось прочитать текст. Сохраните файл, чтобы открыть его в другом приложении.": "Impossible de lire le texte. Enregistrez le fichier pour l’ouvrir dans une autre application.",
+  "Слайд {page} из {pages}": "Diapositive {page} sur {pages}",
+  "Лист": "Feuille",
+  "Не удалось показать содержимое. Сохрани файл и открой его в исходном приложении.": "Impossible d’afficher ce fichier. Enregistrez-le et ouvrez-le dans son application d’origine.",
+  "Показаны сохранённые значения без форматирования и пересчёта формул.": "Seules les valeurs enregistrées s’affichent, sans mise en forme ni recalcul des formules.",
+  "Оформление упрощено. Для точного вида сохрани файл и открой его в исходном приложении.": "La mise en page est simplifiée. Pour retrouver la présentation exacte, enregistrez le fichier et ouvrez-le dans son application d’origine.",
+  "Значения ячеек": "Valeurs des cellules",
+  "Упрощённый вид": "Vue simplifiée",
+  "Текст слайда": "Texte de la diapositive",
+  "Слайды": "Diapositives",
+  "На слайде нет текста": "Cette diapositive ne contient pas de texte",
+  "Предыдущий слайд": "Diapositive précédente",
+  "Следующий слайд": "Diapositive suivante",
+  "На листе нет видимых значений": "Aucune valeur visible sur cette feuille"
 }

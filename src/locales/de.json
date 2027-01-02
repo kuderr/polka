@@ -1243,5 +1243,18 @@
   "Исходник": "Quelltext",
   "Файл слишком большой для разбора. Показан исходный текст.": "Die Datei ist zum Auswerten zu groß. Der Quelltext wird angezeigt.",
   "Не удалось разобрать файл. Показан исходный текст.": "Die Datei konnte nicht ausgewertet werden. Der Quelltext wird angezeigt.",
-  "Не удалось прочитать текст. Сохраните файл, чтобы открыть его в другом приложении.": "Der Text konnte nicht gelesen werden. Speichere die Datei, um sie in einer anderen App zu öffnen."
+  "Не удалось прочитать текст. Сохраните файл, чтобы открыть его в другом приложении.": "Der Text konnte nicht gelesen werden. Speichere die Datei, um sie in einer anderen App zu öffnen.",
+  "Слайд {page} из {pages}": "Folie {page} von {pages}",
+  "Лист": "Tabellenblatt",
+  "Не удалось показать содержимое. Сохрани файл и открой его в исходном приложении.": "Die Datei lässt sich hier nicht anzeigen. Speichere sie und öffne sie in der ursprünglichen App.",
+  "Показаны сохранённые значения без форматирования и пересчёта формул.": "Nur gespeicherte Werte. Formatierungen entfallen und Formeln werden nicht neu berechnet.",
+  "Оформление упрощено. Для точного вида сохрани файл и открой его в исходном приложении.": "Vereinfachte Darstellung. Für das genaue Layout speichere die Datei und öffne sie in der ursprünglichen App.",
+  "Значения ячеек": "Zellwerte",
+  "Упрощённый вид": "Vereinfachte Ansicht",
+  "Текст слайда": "Folientext",
+  "Слайды": "Folien",
+  "На слайде нет текста": "Diese Folie enthält keinen Text",
+  "Предыдущий слайд": "Vorherige Folie",
+  "Следующий слайд": "Nächste Folie",
+  "На листе нет видимых значений": "Keine sichtbaren Werte auf diesem Blatt"
 }

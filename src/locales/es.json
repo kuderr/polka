@@ -1243,5 +1243,18 @@
   "Исходник": "Original",
   "Файл слишком большой для разбора. Показан исходный текст.": "El archivo es demasiado grande para analizarlo. Se muestra el texto original.",
   "Не удалось разобрать файл. Показан исходный текст.": "No se pudo analizar el archivo. Se muestra el texto original.",
-  "Не удалось прочитать текст. Сохраните файл, чтобы открыть его в другом приложении.": "No se pudo leer el texto. Guarda el archivo para abrirlo en otra aplicación."
+  "Не удалось прочитать текст. Сохраните файл, чтобы открыть его в другом приложении.": "No se pudo leer el texto. Guarda el archivo para abrirlo en otra aplicación.",
+  "Слайд {page} из {pages}": "Diapositiva {page} de {pages}",
+  "Лист": "Hoja",
+  "Не удалось показать содержимое. Сохрани файл и открой его в исходном приложении.": "No se pudo mostrar el archivo. Guárdalo y ábrelo en la aplicación original.",
+  "Показаны сохранённые значения без форматирования и пересчёта формул.": "Se muestran los valores guardados sin formato y sin recalcular fórmulas.",
+  "Оформление упрощено. Для точного вида сохрани файл и открой его в исходном приложении.": "El diseño está simplificado. Para ver el formato original, guarda el archivo y ábrelo en la aplicación original.",
+  "Значения ячеек": "Valores de celda",
+  "Упрощённый вид": "Vista simplificada",
+  "Текст слайда": "Texto de la diapositiva",
+  "Слайды": "Diapositivas",
+  "На слайде нет текста": "Esta diapositiva no tiene texto",
+  "Предыдущий слайд": "Diapositiva anterior",
+  "Следующий слайд": "Diapositiva siguiente",
+  "На листе нет видимых значений": "Esta hoja no tiene valores visibles"
 }

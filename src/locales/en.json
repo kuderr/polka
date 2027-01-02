@@ -1243,5 +1243,18 @@
   "Исходник": "Source",
   "Файл слишком большой для разбора. Показан исходный текст.": "This file is too large to parse. Showing the source text.",
   "Не удалось разобрать файл. Показан исходный текст.": "Couldn’t parse the file. Showing the source text.",
-  "Не удалось прочитать текст. Сохраните файл, чтобы открыть его в другом приложении.": "Couldn’t read the text. Save the file to open it in another app."
+  "Не удалось прочитать текст. Сохраните файл, чтобы открыть его в другом приложении.": "Couldn’t read the text. Save the file to open it in another app.",
+  "Слайд {page} из {pages}": "Slide {page} of {pages}",
+  "Лист": "Sheet",
+  "Не удалось показать содержимое. Сохрани файл и открой его в исходном приложении.": "Couldn’t display this file. Save it and open it in the original app.",
+  "Показаны сохранённые значения без форматирования и пересчёта формул.": "Saved values only. Formatting is omitted and formulas aren’t recalculated.",
+  "Оформление упрощено. Для точного вида сохрани файл и открой его в исходном приложении.": "Layout is simplified. To see the original formatting, save the file and open it in the original app.",
+  "Значения ячеек": "Cell values",
+  "Упрощённый вид": "Simplified view",
+  "Текст слайда": "Slide text",
+  "Слайды": "Slides",
+  "На слайде нет текста": "No text on this slide",
+  "Предыдущий слайд": "Previous slide",
+  "Следующий слайд": "Next slide",
+  "На листе нет видимых значений": "No visible values on this sheet"
 }
