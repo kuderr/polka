@@ -303,8 +303,14 @@ try {
   await panel.keyboard.press('ArrowRight')
   await panel.locator('.reference-text img[data-poster=video]').waitFor()
   await cover.press('Enter')
+  const movie = reader.locator('video')
   await panel.waitForFunction(() => document.querySelector('.card-media video')?.duration > 0)
-  assert.ok(await reader.locator('video').evaluate((video) => video.paused && video.currentTime === 0))
+  assert.ok(await movie.evaluate((v) => v.preload === 'metadata' && v.paused && v.currentTime === 0))
+  await movie.evaluate((v) => (v.currentTime = v.duration / 2))
+  await panel.waitForFunction(() => {
+    const v = document.querySelector('.card-media video')
+    return v && !v.seeking && v.currentTime > 0 && v.readyState >= 2 && v.paused
+  })
   await panel.evaluate(() => window.updateReference({ visible: false }))
   await reader.waitFor({ state: 'detached' })
   await panel.evaluate(() => window.updateReference({ visible: true }))

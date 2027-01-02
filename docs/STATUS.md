@@ -52,6 +52,8 @@ The production frontend and standalone server built on macOS arm64. [The browser
 
 A separate WebKit run on Ubuntu 24.04 arm64 used the Mac test server. A detached video reported a completed seek but produced transparent pixels. Keeping the paused decoder in the viewport fixed the missing frame. The tests cover delayed pixels, an unknown duration, and two large MP4 files with the index at the end. One file has a large padding box and the other has a second media box. Both used the same two ranges. The desktop app was not involved in this check.
 
+The same Linux WebKit client could draw a poster for a 33.6-second MP4 but failed to open the player on eight of 14 attempts with automatic buffering. The player now requests metadata first. In the revised build the reference window opened the clip paused and sought to the requested point on all 32 attempts. Eight of these attempts also checked playback and pause. The regression test opens the poster with Enter and seeks while paused.
+
 On Linux, WebKit once sampled a blank frame after a seek. The [video test](../tests/file-posters.mjs) now also withholds the first 50 ms of decoded pixels for a seekable clip and an unindexed clip. In Chromium, WebKit and Firefox on macOS both yielded a nonblank frame without playback.
 
 ### Structured text attachments

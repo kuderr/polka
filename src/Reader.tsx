@@ -230,6 +230,9 @@ export function Reader({
             ref={playback}
             aria-label={item.title}
             className="max-h-[62dvh] w-full rounded-lg bg-black"
+            // WebKitGTK can reject an MP4 during automatic buffering, even
+            // when the same file has already decoded as a poster.
+            preload="metadata"
             src={state.url}
             controls
             playsInline
