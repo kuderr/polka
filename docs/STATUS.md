@@ -6,6 +6,8 @@ The production web client and release-mode server ran against disposable librari
 
 The shelf and MCP returned the same IDs in newest-first order across pages. Rust checked exact date boundaries, both daylight saving transitions and a stored type change. MCP checks covered read-only access, invalid and stale requests, repeated calls and open and closed libraries. These checks used the web client and simulated touch input. Native desktop windows and physical phones remain untested for this feature.
 
+With the server response held back, Chromium, Firefox and WebKit kept the focused card and scroll position on a virtual shelf after an unrelated save and two overlapping saves. Removing a required tag hid the affected card and closed the old selection menu. Reapplying the tag showed the card only after the server confirmed it. The checks also covered renaming the current collection, deleting another collection in a second tab and using Select all during a refresh. The shelf and MCP used the same start and end times for date rules.
+
 ## Polka 1.6.0
 
 The macOS arm64 checks used disposable libraries and test profiles. The production frontend, server and desktop builds passed. The test run covered 194 JavaScript tests, 290 Rust library tests, 12 desktop tests, and a separate Git round trip for unpacked exports. Both Clippy targets passed. The desktop suite leaves the public installer download check to release verification.

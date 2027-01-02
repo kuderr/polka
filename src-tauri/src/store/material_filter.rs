@@ -173,6 +173,9 @@ impl Library {
             let mut query = filter.prepare(db, if count_only { "count(*)" } else { "id" })?;
             let mut result =
                 json!({"generation":generation, "rev":rev,"instance":self.sync_token().0});
+            if let Some(window) = &query.window {
+                result["added_window"] = json!(window);
+            }
             let mut rows = query.rows()?;
             if count_only {
                 result["count"] =
@@ -292,6 +295,7 @@ mod tests {
             )
         };
         let first = search(mcp.clone())?;
+        assert_eq!(all["added_window"], first["added_window"]);
         assert_eq!(first["added_window"]["start_ms"], ms("2026-10-26T04:00Z"));
         assert_eq!(first["added_window"]["end_ms"], ms("2026-11-02T05:00Z"));
         mcp["offset"] = first["next_offset"].clone();

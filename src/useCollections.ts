@@ -8,6 +8,8 @@ import {
   materialFilter,
   missingTarget,
   readCollections,
+  retainedMatches,
+  type AddedWindow,
   type Collection,
   type CollectionRule,
 } from './collectionRules'
@@ -103,10 +105,23 @@ function watchDay(listener: () => void) {
 const noWatch = () => () => {}
 const calendar = () => calendarZone() + '|' + new Date().toDateString()
 
-type Reply = { generation: string; instance: string; rev: number; count: number; ids: number[] }
+// A rename or an edit to another collection reparses the entire list.
+// Compare the saved identity and all constraints, ignoring display metadata.
+function membershipKey({ name, version, ...rule }: CollectionRule & Partial<Collection>) {
+  return JSON.stringify(rule)
+}
+
+type Reply = {
+  generation: string
+  instance: string
+  rev: number
+  count: number
+  ids: number[]
+  added_window?: AddedWindow
+}
 
 export function useMatches(s: Store, rule?: CollectionRule, countOnly = false) {
-  const { api, lib } = s
+  const { api, lib, refresh } = s
   const generation = lib.generation ?? lib.identity
   const missing = rule && missingTarget(rule, lib)
   const visibleDays = useCallback(
@@ -122,7 +137,13 @@ export function useMatches(s: Store, rule?: CollectionRule, countOnly = false) {
     if (!api || !generation || !rule || missing || rule.tags.ids.length > 128) return
     return { api, generation, rev: lib.rev, instance: lib.instance, rule, day, countOnly }
   }, [api, generation, lib.rev, lib.instance, rule, day, countOnly, missing, attempt])
-  type Result = { request: NonNullable<typeof request>; ids?: Set<number>; count?: number; error?: string }
+  type Result = {
+    request: NonNullable<typeof request>
+    ids?: Set<number>
+    count?: number
+    error?: string
+    window?: AddedWindow
+  }
   const [result, setResult] = useState<Result>()
   useEffect(() => {
     if (!request) {
@@ -134,26 +155,49 @@ export function useMatches(s: Store, rule?: CollectionRule, countOnly = false) {
     const filter = materialFilter(request.rule, request.day.split('|')[0], Date.now())
     request.api
       .rpc<Reply>('filterMaterials', { filter, count_only: countOnly }, signal)
-      .then((response) => {
+      .then(async (response) => {
         if (signal.aborted) return
-        if (
-          response.generation !== request.generation ||
-          response.instance !== request.instance ||
-          response.rev !== request.rev
-        )
+        const sameLibrary =
+          response.generation === request.generation && response.instance === request.instance
+        if (sameLibrary && response.rev > request.rev) {
+          // A second save overtook this check. Refreshing the catalog will
+          // start a new check without briefly reporting an empty collection.
+          let advanced = false
+          await refresh(request.api, false, (next) => {
+            advanced = next.rev > request.rev
+          })
+          if (signal.aborted || advanced) return
+        }
+        if (!sameLibrary || response.rev !== request.rev)
           throw Error(tr('Данные изменились в другом окне. Обновите библиотеку и повторите.'))
-        setResult(countOnly ? { request, count: response.count } : { request, ids: new Set(response.ids) })
+        setResult(
+          countOnly
+            ? { request, count: response.count }
+            : { request, ids: new Set(response.ids), window: response.added_window }
+        )
       })
       .catch((e) => {
         if (!signal.aborted) setResult({ request, error: explain(e) })
       })
     return () => controller.abort()
-  }, [request, countOnly])
+  }, [request, countOnly, refresh])
   const ready = result && result.request === request ? result : undefined
-  // The new catalog may already contain cards that lost a required tag
-  // or changed folders. Do not offer actions on unconfirmed rows.
+  const ids = useMemo(() => {
+    if (!request || !result?.ids) return
+    const previous = result.request
+    if (previous === request) return result.ids
+    if (
+      previous.api !== request.api ||
+      previous.generation !== request.generation ||
+      previous.instance !== request.instance ||
+      previous.day !== request.day ||
+      (previous.rule !== request.rule && membershipKey(previous.rule) !== membershipKey(request.rule))
+    )
+      return
+    return retainedMatches(request.rule, result.ids, lib, result.window)
+  }, [request, result, lib])
   return {
-    ids: ready?.ids,
+    ids,
     count: ready?.count,
     missing,
     error: ready?.error,

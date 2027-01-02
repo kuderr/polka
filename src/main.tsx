@@ -322,9 +322,10 @@ function App({ initial }: { initial?: Startup }) {
       }
       if (onBoard || inPlan) return
       if (shelfKey(e, action)) return
-      if (action === 'selectAll' && grid.length && !shelf.searchPending && !shelf.searchError) {
+      if (action === 'selectAll' && (grid.length || shelf.searchPending || shelf.searchError)) {
+        // A pending shelf should not let the webview select all interface text.
         e.preventDefault()
-        select(new Set(shelf.ids))
+        if (!shelf.searchPending && !shelf.searchError) select(new Set(shelf.ids))
       }
       const copySelection =
         (e.metaKey || e.ctrlKey) &&
@@ -682,6 +683,7 @@ function App({ initial }: { initial?: Startup }) {
                   name: tr('Выделить всё'),
                   icon: <SquareDashedMousePointer />,
                   shortcut: shortcutLabel('selectAll'),
+                  disabled: shelf.searchPending || !!shelf.searchError,
                   on: () => select(new Set(shelf.ids)),
                 },
                 !!selected.size && {

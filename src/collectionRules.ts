@@ -1,5 +1,6 @@
 import type { Library, Place } from './model'
-import { tagIndex, type TagFilter } from './tags.ts'
+import { folderContents } from './folderView.ts'
+import { matchTags, tagIndex, type TagFilter } from './tags.ts'
 
 // The folder picker uses 0 for Inbox. Only -1 means no folder constraint.
 export type CollectionRule = {
@@ -49,6 +50,31 @@ export function materialFilter(rule: CollectionRule, zone: string, now: number) 
     tag_mode: tags.mode === 'all' && !tags.ids.length ? 'any' : tags.mode,
     ...(addedDays && { added_days: addedDays, time_zone: zone, as_of_ms: now }),
   }
+}
+
+export type AddedWindow = { start_ms: number; end_ms: number }
+
+// Keep confirmed rows mounted during a catalog refresh. Only the server
+// admits new IDs and resolves calendar boundaries. Retire a row immediately
+// if the current folder tree, tags or card no longer satisfy the same rule.
+export function retainedMatches(
+  rule: CollectionRule,
+  ids: ReadonlySet<number>,
+  lib: Pick<Library, 'items' | 'folders' | 'tags'>,
+  window?: AddedWindow
+) {
+  const { folder, includeSubfolders, kind, addedDays } = rule
+  const branch = folder > 0 ? folderContents(lib.folders, lib.items, folder) : undefined
+  const items = branch ? (includeSubfolders ? branch.cards : branch.direct) : lib.items
+  const matches = matchTags(rule.tags, lib.tags)
+  const kept = new Set<number>()
+  for (const item of items) {
+    if (!ids.has(item.id) || item.trashed || (folder === 0 && item.folder)) continue
+    if (kind && kind !== item.kind) continue
+    if (addedDays && !(window && item.created >= window.start_ms && item.created < window.end_ms)) continue
+    if (matches(item)) kept.add(item.id)
+  }
+  return kept
 }
 
 const positive = (id: number) => Number.isSafeInteger(id) && id > 0

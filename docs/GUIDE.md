@@ -41,6 +41,8 @@ To revisit a set of materials each week, open **Sort and filter → New smart co
 
 **Last 7 days** includes today and the previous six calendar days in your device’s time zone. The results update when the library changes, at local midnight and when the window becomes active again. Search within the collection or switch between Shelf, Gallery and List. Adding a card here still defaults to Inbox with no tags. It appears in the collection only if it matches.
 
+Saving an unrelated card in another window keeps your place in the collection. During a refresh, cards that no longer match disappear immediately. New matches appear when the check finishes. **Select all** and **Copy as Markdown** for the whole collection wait for the full results.
+
 Click the conditions under the title to edit them or rename the collection. A renamed tag or folder keeps working. If you delete a folder or remove a tag, including by merging it into another tag, the collection stays empty until you restore the original or edit the conditions. **Delete collection** removes the rule and leaves the original cards, boards and study steps intact.
 
 Collections belong to this app or browser profile and this copy of the library. They stay out of backups and folder transfers. Clearing site data removes them. Replacing the library starts a separate set of collections. An agent with read access can [run the same date and tag query](MCP.md#search-by-date-added) without seeing your saved names or history.

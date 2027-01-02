@@ -76,6 +76,23 @@ async function discard() {
   await page.keyboard.press('Escape')
   await dialog.waitFor({ state: 'hidden' })
 }
+async function whileRechecking(change, inspect) {
+  const gate = Promise.withResolvers()
+  const hold = async (route) => {
+    if (route.request().postDataJSON().op === 'filterMaterials') await gate.promise
+    await route.continue()
+  }
+  await page.route('**/api/rpc', hold)
+  try {
+    await change()
+    await summary.locator('[aria-busy=true]').waitFor({ state: 'attached' })
+    await inspect()
+  } finally {
+    gate.resolve()
+  }
+  await summary.locator('[aria-busy=false]').waitFor()
+  await page.unroute('**/api/rpc', hold)
+}
 
 try {
   await db.rpc('previews', { done: false })
@@ -258,32 +275,41 @@ try {
   await card(first).click({ modifiers: ['ControlOrMeta'] })
   await card(child).click({ modifiers: ['ControlOrMeta'] })
   await page.locator('.shelf-selection').getByText('Выбрано 2').waitFor()
-  await card(first).click({ button: 'right' })
+  await card(child).click({ button: 'right' })
   await menu('В корзину').waitFor()
-  let release
-  const gate = new Promise((resolve) => {
-    release = resolve
-  })
-  const hold = async (route) => {
-    if (route.request().postDataJSON().op === 'filterMaterials') await gate
-    await route.continue()
-  }
-  await page.route('**/api/rpc', hold)
-  try {
-    await run('set_material_tags', { mode: 'remove', items: [await material(first)], tag_ids: [light] })
-    await summary.locator('[aria-busy=true]').waitFor({ state: 'attached' })
-    await menu('В корзину').waitFor({ state: 'hidden' })
-    assert.equal(await card(first).count(), 0)
-    assert.equal(await page.locator('.shelf-selection').count(), 0)
-    await page.keyboard.press('Delete')
-  } finally {
-    release()
-  }
+  await whileRechecking(
+    async () =>
+      run('set_material_tags', { mode: 'remove', items: [await material(first)], tag_ids: [light] }),
+    async () => {
+      await menu('В корзину').waitFor({ state: 'hidden' })
+      assert.equal(await card(first).count(), 0)
+      assert.equal(await card(child).count(), 1)
+      assert.equal(await page.locator('.shelf-selection').count(), 0)
+      await page.keyboard.press('Delete')
+      await card(child).press('m')
+      assert.equal(await page.getByRole('dialog').count(), 0)
+      await settings.click()
+      assert.ok(await menu('Выбрать все').isDisabled())
+      await page.keyboard.press('Escape')
+    }
+  )
   await expectCards([match, child])
-  await page.unroute('**/api/rpc', hold)
   await page.locator('.shelf-selection').getByText('Выбрано 1').waitFor()
   await page.keyboard.press('Escape')
-  await run('set_material_tags', { mode: 'add', items: [await material(first)], tag_ids: [light] })
+  await whileRechecking(
+    async () => run('set_material_tags', { mode: 'add', items: [await material(first)], tag_ids: [light] }),
+    async () => {
+      assert.equal(await card(first).count(), 0)
+      assert.equal(await card(child).count(), 1)
+      await card(child).press('ControlOrMeta+a')
+      assert.equal(await page.locator('.material.selected').count(), 0)
+      assert.ok(await page.evaluate(() => getSelection().isCollapsed))
+      const right = await page.evaluate(() => document.body.getBoundingClientRect().right)
+      await page.mouse.click(right - 5, page.viewportSize().height - 10, { button: 'right' })
+      assert.ok(await menu('Выделить всё').isDisabled())
+      await page.keyboard.press('Escape')
+    }
+  )
   await expectCards([match, child, first])
 
   await pasteText(page, 'Сохранить без тегов')
@@ -356,7 +382,10 @@ try {
   await peer.goto(db.base)
   await peer.locator('.collection-rule').click()
   await peer.locator('.collection-dialog input').fill('За эту неделю')
-  await button('Сохранить', peer.locator('.collection-dialog')).click()
+  await whileRechecking(
+    () => button('Сохранить', peer.locator('.collection-dialog')).click(),
+    async () => assert.equal(await card(first).count(), 1)
+  )
   await dialog.getByText('Данные изменились. Открой окно заново.').waitFor()
   assert.ok(await button('Сохранить', dialog).isDisabled())
   await discard()
@@ -393,7 +422,10 @@ try {
   assert.equal(saved[1].name, 'Без тегов')
   await button('Действия с подборкой', otherPage).click()
   await otherPage.getByRole('menuitem', { name: 'Удалить подборку' }).click()
-  await button('Удалить', second).click()
+  await whileRechecking(
+    () => button('Удалить', second).click(),
+    async () => assert.equal(await card(first).count(), 1)
+  )
   await second.waitFor({ state: 'hidden' })
   await otherPage.close()
   await page.bringToFront()
@@ -476,6 +508,67 @@ try {
   for (const field of ['items', 'itemTags', 'steps', 'boards', 'orders'])
     assert.deepEqual(after[field], before[field])
   assert.deepEqual(await db.rpc('board', { id: board.id, generation }), scene)
+
+  // An unrelated save must not tear down the virtual shelf and lose the
+  // reader's position while the server rechecks the rule.
+  await page.setViewportSize({ width: 1280, height: 820 })
+  await db.rpc('add', {
+    generation,
+    folder,
+    items: Array.from({ length: 164 }, (_, i) => ({ body: 'Сцена ' + i })),
+  })
+  await button('Практика', sidebar).click()
+  await settings.click()
+  await menu('Новая подборка').click()
+  await name.fill('Все сцены')
+  await choose('Добавлено', 'За 7 дней')
+  await save()
+  await summary.locator('[aria-busy=false]').waitFor()
+  await page.evaluate(() => window.scrollTo(0, 3200))
+  const anchor = await page.waitForFunction(
+    () =>
+      window.scrollY > 2000 &&
+      [...document.querySelectorAll('.material')].find((el) => {
+        const { top } = el.getBoundingClientRect()
+        return top > 100 && top < 500
+      })?.dataset.itemid
+  )
+  const id = await anchor.jsonValue()
+  await card(id).focus()
+  const y = await page.evaluate(() => window.scrollY)
+  async function expectAnchor() {
+    assert.equal(await card(id).count(), 1)
+    assert.ok(await card(id).evaluate((el) => el === document.activeElement))
+    assert.equal(await page.evaluate(() => window.scrollY), y)
+  }
+  const unrelated = () => db.rpc('add', { generation, items: [{ body: 'Вне подборки' }] })
+  await whileRechecking(unrelated, expectAnchor)
+  await expectAnchor()
+
+  // Another save can reach the server before it answers the first check.
+  // Delay the next catalog snapshot so that the two revisions really differ.
+  const snapshot = Promise.withResolvers()
+  let raced = false
+  await page.route('**/api/rpc', async (route) => {
+    const { op } = route.request().postDataJSON()
+    if (op === 'filterMaterials' && !raced) {
+      raced = true
+      await unrelated()
+    } else if (op === 'state' && raced) await snapshot.promise
+    await route.continue()
+  })
+  try {
+    const reply = page.waitForResponse(
+      (r) => r.url().endsWith('/api/rpc') && r.request().postDataJSON().op === 'filterMaterials'
+    )
+    await unrelated()
+    await reply
+    await expectAnchor()
+  } finally {
+    snapshot.resolve()
+  }
+  await summary.locator('[aria-busy=false]').waitFor()
+  await expectAnchor()
   assert.deepEqual(errors, [])
   console.log(
     'Saved filters PASS · shelf and MCP, live updates, clock, stale edits, library isolation and deletion'

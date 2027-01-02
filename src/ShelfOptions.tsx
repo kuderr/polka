@@ -150,12 +150,18 @@ export function ShelfOptions({ s, shelf, show }: { s: Store; shelf: Shelf; show:
             )
           })}
         <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={() => s.select(new Set(shelf.ids))}>
+        <DropdownMenuItem
+          disabled={shelf.searchPending || !!shelf.searchError}
+          onSelect={() => s.select(new Set(shelf.ids))}
+        >
           <SquareCheck />
           {tr('Выбрать все')}
         </DropdownMenuItem>
         {!shelf.isTrash && !!shelf.ids.length && (
-          <DropdownMenuItem onSelect={() => void copyMarkdown(shelf.grid)}>
+          <DropdownMenuItem
+            disabled={shelf.searchPending || !!shelf.searchError}
+            onSelect={() => void copyMarkdown(shelf.grid)}
+          >
             <Copy />
             {tr('Скопировать как Markdown')}
           </DropdownMenuItem>

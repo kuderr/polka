@@ -42,7 +42,7 @@ import { cn } from './lib/utils'
 import { IconButton, Menu, Preview, SourceButton, type Show, type Actions } from './ui'
 import { LinkedText } from './Panels'
 import { openLink } from './api'
-import { offerContext } from './ContextActions'
+import { offerContext, useDismissContextMenu } from './ContextActions'
 import { copyPlace } from './copyPlace'
 import { shortcutLabel } from './shortcuts'
 import { copyMarkdown } from './share'
@@ -250,7 +250,12 @@ export function Selection({ s, show, shelf }: Props & { shelf: Shelf }) {
   return (
     <div className="selection shelf-selection">
       <span>{tr('Выбрано {count}', { count: arr.length })}</span>
-      <Button variant="ghost" size="sm" onClick={() => s.select(new Set(ids))}>
+      <Button
+        variant="ghost"
+        size="sm"
+        disabled={shelf.searchPending || !!shelf.searchError}
+        onClick={() => s.select(new Set(ids))}
+      >
         {tr('Все')}
       </Button>
       {trash ? (
@@ -644,6 +649,9 @@ export function Grid({ s, show, shelf, layout }: Props & { shelf: Shelf; layout:
     () => (s.selected.size ? ids.filter((id) => s.selected.has(id)) : []),
     [s.selected, ids]
   )
+  // The menu holds its original selection and Select All action even when
+  // the trigger survives a collection refresh.
+  useDismissContextMenu((shelf.collections.pending ? 'checking' : '') + group.length)
   const controls = {
     today,
     shelf,
@@ -728,7 +736,7 @@ export function Grid({ s, show, shelf, layout }: Props & { shelf: Shelf; layout:
           <Card key={i.id} {...{ i, s, show, list, controls }} box={gallery?.box(k + start, start)} />
         ))}
       </MotionGrid>
-      {!!s.selected.size && <Selection s={s} show={show} shelf={shelf} />}
+      {!!group.length && group.length === s.selected.size && <Selection s={s} show={show} shelf={shelf} />}
     </>
   )
 }
