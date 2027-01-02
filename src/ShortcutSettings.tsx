@@ -53,6 +53,7 @@ export function ShortcutSettings({ s }: { s: Store }) {
     shelfSelect: tr('Выбрать карточку'),
     shelfMove: tr('Переместить'),
     shelfToday: tr('На сегодня'),
+    zenCard: tr('Карточка во весь экран'),
     editCard: tr('Изменить материал'),
     markDone: tr('Отметить готовность в плане или на доске'),
     boardFind: tr('Поиск по доске'),

@@ -19,6 +19,7 @@ const additions = {
   shelfSelect: 'KeyX',
   shelfMove: 'KeyM',
   shelfToday: 'Shift+KeyT',
+  zenCard: 'KeyZ',
   editCard: 'Shift+KeyE',
   markDone: 'KeyG',
   boardFind: 'Mod+KeyF',
@@ -65,6 +66,24 @@ test('Explicit shortcuts take precedence over implicit desktop and web defaults'
       note: 'KeyQ',
       shelfSelect: 'KeyL',
     })
+  }
+})
+
+test('Full screen uses physical Z without overriding card details, undo or redo', () => {
+  assert.ok(shortcutGroups.card.includes('zenCard'))
+  const mod = /Mac|iPhone|iPad/.test(navigator.platform) ? { metaKey: true } : { ctrlKey: true }
+  const press = { code: 'KeyZ', key: 'я' }
+  assert.equal(resolveShortcut(press), 'zenCard')
+  assert.equal(resolveShortcut({ ...press, ...mod }), 'undo')
+  assert.equal(resolveShortcut({ ...press, ...mod, shiftKey: true }), 'redo')
+  assert.equal(resolveShortcut({ ...press, shiftKey: true }), undefined)
+  for (const native of [true, false]) {
+    const keys = defaults(native)
+    const remapped = { ...keys, openItem: '', undo: '', redo: '' }
+    for (const key of ['KeyI', 'Mod+KeyZ', 'Mod+Shift+KeyZ', 'Ctrl+KeyZ', 'Ctrl+Shift+KeyZ', 'Mod+KeyY'])
+      assert.deepEqual(bindingIssue('zenCard', key, remapped, '', native), { issue: 'reserved' })
+    for (const zenCard of ['', 'Shift+KeyZ'])
+      assert.deepEqual(decodeBindings(JSON.stringify({ zenCard }), native), { ...keys, zenCard })
   }
 })
 

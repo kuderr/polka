@@ -203,8 +203,5 @@ export function useCardBrowser({
     mark,
     swipe,
     onKeyDownCapture,
-    onEscapeKeyDown(e: KeyboardEvent) {
-      if (composing(e)) e.preventDefault()
-    },
   }
 }

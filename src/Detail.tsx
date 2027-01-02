@@ -65,9 +65,11 @@ import { additionalLines, freshLinks, type SideDraft } from './relatedNotes'
 import type { LinkPreview } from './api'
 import type { Store } from './useLibrary'
 import type { Shelf } from './useShelf'
+import { ScreenButton, useCardScreen } from './CardScreen'
 import { CardStrip } from './CardStrip'
 import { useCardBrowser } from './useCardBrowser'
 import './card.css'
+import './cardScreen.css'
 
 type DetailProps = {
   item: Item
@@ -185,6 +187,7 @@ function LoadedDetail({
   const canAct = !editing && !pending && !saving && !blocked
   const valid = !i.trashed && !!title.trim() && (!i.url || webURL(url.trim()))
   const enabled = visible && canAct && !reading && !large && !extra && !offer && !i.trashed
+  const screen = useCardScreen()
   const browser = useCardBrowser({
     s,
     shelf,
@@ -456,6 +459,8 @@ function LoadedDetail({
       </Button>
     </div>
   )
+  const article = screen.full && !!(text.trim() || i.description)
+  const titleInHeader = !!i.cover && !editing && !article
   return (
     <Modal
       title={editing ? tr('Изменить материал') : i.title}
@@ -483,10 +488,14 @@ function LoadedDetail({
         }
       }}
       close={close}
-      onKeyDownCapture={browser.onKeyDownCapture}
-      onEscapeKeyDown={browser.onEscapeKeyDown}
+      onKeyDownCapture={(e) => {
+        screen.onKeyDownCapture(e)
+        if (!e.defaultPrevented) browser.onKeyDownCapture(e)
+      }}
+      onEscapeKeyDown={screen.onEscapeKeyDown}
       width={cn(
         'card-dialog',
+        screen.full && 'card-full',
         !browser.info && 'without-info',
         editing && 'is-editing',
         enabled && 'card-browsing'
@@ -503,17 +512,21 @@ function LoadedDetail({
             )}
             <Kind size={16} aria-hidden="true" />
             <span
-              className={cn('card-heading truncate', !!i.cover && !editing && 'detail-title')}
+              className={cn('card-heading truncate', titleInHeader && 'detail-title')}
               title={i.title}
               aria-hidden="true"
             >
-              {i.cover || editing ? i.title : source(i)}
+              {titleInHeader || editing ? i.title : source(i)}
             </span>
+            <ScreenButton />
             <Hint label={browser.infoKey ? infoLabel + ' · ' + browser.infoKey : infoLabel}>
               <Button
                 size="icon"
                 variant="ghost"
                 className="card-info-toggle"
+                onMouseDown={(e) => {
+                  if (e.button === 0) e.preventDefault()
+                }}
                 aria-keyshortcuts={browser.infoKey}
                 aria-label={infoLabel}
                 aria-expanded={browser.info}
@@ -533,11 +546,16 @@ function LoadedDetail({
             <div className="detail-columns">
               <ScrollArea viewportTabIndex={0} className="detail-pane">
                 <div className="detail-main" {...browser.swipe}>
+                  {!editing && !titleInHeader && (
+                    <div className="detail-title" aria-hidden="true">
+                      {i.title}
+                    </div>
+                  )}
                   {cover}
                   {editing ? (
                     <>
-                      <label className="card-edit-label">
-                        {tr('Название')}
+                      <label className="card-edit-label card-edit-title">
+                        <span>{tr('Название')}</span>
                         <Input
                           disabled={saving}
                           maxLength={500}
@@ -546,6 +564,7 @@ function LoadedDetail({
                           onChange={(e) => setTitle(e.target.value)}
                         />
                       </label>
+                      <NoteEditor body={body} text={text} save={apply} change={setBody} disabled={saving} />
                       {tags.control}
                       {!!i.url && (
                         <label className="card-edit-label">
@@ -560,16 +579,9 @@ function LoadedDetail({
                           />
                         </label>
                       )}
-                      <NoteEditor body={body} text={text} save={apply} change={setBody} disabled={saving} />
                     </>
                   ) : (
                     <>
-                      {!i.cover && (
-                        <div className="detail-title" aria-hidden="true">
-                          {i.title}
-                        </div>
-                      )}
-
                       {i.description && (
                         <div className="card-summary">
                           <p ref={description} className={expanded ? '' : 'line-clamp-5'}>

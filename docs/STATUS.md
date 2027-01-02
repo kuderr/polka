@@ -1,5 +1,11 @@
 # Polka verification
 
+## Full-screen card
+
+The [card reader](PREVIEW.md#work-on-one-card-in-full-screen) built with the production frontend and Rust server. The [browser checks](../tests/card-screen.mjs) passed on isolated data in Chromium, Firefox and WebKit. They covered full viewport bounds, navigation between cards, the independent details panel, photographs, a PDF, a text file, caret and selection in the editor, italic and undo, saving, the 320-pixel layout, remapping and refusal of the platform request. A separate check in each engine confirmed real document full screen, system exit, an existing full-screen document, an IME, physical keys on a Russian layout and previous bindings of `I` and `Z`. The [adapter tests](../tests/card-fullscreen.test.mjs) simulate delayed desktop transitions and missing resize events. The standalone JavaScript suite passed 211 tests.
+
+The isolated macOS arm64 desktop build passed 290 library and 12 desktop tests, with one library and one desktop test ignored. This checks compilation and the Rust suites. Actual full-screen transitions for the card with the native window manager require an active desktop.
+
 ## Development after 1.6.0
 
 ### [Browsing cards](PREVIEW.md#compare-images-on-the-shelf)

@@ -1,3 +1,4 @@
+import { ScreenButton, useCardScreen } from './CardScreen'
 import { tr } from './i18n.ts'
 import { useEffect, useState } from 'react'
 import { ArrowLeft, Download, LoaderCircle, ZoomIn, ZoomOut } from 'lucide-react'
@@ -43,6 +44,7 @@ export async function saveImage(api: Api, item: Item, cached?: Bitmap) {
 }
 
 export function ImageViewer({ api, item, close }: { api: Api; item: Item; close: () => void }) {
+  const screen = useCardScreen()
   const hash = imageHash(item)
   const [src, set] = useState<Bitmap & { url: string }>()
   const [problem, error] = useState('')
@@ -75,7 +77,13 @@ export function ImageViewer({ api, item, close }: { api: Api; item: Item; close:
   const zoomLabel = actual ? tr('Вписать в окно') : tr('Увеличить до 100%')
   const toggleZoom = () => zoom((value) => !value)
   return (
-    <Modal title={item.title} close={close} width="sm:max-w-[min(1220px,96vw)]">
+    <Modal
+      title={item.title}
+      close={close}
+      width={'card-media sm:max-w-[min(1220px,96vw)]' + (screen.full ? ' card-full' : '')}
+      onKeyDownCapture={screen.onKeyDownCapture}
+      onEscapeKeyDown={screen.onEscapeKeyDown}
+    >
       {problem && (
         <p role="alert" className="muted">
           {problem}
@@ -136,6 +144,8 @@ export function ImageViewer({ api, item, close }: { api: Api; item: Item; close:
           </Button>
         </div>
       </div>
+      {/* Keep initial focus in the reader. A focused tooltip would consume Escape. */}
+      <ScreenButton />
     </Modal>
   )
 }

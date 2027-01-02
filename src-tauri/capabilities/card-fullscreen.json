@@ -1,0 +1,6 @@
+{
+  "identifier": "card-fullscreen",
+  "description": "Allow the main library window to enter and leave fullscreen for a card",
+  "windows": ["main"],
+  "permissions": ["core:window:allow-set-fullscreen"]
+}

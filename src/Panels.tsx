@@ -2,6 +2,7 @@ import { useBodyQuery } from './useBodyQuery'
 import { tr } from './i18n.ts'
 import { useContext, useEffect, useLayoutEffect, useState, useMemo, useRef } from 'react'
 import { Detail } from './Detail'
+import { CardScreen } from './CardScreen'
 export { LinkedText } from './NoteLink'
 import { Check, ClipboardList, Folder, Presentation, ChevronRight, Plus, Inbox, Library } from 'lucide-react'
 import { toast } from 'sonner'
@@ -119,29 +120,31 @@ function Panels({ s, show, panel: p, shelf }: Props) {
   if (p.type === 'detail') {
     const it = lib.items.find((i) => i.id === p.id)
     return it ? (
-      <Detail
-        key={`${lib.generation ?? lib.identity}-${it.id}`}
-        item={it}
-        shelf={shelf}
-        board={p.board}
-        browsed={p.browsed}
-        anchor={p.anchor}
-        focusOrigin={p.focusOrigin}
-        s={s}
-        show={show}
-        open={(id) => {
-          remember([...trail.slice(-30), p])
-          show({ type: 'detail', id })
-        }}
-        back={
-          !trail.length
-            ? undefined
-            : () => {
-                remember(trail.slice(0, -1))
-                show(trail.at(-1)!)
-              }
-        }
-      />
+      <CardScreen>
+        <Detail
+          key={`${lib.generation ?? lib.identity}-${it.id}`}
+          item={it}
+          shelf={shelf}
+          board={p.board}
+          browsed={p.browsed}
+          anchor={p.anchor}
+          focusOrigin={p.focusOrigin}
+          s={s}
+          show={show}
+          open={(id) => {
+            remember([...trail.slice(-30), p])
+            show({ type: 'detail', id })
+          }}
+          back={
+            !trail.length
+              ? undefined
+              : () => {
+                  remember(trail.slice(0, -1))
+                  show(trail.at(-1)!)
+                }
+          }
+        />
+      </CardScreen>
     ) : (
       <Modal title={tr('Материал недоступен')} close={close}>
         <Button onClick={close}>{tr('Закрыть')}</Button>

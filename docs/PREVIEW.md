@@ -87,6 +87,14 @@ Left and Right, the thumbnail strip and a horizontal swipe move through the curr
 
 Press Space or `X` on a shelf item or use **Select** in the open strip. Earlier picks remain selected. When a button has focus, Space and Enter activate it. Escape returns to the last item you viewed, keeping the query and the selection. Only the image viewer requests original image bytes.
 
+### Work on one card in full screen
+
+Press `Z` in an open card, image or file reader. You can also use the expand icon next to the window controls. With a keyboard and mouse, moving to the bottom edge or tabbing to the strip shows the neighboring cards. Touch devices keep the controls within reach. Use `I` in the card to show or hide details. The note stays with the picture. The choice of details carries over to the next card. Full screen ends when you leave this card session.
+
+While writing, use the icons to change the view without losing your draft or selection. Letters go into the field. Command or Ctrl with Z keeps undoing edits and with I formats the selection in italics. Press Escape to return to the previous size before leaving the card. The system may handle this first. A menu, a file search or a page number field may also handle Escape locally.
+
+An existing full-screen window stays full screen. If the browser or desktop refuses the request, the card fills the available window. In **Settings → Shortcuts**, you can change or disable the full-screen key. A previous assignment of `Z` keeps priority. Display choices are local. Agents can use `read_material` and, with write access, `update_material` for the same note.
+
 ### Compare pictures on a board
 
 Open a card with Enter, a double-click or **Open card** in the menu. Move through the visible branch, including cards from other folders. Select two or more cards and open one of them to compare just those items. Repeated references appear once, in board order. Unavailable cards drop out of the strip.

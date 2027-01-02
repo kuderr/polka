@@ -43,6 +43,7 @@ export function defaults(desktop: boolean) {
     shelfSelect: 'KeyX',
     shelfMove: 'KeyM',
     shelfToday: 'Shift+KeyT',
+    zenCard: 'KeyZ',
     editCard: 'Shift+KeyE',
     markDone: 'KeyG',
     boardFind: 'Mod+KeyF',
@@ -78,7 +79,7 @@ export const shortcutGroups = {
   navigation: ['add', 'search', 'sidebar', 'settings', 'inbox', 'grid', 'list', 'gallery', 'board'],
   browsing: ['nextItem', 'previousItem', 'openItem'],
   shelf: ['shelfSelect', 'shelfMove', 'shelfToday'],
-  card: ['editCard', 'save'],
+  card: ['zenCard', 'editCard', 'save'],
   shared: ['tags', 'markdown', 'markDone', 'selectAll', 'remove', 'undo', 'redo'],
   board: [
     'boardFind',
@@ -231,6 +232,10 @@ export function bindingIssue(
     const other = taken.get(candidate)
     if (other && other !== id) return { issue: 'conflict', other }
   }
+  // Keep the card's fixed details key and system undo/redo available
+  // even when the corresponding shelf and board shortcuts are remapped.
+  if (id === 'zenCard' && (key === 'KeyI' || /^(?:Mod|Ctrl)\+(?:KeyY|(?:Shift\+)?KeyZ)$/.test(key)))
+    return { issue: 'reserved' }
   // Space and its variants select a focused card or pan the board. Only a
   // native system shortcut can reliably receive them before the page does.
   if (id !== 'quick' && key.endsWith('Space')) return { issue: 'reserved' }

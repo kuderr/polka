@@ -1,3 +1,4 @@
+import { ScreenButton, useCardScreen } from './CardScreen'
 import { tr } from './i18n.ts'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { ArrowLeft, Download, LoaderCircle } from 'lucide-react'
@@ -43,6 +44,7 @@ export function Reader({
 }) {
   const [state, set] = useState<{ blob?: Blob; text?: string; url?: string }>({})
   const [problem, error] = useState('')
+  const screen = useCardScreen()
   const type = readerType(item)
   useEffect(() => {
     const abort = new AbortController()
@@ -79,7 +81,13 @@ export function Reader({
     <Modal
       title={item.title}
       close={close}
-      width={type.startsWith('audio') ? 'sm:max-w-lg' : 'sm:max-w-[min(940px,94vw)]'}
+      onKeyDownCapture={screen.onKeyDownCapture}
+      width={
+        'card-media ' +
+        (screen.full ? 'card-full ' : '') +
+        (type.startsWith('audio') ? 'sm:max-w-lg' : 'sm:max-w-[min(940px,94vw)]')
+      }
+      onEscapeKeyDown={screen.onEscapeKeyDown}
     >
       {problem ? (
         <p className="muted" role="alert">
@@ -121,6 +129,8 @@ export function Reader({
           {tr('Сохранить файл')}
         </Button>
       </div>
+      {/* Keep initial focus in the reader. A focused tooltip would consume Escape. */}
+      <ScreenButton />
     </Modal>
   )
 }
