@@ -309,14 +309,16 @@ try {
   const saved = await offset()
   await tab('Схема света').click()
   await active('a')
-  await db.rpc('add', {
-    folder: place,
-    items: Array.from({ length: 6 }, (_, i) => ({
-      title: 'Полутень. Этюд ' + i,
-      body: 'Образец',
-      tag_names: ['Свет'],
-    })),
-  })
+  const prepend = (count) =>
+    db.rpc('add', {
+      folder: place,
+      items: Array.from({ length: count }, (_, i) => ({
+        title: 'Полутень. Этюд ' + i,
+        body: 'Образец',
+        tag_names: ['Свет'],
+      })),
+    })
+  await prepend(6)
   await open('Освещение Референсы')
   const folderActive = () => tab('Референсы').and(page.locator('[aria-selected=true]')).waitFor()
   await folderActive()
@@ -343,6 +345,17 @@ try {
   await card(visible).and(page.locator('.selected')).waitFor()
   assert.equal(await search.inputValue(), 'полутень')
   assert.ok(await button('Раскадровки', side).isVisible())
+
+  // A second insert wraps the selected card onto another row. Preserve
+  // its viewport offset across switches even if the first column changed.
+  await tab('Схема света').click()
+  await active('a')
+  await prepend(2)
+  await tab('Референсы').click()
+  await folderActive()
+  await settled()
+  await card(visible).and(page.locator('.selected')).waitFor()
+  assert.ok(Math.abs((await offset()) - saved) < 2)
 
   // A full-body match can arrive later than the shelf excerpt. Wait for
   // that selection, but never undo a newer filter while the request runs.
