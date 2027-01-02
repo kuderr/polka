@@ -44,7 +44,7 @@ import {
 import { openLink, explain, type Api } from './api'
 import { toast } from 'sonner'
 import { cn } from './lib/utils'
-import { MenuItems, keepActiveFocus } from './MenuItems'
+import { MenuItems, keepActiveFocus, leaveMenuGroup } from './MenuItems'
 import type { Store } from './useLibrary'
 import type { TrashBoardTarget } from './TrashBoard'
 import type { BoardTarget } from './TreeMove'
@@ -60,7 +60,8 @@ export type Action = {
   checked?: boolean
   disabled?: boolean
 }
-export type Actions = (Action | false | null | 'line')[]
+export type ActionGroup = { name: string; icon: Node; items: Actions }
+export type Actions = (Action | ActionGroup | false | null | 'line')[]
 export type CardTarget = { type: 'detail'; id: number; anchor?: CardAnchor; reader?: string }
 export type Panel =
   | { type: 'add' | 'settings' | 'pickItems' }
@@ -73,7 +74,7 @@ export type Panel =
   | TrashBoardTarget
   | ({ type: 'moveBoard' } & BoardTarget)
   | CardTarget
-  | { type: 'uses'; id: number; back?: CardTarget }
+  | { type: 'uses'; id: number }
   | null
 export type Show = (p: Panel) => void
 export function Hint({ label, children }: { label: string; children: Node }) {
@@ -119,6 +120,7 @@ export function Menu({
   className,
   open,
   onOpenChange,
+  onCloseAutoFocus = keepActiveFocus,
 }: {
   children?: Node
   items: Actions
@@ -126,6 +128,7 @@ export function Menu({
   className?: string
   open?: boolean
   onOpenChange?: (o: boolean) => void
+  onCloseAutoFocus?: (event: Event) => void
 }) {
   return (
     <DropdownMenu open={open} onOpenChange={onOpenChange}>
@@ -145,7 +148,9 @@ export function Menu({
         className="min-w-52"
         align="end"
         sideOffset={5}
-        onCloseAutoFocus={keepActiveFocus}
+        collisionPadding={items.some((it) => it && it !== 'line' && 'items' in it) ? 8 : 0}
+        onEscapeKeyDown={leaveMenuGroup}
+        onCloseAutoFocus={onCloseAutoFocus}
         onClick={(e) => e.stopPropagation()}
       >
         <MenuItems items={items} />

@@ -2,6 +2,7 @@ import { useFullItem } from './useFullItem'
 import { tr } from './i18n.ts'
 import {
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -42,14 +43,15 @@ import { cn } from './lib/utils'
 import { IconButton, Menu, Preview, SourceButton, type Show, type Actions } from './ui'
 import { LinkedText } from './Panels'
 import { openLink } from './api'
-import { offerContext } from './ContextActions'
+import { offerContext, useDismissContextMenu } from './ContextActions'
+import { keepActiveFocus } from './MenuItems'
 import { copyPlace } from './copyPlace'
 import { shortcutLabel } from './shortcuts'
 import { copyMarkdown } from './share'
 import type { Draft } from './collect'
 import { source, size, moveOrder, cmdKey, dropped, type Item, type Folder, type Step } from './model'
 import type { Store } from './useLibrary'
-import { cardShareActions } from './CardShare'
+import { cardShareActions, copyMenu, moreCardActions } from './CardShare'
 import { shareCards } from './share/actions'
 import { TagSummary, TagChips, TagFilterButton } from './TagControls'
 import { filteringTags, matchTags, noTagFilter, tagIndex, type TagFilter } from './tags'
@@ -326,11 +328,52 @@ function Card({
     selected = s.selected.has(id),
     ids = selected && s.selected.size > 1 ? controls.group : [id]
   const [menu, setMenu] = useState(false)
+  const owner = useRef<HTMLElement>(null)
+  const closeTargets = useRef<(HTMLElement | null)[]>([])
+  function restoreMenuFocus(event: Event) {
+    keepActiveFocus(event)
+    const target = closeTargets.current.find((node) => node?.isConnected)
+    closeTargets.current = []
+    if (!target || event.defaultPrevented) return
+    event.preventDefault()
+    target.focus({ preventScroll: true })
+  }
+  useLayoutEffect(() => {
+    const card = owner.current
+    return () => {
+      // If another client removes a target, never switch an open group menu
+      // to the commands for the surviving card under the pointer.
+      if (!card?.matches('.options-open,[data-context-open]')) return
+      // Capture neighbors before the row leaves the DOM. The menu portal can
+      // still own focus on the next frame, so wait for its close autofocus.
+      closeTargets.current = [card, card.nextElementSibling, card.previousElementSibling].map(
+        (node) => node?.querySelector<HTMLElement>('.material-body') ?? null
+      )
+      if (card.classList.contains('options-open'))
+        closeTargets.current.unshift(card.querySelector<HTMLElement>('.item-actions [aria-haspopup=menu]'))
+      setMenu(false)
+    }
+  }, [ids.length])
   const dragNote = useRef<{ source: typeof i; body?: string }>(undefined)
   const single = ids.length === 1
   const shortcutApplies = selected || !s.selected.size
   const inPlan = single ? controls.today.has(i.id) : controls.groupToday
   const details = () => show({ type: 'detail', id })
+  const extra: Actions = [
+    { name: tr('В другой список'), icon: <Plus />, on: () => show({ type: 'pickPlan', ids }) },
+    shelf.canArrange &&
+      (single ? id !== shelf.ids[0] : !controls.groupFirst) && {
+        name: tr('В начало'),
+        icon: <ArrowUpToLine />,
+        on: () => shelf.arrange(ids, shelf.ids[0], false),
+      },
+    {
+      name: selected ? tr('Снять выделение') : tr('Выбрать'),
+      shortcut: single ? shortcutLabel('shelfSelect', tr('Пробел')) : undefined,
+      icon: <SquareCheck />,
+      on: () => (single ? shelf.mark(id) : s.select(new Set())),
+    },
+  ]
   const items: Actions = i.trashed
     ? [
         { name: tr('Восстановить'), icon: <Undo2 />, on: () => void s.trash(ids, false) },
@@ -350,32 +393,10 @@ function Card({
           },
         single && {
           name: tr('Открыть карточку'),
-          shortcut: shortcutLabel('openItem'),
+          shortcut: shortcutLabel('openItem', 'Enter'),
           icon: <PenLine />,
           on: details,
         },
-        single && {
-          name: tr('Где используется'),
-          icon: <Network />,
-          on: () => show({ type: 'uses', id }),
-        },
-        !!s.lib.tags && {
-          name: tr('Теги'),
-          icon: <Tags />,
-          shortcut: shortcutApplies ? shortcutLabel('tags') : undefined,
-          on: () => show({ type: 'tags', ids }),
-        },
-        shareCards(s, ids),
-        ...(single
-          ? cardShareActions(s, i, undefined, selected ? shortcutLabel('markdown') : undefined)
-          : [
-              {
-                name: tr('Скопировать как Markdown'),
-                shortcut: selected ? shortcutLabel('markdown') : undefined,
-                icon: <Copy />,
-                on: () => void copyMarkdown(shelf.grid.filter((item) => s.selected.has(item.id))),
-              },
-            ]),
         'line',
         {
           name: inPlan ? tr('Убрать из «На сегодня»') : tr('На сегодня'),
@@ -384,25 +405,29 @@ function Card({
           on: () => (inPlan ? void s.run(() => s.rpc('removeSteps', { plan: 1, ids })) : void s.addPlan(ids)),
         },
         shelf.canBoard && { name: tr('На доску'), icon: <Presentation />, on: () => shelf.toBoard(ids) },
-        { name: tr('В другой список'), icon: <Plus />, on: () => show({ type: 'pickPlan', ids }) },
         {
           name: tr('Переместить'),
           shortcut: shortcutApplies ? shortcutLabel('shelfMove') : undefined,
           icon: <FolderInput />,
           on: () => show({ type: 'move', ids }),
         },
-        shelf.canArrange &&
-          (single ? id !== shelf.ids[0] : !controls.groupFirst) && {
-            name: tr('В начало'),
-            icon: <ArrowUpToLine />,
-            on: () => shelf.arrange(ids, shelf.ids[0], false),
-          },
-        {
-          name: selected ? tr('Снять выделение') : tr('Выбрать'),
-          shortcut: single ? shortcutLabel('shelfSelect') : undefined,
-          icon: <SquareCheck />,
-          on: () => (single ? shelf.mark(id) : s.select(new Set())),
+        !!s.lib.tags && {
+          name: tr('Теги'),
+          icon: <Tags />,
+          shortcut: shortcutApplies ? shortcutLabel('tags') : undefined,
+          on: () => show({ type: 'tags', ids }),
         },
+        'line',
+        !single && shareCards(s, ids),
+        single
+          ? copyMenu(s, i, undefined, selected ? shortcutLabel('markdown') : undefined)
+          : {
+              name: tr('Скопировать как Markdown'),
+              shortcut: selected ? shortcutLabel('markdown') : undefined,
+              icon: <Copy />,
+              on: () => void copyMarkdown(shelf.grid.filter((item) => s.selected.has(item.id))),
+            },
+        ...(single ? [moreCardActions(() => show({ type: 'uses', id }), extra)] : extra),
         'line',
         {
           name: tr('В корзину'),
@@ -414,13 +439,14 @@ function Card({
       ]
   return (
     <article
+      ref={owner}
       className={cn(
         'material group',
         selected && 'selected',
         s.selected.size > 0 && 'choosing',
         menu && 'options-open'
       )}
-      onContextMenu={(e) => offerContext(e, items)}
+      onContextMenu={(e) => offerContext(e, items, restoreMenuFocus)}
       data-itemid={id}
       style={box}
       onDragOver={(e) => over(e, id)}
@@ -531,6 +557,7 @@ function Card({
           items={items}
           open={menu}
           onOpenChange={setMenu}
+          onCloseAutoFocus={restoreMenuFocus}
           className="size-8"
         />
       </div>
@@ -644,6 +671,7 @@ export function Grid({ s, show, shelf, layout }: Props & { shelf: Shelf; layout:
     () => (s.selected.size ? ids.filter((id) => s.selected.has(id)) : []),
     [s.selected, ids]
   )
+  useDismissContextMenu(group.length)
   const controls = {
     today,
     shelf,

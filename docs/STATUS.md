@@ -1,5 +1,30 @@
 # Polka verification
 
+## Card menus in development
+
+The [single-card menu](PREVIEW.md#save-a-complete-note-or-pass-its-identity-to-an-agent) is two rows shorter than the first grouped version. **Today** stays on row 3 for a link, 2 for a note and 1 for a pair. It takes two clicks including **…**. The trade-off is one more click for **Where it’s used** under **More actions** and **Share…** under **Copy and export**. Each takes three explicit clicks on a single card, the same as copying a source link or saving Markdown. A pair still offers all ten commands directly.
+
+Playwright added a note, a link and another note in that order to a disposable library on macOS arm64. It opened **…** on the link, the first note, the link in a selected pair and the link found by title. The table compares `1e64aa8` → first grouping (`edd3274`) → current menu in Chromium with Russian labels and reduced motion. Height is the rendered menu height, rounded to the nearest CSS pixel. Times are medians of three runs from clicking **…** to clicking the command, excluding the resulting dialog or operation.
+
+| Viewport | Target | Fully visible / total | Height | Today (ms) | Where used (ms) | Share (ms) |
+| --- | --- | --- | --- | --- | --- | --- |
+| 360 × 740 | Link | 14/16 → 11/11 → 9/9 | 495 → 413 → 345 | 89 → 88 → 86 | 73 → 72 → 137 | 71 → 71 → 136 |
+| 360 × 740 | Note | 11/14 → 10/10 → 8/8 | 397 → 379 → 311 | 72 → 73 → 91 | 72 → 71 → 137 | 70 → 71 → 139 |
+| 360 × 740 | Pair | 10/10 → 10/10 → 10/10 | 370 → 370 → 370 | 71 → 72 → 74 | — | 72 → 71 → 73 |
+| 360 × 740 | Search | 14/14 → 10/10 → 8/8 | 506 → 379 → 311 | 73 → 70 → 71 | 71 → 71 → 104 | 73 → 71 → 103 |
+| 1280 × 835 | Link | 16/16 → 11/11 → 9/9 | 574 → 413 → 345 | 72 → 71 → 72 | 73 → 72 → 105 | 74 → 72 → 105 |
+| 1280 × 835 | Note | 14/14 → 10/10 → 8/8 | 506 → 379 → 311 | 72 → 72 → 72 | 73 → 72 → 106 | 90 → 71 → 106 |
+| 1280 × 835 | Pair | 10/10 → 10/10 → 10/10 | 370 → 370 → 370 | 73 → 90 → 72 | — | 87 → 71 → 73 |
+| 1280 × 835 | Search | 14/14 → 10/10 → 8/8 | 506 → 379 → 311 | 72 → 72 → 71 | 74 → 72 → 106 | 72 → 71 → 105 |
+
+WebKit and Firefox each repeated the cases once and agreed on the visible counts. Each version had zero wrong activations across 210 choices, including compact Markdown on a pair, copying the source link, saving Markdown and adding to another list. The script targeted exact labels. These numbers measure browser automation. Human discovery time and error rates remain unmeasured.
+
+On a short screen a context menu can shift under the pointer. Releasing the opening press used to activate the command at that position. The menu now ignores this release within three CSS pixels of the opening point. A separate click or dragging to another entry still works. In a follow-up run, all 36 secondary clicks across three engines left the menu open, including eight with an entry directly under the pointer. The regression test also dispatches the opening and release events in that order on hosts that normally show the menu after release.
+
+After returning from an image to a long note, Chromium occasionally delivered an earlier scroll after the next menu opened. The menu now compares the scroll positions of the target and its ancestors. A late event at the opening offset leaves the menu open. A new scroll dismisses it. Both cases passed in all three engines. A separate Chromium loop returned from the image and opened the menu at 360 × 640 successfully 140 times.
+
+The [card menu test](../tests/card-menu.mjs) reached the last command in all eight languages at 320 × 248 in each engine. Tests covered touch emulation, right-click, keyboard access, focused-card keys, remapped and disabled alternatives, Trash, disappearing cards and selection changes. Closing **Share…** or **Where it’s used** from an [open card](../tests/detail-context.mjs) preserved the note’s scroll position and returned focus to the menu button. Following a [board reference](../tests/sharing.mjs) closed both dialogs and selected the exact occurrence. The UI and MCP agreed on card IDs, Today order, moves and tags at the corresponding access levels. Export tests used a simulated clipboard and desktop calls. No physical phone, Windows app or native file picker was exercised for this change.
+
 ## Development build · Resume for local files
 
 The web client and standalone server ran on macOS arm64 with disposable profiles. Chromium, Firefox and WebKit restored page 2 of a two-page PDF at 125% from its card and from Resume. Checks covered restarting both the browser and server, keyboard focus, touch, attachment changes, missing responses, overlapping opens, unavailable history storage and clearing from another window. The PDF controls fit at 360 and 1,280 px in all eight languages.

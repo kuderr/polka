@@ -71,6 +71,7 @@ try {
   const target = page.locator('[data-itemid="1"]')
   await target.hover()
   await B('Действия · Unique old key', target).click()
+  await page.getByRole('menuitem', { name: 'Ещё действия' }).click()
   await page.getByRole('menuitem', { name: 'Где используется' }).click()
   await page.getByRole('dialog').getByRole('button', { name: /Film/ }).click()
   await page.getByRole('heading', { name: 'Film' }).waitFor()

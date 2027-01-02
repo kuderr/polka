@@ -102,7 +102,7 @@ function Panels({ s, show, panel: p, shelf }: Props) {
   if (p.type === 'trashBoard')
     return <TrashBoard key={p.board.id} s={s} shelf={shelf} target={p} close={close} />
   if (p.type === 'pickItems') return <PickItems s={s} close={close} />
-  if (p.type === 'uses') return <UsedIn key={p.id} s={s} shelf={shelf} show={show} id={p.id} back={p.back} />
+  if (p.type === 'uses') return <UsedIn key={p.id} s={s} shelf={shelf} show={show} id={p.id} close={close} />
   if (p.type === 'detail') {
     const it = lib.items.find((i) => i.id === p.id)
     return it ? (
@@ -113,6 +113,7 @@ function Panels({ s, show, panel: p, shelf }: Props) {
         reader={p.reader}
         s={s}
         show={show}
+        renderUses={(dismiss) => <UsedIn s={s} shelf={shelf} show={show} id={p.id} close={dismiss} />}
         open={(id) => {
           remember([...trail.slice(-30), p])
           show({ type: 'detail', id })
@@ -465,8 +466,8 @@ function UsedIn({
   shelf,
   show,
   id,
-  back,
-}: Pick<Props, 's' | 'shelf' | 'show'> & { id: number; back?: CardTarget }) {
+  close,
+}: Pick<Props, 's' | 'shelf' | 'show'> & { id: number; close: () => void }) {
   const { lib, api } = s
   const [used, setUsed] = useState<Set<number>>()
   const [error, setError] = useState('')
@@ -505,7 +506,7 @@ function UsedIn({
     <Modal
       title={tr('Где используется')}
       description={item?.title}
-      close={() => show(back ?? null)}
+      close={close}
       width="sm:max-w-md references-panel"
     >
       {!item || item.trashed ? (

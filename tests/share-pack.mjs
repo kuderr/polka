@@ -121,6 +121,7 @@ async function fits(page) {
 
 async function fromCard(page, id) {
   await card(page, id).click(right)
+  await item(page, 'Копирование и экспорт').click()
   await item(page, share).click()
   await dialog(page).locator('.pack-header').waitFor()
 }
@@ -165,6 +166,8 @@ async function labels(page, title) {
     await page.locator('html[lang="' + locale + '"]').waitFor()
     const trigger = page.getByRole('button', { name: tr('Действия ·') + ' ' + title, exact: true })
     await trigger.click()
+    await item(page, 'Копирование и экспорт').click()
+    assert.equal(await item(page, share).getAttribute('aria-haspopup'), null)
     await item(page, share).click()
     await dialog(page).locator('.pack-header').waitFor()
     await fits(page)

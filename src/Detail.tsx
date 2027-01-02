@@ -8,7 +8,6 @@ import {
   Folder,
   FolderInput,
   ImagePlus,
-  Network,
   PenLine,
   RefreshCw,
   Tags,
@@ -30,8 +29,7 @@ import { ImageViewer, saveImage } from './ImageViewer'
 import { keepActiveFocus } from './MenuItems'
 import { ContextActions } from './ContextActions'
 import { openAddress } from './NoteLink'
-import { cardShareActions } from './CardShare'
-import { shareCards } from './share/actions'
+import { copyMenu, moreCardActions } from './CardShare'
 import { CardLoading } from './CardLoading'
 import { useFullItem } from './useFullItem'
 import type { CardAnchor } from './markdown'
@@ -65,6 +63,7 @@ type DetailProps = {
   s: Store
   show: Show
   open: (id: number) => void
+  renderUses: (close: () => void) => React.ReactNode
   back?: () => void
   anchor?: CardAnchor
   reader?: string
@@ -118,6 +117,7 @@ function LoadedDetail({
   s,
   show,
   open,
+  renderUses,
   back,
   anchor,
   reader,
@@ -148,6 +148,9 @@ function LoadedDetail({
   const [reading, read] = useState(reader)
   const readButton = useRef<HTMLButtonElement>(null)
   const returning = useRef(false)
+  // Keep the loaded note, scroll position and menu trigger mounted while
+  // inspecting references. Only following a reference leaves the card.
+  const [uses, setUses] = useState(false)
   const [expanded, expand] = useState(false)
   const [long, overflow] = useState(false)
   const description = useRef<HTMLParagraphElement>(null)
@@ -339,25 +342,30 @@ function LoadedDetail({
         ),
     },
   ]
+  const today = {
+    name: inPlan ? tr('Убрать из «На сегодня»') : tr('На сегодня'),
+    icon: inPlan ? <Check /> : <ClipboardList />,
+    on: () =>
+      inPlan ? void s.run(() => s.rpc('removeSteps', { plan: 1, ids: [id] })) : void s.addPlan([id]),
+  }
   const menu: Actions = [
-    {
-      name: tr('Где используется'),
-      icon: <Network />,
-      on: () => show({ type: 'uses', id, back: { type: 'detail', id, anchor } }),
-    },
+    today,
+    { name: tr('Переместить'), icon: <FolderInput />, on: () => show({ type: 'move', ids: [id] }) },
     !!s.lib.tags && { name: tr('Теги'), icon: <Tags />, on: () => show({ type: 'tags', ids: [id] }) },
     'line',
-    shareCards(s, [id]),
-    ...cardShareActions(s, i, anchor),
-    'line',
-    {
-      name: tr('В другой список'),
-      icon: <ClipboardList />,
-      on: () => show({ type: 'pickPlan', ids: [id] }),
-    },
-    { name: tr('Переместить'), icon: <FolderInput />, on: () => show({ type: 'move', ids: [id] }) },
-    'line',
-    ...coverActions,
+    copyMenu(s, i, anchor),
+    moreCardActions(
+      () => setUses(true),
+      [
+        {
+          name: tr('В другой список'),
+          icon: <ClipboardList />,
+          on: () => show({ type: 'pickPlan', ids: [id] }),
+        },
+        'line',
+        ...coverActions,
+      ]
+    ),
     'line',
     {
       name: tr('В корзину'),
@@ -668,15 +676,11 @@ function LoadedDetail({
                     </div>
                     <div className="flex items-center ml-auto">
                       <IconButton
-                        label={inPlan ? tr('Убрать из «На сегодня»') : tr('На сегодня')}
+                        label={today.name}
                         className={cn(inPlan && 'text-foreground bg-muted')}
-                        onClick={() =>
-                          inPlan
-                            ? void s.run(() => s.rpc('removeSteps', { plan: 1, ids: [id] }))
-                            : void s.addPlan([id])
-                        }
+                        onClick={today.on}
                       >
-                        {inPlan ? <Check /> : <ClipboardList />}
+                        {today.icon}
                       </IconButton>
                       {canAct && <Menu items={menu} />}
                       <input
@@ -709,6 +713,7 @@ function LoadedDetail({
           </div>
         </div>
       </ContextActions>
+      {uses && renderUses(() => setUses(false))}
     </Modal>
   )
 }

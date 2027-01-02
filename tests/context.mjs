@@ -136,10 +136,12 @@ try {
   await button('Закрыть поиск').click()
   await page.setViewportSize({ width: 1250, height: 840 })
   await card(b).waitFor()
-  await open(card(b), 'Скопировать ссылку на источник', { x: 38, y: 36 })
+  await open(card(b), 'Копирование и экспорт', { x: 38, y: 36 })
   const p = await card(b).boundingBox(),
     pop = await menu.boundingBox()
   assert.ok(Math.abs(pop.x - p.x - 38) < 18 && Math.abs(pop.y - p.y - 36) < 18, JSON.stringify({ p, pop }))
+  await item('Копирование и экспорт').hover()
+  await item('Скопировать ссылку на источник').waitFor()
   await page.screenshot({ path: path.join(result, 'context-card.png') })
   await pick('Скопировать ссылку на источник')
   await page.waitForFunction(() => window.writes.length > 0)
@@ -181,6 +183,7 @@ try {
   await open(card(a), 'На сегодня')
   assert.equal(await item('Открыть карточку').count(), 0)
   for (const action of [
+    'Копирование и экспорт',
     'Скопировать ссылку на источник',
     'Сохранить как Markdown…',
     'Скопировать ID для агента',
@@ -267,6 +270,8 @@ try {
   await pick('Выделить всё')
   await page.waitForFunction(() => document.querySelectorAll('.material.selected').length === 3)
   await open(card(a), 'Восстановить')
+  await item('Удалить навсегда').waitFor()
+  assert.equal(await menu.getByRole('menuitem').count(), 2)
   await pick('Восстановить')
   await page.getByText('Корзина пуста').waitFor()
   await button('Поиск', head).click()
