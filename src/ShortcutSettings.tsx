@@ -386,8 +386,8 @@ export function ExtensionShortcuts() {
             tr('Сохранить страницу или выделенные вкладки с тегами'),
             prettyKey(extensionCommands.saveWithTags.suggested_key.default),
           ],
-          [tr('Сохранить со снимком'), prettyKey(extensionCommands.screenshot.suggested_key.default)],
-          [tr('Видео с текущей секунды'), prettyKey(extensionCommands.moment.suggested_key.default)],
+          [tr('Сохранить со снимком'), prettyKey(extensionCommands.saveScreenshot.suggested_key.default)],
+          [tr('Видео с текущей секунды'), prettyKey(extensionCommands.saveTimestamp.suggested_key.default)],
         ].map(([label, hint]) => (
           <div key={label}>
             <dt>{label}</dt>

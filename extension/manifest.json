@@ -36,13 +36,13 @@
       },
       "description": "__MSG_saveWithTags__"
     },
-    "screenshot": {
+    "saveScreenshot": {
       "suggested_key": {
         "default": "Alt+Shift+K"
       },
       "description": "__MSG_screenshot__"
     },
-    "moment": {
+    "saveTimestamp": {
       "suggested_key": {
         "default": "Alt+Shift+L"
       },

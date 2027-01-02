@@ -206,6 +206,6 @@ chrome.commands.onCommand.addListener(async (command, tab) => {
     if (source) tabAction(source, true)
     return
   }
-  const kind = { moment: 'moment', screenshot: 'shot' }[command]
+  const kind = { saveTimestamp: 'moment', saveScreenshot: 'shot' }[command]
   if (kind) await clip(tab || (await chrome.tabs.query({ active: true, currentWindow: true }))[0], kind)
 })
