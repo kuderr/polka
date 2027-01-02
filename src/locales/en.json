@@ -1237,5 +1237,7 @@
   "В этой папке не останется копий этой библиотеки.": "This folder will have no backups left for this library.",
   "Удаление…": "Deleting…",
   "останется не меньше {size}": "at least {size} left",
-  "Библиотеки": "Libraries"
+  "Библиотеки": "Libraries",
+  "Найти в таблице": "Find in table",
+  "Первая строка — заголовок": "First row as header"
 }

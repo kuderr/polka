@@ -1237,5 +1237,7 @@
   "В этой папке не останется копий этой библиотеки.": "Esta pasta ficará sem backups desta biblioteca.",
   "Удаление…": "Excluindo…",
   "останется не меньше {size}": "restarão pelo menos {size}",
-  "Библиотеки": "Bibliotecas"
+  "Библиотеки": "Bibliotecas",
+  "Найти в таблице": "Buscar na tabela",
+  "Первая строка — заголовок": "Usar a primeira linha como cabeçalho"
 }

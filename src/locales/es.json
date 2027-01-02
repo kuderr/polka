@@ -1237,5 +1237,7 @@
   "В этой папке не останется копий этой библиотеки.": "No quedarán copias de esta biblioteca en la carpeta.",
   "Удаление…": "Eliminando…",
   "останется не меньше {size}": "quedarán al menos {size}",
-  "Библиотеки": "Bibliotecas"
+  "Библиотеки": "Bibliotecas",
+  "Найти в таблице": "Buscar en la tabla",
+  "Первая строка — заголовок": "Usar la primera fila como encabezado"
 }
