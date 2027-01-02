@@ -2,7 +2,7 @@ import { tr } from './i18n.ts'
 import { Fragment, type ReactNode } from 'react'
 import { Copy, ExternalLink } from 'lucide-react'
 import { toast } from 'sonner'
-import { copy, explain, openLink } from './api'
+import { copy, explain, openLink, referenceMode } from './api'
 import { containsSecret, webURL } from './model'
 import { copyOrSelect } from './ManualCopy'
 import { ContextActions } from './ContextActions'
@@ -30,6 +30,7 @@ export function copyLink(url: string): Action {
 }
 
 export function InlineLink({ url, children }: { url: string; children: ReactNode }) {
+  if (referenceMode) return <span title={url}>{children}</span>
   const open = () => openAddress(url)
   return (
     <ContextActions items={() => [{ name: tr('Открыть'), icon: <ExternalLink />, on: open }, copyLink(url)]}>

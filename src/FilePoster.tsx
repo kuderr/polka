@@ -1,14 +1,16 @@
 import './posters.css'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type MouseEventHandler, type ReactNode } from 'react'
 import { FileText, Play } from 'lucide-react'
 import type { Api } from './api'
 import { cachedPoster, requestPoster, type Poster } from './posters'
+
+export type OpenFile = { label: string; onClick: MouseEventHandler<HTMLButtonElement> }
 
 type Props = {
   api: Api
   file: Poster
   children?: ReactNode
-  open?: { label: string; onClick: () => void }
+  open?: OpenFile
 }
 
 export function FilePoster({ api, file, children, open }: Props) {
