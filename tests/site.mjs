@@ -223,10 +223,31 @@ async function checkHeader(page, lang, kind = '') {
   await page.locator('.resources-toggle:focus').waitFor()
 }
 
+// After scrolling a resized page WebKit can deliver a non-finite coordinate
+// to Playwright's click interceptor. Check the actual hit target at a stable
+// point before sending the mouse input. Keep page errors fatal.
+async function clickInView(control) {
+  if (engine !== webkit) return control.click()
+  await control.scrollIntoViewIfNeeded()
+  const box = await control.boundingBox()
+  assert.ok(box && box.width > 0 && box.height > 0, String(control))
+  const x = Math.floor(box.x + box.width / 2)
+  const y = Math.floor(box.y + box.height / 2)
+  assert.ok(Number.isFinite(x) && Number.isFinite(y), String(control))
+  const mouse = control.page().mouse
+  await mouse.move(x, y)
+  assert.ok(await control.isEnabled(), String(control))
+  assert.ok(
+    await control.evaluate((el, point) => el.contains(document.elementFromPoint(...point)), [x, y]),
+    'Pointer missed ' + control
+  )
+  await mouse.click(x, y)
+}
+
 async function checkZoomFocus(page, zoom) {
-  await zoom.click()
+  await clickInView(zoom)
   await page.locator('dialog[open] img').waitFor()
-  await page.locator('dialog .close').click()
+  await clickInView(page.locator('dialog .close'))
   await page.locator('dialog').waitFor({ state: 'hidden' })
   // The dialog's async close handler puts the controls back in the tab order.
   await page.locator('dialog img').waitFor({ state: 'detached' })
@@ -560,7 +581,7 @@ async function checkServer(page, lang) {
 async function checkFeatureScreen(page, link, lang, id) {
   const file = 'media/preview/' + lang.toLowerCase() + '/' + id + '.webp'
   assert.equal(await link.getAttribute('href'), file)
-  await link.click()
+  await clickInView(link)
   const image = page.locator('dialog[open] img')
   await image.waitFor()
   assert.deepEqual(
@@ -719,8 +740,8 @@ async function checkArticles(page, lang, widths) {
   for (const kind of ['features', 'server']) {
     const file = kind + '-' + name + '.html'
     if (kind === 'server') {
-      await page.locator('.resources-toggle').click()
-      await page.locator('.resource-links a[href="' + file + '"]').click()
+      await clickInView(page.locator('.resources-toggle'))
+      await clickInView(page.locator('.resource-links a[href="' + file + '"]'))
     }
     await page.waitForURL(url + file + (kind === 'features' ? '#shortcuts' : ''))
     await page.evaluate(() => document.fonts.ready)
@@ -1181,7 +1202,7 @@ try {
         await active.locator('img').evaluate((img) => img.decode())
         const zoom = active.locator('a.zoom')
         assert.equal(await zoom.getAttribute('href'), picturePath(lang, slug))
-        await zoom.click()
+        await clickInView(zoom)
         await page.locator('dialog[open] img').waitFor()
         await page.keyboard.press('Escape')
         await page.locator('dialog img').waitFor({ state: 'detached' })
@@ -1201,8 +1222,8 @@ try {
       assert.equal(await page.locator('#server h3').textContent(), copy[lang].downloads.server)
       assert((await page.locator('#server .files a').getAttribute('href')).endsWith('/Polka-Server.zip'))
       for (const key of ['today', 'sources', 'study', 'board']) {
-        await page.locator('.prompts [aria-controls="prompt-' + key + '"]').click()
-        await promptCopy.click()
+        await clickInView(page.locator('.prompts [aria-controls="prompt-' + key + '"]'))
+        await clickInView(promptCopy)
         await page.locator('.sample .copy.done').waitFor()
         assert.equal(await page.evaluate(() => window.copiedText), copy[lang].agents[key][1])
         assert.equal(await promptCopy.innerText(), copy[lang].agents.copied)
@@ -1211,8 +1232,8 @@ try {
       await page.evaluate(() => {
         window.denyClipboard = true
       })
-      await page.locator('.prompts [aria-controls="prompt-today"]').click()
-      await promptCopy.click()
+      await clickInView(page.locator('.prompts [aria-controls="prompt-today"]'))
+      await clickInView(promptCopy)
       await page.locator('.sample .copy.manual').waitFor()
       assert.equal(await promptCopy.innerText(), copy[lang].agents.selected)
       await checkSelection(page, example)
@@ -1229,8 +1250,8 @@ try {
         0
       )
       const next = locales[(locales.indexOf(lang) + 1) % locales.length]
-      await page.locator('.lang').click()
-      await page.locator('.languages a[lang="' + next + '"]').click()
+      await clickInView(page.locator('.lang'))
+      await clickInView(page.locator('.languages a[lang="' + next + '"]'))
       await page.waitForURL(url + pagePath(next) + '#demo')
       assert.equal(await page.locator('html').getAttribute('lang'), next)
       assert.equal(await page.evaluate(() => localStorage.getItem('polka.site.language')), next)
