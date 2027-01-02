@@ -228,6 +228,17 @@ try {
   const textNote = () => current('Этюд 2а', 0)
   await textNote()
   await panel(true)
+  // Old profiles may have moved Open and given I to another card action.
+  await page.evaluate(() => {
+    localStorage.setItem('polka.shortcuts', JSON.stringify({ openItem: 'KeyL', nextItem: 'KeyI' }))
+    window.dispatchEvent(new StorageEvent('storage', { key: 'polka.shortcuts' }))
+  })
+  assert.equal(await info.getAttribute('aria-keyshortcuts'), null)
+  await page.evaluate(() => {
+    localStorage.removeItem('polka.shortcuts')
+    window.dispatchEvent(new StorageEvent('storage', { key: 'polka.shortcuts' }))
+  })
+  assert.equal(await info.getAttribute('aria-keyshortcuts'), 'I')
   await key('i')
   await panel(false)
   await main.getByText('Проверить окно', { exact: true }).waitFor()

@@ -509,12 +509,12 @@ function LoadedDetail({
             >
               {i.cover || editing ? i.title : source(i)}
             </span>
-            <Hint label={infoLabel + ' · I'}>
+            <Hint label={browser.infoKey ? infoLabel + ' · ' + browser.infoKey : infoLabel}>
               <Button
                 size="icon"
                 variant="ghost"
                 className="card-info-toggle"
-                aria-keyshortcuts="I"
+                aria-keyshortcuts={browser.infoKey}
                 aria-label={infoLabel}
                 aria-expanded={browser.info}
                 disabled={pending || saving}

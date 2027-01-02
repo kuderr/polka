@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { isEditable } from './model'
-import { resolveShortcut } from './shortcuts'
+import { resolveShortcut, useShortcuts } from './shortcuts'
 import type { CardTarget, Show } from './ui'
 import type { Store } from './useLibrary'
 import type { Shelf } from './useShelf'
@@ -110,6 +110,14 @@ export function useCardBrowser({
   const active = enabled && index >= 0
   const mark = active && !board ? () => shelf.mark(id) : undefined
 
+  // A previously assigned I can already navigate, select or edit this card.
+  // Show the details hint only when the card would actually handle that key.
+  const keys = useShortcuts()
+  const infoKey =
+    enabled && ![keys.editCard, keys.previousItem, keys.nextItem, mark && keys.shelfSelect].includes('KeyI')
+      ? 'I'
+      : undefined
+
   // Keep the original board focus, even if the destination block belongs
   // to a different folder. Copy and export must use the destination node.
   function go(to: number) {
@@ -153,7 +161,7 @@ export function useCardBrowser({
     else if (command === 'nextItem' || (plain && e.code === 'ArrowRight')) go(index + 1)
     else if (mark && (space || command === 'shelfSelect')) {
       if (!e.repeat) mark()
-    } else if (plain && e.code === 'KeyI') {
+    } else if (infoKey && plain && e.code === 'KeyI') {
       if (!e.repeat) toggle()
     } else return
     event.preventDefault()
@@ -191,6 +199,7 @@ export function useCardBrowser({
   return {
     pane,
     info,
+    infoKey,
     toggle,
     active,
     items,
