@@ -40,7 +40,9 @@ The isolated macOS arm64 desktop build passed 299 library and 18 desktop tests, 
 
 The [folder import](FOLDER_IMPORT.md) checks used disposable libraries and the production web client embedded in the standalone server on macOS arm64. Chromium, Firefox and WebKit passed the [picker and upload scenario](../tests/folder-import.mjs). It covers choosing a directory, reviewing the map and files, excluding a branch, cancellation, stopping and resuming, a concurrent rename, a lost response after commit, repeat import and a simulated flat picker. The server also rejected a capture credential, unexpected fields, oversized metadata, a stale generation and changed file contents.
 
-Chromium copied a 128 MiB file and skipped a file one byte larger. A separate 13-file sample exposed one duplicate. The review fit at five viewport sizes from 320 to 1,280 px in all eight interface languages. These checks used Playwright file choosers. Native desktop file dialogs remain a separate check.
+Chromium copied a 128 MiB file and skipped a file one byte larger. A separate 13-file sample exposed one duplicate. The review fit at five viewport sizes from 320 to 1,280 px in all eight interface languages. These checks used Playwright file choosers.
+
+A separate macOS arm64 check loaded the production client at `tauri://localhost` in a detached system WKWebView with a simulated desktop bridge. The picker delegate returned one synthetic directory URL. Web Crypto verified SHA-256, all six relative paths survived, and three accepted files reached their original subfolders. Cancelling the directory picker and choosing regular files restored multiple-file selection. This check bypassed the visible system dialog.
 
 ## Combined workflow
 

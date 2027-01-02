@@ -81,9 +81,11 @@ export function Capture({
     const picker = file.current
     if (!picker) return
     directory.current = folder
-    // Keep an ordinary multiple-file picker on WebViews without directories.
-    // The following dialog then asks the user to name the flat selection.
-    picker.toggleAttribute('webkitdirectory', folder && 'webkitdirectory' in picker)
+    // WKWebView also applies "multiple" to the number of source folders.
+    // A folder contains many files but the review accepts only one root.
+    const oneFolder = folder && 'webkitdirectory' in picker
+    picker.toggleAttribute('webkitdirectory', oneFolder)
+    picker.multiple = !oneFolder
     picker.click()
   }
   const [asNote, setAsNote] = useState(false)

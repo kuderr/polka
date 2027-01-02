@@ -54,7 +54,7 @@ async function choose() {
   const pending = page.waitForEvent('filechooser')
   await button('Папка').click()
   const chooser = await pending
-  assert.ok(await chooser.element().evaluate((el) => el.webkitdirectory))
+  assert.ok(await chooser.element().evaluate((el) => el.webkitdirectory && !el.multiple))
   await chooser.setFiles(source)
   await page.locator('.folder-import').waitFor()
 }
@@ -224,9 +224,21 @@ try {
   await page.keyboard.press('Escape')
   await dialog.waitFor({ state: 'hidden' })
 
-  // A picker without relative paths must not silently flatten a tree.
+  // A cancelled folder pick must restore ordinary multi-file selection.
   await page.setViewportSize({ width: 320, height: 568 })
   await button('Добавить', page).click()
+  for (const name of ['Папка', 'Файлы']) {
+    const next = page.waitForEvent('filechooser')
+    await button(name).click()
+    const picker = await next
+    assert.deepEqual(await picker.element().evaluate((el) => [el.webkitdirectory, el.multiple]), [
+      name === 'Папка',
+      name === 'Файлы',
+    ])
+    await picker.element().dispatchEvent('cancel')
+  }
+
+  // A picker without relative paths must not silently flatten a tree.
   const pending = page.waitForEvent('filechooser')
   await button('Папка').click()
   const chooser = await pending
