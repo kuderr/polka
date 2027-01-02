@@ -295,6 +295,7 @@ try {
   assert.equal((await db.rpc('board', { id: board.id, generation })).version, original.version)
   await press('Escape')
   await canvas.waitFor()
+  const beforePin = (await calls('reference_present')).length
   await next({ pin: pin('item', photo) })
   await picture.waitFor()
   await db.rpc('trash', { ids: [photo], trashed: true })
@@ -302,6 +303,33 @@ try {
   await search.waitFor()
   assert.equal(await picture.count(), 0)
   assert.equal(await panel.getByRole('option', { name: 'Forest.jpg' }).count(), 0)
+  // A valid pin and its subsequent background removal leave the editor active.
+  const presentations = async () => (await calls('reference_present')).slice(beforePin).map((p) => p.picker)
+  assert.deepEqual(await presentations(), [false])
+  await next({ pin: pin('item', long) })
+  await full.waitFor()
+  await press('Escape')
+  await panel.locator('.reference-window').waitFor({ state: 'detached' })
+  await db.rpc('trash', { ids: [long], trashed: true })
+  // Hide during the first catalog read. Its late response cannot activate
+  // the picker or clear the native pin before the next explicit reveal.
+  const pending = Promise.withResolvers()
+  await panel.route('**/api/rpc', (route) => pending.resolve(route), { times: 1 })
+  await next({})
+  const delayed = await pending.promise
+  assert.equal(delayed.request().postDataJSON().op, 'state')
+  await next({ visible: false })
+  await panel.locator('.reference-window').waitFor({ state: 'detached' })
+  await delayed.fulfill({ json: await db.rpc('state') })
+  assert.deepEqual(await presentations(), [false, false])
+  await next({})
+  await search.and(panel.locator(':focus')).waitFor()
+  const dropped = (await calls('reference_select')).at(-1)
+  assert.equal(dropped.pin, null)
+  assert.equal(dropped.sequence, (await calls('reference_present')).at(-1).sequence)
+  assert.deepEqual(await presentations(), [false, false, true])
+  await panel.keyboard.type('Test')
+  assert.equal(await search.inputValue(), 'Test')
   // A stale saved scene response must not overwrite a newer explicit pin.
   let release
   const gate = new Promise((resolve) => {

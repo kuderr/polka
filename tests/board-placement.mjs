@@ -479,11 +479,20 @@ try {
   const detail = page.locator('.card-dialog[data-state=open]')
   const ellipsis = detail.locator('.detail-foot [aria-haspopup=menu]')
   const pane = detail.locator('.detail-pane:has(.detail-main) > [data-slot=scroll-area-viewport]')
+  await pane.locator('mark[data-active]').first().waitFor()
   const scroll = await pane.evaluate((el) => {
     el.scrollTop = 500
     return el.scrollTop
   })
   assert.ok(scroll > 0)
+  // Reflow after a non-wheel scroll must not reveal the first match again.
+  // Wait for the resized card to paint before opening its placement menu.
+  await page.setViewportSize({ width: 1280, height: 760 })
+  await page.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+  )
+  assert.equal(await pane.evaluate((el) => el.scrollTop), scroll)
+  await page.setViewportSize({ width: 1280, height: 820 })
   async function fromDetail() {
     await ellipsis.click()
     await item(page, 'На доску').click()
