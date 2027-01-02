@@ -76,14 +76,21 @@ async function firstPage(canvas: HTMLCanvasElement, file: Blob, signal: AbortSig
 function ready(video: HTMLVideoElement, event: string, signal: AbortSignal) {
   signal.throwIfAborted()
   return new Promise<void>((resolve, reject) => {
-    function finish(e: Event) {
+    let timer: number | undefined, callback: number | undefined
+    function finish(e?: Event) {
+      clearTimeout(timer)
+      if (callback !== undefined) video.cancelVideoFrameCallback(callback)
       video.removeEventListener(event, finish)
       video.removeEventListener('error', finish)
       signal.removeEventListener('abort', finish)
-      if (e.type === event) resolve()
+      if (!e || e.type === event) resolve()
       else reject(Error('Video unavailable'))
     }
-    video.addEventListener(event, finish)
+    if (event === 'frame') {
+      // Paused, detached videos don't always get a compositor callback.
+      callback = video.requestVideoFrameCallback?.(() => finish())
+      timer = window.setTimeout(finish, 80)
+    } else video.addEventListener(event, finish)
     video.addEventListener('error', finish)
     signal.addEventListener('abort', finish)
   })
@@ -91,7 +98,7 @@ function ready(video: HTMLVideoElement, event: string, signal: AbortSignal) {
 
 // Sample a small grid so a fade from black or blank title card doesn't win
 // just because it's first. Keep the last frame for genuinely dark clips.
-function blank(ctx: CanvasRenderingContext2D) {
+function sample(ctx: CanvasRenderingContext2D) {
   const { width, height } = ctx.canvas
   const { data } = ctx.getImageData(0, 0, width, height)
   let min = 255,
@@ -99,11 +106,12 @@ function blank(ctx: CanvasRenderingContext2D) {
   for (let y = 1; y < 16; y++)
     for (let x = 1; x < 16; x++) {
       const i = 4 * (width * Math.floor((height * y) / 16) + Math.floor((width * x) / 16))
+      if (!data[i + 3]) continue
       const value = (data[i] + 2 * data[i + 1] + data[i + 2]) / 4
       min = Math.min(min, value)
       max = Math.max(max, value)
     }
-  return max - min < 20
+  return max < min ? 'empty' : max - min < 20 ? 'flat' : 'image'
 }
 
 // The native video element cannot attach a Bearer header. Keep the start
@@ -138,23 +146,29 @@ async function still(
     const { videoWidth: w, videoHeight: h, duration } = video
     if (w * h > 16000000 || !(duration > 0)) throw Error('Invalid video')
     fit(canvas, w, h)
-    const ctx = canvas.getContext('2d', { alpha: false, willReadFrequently: true })!
-    // Locally recorded WebM clips can have no duration index. Their first
-    // decoded frame is still useful, and no seek or playback is required.
-    if (!Number.isFinite(duration)) {
-      if (video.readyState < 2) await ready(video, 'loadeddata', signal)
-      ctx.drawImage(video, 0, 0, canvas.width, canvas.height)
-      return
-    }
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })!
+    // WebM recordings without a duration index can still yield a first frame.
     const span = parts ? Math.min((duration * head.size) / parts.size, 5) : duration
-    for (const fraction of [0.12, 0.45, 0.75]) {
-      video.currentTime = Math.min(span * fraction, 3600)
-      if (video.seeking) await ready(video, 'seeked', signal)
-      if (video.readyState < 2) await ready(video, 'loadeddata', signal)
-      signal.throwIfAborted()
-      ctx.drawImage(video, 0, 0, canvas.width, canvas.height)
-      if (!blank(ctx)) break
+    const times = Number.isFinite(duration) ? [0.12, 0.45, 0.75].map((f) => Math.min(span * f, 3600)) : [0]
+    let frame
+    for (const time of times) {
+      if (time) {
+        video.currentTime = time
+        if (video.seeking) await ready(video, 'seeked', signal)
+      } else if (video.readyState < 2) await ready(video, 'loadeddata', signal)
+      // seeked/loadeddata may precede the actual pixels in WebKit. Retry the
+      // same position before seeking again, never play the clip to advance it.
+      for (let attempt = 0; attempt < 6; attempt++) {
+        if (attempt) await ready(video, 'frame', signal)
+        signal.throwIfAborted()
+        if (video.readyState < 2) continue
+        ctx.clearRect(0, 0, canvas.width, canvas.height)
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height)
+        frame = sample(ctx)
+        if (frame === 'image') return
+      }
     }
+    if (frame !== 'flat') throw Error('No decoded frame')
   } finally {
     video.removeAttribute('src')
     video.load()
