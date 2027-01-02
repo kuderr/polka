@@ -1,0 +1,26 @@
+{
+  "maxDepth": 32,
+  "directories": [
+    "__macosx", "__pycache__", "node_modules", "system volume information", "$recycle.bin",
+    "appdata", "windows", "program files", "program files (x86)", "programdata", "system32",
+    "polka backups", "polka sync"
+  ],
+  "roots": [
+    "users", "home", "etc", "root", "tmp", "private", "system", "applications", "library", "var",
+    "bin", "sbin", "usr", "opt", "proc", "dev", "volumes"
+  ],
+  "links": [".lnk", ".alias", ".webloc", ".url", ".app", ".bundle"],
+  "credentialFields": [
+    "pass", "password", "passwd", "пароль", "apikey", "clientsecret", "privatekey", "secret",
+    "token", "accesstoken", "refreshtoken", "sessiontoken", "awssecretaccesskey"
+  ],
+  "privateNames": [
+    "instance.lock", "app.key", "clip.key", "agent.key", "polka.db", "polka.key", "polka-backup", "polka-sync",
+    "id_rsa", "id_dsa", "id_ecdsa", "id_ed25519", "authorized_keys", "known_hosts", "keychain",
+    "polka.sqlite", "polka-mcp.session", "credentials", "secrets", "passwords", "access_tokens",
+    "oauth_token", "client_secret", "service-account"
+  ],
+  "privateSuffixes": [
+    ".key", ".pem", ".p12", ".pfx", ".jks", ".kdbx", ".ppk", ".ovpn", ".keychain-db", ".env", ".polka"
+  ]
+}

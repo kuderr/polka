@@ -1,6 +1,6 @@
 import { tr } from './i18n.ts'
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { FolderPlus, Layers, LoaderCircle, Paperclip, Square, X } from 'lucide-react'
+import { FolderOpen, FolderPlus, Layers, LoaderCircle, Paperclip, Square, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -16,6 +16,7 @@ import { useCaptureTags } from './TagControls'
 import { FolderSelect, IconButton, Modal } from './ui'
 import { cn } from './lib/utils'
 import { openPackage } from './share/actions'
+import { maxFiles } from './folderImport/plan'
 
 // React forwards key events from the portal to the surrounding capture form.
 function picking(e: KeyboardEvent<HTMLDivElement>) {
@@ -57,11 +58,13 @@ export function Capture({
   s,
   close,
   collect,
+  importFolder,
   initial = [],
 }: {
   s: Store
   close: () => void
   collect?: (tags?: TagAssignment) => void
+  importFolder?: (files: File[], parent: number) => void
   initial?: Draft[]
 }) {
   const [text, setText] = useState(''),
@@ -73,6 +76,16 @@ export function Capture({
     [name, setName] = useState('')
   const input = useRef<HTMLTextAreaElement>(null),
     file = useRef<HTMLInputElement>(null)
+  const directory = useRef(false)
+  function pickFiles(folder: boolean) {
+    const picker = file.current
+    if (!picker) return
+    directory.current = folder
+    // Keep an ordinary multiple-file picker on WebViews without directories.
+    // The following dialog then asks the user to name the flat selection.
+    picker.toggleAttribute('webkitdirectory', folder && 'webkitdirectory' in picker)
+    picker.click()
+  }
   const [asNote, setAsNote] = useState(false)
   const [targetPlan, setTarget] = useState(dest(s.place).plan)
   const tags = useCaptureTags(s, saving)
@@ -207,15 +220,38 @@ export function Capture({
         multiple
         hidden
         onChange={(e) => {
-          receive(Array.from(e.target.files ?? []))
+          const chosen = e.target.files
+          if (chosen?.length && directory.current && importFolder) {
+            if (chosen.length > maxFiles)
+              setError(
+                tr('Выбери папку поменьше. За раз можно добавить до {count} файлов.', { count: maxFiles })
+              )
+            else importFolder(Array.from(chosen), folder)
+          } else if (chosen?.length) receive(Array.from(chosen))
           e.target.value = ''
         }}
       />
       <div className="flex min-w-0 gap-1 flex-wrap items-center">
-        <Button variant="ghost" size="sm" onClick={() => file.current?.click()}>
+        <Button variant="ghost" size="sm" onClick={() => pickFiles(false)}>
           <Paperclip />
           {tr('Файлы')}
         </Button>
+        {!quickMode && importFolder && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => pickFiles(true)}
+            disabled={
+              !!count ||
+              saving ||
+              creating ||
+              !!tags.fields.tag_ids?.length ||
+              !!tags.fields.tag_names?.length
+            }
+          >
+            <FolderOpen /> {tr('Папка')}
+          </Button>
+        )}
         {tags.control}
         {collect && (
           <Button

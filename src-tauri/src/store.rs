@@ -1,6 +1,8 @@
 use crate::metadata;
 use anyhow::{anyhow, bail, ensure, Context, Result};
 use rusqlite::{params, Connection, OptionalExtension, Transaction};
+mod folder_upload;
+pub(crate) use folder_upload::FolderUpload;
 mod long_notes;
 pub(crate) mod material_filter;
 mod versions;
@@ -262,6 +264,31 @@ pub fn folder_exists(db: &Connection, id: i64) -> Result<()> {
         "Папка не найдена"
     );
     Ok(())
+}
+fn duplicate_attachment(db: &Connection, blob: &str) -> Result<Option<i64>> {
+    Ok(db
+        .query_row(
+            "SELECT id FROM items WHERE attachment=? AND trashed=0",
+            [blob],
+            |r| r.get(0),
+        )
+        .optional()?)
+}
+fn insert_attachment(
+    db: &Connection,
+    folder: i64,
+    name: &str,
+    blob: &str,
+    thumb: &str,
+    size: usize,
+) -> Result<i64> {
+    let kind = if thumb.is_empty() { "file" } else { "image" };
+    db.execute(
+        "INSERT INTO items(folder,kind,title,filename,attachment,cover,size,created,updated)
+         VALUES(?1,?2,?3,?3,?4,?5,?6,?7,?7)",
+        params![opt(folder), kind, name, blob, thumb, size as i64, now()],
+    )?;
+    Ok(db.last_insert_rowid())
 }
 fn check_parent(db: &Connection, child: i64, mut parent: i64) -> Result<()> {
     ensure!(parent >= 0, "Некорректная папка");
@@ -748,13 +775,7 @@ impl Library {
         let tx = db.transaction()?;
         check_generation(&tx, generation)?;
         folder_exists(&tx, folder)?;
-        let dupe: Option<i64> = tx
-            .query_row(
-                "SELECT id FROM items WHERE attachment=? AND trashed=0",
-                [&blob],
-                |r| r.get(0),
-            )
-            .optional()?;
+        let dupe = duplicate_attachment(&tx, &blob)?;
         let before = tx.total_changes();
         let r = if let Some(id) = dupe {
             if plan > 0 {
@@ -762,9 +783,7 @@ impl Library {
             }
             result(0, &[], &[id])
         } else {
-            let kind = if !thumb.is_empty() { "image" } else { "file" };
-            tx.execute("INSERT INTO items(folder,kind,title,filename,attachment,cover,size,created,updated) VALUES(?1,?2,?3,?3,?4,?5,?6,?7,?7)",params![opt(folder),kind,name,blob,thumb,data.len() as i64,now()])?;
-            let id = tx.last_insert_rowid();
+            let id = insert_attachment(&tx, folder, &name, &blob, &thumb, data.len())?;
             if plan > 0 {
                 add_steps(&tx, plan, &[id])?;
             }

@@ -28,6 +28,10 @@ In order of priority, protect the data, minimize the number of actions, keep the
 4. While the desktop app is running, a configurable system-wide shortcut opens **Quick capture** over other apps. Keep system search available. If a shortcut conflicts with another command, explain the problem and leave manual capture available. On macOS, return focus to the previous app after saving unless the user has switched to another app.
 5. The Chromium extension saves a tab, a selected quote with its page URL or a screenshot of the visible part of a page on request. Require a user action for screenshots. Pair with the desktop app by confirming a six-digit code. Offer one-step capture of highlighted tabs and a separate action to add tags. Allow batch selection of open tabs, clear the selection when switching libraries and leave browsing history untouched. Confirm success only after the write completes.
 
+### One-time folder import
+
+Open **Add → Folder** to choose a directory on the device. Review individual files, exclude branches and inspect the resulting hierarchy on a temporary map. Copy only confirmed, nonduplicate attachments into the chosen destination with their relative folders. Leave the source untouched. Explain skipped files, support stopping between files and open the imported folder on request. See [folder import](docs/FOLDER_IMPORT.md) for limits and agent access.
+
 ### Temporary clipboard capture
 
 - Keep **Clipboard capture** separate from batch paste and off by default. Start only when the user requests it. Ignore existing clipboard contents at startup. Collect only newly copied URLs unless the user also enables text and screenshots.

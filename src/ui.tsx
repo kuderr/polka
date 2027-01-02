@@ -81,6 +81,7 @@ export type CardTarget = {
 }
 export type Panel =
   | { type: 'add' | 'pickItems' }
+  | { type: 'importFolder'; files: File[]; parent: number }
   | { type: 'settings'; section?: 'shortcuts' }
   | { type: 'collect'; tags?: import('./model').TagAssignment }
   | { type: 'folder'; folder?: FolderT; parent: number; focusOrigin?: Element | null }

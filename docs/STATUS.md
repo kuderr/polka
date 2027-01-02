@@ -32,6 +32,12 @@ Chromium with a reserved scrollbar gutter reproduced a 5.5 CSS pixel offset on m
 
 The isolated macOS arm64 desktop build passed 299 library and 18 desktop tests, with two library and one desktop test ignored. An isolated macOS build also received Z and Escape in a focused native window. AppKit reported both full-screen transitions. The same card stayed open and the window dimensions and focus returned.
 
+## One-time folder import
+
+The [folder import](FOLDER_IMPORT.md) checks used disposable libraries and the production web client embedded in the standalone server on macOS arm64. Chromium, Firefox and WebKit passed the [picker and upload scenario](../tests/folder-import.mjs). It covers choosing a directory, reviewing the map and files, excluding a branch, cancellation, stopping and resuming, a concurrent rename, a lost response after commit, repeat import and a simulated flat picker. The server also rejected a capture credential, unexpected fields, oversized metadata, a stale generation and changed file contents.
+
+Chromium copied a 128 MiB file and skipped a file one byte larger. A separate 13-file sample exposed one duplicate. The review fit at five viewport sizes from 320 to 1,280 px in all eight interface languages. These checks used Playwright file choosers. Native desktop file dialogs remain a separate check.
+
 ## Combined workflow
 
 The development entries below describe individual branches. The [combined review](WORKING_SET.md) covers the ten library changes, [shortcut settings](https://github.com/kuderr/polka/pull/30) and [full-screen cards](https://github.com/kuderr/polka/pull/32). It includes a disposable demo, the cross-feature tests, integration decisions and remaining checks. The [website](https://github.com/kuderr/polka/pull/31) uses the combined UI for its examples. The release history starts at 1.6.0 below.

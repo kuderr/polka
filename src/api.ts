@@ -3,6 +3,7 @@ import { invoke, isTauri } from '@tauri-apps/api/core'
 import type { GlobalId } from './shortcuts'
 import type { Destination, Item, Library, Outcome } from './model'
 import { webURL } from './model'
+import type { Candidate, Destination as FolderDestination, Receipt } from './folderImport/plan'
 import { shareApi, shareError } from './share/api'
 import { decodeCatalog, type CatalogResponse } from './catalogRows'
 import type { Word } from './imageText/regions'
@@ -123,6 +124,8 @@ export function client(conn: Connection, generation?: string) {
       if (!r.ok) {
         if (referenceMode && !controller.signal.aborted && (r.status === 401 || r.status === 403))
           window.dispatchEvent(new Event('polka-reference-denied'))
+        if (r.status === 404 && path === '/api/folder-file')
+          throw Error(tr('Обновите сервер Polka, чтобы добавлять папки'))
         if (r.status === 404 && path.startsWith('/api/share/'))
           throw Error(tr('Обновите сервер Polka, чтобы обмениваться материалами'))
         const j = await r.json().catch(() => ({}))
@@ -296,6 +299,13 @@ export function client(conn: Connection, generation?: string) {
           ).then((view) => (view.items ? decodeCatalog(view) : (view as Library))),
     info: async (): Promise<{ clip: string; app: string; v: number }> =>
       (await request('/api/connection')).json(),
+    async uploadFolderFile({ file, digest }: Candidate, destination: FolderDestination): Promise<Receipt> {
+      const form = new FormData()
+      form.append('metadata', JSON.stringify({ ...destination, generation, name: file.name, digest }))
+      // Browser folder uploads can otherwise include a relative path in the filename.
+      form.append('file', file, file.name)
+      return (await request('/api/folder-file', { method: 'POST', body: form })).json()
+    },
     async upload(file: File, d: Destination, cover = 0): Promise<Outcome> {
       if (!cover && (d.tag_ids?.length || d.tag_names?.length)) {
         const form = new FormData()

@@ -119,6 +119,10 @@ fn router(lib: Shared) -> Router {
             post(upload).layer(DefaultBodyLimit::max(128 * MB)),
         )
         .route(
+            "/api/folder-file",
+            post(folder_upload).layer(DefaultBodyLimit::max(129 * MB)),
+        )
+        .route(
             "/api/tagged-file",
             post(tagged_upload).layer(DefaultBodyLimit::max(129 * MB)),
         )
@@ -246,6 +250,7 @@ async fn auth(State(lib): State<Shared>, mut req: axum::extract::Request, next: 
                     | "/api/capture"
                     | "/api/file"
                     | "/api/tagged-file"
+                    | "/api/folder-file"
                     | "/api/backup"
                     | "/api/share/preview"
                     | "/api/share/export"
@@ -496,39 +501,72 @@ async fn upload(
 async fn tagged_upload(
     State(app): State<Shared>,
     Extension(login): Extension<Login>,
-    mut form: Multipart,
+    form: Multipart,
 ) -> Response {
-    let Ok(Some(meta)) = form.next_field().await else {
-        return error("Проверьте список тегов");
+    let (destination, data) = match file_body::<Upload>(form, "Проверьте список тегов").await
+    {
+        Ok(upload) => upload,
+        Err(message) => return error(message),
     };
-    if meta.name() != Some("metadata") {
-        return error("Проверьте список тегов");
-    }
-    let Ok(body) = meta.bytes().await else {
-        return error("Проверьте список тегов");
-    };
-    if body.len() > 128 * 1024 {
-        return error("Проверьте список тегов");
-    }
-    let Ok(destination) = serde_json::from_slice::<Upload>(&body) else {
-        return error("Проверьте список тегов");
-    };
-    let Ok(Some(file)) = form.next_field().await else {
-        return error("Нужен непустой файл до 128 МБ");
-    };
-    if file.name() != Some("file") {
-        return error("Нужен непустой файл до 128 МБ");
-    }
-    let Ok(data) = file.bytes().await else {
-        return error("Нужен непустой файл до 128 МБ");
-    };
-    if !matches!(form.next_field().await, Ok(None)) {
-        return error("Неверная команда");
-    }
     if !login.active(&app).await {
         return unauthorized();
     }
     run(move || app.upload_to(&destination, &data)).await
+}
+
+async fn folder_upload(
+    State(app): State<Shared>,
+    Extension(login): Extension<Login>,
+    form: Multipart,
+) -> Response {
+    let (destination, data) =
+        match file_body::<store::FolderUpload>(form, "Недопустимый путь к файлу").await
+        {
+            Ok(upload) => upload,
+            Err(message) => return error(message),
+        };
+    if !login.active(&app).await {
+        return unauthorized();
+    }
+    run(move || destination.commit(&app, &data)).await
+}
+
+async fn file_body<T: serde::de::DeserializeOwned>(
+    mut form: Multipart,
+    invalid: &'static str,
+) -> std::result::Result<(T, Bytes), &'static str> {
+    let Ok(Some(mut meta)) = form.next_field().await else {
+        return Err(invalid);
+    };
+    if meta.name() != Some("metadata") {
+        return Err(invalid);
+    }
+    let mut body = Vec::new();
+    while let Some(chunk) = meta.chunk().await.map_err(|_| invalid)? {
+        if body.len() + chunk.len() > 128 * 1024 {
+            return Err(invalid);
+        }
+        body.extend_from_slice(&chunk);
+    }
+    // Reading chunks does not consume the field. Release its multipart lock
+    // before asking for the file.
+    drop(meta);
+    let Ok(destination) = serde_json::from_slice::<T>(&body) else {
+        return Err(invalid);
+    };
+    let Ok(Some(file)) = form.next_field().await else {
+        return Err("Нужен непустой файл до 128 МБ");
+    };
+    if file.name() != Some("file") {
+        return Err("Нужен непустой файл до 128 МБ");
+    }
+    let Ok(data) = file.bytes().await else {
+        return Err("Нужен непустой файл до 128 МБ");
+    };
+    if !matches!(form.next_field().await, Ok(None)) {
+        return Err("Неверная команда");
+    }
+    Ok((destination, data))
 }
 #[derive(Deserialize)]
 struct MediaQuery {

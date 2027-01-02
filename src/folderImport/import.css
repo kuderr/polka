@@ -1,0 +1,393 @@
+.folder-import[role='dialog'] {
+  width: min(1240px, 96vw);
+  max-width: none;
+  height: min(890px, 92dvh);
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+  font-size: 13px;
+  --import-paper: color-mix(in srgb, var(--background) 94%, #000);
+}
+
+.import-header,
+.import-tabs,
+.import-tabs button,
+.import-row,
+.import-label,
+.import-stage-title,
+.import-node {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 9px;
+}
+.import-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  padding: 9px 12px 9px 20px;
+  border-bottom: 1px solid var(--border);
+}
+.import-header h2 {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.import-header > button {
+  justify-self: end;
+}
+.import-tabs {
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--muted);
+}
+.import-tabs button {
+  justify-content: center;
+  padding: 0 15px;
+  font-weight: 500;
+  height: 30px;
+  border-radius: 7px;
+  color: var(--muted-foreground);
+}
+.import-tabs button:disabled {
+  opacity: 0.5;
+}
+.import-tabs button[aria-pressed='true'] {
+  color: var(--foreground);
+  background: var(--background);
+  box-shadow: 0 1px 3px #0001;
+}
+.import-tabs .import-list-button {
+  display: none;
+}
+@media (min-width: 741px) {
+  .import-tabs .import-file-button[data-list] {
+    color: var(--foreground);
+    background: var(--background);
+    box-shadow: 0 1px 3px #0001;
+  }
+}
+.folder-import :where(.import-tabs, .import-label, .import-row, .import-stage-title, .import-node) svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  stroke-width: 1.65;
+}
+.folder-import :where(.import-label, .import-leaf, .import-tabs button):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+  border-radius: 6px;
+}
+.import-body {
+  display: grid;
+  grid-template: minmax(0, 1fr) / clamp(280px, 26%, 328px) minmax(0, 1fr);
+}
+.import-side,
+.import-stage {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.import-side {
+  border-right: 1px solid var(--border);
+}
+.import-row {
+  border-radius: 7px;
+  padding: 0 9px;
+}
+.import-label {
+  flex: 1;
+  text-align: left;
+  min-height: 35px;
+}
+.import-label[aria-expanded] {
+  font-weight: 550;
+}
+.import-label svg,
+.import-row > span svg,
+.import-stage-title svg,
+.import-leaf svg {
+  color: var(--muted-foreground);
+}
+.import-row:not(.import-root):hover {
+  background: var(--muted);
+}
+.import-row[data-active],
+.import-row[data-active]:hover {
+  background: color-mix(in srgb, var(--bright) 13%, var(--background));
+  color: var(--bright);
+}
+.import-row[data-active] .import-label svg,
+.import-footer .import-label[aria-pressed='true'] {
+  color: var(--bright);
+}
+.import-row [data-slot='checkbox'] {
+  width: 15px;
+  height: 15px;
+  color: var(--background);
+}
+.import-row [data-slot='checkbox']:not([data-state='unchecked']) {
+  border-color: var(--bright);
+  background: var(--bright);
+}
+.import-row [data-slot='checkbox'] svg {
+  width: 13px;
+  height: 13px;
+  stroke-width: 2;
+}
+.import-row [data-slot='checkbox'][data-state='indeterminate'] svg {
+  display: none;
+}
+.import-row [data-state='indeterminate']::before {
+  content: '';
+  width: 8px;
+  height: 2px;
+  border-radius: 1px;
+  background: currentColor;
+  margin: auto;
+}
+.import-root,
+.import-stage-title {
+  flex: none;
+  min-height: 50px;
+  border-radius: 0;
+  border-bottom: 1px solid var(--border);
+  padding: 0 17px;
+}
+.import-tree {
+  flex: 1 0 90px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 9px 8px;
+}
+.import-subtree {
+  padding-left: 23px;
+  min-width: 154px;
+}
+.import-subtree:has(+ .import-row) {
+  margin-bottom: 5px;
+}
+.import-footer {
+  display: grid;
+  gap: 10px;
+  padding: 14px 17px 17px;
+  border-top: 1px solid var(--border);
+  grid-template-columns: minmax(0, 1fr);
+}
+.import-footer .import-label {
+  margin: -7px -8px 0;
+  padding: 0 8px;
+  border-radius: 7px;
+}
+.import-footer .import-label:hover {
+  background: var(--muted);
+}
+.import-stage {
+  background: var(--import-paper);
+}
+.import-stage-title {
+  background: var(--background);
+  font-weight: 550;
+  padding: 0 20px;
+}
+.import-stage-title small {
+  flex: none;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+.import-photo,
+.import-document {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  padding: clamp(14px, 3vw, 36px);
+  align-items: center;
+  justify-content: center;
+}
+.import-photo img {
+  min-height: 0;
+  max-height: 100%;
+  border-radius: 6px;
+  object-fit: contain;
+}
+.import-document {
+  flex-direction: column;
+  color: var(--muted-foreground);
+  gap: 6px;
+}
+.import-document svg {
+  width: 44px;
+  height: 44px;
+  stroke-width: 1.15;
+  margin-bottom: 12px;
+}
+.import-document strong {
+  font-size: 16px;
+  font-weight: 550;
+  color: var(--foreground);
+}
+.import-text {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: clamp(16px, 4vw, 48px);
+}
+.import-text pre {
+  padding: clamp(16px, 3vw, 32px);
+  font-size: 14px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--background);
+}
+.import-pdf {
+  padding: 12px;
+  flex: 1;
+  min-height: 190px;
+}
+.import-pdf .pdf-reader {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+}
+.import-pdf .pdf-view {
+  flex: 1;
+  min-height: 120px;
+}
+.import-skips {
+  flex: 1;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 12px 24px;
+  background: var(--background);
+}
+.import-skips li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+}
+.import-skips li + li {
+  border-top: 1px solid var(--border);
+}
+.import-skips li span:last-child {
+  flex: none;
+  max-width: 50%;
+  text-align: right;
+}
+
+.import-map {
+  overflow: auto;
+  overscroll-behavior: contain;
+  flex: 1;
+  display: flex;
+  padding: 25px;
+  outline-offset: -3px;
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--muted-foreground) 40%, transparent) 0.8px,
+    transparent 1px
+  );
+  background-size: 18px 18px;
+}
+.import-map > div > svg {
+  color: var(--muted-foreground);
+  opacity: 0.67;
+}
+.import-node {
+  position: absolute;
+  width: 168px;
+  padding: 4px 14px;
+  background: var(--background);
+  color: var(--bright);
+  border-radius: 10px;
+  border: 1px solid var(--input);
+  font-weight: 550;
+  box-shadow: 0 1px 2px #0001;
+}
+.import-node[data-root] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.import-leaf {
+  width: 220px;
+  text-align: left;
+  color: var(--foreground);
+  font-weight: 500;
+}
+.import-leaf[data-active],
+.import-leaf:hover {
+  border-color: var(--bright);
+  box-shadow: 0 0 0 1px var(--bright);
+}
+.import-leaf img {
+  width: 34px;
+  height: 34px;
+  object-fit: cover;
+  border-radius: 6px;
+}
+@media (max-width: 740px) {
+  .folder-import[role='dialog'] {
+    width: calc(100vw - 16px);
+    height: calc(100dvh - 16px);
+    max-height: none;
+  }
+  .import-header {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px;
+    padding: 6px;
+  }
+  .import-header h2,
+  .import-body[data-mode='list'] .import-stage,
+  .import-body:not([data-mode='list']) .import-side {
+    display: none;
+  }
+  .import-tabs .import-list-button {
+    display: flex;
+  }
+  .import-tabs button {
+    padding: 0 6px;
+    flex: 1;
+    gap: 4px;
+    font-size: 12px;
+  }
+  .import-tabs button svg {
+    display: none;
+  }
+  .import-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .import-side {
+    border: none;
+  }
+  .import-skips li {
+    flex-direction: column;
+    gap: 4px;
+  }
+  .import-skips li span:last-child {
+    text-align: left;
+    max-width: 100%;
+  }
+  .import-stage-title {
+    padding: 0 14px;
+  }
+  .import-stage-title small {
+    flex: 0 1 auto;
+  }
+}
+@media (max-height: 560px) {
+  .import-header {
+    padding-block: 4px;
+  }
+  .import-root,
+  .import-stage-title {
+    min-height: 40px;
+  }
+  .import-footer {
+    padding-block: 10px;
+    gap: 6px;
+  }
+}
