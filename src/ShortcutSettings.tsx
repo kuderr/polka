@@ -131,7 +131,7 @@ export function ShortcutSettings({ s }: { s: Store }) {
     ],
     card: infoKey ? [[tr('Сведения в карточке'), infoKey]] : [],
     board: [
-      [tr('Выделить рамкой'), tr('Shift + мышь')],
+      [tr('Выделить рамкой'), tr('Протянуть по пустому месту')],
       [tr('Панорама'), tr('Пробел + мышь')],
     ],
   }

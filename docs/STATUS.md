@@ -1,5 +1,11 @@
 # Polka verification
 
+## Board selection and panning
+
+The [input](../tests/board-input.mjs), [Focus](../tests/board-focus.mjs), [menu](../tests/board-context.mjs) and [camera](../tests/board-motion.mjs) checks ran on isolated data in Chromium, WebKit and Firefox with the production web build and Rust server. Dragging from empty space selected two blocks with a stationary camera. Space-drag and middle-button drag moved the camera even over a block. Escape and window blur cancelled a selection box. The checks also covered the Hand command, touch taps and the saved board version. A separate Chromium touch simulation confirmed one-finger panning. These checks cover browser input, not a physical touchscreen.
+
+Selection and the camera stay local. An agent can choose block IDs from [`read_board`](MCP.md#read-only) without changing the saved scene.
+
 ## Full-screen card
 
 The [card reader](PREVIEW.md#work-on-one-card-in-full-screen) built with the production frontend and Rust server. The [browser checks](../tests/card-screen.mjs) passed on isolated data in Chromium, Firefox and WebKit. They covered full viewport bounds, navigation between cards, the independent details panel, photographs, a PDF, a text file, caret and selection in the editor, italic and undo, saving, the 320-pixel layout, remapping and refusal of the platform request. A separate check in each engine confirmed real document full screen, system exit, an existing full-screen document, an IME, physical keys on a Russian layout and previous bindings of `I` and `Z`. The [adapter tests](../tests/card-fullscreen.test.mjs) simulate delayed desktop transitions and missing resize events. The integrated JavaScript suite passed 235 tests.

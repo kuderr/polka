@@ -35,7 +35,7 @@ import { useGraph } from './useGraph'
 import { boardItemIds, boardItems, cardSizes } from './images'
 import { boardCardOrigin, boardCardSequence } from './cardSequence'
 import { useImageDetails } from './detail'
-import { Tools, ShelfPicker, icons } from './Tools'
+import { Tools, ShelfPicker, icons, toolNames } from './Tools'
 import { canvasActions, selectionActions } from './actions'
 import { resolveShortcut, shortcutLabel } from '../shortcuts.ts'
 import { dragKind, dragIds } from '../drag'
@@ -62,6 +62,7 @@ import {
 
 type Props = BoardProps & { doc: BoardDocument; snap: boolean; shareSelection: (ids: Set<string>) => Action }
 const motion = () => (reduced() ? 0 : 225)
+const middleButton = [1]
 const openOverlay = () =>
   document.querySelector(
     '[data-state="open"]:is([role=menu],[role=listbox],[role=dialog],[role=alertdialog],[data-slot=popover-content])'
@@ -97,7 +98,7 @@ export function Canvas({ s, shelf, doc, show, blocked, snap, findLibrary, shareS
   const [tool, setTool] = useState<Tool>('select')
   const [picker, toggle] = useState<boolean | Point>(false)
   const [connecting, connect] = useState('')
-  const { optionsStore, connectionStore } = useReactFlowStoreApi()
+  const { optionsStore, connectionStore, selectionStore } = useReactFlowStoreApi()
   const reconnect = useRef<Wire | undefined>(undefined)
   const canceled = useRef(false)
   function cancelWire() {
@@ -141,6 +142,7 @@ export function Canvas({ s, shelf, doc, show, blocked, snap, findLibrary, shareS
   const darkInk = tool === 'ink' || tool === 'text' || tool === 'connect'
   const tone = darkInk ? pen : fill
   const hand = space || tool === 'pan'
+  const selecting = tool === 'select' && !hand
   const noContent = !g.graph.nodes.length && tool === 'select' && !picker && !shelf.queued?.length && !space
   const before = useRef<string>('')
   const view = useBoardView(
@@ -174,6 +176,15 @@ export function Canvas({ s, shelf, doc, show, blocked, snap, findLibrary, shareS
     [find.graph.nodes, large]
   )
   const selected = useMemo(() => g.selection(), [g.graph])
+  const beforeBox = useRef(selected)
+  function cancelBox() {
+    // React Flow normally clears the rectangle on pointerup. A cancelled
+    // pointer or a window switch can leave it following the next hover.
+    if (!selectionStore.getState().userSelectionRect) return
+    selectionStore.setState({ userSelectionRect: null })
+    optionsStore.setState({ userSelectionActive: false })
+    g.select(beforeBox.current)
+  }
   const neighbors = useNeighbors(view, selected, items, reveal)
   const canFollow =
     view.focused && tool === 'select' && !picker && !blocked && !label && !g.editing && !find.active
@@ -617,6 +628,7 @@ export function Canvas({ s, shelf, doc, show, blocked, snap, findLibrary, shareS
       choose('select')
       toggle(at)
     }
+    const pointer = tool === 'pan' ? 'select' : 'pan'
     offerContext(
       'nativeEvent' in e ? e.nativeEvent : e,
       canvasActions(g, {
@@ -630,6 +642,12 @@ export function Canvas({ s, shelf, doc, show, blocked, snap, findLibrary, shareS
           selectAll()
         },
         fit: fitVisible,
+        pointer: {
+          name: toolNames[pointer],
+          icon: icons[pointer],
+          shortcut: shortcutLabel(pointer),
+          on: () => choose(pointer),
+        },
       })
     )
   }
@@ -645,6 +663,12 @@ export function Canvas({ s, shelf, doc, show, blocked, snap, findLibrary, shareS
         return
       }
       if (isEditable(e.target) || g.editing) return
+      if (selectionStore.getState().userSelectionRect) {
+        // Keep the initiating tool until pointerup, even if Space is pressed mid-drag.
+        if (e.key === 'Escape' && !e.repeat) cancelBox()
+        if (e.key === 'Escape' || e.code === 'Space') e.preventDefault()
+        return
+      }
       const action = resolveShortcut(e)
       if (
         !action &&
@@ -707,18 +731,16 @@ export function Canvas({ s, shelf, doc, show, blocked, snap, findLibrary, shareS
         return
       }
       if (e.altKey || e.ctrlKey || e.metaKey || e.repeat) return
-      // Enter and Space activate the focused control even with a block selected.
-      if (
-        (e.key === 'Enter' || e.code === 'Space') &&
-        e.target instanceof Element &&
-        e.target.closest('button,a[href],[role=button]')
-      )
-        return
+      // Space can start a pan after a toolbar click. Keep empty-board buttons
+      // mounted until keyup so a tap can activate them.
+      const control = e.target instanceof Element && e.target.closest('button,a[href],[role=button]')
       if (e.code === 'Space') {
-        e.preventDefault()
+        if (control && (noContent || !surface.current?.contains(control))) return
+        if (!control) e.preventDefault()
         hold(true)
         return
       }
+      if (e.key === 'Enter' && control) return
       if (e.key === 'Enter' || e.key === 'F2') {
         const target =
           e.target instanceof Element &&
@@ -756,15 +778,18 @@ export function Canvas({ s, shelf, doc, show, blocked, snap, findLibrary, shareS
       )
         view.follow(node.dataset.id)
     }
-    window.addEventListener('blur', cancelWire)
+    const blur = () => {
+      cancelWire()
+      cancelBox()
+      reset()
+    }
     window.addEventListener('keydown', key)
-    window.addEventListener('keyup', up)
-    window.addEventListener('blur', reset)
+    window.addEventListener('keyup', up, true)
+    window.addEventListener('blur', blur)
     return () => {
-      window.removeEventListener('blur', cancelWire)
       window.removeEventListener('keydown', key)
-      window.removeEventListener('keyup', up)
-      window.removeEventListener('blur', reset)
+      window.removeEventListener('keyup', up, true)
+      window.removeEventListener('blur', blur)
     }
   })
   function outsideTravel(e: React.PointerEvent) {
@@ -799,6 +824,7 @@ export function Canvas({ s, shelf, doc, show, blocked, snap, findLibrary, shareS
         (find.active ? ' finding' : '')
       }
       onPointerDownCapture={(e) => {
+        if (e.isPrimary && e.button === 0) beforeBox.current = selected
         if (!(e.target instanceof Element) || !e.target.closest('.react-flow__node'))
           outsideClick.current = ''
         dragged.current = !e.isPrimary || !unmodified(e) || e.button !== 0
@@ -818,12 +844,12 @@ export function Canvas({ s, shelf, doc, show, blocked, snap, findLibrary, shareS
         if (outsidePress.current && !outsidePress.current.released) dragged.current = true
       }}
       onPointerCancelCapture={() => {
+        cancelBox()
         dragged.current = true
         outsidePress.current = null
         spaceNode.current = null
       }}
       onKeyDownCapture={(e) => {
-        // XYFlow can consume Space on document before our window listener.
         // Track toolbar presses too, without consuming native button activation.
         if (
           e.code === 'Space' &&
@@ -835,8 +861,7 @@ export function Canvas({ s, shelf, doc, show, blocked, snap, findLibrary, shareS
           spaceHeld.current = true
       }}
       onKeyDown={(e) => {
-        // React Flow selects the node here, then consumes Space on document
-        // for panning. Follow on release unless the user moved the camera.
+        // Follow on release unless the user moved the camera.
         if (
           canFollow &&
           !openOverlay() &&
@@ -955,13 +980,18 @@ export function Canvas({ s, shelf, doc, show, blocked, snap, findLibrary, shareS
               // A short drag inside one snap cell can still produce a click.
               dragged.current = true
             }}
-            nodesDraggable={tool === 'select' && !hand}
-            nodesConnectable={!hand && (tool === 'select' || tool === 'connect')}
-            elementsSelectable={!hand && tool === 'select'}
+            nodesDraggable={selecting}
+            nodesConnectable={selecting || (!hand && tool === 'connect')}
+            elementsSelectable={selecting}
             elevateEdgesOnSelect={false}
-            panOnDrag={hand || tool === 'select' || tool === 'connect'}
-            panActivationKeyCode="Space"
-            selectionKeyCode={tool === 'erase' ? null : 'Shift'}
+            // Mouse button lists preserve touch panning. Keep Space in one
+            // handler so it also disables block dragging under the pointer.
+            panOnDrag={selecting ? middleButton : hand || tool === 'connect'}
+            panActivationKeyCode={null}
+            selectionOnDrag={selecting}
+            autoPanOnSelection={false}
+            paneDragThreshold={3}
+            selectionKeyCode={selecting ? 'Shift' : null}
             multiSelectionKeyCode={['Meta', 'Control', 'Shift']}
             selectionMode={SelectionMode.Partial}
             deleteKeyCode={null}
@@ -972,10 +1002,18 @@ export function Canvas({ s, shelf, doc, show, blocked, snap, findLibrary, shareS
             panOnScroll
             panOnScrollSpeed={1}
             zoomOnPinch
-            onPaneClick={(e) => {
+            onPaneClick={() => {
               if (picker) toggle(false)
               if (connecting) connect('')
-              if (tool === 'select' && e.detail === 2 && !hand) {
+            }}
+            onClick={(e) => {
+              // With selectionOnDrag, onPaneClick gets a mouse pointerup
+              // without a click count. Touch taps only emit this click.
+              if (!selecting || !(e.target instanceof Element) || !e.target.matches('.react-flow__pane'))
+                return
+              if (picker) toggle(false)
+              if (selected.size) g.select(new Set())
+              if (e.detail === 2) {
                 add(makeBlock('note', flow.screenToFlowPosition({ x: e.clientX, y: e.clientY }), fill))
               }
             }}

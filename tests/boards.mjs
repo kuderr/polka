@@ -84,7 +84,8 @@ try {
       }
     }
   })
-  await B('Разложить 6 карточек').click()
+  // Temporary panning must not unmount the focused button before keyup.
+  await B('Разложить 6 карточек').press('Space')
   await count('.node-card', 6)
   await page.waitForFunction(() => {
     const pictures = [...document.querySelectorAll('.node-card .preview img')]
