@@ -40,6 +40,12 @@ impl Node {
         path.iter().try_fold(self, |node, name| node.child(name))
     }
 
+    // In Word a present on/off property defaults to enabled unless w:val disables it.
+    pub fn word_flag(&self, path: &[&str]) -> bool {
+        self.path(path)
+            .is_some_and(|property| !matches!(property.attr("val"), Some("0" | "false" | "off")))
+    }
+
     pub fn each<'a>(&'a self, name: &'a str) -> impl Iterator<Item = &'a Node> {
         self.children.iter().filter(move |node| node.name == name)
     }
@@ -65,7 +71,7 @@ impl Node {
                 // Ignore phonetic guides, tracked deletions and optional fallbacks.
                 "rPh" | "del" | "Fallback" => {}
                 "moveFrom" | "object" if poster => {}
-                "r" if poster && node.path(&["rPr", "vanish"]).is_some() => {}
+                "r" if node.word_flag(&["rPr", "vanish"]) => {}
                 _ => {
                     for child in &node.children {
                         append(child, out, poster)

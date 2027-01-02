@@ -257,6 +257,30 @@ fn shelf_reads_only_the_first_slide_and_scales_its_visible_pictures() -> Result<
 }
 
 #[test]
+fn word_visibility_flags_apply_to_paragraphs_and_tables_on_shelf_and_in_reader() -> Result<()> {
+    let runs = r#"<w:r><w:t>A</w:t></w:r>
+        <w:r><w:rPr><w:vanish w:val="0"/></w:rPr><w:t>B</w:t></w:r>
+        <w:r><w:rPr><w:vanish w:val="false"/></w:rPr><w:t>C</w:t></w:r>
+        <w:r><w:rPr><w:vanish w:val="off"/></w:rPr><w:t>D</w:t></w:r>
+        <w:r><w:rPr><w:vanish/></w:rPr><w:t>hidden</w:t></w:r>
+        <w:r><w:rPr><w:vanish w:val="1"/></w:rPr><w:t>hidden</w:t></w:r>
+        <w:r><w:rPr><w:vanish w:val="true"/></w:rPr><w:t>hidden</w:t></w:r>
+        <w:r><w:rPr><w:vanish w:val="on"/></w:rPr><w:t>hidden</w:t></w:r>"#;
+    let file = doc(&format!(
+        r#"<w:p>{runs}</w:p><w:tbl>
+        <w:tr><w:trPr><w:hidden w:val="off"/></w:trPr><w:tc><w:p>{runs}</w:p></w:tc></w:tr>
+        <w:tr><w:trPr><w:hidden/></w:trPr><w:tc><w:p><w:t>hidden</w:t></w:p></w:tc></w:tr>
+        </w:tbl>"#
+    ));
+    for poster in [true, false] {
+        let preview = serde_json::to_value(parse(&file, "docx", poster)?)?;
+        assert_eq!(preview["blocks"][0]["text"], "ABCD");
+        assert_eq!(preview["blocks"][1]["rows"], json!([["ABCD"]]));
+    }
+    Ok(())
+}
+
+#[test]
 fn shelf_limits_word_blocks_and_excludes_hidden_text_inside_tables() -> Result<()> {
     let body = format!(
         r#"<p><r><rPr><vanish/></rPr><t>Secret</t></r><r><t>{}</t></r></p>
