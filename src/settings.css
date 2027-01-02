@@ -449,36 +449,6 @@
   letter-spacing: -0.04em;
   color: var(--foreground);
 }
-.key-presets {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-}
-.key-presets button {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 11px;
-  background: var(--background);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  transition:
-    background 0.14s,
-    border-color 0.14s;
-}
-.key-presets button:hover {
-  background: var(--muted);
-}
-.key-presets button[aria-pressed='true'] {
-  border-color: var(--ring);
-  background: color-mix(in srgb, var(--ring) 9%, transparent);
-}
-.key-presets button svg {
-  width: 15px;
-  height: 15px;
-  color: var(--bright);
-}
 @media (max-width: 680px) {
   .settings-content {
     display: block;

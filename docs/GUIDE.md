@@ -126,7 +126,9 @@ Browsers usually reserve `Ctrl+N` and `Ctrl+number`. The following defaults work
 
 **Change a shortcut.** Open **… → Settings → Shortcuts**. Click an action and press the new keys. On a touchscreen, choose the keys from the list. `Esc` cancels recording and `Backspace` clears the shortcut. If the combination is taken, the previous shortcut stays active. The desktop app and browser remember their shortcuts separately.
 
-**Restore a shortcut.** Click the circular arrow next to a changed action. For **Quick capture**, choose **Default** or **Off**. To restore every default, choose **Reset all → Reset**. Change [extension shortcuts](#chrome-and-edge-extension) in your browser.
+**Clear a desktop shortcut.** Click × next to the assigned keys, or click the shortcut and press `Backspace`. An unassigned action stays available from its menu. The shortcut stays off after restarting Polka.
+
+**Restore a shortcut.** Click the circular arrow next to a changed action. To restore every default, choose **Reset all → Reset**. Change [extension shortcuts](#chrome-and-edge-extension) in your browser.
 
 **Quick capture on macOS.** After a successful save, the small window closes and focus returns to the app you were using. If you have already switched windows, Polka leaves focus there. A failed save keeps the unsaved input available for retry.
 

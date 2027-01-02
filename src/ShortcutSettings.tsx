@@ -1,6 +1,6 @@
 import { tr } from './i18n.ts'
 import { useEffect, useRef, useState } from 'react'
-import { RotateCcw, Check } from 'lucide-react'
+import { RotateCcw, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -29,7 +29,6 @@ export function ShortcutSettings({ s }: { s: Store }) {
   const keys = useShortcuts()
   const quick = s.globalKeys.quick?.key ?? ''
   const reference = s.globalKeys.reference?.key ?? ''
-  const readyQuick = !s.globalKeys.quick?.error && !s.globalKeys.pending
   const [listening, record] = useState<BindingId>()
   const [message, report] = useState<{ id: BindingId; text: string }>()
   const [confirm, ask] = useState(false)
@@ -195,8 +194,9 @@ export function ShortcutSettings({ s }: { s: Store }) {
   function row(id: BindingId) {
     const current = id === 'quick' ? quick : id === 'reference' ? reference : keys[id]
     const normal = id === 'quick' ? standardQuick : id === 'reference' ? standardReference : standard[id]
+    const global = id === 'quick' || id === 'reference'
     const editing = listening === id
-    const failure = id === 'quick' || id === 'reference' ? s.globalKeys[id]?.error : undefined
+    const failure = global ? s.globalKeys[id]?.error : undefined
     const retry = failure && failure.reason !== 'invalid' ? failure.key : undefined
     const hint =
       message?.id === id
@@ -204,6 +204,13 @@ export function ShortcutSettings({ s }: { s: Store }) {
         : !editing && failure
           ? globalWarning(failure) + (failure.other ? ' · ' + names[failure.other] : '')
           : ''
+    function apply(button: HTMLButtonElement, value: string) {
+      // Keep focus on the recorder when Clear or Reset disappears.
+      button.parentElement
+        ?.querySelector<HTMLButtonElement>('.shortcut-record')
+        ?.focus({ preventScroll: true })
+      void bind(id, value)
+    }
     return (
       <div key={id} className="shortcut-item" data-shortcut={id} data-listening={editing || undefined}>
         <div className="shortcut-line">
@@ -212,11 +219,12 @@ export function ShortcutSettings({ s }: { s: Store }) {
             className="shortcut-record"
             aria-pressed={editing}
             aria-describedby={hint ? 'shortcut-hint-' + id : undefined}
-            disabled={busy}
+            aria-disabled={busy || undefined}
             onPointerDown={(e) => {
               touching.current = e.pointerType === 'touch'
             }}
             onClick={() => {
+              if (busy) return
               ask(false)
               stop()
               if (!editing) record(id)
@@ -225,7 +233,19 @@ export function ShortcutSettings({ s }: { s: Store }) {
             <span>{names[id]}</span>
             <kbd>{editing ? tr('Нажми сочетание') : displayKeys(current) || tr('Не назначено')}</kbd>
           </button>
-          {(retry || (current !== normal && id !== 'quick')) && (
+          {global && current && !editing && (
+            <button
+              type="button"
+              className="shortcut-clear"
+              disabled={busy}
+              title={tr('Убрать сочетание')}
+              aria-label={tr('Убрать сочетание') + ' · ' + names[id]}
+              onClick={(event) => apply(event.currentTarget, '')}
+            >
+              <X />
+            </button>
+          )}
+          {(retry || current !== normal) && (
             <button
               type="button"
               className="shortcut-reset"
@@ -236,7 +256,7 @@ export function ShortcutSettings({ s }: { s: Store }) {
                   : tr('По умолчанию') + ' · ' + (displayKeys(normal) || tr('Не назначено'))
               }
               aria-label={(retry ? tr('Повторить') : tr('Сбросить')) + ' · ' + names[id]}
-              onClick={() => void bind(id, retry ?? normal)}
+              onClick={(event) => apply(event.currentTarget, retry ?? normal)}
             >
               <RotateCcw />
             </button>
@@ -285,20 +305,6 @@ export function ShortcutSettings({ s }: { s: Store }) {
         <section>
           <h3>{tr('Из любого приложения')}</h3>
           {row('quick')}
-          <div className="key-presets" role="group" aria-label={tr('Быстрый ввод')}>
-            {[standardQuick, ''].map((value) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={readyQuick && quick === value}
-                disabled={busy}
-                onClick={() => void bind('quick', value)}
-              >
-                {value ? tr('По умолчанию') : tr('Выключен')}
-                {readyQuick && quick === value && <Check />}
-              </button>
-            ))}
-          </div>
           {row('reference')}
         </section>
       )}
