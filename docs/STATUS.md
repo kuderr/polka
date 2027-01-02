@@ -1,5 +1,11 @@
 # Polka verification
 
+## Website shortcut guide in development
+
+Local Chromium, Firefox and WebKit runs of `npm run test:site` passed for all eight languages at 19 widths. The checks cover Mac and PC key labels, the seven app commands and four browser commands, the development examples, image zoom, focus return, links, keyboard controls and the static fallback. The Chromium screenshot pass also ran with `node tests/site.mjs --preview`.
+
+The 56 new WebP images show generated examples in the combined development client. Desktop screens use a simulated native bridge. Release links, measurements and the original recordings keep their published versions. This check covers the local static site.
+
 ## Polka 1.6.0
 
 The macOS arm64 checks used disposable libraries and test profiles. The production frontend, server and desktop builds passed. The test run covered 194 JavaScript tests, 290 Rust library tests, 12 desktop tests, and a separate Git round trip for unpacked exports. Both Clippy targets passed. The desktop suite leaves the public installer download check to release verification.

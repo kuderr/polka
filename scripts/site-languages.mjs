@@ -50,22 +50,23 @@ export const copy = {
     },
     tour: { play: 'Воспроизвести', pause: 'Пауза', replay: 'Повторить' },
     shortcuts: {
-      label: 'Быстрые действия',
+      label: 'Горячие клавиши',
       commands: [
         'Быстрый ввод поверх любого окна',
         'Вставить сразу несколько ссылок',
         'Поиск по библиотеке',
         'Показать дерево проектов',
         'Полка, список, доска или галерея в приложении',
+        'Скопировать выделенное в Markdown',
+        'Сохранить правки в карточке',
+      ],
+      extension: 'Расширение для Chrome и Edge',
+      browser: [
         'Сохранить страницу или выделенные вкладки',
         'Сохранить страницу или выделенные вкладки с тегами',
         'Сохранить вкладку со снимком',
         'Сохранить видео с текущей секунды',
-        'Скопировать выделенное в Markdown',
-        'Сохранить правки в карточке',
       ],
-      extension:
-        'Сочетания клавиш расширения для Chrome и Edge.',
     },
     pages: {
       features: 'Возможности',
@@ -177,22 +178,23 @@ export const copy = {
     },
     tour: { play: 'Play', pause: 'Pause', replay: 'Replay' },
     shortcuts: {
-      label: 'Quick actions',
+      label: 'Shortcuts',
       commands: [
         'Quick capture over any app',
         'Paste several links at once',
         'Search the library',
         'Toggle the project tree',
         'Shelf, list, board or gallery in the desktop app',
+        'Copy selection as Markdown',
+        'Save changes to a card',
+      ],
+      extension: 'Chrome and Edge extension',
+      browser: [
         'Save page or selected tabs',
         'Save page or selected tabs with tags',
         'Save the tab with a screenshot',
         'Save a video at the current time',
-        'Copy selection as Markdown',
-        'Save changes to a card',
       ],
-      extension:
-        'Extension shortcuts for Chrome and Edge.',
     },
     pages: {
       features: 'Features',
@@ -304,22 +306,23 @@ export const copy = {
     },
     tour: { play: 'Reproducir', pause: 'Pausar', replay: 'Repetir' },
     shortcuts: {
-      label: 'Acciones rápidas',
+      label: 'Atajos de teclado',
       commands: [
         'Captura rápida sobre cualquier ventana',
         'Pegar varios enlaces a la vez',
         'Buscar en la biblioteca',
         'Mostrar u ocultar el árbol de proyectos',
         'Estante, lista, tablero o galería en la app de escritorio',
+        'Copiar la selección como Markdown',
+        'Guardar cambios en una tarjeta',
+      ],
+      extension: 'Extensión para Chrome y Edge',
+      browser: [
         'Guardar página o pestañas seleccionadas',
         'Guardar página o pestañas seleccionadas con etiquetas',
         'Guardar la pestaña con una captura',
         'Guardar el vídeo en el segundo actual',
-        'Copiar la selección como Markdown',
-        'Guardar cambios en una tarjeta',
       ],
-      extension:
-        'Atajos de la extensión para Chrome y Edge.',
     },
     pages: {
       features: 'Funciones',
@@ -431,22 +434,23 @@ export const copy = {
     },
     tour: { play: 'Reproduzir', pause: 'Pausar', replay: 'Repetir' },
     shortcuts: {
-      label: 'Ações rápidas',
+      label: 'Atalhos de teclado',
       commands: [
         'Captura rápida sobre qualquer janela',
         'Colar vários links de uma vez',
         'Buscar na biblioteca',
         'Mostrar ou ocultar a árvore de projetos',
         'Estante, lista, quadro ou galeria no aplicativo',
+        'Copiar seleção como Markdown',
+        'Salvar alterações no cartão',
+      ],
+      extension: 'Extensão para Chrome e Edge',
+      browser: [
         'Salvar página ou abas selecionadas',
         'Salvar página ou abas selecionadas com tags',
         'Salvar a aba com uma captura de tela',
         'Salvar o vídeo no instante atual',
-        'Copiar seleção como Markdown',
-        'Salvar alterações no cartão',
       ],
-      extension:
-        'Atalhos da extensão para Chrome e Edge.',
     },
     pages: {
       features: 'Recursos',
@@ -558,22 +562,23 @@ export const copy = {
     },
     tour: { play: 'Abspielen', pause: 'Pausieren', replay: 'Wiederholen' },
     shortcuts: {
-      label: 'Schnellzugriff',
+      label: 'Tastenkürzel',
       commands: [
         'Schnellerfassung über jedem Fenster',
         'Mehrere Links auf einmal einfügen',
         'Bibliothek durchsuchen',
         'Projektbaum ein- oder ausblenden',
         'Regal, Liste, Board oder Galerie in der Desktop-App',
+        'Auswahl als Markdown kopieren',
+        'Änderungen an der Karte speichern',
+      ],
+      extension: 'Erweiterung für Chrome und Edge',
+      browser: [
         'Seite oder markierte Tabs speichern',
         'Seite oder markierte Tabs mit Tags speichern',
         'Tab mit Bildschirmfoto speichern',
         'Video mit Zeitstempel speichern',
-        'Auswahl als Markdown kopieren',
-        'Änderungen an der Karte speichern',
       ],
-      extension:
-        'Tastenkürzel der Erweiterung für Chrome und Edge.',
     },
     pages: {
       features: 'Funktionen',
@@ -685,22 +690,23 @@ export const copy = {
     },
     tour: { play: 'Lire', pause: 'Pause', replay: 'Revoir' },
     shortcuts: {
-      label: 'Actions rapides',
+      label: 'Raccourcis clavier',
       commands: [
         'Saisie rapide dans toute application',
         'Coller plusieurs liens à la fois',
         'Rechercher dans la bibliothèque',
         'Afficher ou masquer les projets',
         'Étagère, liste, tableau ou galerie dans l’application',
+        'Copier la sélection en Markdown',
+        'Enregistrer les modifications de la fiche',
+      ],
+      extension: 'Extension Chrome et Edge',
+      browser: [
         'Enregistrer la page ou les onglets sélectionnés',
         'Enregistrer la page ou les onglets sélectionnés avec des étiquettes',
         'Enregistrer l’onglet avec une capture',
         'Enregistrer la vidéo à cet instant',
-        'Copier la sélection en Markdown',
-        'Enregistrer les modifications de la fiche',
       ],
-      extension:
-        'Raccourcis de l’extension pour Chrome et Edge.',
     },
     pages: {
       features: 'Fonctions',
@@ -819,14 +825,16 @@ export const copy = {
         'ライブラリを検索',
         'プロジェクトツリーを表示・非表示',
         'アプリで本棚・リスト・ボード・ギャラリーを切り替え',
+        '選択項目を Markdown でコピー',
+        'カードの変更を保存',
+      ],
+      extension: 'Chrome と Edge の拡張機能',
+      browser: [
         'ページまたは選択したタブを保存',
         'ページまたは選択したタブにタグを付けて保存',
         'スクリーンショット付きでタブを保存',
         '再生位置を含めて動画を保存',
-        '選択項目を Markdown でコピー',
-        'カードの変更を保存',
       ],
-      extension: 'Chrome と Edge の拡張機能のショートカット。',
     },
     pages: {
       features: '機能',
@@ -938,21 +946,23 @@ export const copy = {
     },
     tour: { play: '播放', pause: '暂停', replay: '重新播放' },
     shortcuts: {
-      label: '快捷操作',
+      label: '快捷键',
       commands: [
         '在任意应用中打开快速输入',
         '批量粘贴链接',
         '搜索资料库',
         '显示或隐藏项目树',
         '在桌面应用中切换书架、列表、白板和画廊',
+        '将所选内容复制为 Markdown',
+        '保存卡片更改',
+      ],
+      extension: 'Chrome 和 Edge 扩展程序',
+      browser: [
         '保存网页或选中的标签页',
         '为网页或选中的标签页添加标签并保存',
         '保存标签页和截图',
         '保存当前时间点的视频链接',
-        '将所选内容复制为 Markdown',
-        '保存卡片更改',
       ],
-      extension: 'Chrome 和 Edge 扩展程序的快捷键。',
     },
     pages: {
       features: '功能',

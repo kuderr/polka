@@ -73,7 +73,8 @@ function headerPicker(panel) {
   })
   return close
 }
-headerPicker($('.resources'))
+const closeResources = headerPicker($('.resources'))
+for (const link of all('.resource-links a[href^="#"]')) link.addEventListener('click', () => closeResources())
 languageMenu()
 
 // Opening a setup step previews the same route without moving keyboard focus.
@@ -124,7 +125,7 @@ function suggestBuild() {
   if (desktop && /^Mac/i.test(os)) {
     for (const key of all('.ctrl')) key.textContent = '⌘'
     for (const key of all('.alt')) key.textContent = '⌥'
-    for (const group of all('.shortcut, .key-guide dd'))
+    for (const group of all('.shortcut, .key-guide dd, .key-chord'))
       group.setAttribute('aria-label', [...group.children].map((key) => key.textContent).join(' '))
   }
 }

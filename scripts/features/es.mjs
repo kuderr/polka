@@ -84,4 +84,63 @@ export default {
       ],
     ],
   },
+  preview: {
+    title: 'En desarrollo',
+    notice: 'Estas funciones están en la versión de prueba. Aún no están incluidas en Polka {version}.',
+    settings: 'Ajustes → Atajos de teclado → Desde cualquier aplicación → Ventana de referencia',
+    explore: 'Ver las nuevas funciones',
+    shortcuts: {
+      reference: [
+        'Referencia en primer plano',
+        'Con Polka en marcha, muestra u oculta la ventana. Dentro de ella, pulsa Ctrl+K para elegir otro tablero o material. Si el atajo está ocupado, abre la ventana desde el menú de Polka y elige otro atajo en Ajustes.',
+      ],
+      tabs: [
+        'Nueva pestaña en la aplicación de escritorio',
+        'Elige una carpeta o un tablero. Ctrl+W cierra la pestaña y Ctrl+Shift+T la recupera. En el navegador, usa los botones de las pestañas de Polka.',
+      ],
+      images: [
+        'Vista rápida de imágenes',
+        'Enfoca una imagen en el estante o en el tablero y pulsa Q. Recorre las imágenes con las flechas. Enter abre la tarjeta y Esc te devuelve al punto de partida. En el estante, pulsa la barra espaciadora para seleccionar. En el tablero, mantenla pulsada y arrastra el lienzo.',
+      ],
+    },
+    screens: {
+      picker: 'Elegir un tablero o material',
+      preview: 'Ver y seleccionar imágenes',
+    },
+    examples: {
+      reference: [
+        'El tablero siempre a la vista',
+        'Ventana de referencia con tres imágenes, una nota de iluminación y el control de opacidad',
+        [
+          'Abre «Ventana de referencia» desde el menú de Polka o la bandeja del sistema. Elige un tablero o una tarjeta de la biblioteca y ajusta la opacidad. La ventana se mantiene por encima de las demás.',
+          'Abre una carpeta y un tablero en pestañas contiguas. Al volver a la carpeta encontrarás la misma búsqueda y selección.',
+        ],
+      ],
+      selection: [
+        'De la búsqueda al tablero',
+        'Dos pestañas y tres tarjetas seleccionadas para añadirlas al tablero',
+        [
+          'Busca en una carpeta, incluye las subcarpetas o busca en toda la biblioteca. Guarda una colección por carpeta, etiquetas, tipo y fecha. Los nuevos resultados aparecen automáticamente.',
+          'Pulsa Q para comparar imágenes. Selecciona las que quieras en el estante y elige «Al tablero». Polka omite las tarjetas que ya están allí.',
+          'El menú de la tarjeta deja «Para hoy» a mano y agrupa las opciones de copiar, exportar y compartir un archivo.',
+        ],
+      ],
+      passage: [
+        'Ir al fragmento exacto',
+        'Coincidencias de Lumen en una nota sobre la profundidad de una escena',
+        [
+          'Abre una nota desde los resultados. En la barra de coincidencias, Enter lleva a la siguiente y Shift+Enter a la anterior. Esc te devuelve a los resultados.',
+          'En macOS 13 o posterior puedes activar el reconocimiento local de texto en inglés y ruso para buscar en capturas PNG y JPEG.',
+        ],
+      ],
+      reader: [
+        'Retomar la lectura',
+        'PDF con miniaturas a la izquierda y la página actual resaltada',
+        [
+          'Desplázate por todo el PDF o salta a una página con las miniaturas de la izquierda. Puedes ocultar ese panel para leer.',
+          'Polka recuerda la posición y el zoom. Los archivos de audio y vídeo quedan en pausa en el momento guardado hasta que pulses reproducir.',
+        ],
+      ],
+    },
+  },
 }

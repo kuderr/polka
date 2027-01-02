@@ -4,7 +4,7 @@ import { readdir, readFile, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
 import { strict as assert } from 'node:assert'
-import { article, teaser, articlePath, tour, tourCaption } from './site-articles.mjs'
+import { article, teaser, articlePath, previewGuide, tour, tourCaption } from './site-articles.mjs'
 import { guide } from './site-guide.mjs'
 import { copyButton, panels } from './site-panels.mjs'
 import { copy, header, locales, pagePath, picturePath } from './site-languages.mjs'
@@ -39,6 +39,8 @@ const shapes = {
   download: 'M12 3v12m-5-5 5 5 5-5M4 15v4a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-4',
   shelf: 'M4 4v16M9 4v16M14 5l5 15',
   screen: 'M4 5h16v12H4zM8 20h8M12 17v3',
+  keyboard:
+    'M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM6 9h.1M10 9h.1M14 9h.1M18 9h.1M6 12h.1M10 12h.1M14 12h.1M18 12h.1M8 15h8',
   board: 'M4 3.5h6v6H4zM14 14h6v6h-6zM13 6.5h2a2 2 0 0 1 2 2v2.5M7 12.5V15a2 2 0 0 0 2 2h2',
   list: 'm3 6 1.7 1.7L8 4.5M11.5 6H21M3 13l1.7 1.7L8 11.5M11.5 13H21M3 20l1.7 1.7L8 18M11.5 20H21',
   expand: 'M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6',
@@ -155,10 +157,12 @@ function page(lang, entry = false, kind = '', content = null) {
     ['Ctrl', 'K'],
     ['Ctrl', 'B'],
     ['Ctrl', '1–4'],
-    ...Object.values(commands).map((cmd) => cmd.suggested_key.default.split('+')),
     ['Shift', 'M'],
     ['Ctrl', 'Enter'],
   ]
+  const extension = Object.values(commands).map((cmd) => cmd.suggested_key.default.split('+'))
+  assert.equal(bindings.length, shortcuts.commands.length)
+  assert.equal(extension.length, shortcuts.browser.length)
   const keycaps = (keys) =>
     keys
       .map(
@@ -166,6 +170,8 @@ function page(lang, entry = false, kind = '', content = null) {
           `<kbd${['Ctrl', 'Alt'].includes(name) ? ` class="${name.toLowerCase()}"` : ''}>${name}</kbd>`
       )
       .join('')
+  const rows = (labels, shortcuts) =>
+    `<dl>${shortcuts.map((keys, i) => `<div><dt>${labels[i]}</dt><dd aria-label="${keys.join(' ')}">${keycaps(keys)}</dd></div>`).join('\n')}</dl>`
   return `<!doctype html>
 <html lang="${lang}">
 <head>
@@ -217,6 +223,7 @@ function page(lang, entry = false, kind = '', content = null) {
         <summary class="resources-toggle">${icon('book', 17)}<span>${header[lang]}</span>${icon('chevron', 14)}</summary>
         <div class="resource-links" role="group" aria-label="${header[lang]}">
           <a href="${articlePath('features', lang)}"${kind === 'features' ? ' aria-current="page"' : ''}>${icon('board', 18)}${pages.features}</a>
+          <a href="${home}#shortcuts">${icon('keyboard', 18)}${shortcuts.label}</a>
           <a href="${articlePath('server', lang)}"${kind === 'server' ? ' aria-current="page"' : ''}>${icon('server', 18)}${pages.server}</a>
         </div>
       </details>
@@ -278,10 +285,19 @@ function page(lang, entry = false, kind = '', content = null) {
     </section>
     <section class="keys wrap" aria-labelledby="quick-title">
       ${teaser(lang, icon)}
-      <div class="key-guide" id="shortcuts">
+      <div class="key-guide" id="shortcuts" tabindex="-1">
         <h2 id="quick-title">${shortcuts.label}</h2>
-        <dl>${bindings.map((keys, i) => `<div><dt>${shortcuts.commands[i]}${keys[0] === 'Alt' ? '<sup>*</sup>' : ''}</dt><dd aria-label="${keys.join(' ')}">${keycaps(keys)}</dd></div>`).join('\n')}</dl>
-        <p class="extension-note">* ${shortcuts.extension}</p>
+        <div class="key-columns">
+          <section aria-labelledby="released-keys">
+            <h3 id="released-keys">Polka ${version}</h3>
+            ${rows(shortcuts.commands, bindings)}
+            <details class="explain" id="browser-keys">
+              <summary>${shortcuts.extension}${icon('chevron', 17)}</summary>
+              <div>${rows(shortcuts.browser, extension)}</div>
+            </details>
+          </section>
+          ${previewGuide(lang, icon, keycaps)}
+        </div>
       </div>
     </section>
     ${sections.storage}
@@ -370,6 +386,8 @@ for (const file of ['index', ...locales]) {
       const get = async (code) => (await import(`./${directory}/${code.toLowerCase()}.mjs`)).default
       content = await get(lang)
       verify(content, await get('ru'), lang + '.' + kind)
+      if (kind === 'features')
+        assert.equal(content.preview.notice.split('{version}').length, 2, lang + ' · preview version token')
     }
     const output = page(lang, entry, kind, content)
       .replace(/((?:src|href)=")([\w-]+\.(?:js|css|json))"/g, (_, attr, name) => {

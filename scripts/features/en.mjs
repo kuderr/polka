@@ -84,4 +84,63 @@ export default {
       ],
     ],
   },
+  preview: {
+    title: 'In development',
+    notice: 'These features are in the test build. They’re not yet included in Polka {version}.',
+    settings: 'Settings → Shortcuts → From any app → Reference window',
+    explore: 'Explore the new features',
+    shortcuts: {
+      reference: [
+        'Keep a reference on top',
+        'While Polka is running, press this shortcut to show or hide the window. Inside, press Ctrl+K to pick another board or item. If the shortcut is taken, open the window from the Polka menu and choose a different shortcut in Settings.',
+      ],
+      tabs: [
+        'New tab in the desktop app',
+        'Choose a folder or board. Ctrl+W closes the tab and Ctrl+Shift+T brings it back. In a browser, use Polka’s on-screen tab controls.',
+      ],
+      images: [
+        'Preview an image',
+        'Focus an image on the shelf or a board and press Q. Browse with the arrow keys. Enter opens the card and Esc takes you back. Space selects images on the shelf. Hold Space and drag to pan the board.',
+      ],
+    },
+    screens: {
+      picker: 'Pick a board or item',
+      preview: 'Preview and select images',
+    },
+    examples: {
+      reference: [
+        'Keep your board in sight',
+        'A reference window with three images, a lighting note and an opacity slider',
+        [
+          'Open Reference window from the Polka menu or system tray. Choose a board or card from anywhere in the library and adjust the opacity. It stays above your other apps.',
+          'In the main window, open a folder and a board in adjacent tabs. Switch back to the folder to pick up the same search and selection.',
+        ],
+      ],
+      selection: [
+        'From search to board',
+        'Two tabs and three selected cards ready to add to a board',
+        [
+          'Search one folder, include its subfolders or search the whole library. Save a collection by folder, tags, type and date. New matches appear automatically.',
+          'Press Q to compare images. Select the ones you want on the shelf and choose Add to board. Polka skips cards already on the board.',
+          'The card menu keeps Today within reach and groups copying, exporting and sharing a file together.',
+        ],
+      ],
+      passage: [
+        'Jump to a passage',
+        'Matches for Lumen in a note about depth in a scene',
+        [
+          'Open a note from search results. In the match bar, press Enter for the next match or Shift+Enter for the previous one. Esc returns to results.',
+          'On macOS 13 or later, you can turn on local text recognition to search PNG and JPEG screenshots in English and Russian.',
+        ],
+      ],
+      reader: [
+        'Pick up where you left off',
+        'A scrolling PDF with page thumbnails on the left and the current page highlighted',
+        [
+          'Scroll through a PDF or jump to a page using the thumbnails on the left. Hide the sidebar for more reading space.',
+          'Polka remembers your reading position and zoom level. Audio and video wait at your saved position until you press play.',
+        ],
+      ],
+    },
+  },
 }

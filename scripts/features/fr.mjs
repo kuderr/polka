@@ -84,4 +84,64 @@ export default {
       ],
     ],
   },
+  preview: {
+    title: 'En développement',
+    notice:
+      'Ces fonctions sont disponibles dans la version de test. Elles ne figurent pas encore dans Polka {version}.',
+    settings: 'Réglages → Raccourcis clavier → Dans toute application → Fenêtre de référence',
+    explore: 'Découvrir les nouveautés',
+    shortcuts: {
+      reference: [
+        'Référence au premier plan',
+        'Quand Polka est ouvert, ce raccourci affiche ou masque la fenêtre. Dans celle-ci, Ctrl+K permet de changer de tableau ou de ressource. Si le raccourci est pris, ouvre la fenêtre depuis le menu de Polka et choisis un autre raccourci dans les réglages.',
+      ],
+      tabs: [
+        'Nouvel onglet dans l’application de bureau',
+        'Choisis un dossier ou un tableau. Ctrl+W ferme l’onglet et Ctrl+Shift+T le rouvre. Dans le navigateur, utilise les boutons des onglets de Polka.',
+      ],
+      images: [
+        'Aperçu rapide des images',
+        'Place le curseur sur une image de l’étagère ou du tableau avec le clavier, puis appuie sur Q. Parcours les images avec les flèches. Enter ouvre la fiche et Esc te ramène en arrière. Sur l’étagère, la barre d’espace sélectionne une image. Sur le tableau, maintiens-la enfoncée et fais glisser la toile.',
+      ],
+    },
+    screens: {
+      picker: 'Choisir un tableau ou une ressource',
+      preview: 'Parcourir et sélectionner des images',
+    },
+    examples: {
+      reference: [
+        'Garder le tableau sous les yeux',
+        'Fenêtre de référence avec trois images, une note sur la lumière et le réglage de l’opacité',
+        [
+          'Ouvre « Fenêtre de référence » depuis le menu de Polka ou la zone de notification. Choisis un tableau ou une fiche de la bibliothèque et règle l’opacité. La fenêtre reste au premier plan.',
+          'Ouvre un dossier et un tableau dans deux onglets voisins. En revenant au dossier, tu retrouveras ta recherche et ta sélection.',
+        ],
+      ],
+      selection: [
+        'De la recherche au tableau',
+        'Deux onglets et trois fiches sélectionnées pour le tableau',
+        [
+          'Cherche dans un dossier, inclus ses sous-dossiers ou parcours toute la bibliothèque. Enregistre une collection par dossier, étiquettes, type et date. Les nouveaux résultats s’y ajoutent automatiquement.',
+          'Appuie sur Q pour comparer les images. Sélectionne celles qui t’intéressent sur l’étagère et choisis « Au tableau ». Polka ignore les fiches déjà présentes.',
+          'Dans le menu de la fiche, « Aujourd’hui » reste à portée de main. Les commandes pour copier, exporter et partager un fichier sont regroupées.',
+        ],
+      ],
+      passage: [
+        'Retrouver un passage',
+        'Occurrences de Lumen dans une note sur la profondeur de la scène',
+        [
+          'Ouvre une note depuis les résultats. Dans la barre de recherche de la note, Enter passe à l’occurrence suivante et Shift+Enter à la précédente. Esc te ramène aux résultats.',
+          'À partir de macOS 13, tu peux activer la reconnaissance locale de texte pour rechercher des mots anglais et russes dans les captures PNG et JPEG.',
+        ],
+      ],
+      reader: [
+        'Reprendre la lecture',
+        'PDF avec les vignettes à gauche et la page en cours en surbrillance',
+        [
+          'Fais défiler le PDF en continu ou choisis une page dans les vignettes à gauche. Masque le volet pour agrandir la zone de lecture.',
+          'Polka retient ta position et le niveau de zoom. Les fichiers audio et vidéo restent en pause à l’endroit mémorisé jusqu’à ce que tu relances la lecture.',
+        ],
+      ],
+    },
+  },
 }

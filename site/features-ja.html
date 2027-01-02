@@ -37,10 +37,10 @@
   <meta name="theme-color" content="#f8f8f4">
   <link rel="icon" type="image/svg+xml" href="mark.svg">
   <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="articles.css?v=f891b3e0c140"><script defer src="articles.js?v=b50e632aa783"></script>
-  <link rel="stylesheet" href="style.css?v=e3cec4a6727e">
+  <link rel="stylesheet" href="articles.css?v=e4e51ad881b1"><script defer src="articles.js?v=b50e632aa783"></script>
+  <link rel="stylesheet" href="style.css?v=49fdfe752ca9">
   <noscript><style>.menu,.chooser,.prompts,.copy{display:none}.prompt-text p::before{display:none}.showcase noscript{display:block;text-align:center;padding:1em}.showcase noscript a{text-decoration:underline}</style></noscript>
-  <script src="site.js?v=481da2380962" defer></script>
+  <script src="site.js?v=3aa261697bff" defer></script>
   <script src="tours.js?v=b7c65815a6db" defer></script>
   <script src="disclosures.js?v=d49196553ca6" defer></script>
 </head>
@@ -59,6 +59,7 @@
         <summary class="resources-toggle"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6C9 4 6 4 2.5 4.5v14C6 18 9 18 12 20c3-2 6-2 9.5-1.5v-14C18 4 15 4 12 6Zm0 0v14"/></svg><span>詳しく見る</span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
         <div class="resource-links" role="group" aria-label="詳しく見る">
           <a href="features-ja.html" aria-current="page"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3.5h6v6H4zM14 14h6v6h-6zM13 6.5h2a2 2 0 0 1 2 2v2.5M7 12.5V15a2 2 0 0 0 2 2h2"/></svg>機能</a>
+          <a href="ja.html#shortcuts"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM6 9h.1M10 9h.1M14 9h.1M18 9h.1M6 12h.1M10 12h.1M14 12h.1M18 12h.1M8 15h8"/></svg>ショートカット</a>
           <a href="server-ja.html"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18v6H3zM3 14h18v6H3zM6 7h1M6 17h1"/></svg>サーバーで起動</a>
         </div>
       </details>
@@ -99,7 +100,8 @@
 <a href="#focus"><span>06</span>1 つのアイデアに集中</a>
 <a href="#study"><span>07</span>今日の学習プラン</a>
 <a href="#storage"><span>08</span>ファイルとバックアップ</a>
-<a href="#agents"><span>09</span>エージェントを接続</a></nav>
+<a href="#agents"><span>09</span>エージェントを接続</a>
+<a href="#preview"><span>10</span>開発中の機能</a></nav>
     <div class="topics">
     <section id="capture" class="topic" aria-labelledby="heading-capture">
        <div class="topic-head"><span>01</span><h2 id="heading-capture">リンクの重複を防ぐ</h2></div>
@@ -107,8 +109,8 @@
        <div class="topic-content">
         <div>
          <ul><li>「追加」を押して、リンクを改行かスペースで区切って貼り付けます。</li>
-<li>Polka の起動中は、どのアプリでも <code>Ctrl+Shift+Space</code> で「クイック入力」を開けます。</li>
-<li>Chrome や Edge の拡張機能を使うと、YouTube で <code>Alt+Shift+L</code> を押して、現在の再生位置へのリンクを保存できます。</li></ul>
+<li>Polka の起動中は、どのアプリでも <code><span class="ctrl">Ctrl</span>+Shift+Space</code> で「クイック入力」を開けます。</li>
+<li>Chrome や Edge の拡張機能を使うと、YouTube で <code><span class="alt">Alt</span>+Shift+L</code> を押して、現在の再生位置へのリンクを保存できます。</li></ul>
          <a class="article-link" href="ja.html#shortcuts">ショートカット <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
         </div>
         <div class="topic-media"><div class="tour" data-video="tours/capture-ja">
@@ -129,9 +131,9 @@
        <p>カード 3 枚を「参考資料」に移し、2 種類の照明を比較するメモを追加します。</p>
        <div class="topic-content">
         <div>
-         <ul><li>Ctrl キーを押しながらカードを選択し、サイドバーのフォルダにドラッグします。</li>
+         <ul><li><code><span class="ctrl">Ctrl</span></code> キーを押しながらカードを選択し、サイドバーのフォルダにドラッグします。</li>
 <li>フォルダ内で「追加」を押してタスクを書き込み、保存したカードを本棚から開きます。</li>
-<li><code>Ctrl+K</code> でライブラリ全体を検索でき、キーの組み合わせは「設定」で変更できます。</li></ul>
+<li><code><span class="ctrl">Ctrl</span>+K</code> でライブラリ全体を検索でき、キーの組み合わせは「設定」で変更できます。</li></ul>
 
         </div>
         <div class="topic-media"><div class="tour" data-video="tours/shelf-ja">
@@ -223,7 +225,7 @@
         <div>
          <ul><li>付箋を選んで「フォーカス」を押し、「直接つながっている項目」で「ほかを非表示」を選びます。</li>
 <li>「つながっているすべての項目」を選ぶと、その先のつながりもたどれます。</li>
-<li>Esc キーで、ブロックの配置を保ったまま元の表示に戻れます。</li></ul>
+<li><code>Esc</code> キーで、ブロックの配置を保ったまま元の表示に戻れます。</li></ul>
 
         </div>
         <div class="topic-media"><div class="tour" data-video="tours/focus-ja">
@@ -308,6 +310,59 @@
  </div></div>
        </div>
      </section>
+    <section id="preview" class="topic" aria-labelledby="heading-preview">
+    <div class="topic-head"><span>10</span><h2 id="heading-preview">開発中の機能</h2></div>
+    <p>以下の機能はテスト版で利用できます。Polka 1.6.0 にはまだ含まれていません。 <a class="article-link" href="ja.html#preview-keys">ショートカット <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a></p>
+    <section class="topic-content" id="preview-reference" aria-labelledby="heading-reference">
+        <div>
+          <h3 id="heading-reference">ボードを手元に置く</h3>
+          <ul><li>Polka のメニューかシステムトレイから「参照ウィンドウ」を開きます。ライブラリ全体からボードかカードを選び、不透明度を調整します。他のアプリに切り替えても最前面に残ります。</li>
+<li>メイン画面ではフォルダとボードを別々のタブで開けます。フォルダに戻っても検索条件と選択範囲が残ります。</li></ul>
+          <a class="article-link" data-screen href="media/preview/ja/picker.webp">ボードや資料を選ぶ <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></a>
+        </div>
+        <div class="topic-media"><a class="zoom shot-reference" href="media/preview/ja/reference.webp" aria-label="拡大 · 3 枚の画像と照明のメモ、不透明度のスライダーがある参照ウィンドウ">
+   <img width="1440" height="900" src="media/preview/ja/reference.webp" alt="3 枚の画像と照明のメモ、不透明度のスライダーがある参照ウィンドウ" loading="lazy">
+   <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
+ </a></div>
+      </section>
+<section class="topic-content" id="preview-selection" aria-labelledby="heading-selection">
+        <div>
+          <h3 id="heading-selection">検索結果からボードへ</h3>
+          <ul><li>検索範囲をフォルダ内、サブフォルダを含む範囲、ライブラリ全体から選びます。フォルダ、タグ、種類、日付を指定してコレクションを保存すると、条件に合う新しい資料が自動で加わります。</li>
+<li><code>Q</code> で画像を見比べ、棚で使いたい画像を選んで「ボードに追加」を押します。追加済みのカードはスキップされます。</li>
+<li>カードのメニューから「今日の予定」をすぐに選べます。コピー、書き出し、ファイル共有はひとつにまとめました。</li></ul>
+          <a class="article-link" data-screen href="media/preview/ja/preview.webp">画像を見比べて選ぶ <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></a>
+        </div>
+        <div class="topic-media"><a class="zoom shot-selection" href="media/preview/ja/selection.webp" aria-label="拡大 · 2 つのタブとボードに追加するために選択した 3 枚のカード">
+   <img width="1440" height="900" src="media/preview/ja/selection.webp" alt="2 つのタブとボードに追加するために選択した 3 枚のカード" loading="lazy">
+   <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
+ </a></div>
+      </section>
+<section class="topic-content" id="preview-passage" aria-labelledby="heading-passage">
+        <div>
+          <h3 id="heading-passage">該当する箇所を開く</h3>
+          <ul><li>検索結果からメモを開きます。一致箇所のバーで <code>Enter</code> を押すと次へ、<code>Shift+Enter</code> で前へ移動します。<code>Esc</code> で検索結果に戻ります。</li>
+<li>macOS 13 以降では、端末内の文字認識を有効にして PNG と JPEG のスクリーンショット内の英語とロシア語を検索できます。</li></ul>
+
+        </div>
+        <div class="topic-media"><a class="zoom shot-passage" href="media/preview/ja/passage.webp" aria-label="拡大 · 奥行きについてのメモで Lumen に一致した箇所">
+   <img width="1440" height="900" src="media/preview/ja/passage.webp" alt="奥行きについてのメモで Lumen に一致した箇所" loading="lazy">
+   <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
+ </a></div>
+      </section>
+<section class="topic-content" id="preview-reader" aria-labelledby="heading-reader">
+        <div>
+          <h3 id="heading-reader">続きから読む</h3>
+          <ul><li>PDF を続けてスクロールしたり、左のサムネイルからページを選んだりできます。サイドバーは閉じられます。</li>
+<li>Polka は読んでいた位置と拡大率を記憶します。音声や動画は前回の位置で一時停止し、再生を押すと続きが始まります。</li></ul>
+
+        </div>
+        <div class="topic-media"><a class="zoom shot-reader" href="media/preview/ja/reader.webp" aria-label="拡大 · 左側にサムネイルが並び現在のページが強調された PDF">
+   <img width="1440" height="900" src="media/preview/ja/reader.webp" alt="左側にサムネイルが並び現在のページが強調された PDF" loading="lazy">
+   <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
+ </a></div>
+      </section>
+  </section>
     <div class="article-end"><a class="primary" href="ja.html#downloads"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-4"/></svg>Polka をダウンロード</a><a href="#top" class="article-link">ページの先頭へ ↑</a></div>
     </div>
    </div>

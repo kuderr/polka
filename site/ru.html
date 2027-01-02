@@ -38,9 +38,9 @@
   <link rel="icon" type="image/svg+xml" href="mark.svg">
   <link rel="preload" href="fonts/inter-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="media/folder.webp" as="image">
-  <link rel="stylesheet" href="style.css?v=e3cec4a6727e">
+  <link rel="stylesheet" href="style.css?v=49fdfe752ca9">
   <noscript><style>.menu,.chooser,.prompts,.copy{display:none}.prompt-text p::before{display:none}.showcase noscript{display:block;text-align:center;padding:1em}.showcase noscript a{text-decoration:underline}</style></noscript>
-  <script src="site.js?v=481da2380962" defer></script>
+  <script src="site.js?v=3aa261697bff" defer></script>
   <script src="tours.js?v=b7c65815a6db" defer></script>
   <script src="disclosures.js?v=d49196553ca6" defer></script>
 </head>
@@ -59,6 +59,7 @@
         <summary class="resources-toggle"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6C9 4 6 4 2.5 4.5v14C6 18 9 18 12 20c3-2 6-2 9.5-1.5v-14C18 4 15 4 12 6Zm0 0v14"/></svg><span>Подробнее</span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
         <div class="resource-links" role="group" aria-label="Подробнее">
           <a href="features-ru.html"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3.5h6v6H4zM14 14h6v6h-6zM13 6.5h2a2 2 0 0 1 2 2v2.5M7 12.5V15a2 2 0 0 0 2 2h2"/></svg>Возможности</a>
+          <a href="#shortcuts"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM6 9h.1M10 9h.1M14 9h.1M18 9h.1M6 12h.1M10 12h.1M14 12h.1M18 12h.1M8 15h8"/></svg>Горячие клавиши</a>
           <a href="server-ru.html"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18v6H3zM3 14h18v6H3zM6 7h1M6 17h1"/></svg>Запуск на сервере</a>
         </div>
       </details>
@@ -175,20 +176,49 @@
    <img width="1440" height="900" src="media/focus.png" alt="Фокус на одной идее" loading="lazy">
    <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
  </a><h3><a href="features-ru.html#focus">Фокус на одной идее <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a></h3></article></div>
-      <div class="key-guide" id="shortcuts">
-        <h2 id="quick-title">Быстрые действия</h2>
-        <dl><div><dt>Быстрый ввод поверх любого окна</dt><dd aria-label="Ctrl Shift Space"><kbd class="ctrl">Ctrl</kbd><kbd>Shift</kbd><kbd>Space</kbd></dd></div>
+      <div class="key-guide" id="shortcuts" tabindex="-1">
+        <h2 id="quick-title">Горячие клавиши</h2>
+        <div class="key-columns">
+          <section aria-labelledby="released-keys">
+            <h3 id="released-keys">Polka 1.6.0</h3>
+            <dl><div><dt>Быстрый ввод поверх любого окна</dt><dd aria-label="Ctrl Shift Space"><kbd class="ctrl">Ctrl</kbd><kbd>Shift</kbd><kbd>Space</kbd></dd></div>
 <div><dt>Вставить сразу несколько ссылок</dt><dd aria-label="Ctrl V"><kbd class="ctrl">Ctrl</kbd><kbd>V</kbd></dd></div>
 <div><dt>Поиск по библиотеке</dt><dd aria-label="Ctrl K"><kbd class="ctrl">Ctrl</kbd><kbd>K</kbd></dd></div>
 <div><dt>Показать дерево проектов</dt><dd aria-label="Ctrl B"><kbd class="ctrl">Ctrl</kbd><kbd>B</kbd></dd></div>
 <div><dt>Полка, список, доска или галерея в приложении</dt><dd aria-label="Ctrl 1–4"><kbd class="ctrl">Ctrl</kbd><kbd>1–4</kbd></dd></div>
-<div><dt>Сохранить страницу или выделенные вкладки<sup>*</sup></dt><dd aria-label="Alt Shift H"><kbd class="alt">Alt</kbd><kbd>Shift</kbd><kbd>H</kbd></dd></div>
-<div><dt>Сохранить страницу или выделенные вкладки с тегами<sup>*</sup></dt><dd aria-label="Alt Shift J"><kbd class="alt">Alt</kbd><kbd>Shift</kbd><kbd>J</kbd></dd></div>
-<div><dt>Сохранить вкладку со снимком<sup>*</sup></dt><dd aria-label="Alt Shift K"><kbd class="alt">Alt</kbd><kbd>Shift</kbd><kbd>K</kbd></dd></div>
-<div><dt>Сохранить видео с текущей секунды<sup>*</sup></dt><dd aria-label="Alt Shift L"><kbd class="alt">Alt</kbd><kbd>Shift</kbd><kbd>L</kbd></dd></div>
 <div><dt>Скопировать выделенное в Markdown</dt><dd aria-label="Shift M"><kbd>Shift</kbd><kbd>M</kbd></dd></div>
 <div><dt>Сохранить правки в карточке</dt><dd aria-label="Ctrl Enter"><kbd class="ctrl">Ctrl</kbd><kbd>Enter</kbd></dd></div></dl>
-        <p class="extension-note">* Сочетания клавиш расширения для Chrome и Edge.</p>
+            <details class="explain" id="browser-keys">
+              <summary>Расширение для Chrome и Edge<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
+              <div><dl><div><dt>Сохранить страницу или выделенные вкладки</dt><dd aria-label="Alt Shift H"><kbd class="alt">Alt</kbd><kbd>Shift</kbd><kbd>H</kbd></dd></div>
+<div><dt>Сохранить страницу или выделенные вкладки с тегами</dt><dd aria-label="Alt Shift J"><kbd class="alt">Alt</kbd><kbd>Shift</kbd><kbd>J</kbd></dd></div>
+<div><dt>Сохранить вкладку со снимком</dt><dd aria-label="Alt Shift K"><kbd class="alt">Alt</kbd><kbd>Shift</kbd><kbd>K</kbd></dd></div>
+<div><dt>Сохранить видео с текущей секунды</dt><dd aria-label="Alt Shift L"><kbd class="alt">Alt</kbd><kbd>Shift</kbd><kbd>L</kbd></dd></div></dl></div>
+            </details>
+          </section>
+          <section id="preview-keys" aria-labelledby="preview-keys-title">
+    <h3 id="preview-keys-title">В разработке</h3>
+    <details class="explain" id="keys-reference" open>
+          <summary><span>Окно референса поверх других окон</span><span class="key-chord" role="group" aria-label="Alt Shift R"><kbd class="alt">Alt</kbd><kbd>Shift</kbd><kbd>R</kbd></span><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
+          <div><p>Пока Polka запущена, сочетание показывает или прячет окно. Внутри нажми <code><span class="ctrl">Ctrl</span>+K</code>, чтобы сменить доску или материал. Если сочетание занято, открой окно из меню Polka и выбери другие клавиши в настройках.</p>
+            <a class="text-link" data-screen href="media/preview/ru/settings.webp">Настройки → Горячие клавиши → Из любого приложения → Окно референса <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></a>
+          </div>
+        </details>
+<details class="explain" id="keys-tabs">
+          <summary><span>Новая вкладка в приложении</span><span class="key-chord" role="group" aria-label="Ctrl T"><kbd class="ctrl">Ctrl</kbd><kbd>T</kbd></span><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
+          <div><p>Выбери папку или доску. <code><span class="ctrl">Ctrl</span>+W</code> закроет вкладку, <code><span class="ctrl">Ctrl</span>+Shift+T</code> вернёт её. В браузере пользуйся кнопками вкладок в самой Polka.</p>
+
+          </div>
+        </details>
+<details class="explain" id="keys-images">
+          <summary><span>Быстрый просмотр изображения</span><span class="key-chord" role="group" aria-label="Q"><kbd>Q</kbd></span><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
+          <div><p>На полке или доске выбери изображение и нажми <code>Q</code>. Листай стрелками. <code>Enter</code> откроет карточку, <code>Esc</code> вернёт назад. Пробел отмечает изображения на полке. Чтобы сдвинуть доску, удерживай пробел и тяни холст.</p>
+
+          </div>
+        </details>
+    <a class="text-link" href="features-ru.html#preview">Посмотреть новые возможности <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
+  </section>
+        </div>
       </div>
     </section>
     <section class="storage wrap" id="storage" aria-labelledby="storage-title">

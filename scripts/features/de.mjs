@@ -84,4 +84,64 @@ export default {
       ],
     ],
   },
+  preview: {
+    title: 'In Entwicklung',
+    notice:
+      'Diese Funktionen sind im Test-Build verfügbar. In Polka {version} sind sie noch nicht enthalten.',
+    settings: 'Einstellungen → Tastenkürzel → In jeder App → Referenzfenster',
+    explore: 'Neue Funktionen ansehen',
+    shortcuts: {
+      reference: [
+        'Referenzfenster im Vordergrund',
+        'Solange Polka läuft, blendet das Kürzel das Fenster ein oder aus. Darin wählst du mit Ctrl+K ein anderes Board oder Material. Ist das Kürzel belegt, öffne das Fenster im Polka-Menü und lege in den Einstellungen ein anderes fest.',
+      ],
+      tabs: [
+        'Neuer Tab in der Desktop-App',
+        'Wähle einen Ordner oder ein Board. Ctrl+W schließt den Tab, Ctrl+Shift+T öffnet ihn wieder. Im Browser verwendest du die Tab-Schaltflächen in Polka.',
+      ],
+      images: [
+        'Schnellansicht für Bilder',
+        'Setze den Fokus auf ein Bild im Regal oder auf dem Board und drücke Q. Blättere mit den Pfeiltasten. Enter öffnet die Karte, Esc führt zurück. Im Regal wählst du Bilder mit der Leertaste aus. Halte die Leertaste beim Ziehen gedrückt, um das Board zu verschieben.',
+      ],
+    },
+    screens: {
+      picker: 'Board oder Material auswählen',
+      preview: 'Bilder durchsehen und auswählen',
+    },
+    examples: {
+      reference: [
+        'Das Board im Blick behalten',
+        'Referenzfenster mit drei Bildern, einer Notiz zum Licht und einem Regler für die Deckkraft',
+        [
+          'Öffne das Referenzfenster im Polka-Menü oder über das Symbol in der Taskleiste. Wähle ein Board oder eine Karte aus der Bibliothek und passe die Deckkraft an. Das Fenster bleibt im Vordergrund.',
+          'Öffne einen Ordner und ein Board in benachbarten Tabs. Wenn du zum Ordner zurückkehrst, bleiben Suche und Auswahl erhalten.',
+        ],
+      ],
+      selection: [
+        'Von der Suche aufs Board',
+        'Zwei Tabs und drei ausgewählte Karten für das Board',
+        [
+          'Suche in einem Ordner, auch in dessen Unterordnern oder in der ganzen Bibliothek. Speichere eine Sammlung nach Ordner, Tags, Typ und Datum. Neue Treffer kommen automatisch hinzu.',
+          'Vergleiche Bilder mit Q. Markiere im Regal die passenden Bilder und wähle „Aufs Board“. Polka überspringt Karten, die schon dort sind.',
+          'Im Kartenmenü ist „Heute“ direkt erreichbar. Die Befehle zum Kopieren, Exportieren und Teilen einer Datei stehen zusammen.',
+        ],
+      ],
+      passage: [
+        'Zur passenden Stelle springen',
+        'Treffer für Lumen in einer Notiz zur Bildtiefe',
+        [
+          'Öffne eine Notiz aus den Suchergebnissen. In der Trefferleiste springt Enter zum nächsten Treffer und Shift+Enter zum vorherigen. Esc führt zurück zu den Ergebnissen.',
+          'Ab macOS 13 kannst du die lokale Texterkennung für englischen und russischen Text in PNG- und JPEG-Bildschirmfotos aktivieren.',
+        ],
+      ],
+      reader: [
+        'Weiterlesen',
+        'PDF mit Seitenminiaturen links und hervorgehobener aktueller Seite',
+        [
+          'Scrolle durch das PDF oder springe über die Miniaturen links direkt zu einer Seite. Blende die Seitenleiste zum Lesen aus.',
+          'Polka merkt sich Leseposition und Zoom. Audio und Video bleiben an der gespeicherten Stelle pausiert, bis du die Wiedergabe startest.',
+        ],
+      ],
+    },
+  },
 }

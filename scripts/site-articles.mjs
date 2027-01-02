@@ -8,8 +8,7 @@ const features = Object.fromEntries(
 )
 export const articlePath = (kind, lang) => kind + '-' + lang.toLowerCase() + '.html'
 
-function shot(lang, slug, title, icon) {
-  const file = picturePath(lang, slug)
+function shot(lang, slug, title, icon, file = picturePath(lang, slug)) {
   return `<a class="zoom shot-${slug}" href="${file}" aria-label="${copy[lang].gallery.zoom} · ${title}">
    <img width="1440" height="900" src="${file}" alt="${title}" loading="lazy">
    <span class="expand">${icon('expand', 18)}</span>
@@ -30,9 +29,59 @@ export function teaser(lang, icon) {
 
 const mark = (s) =>
   s.replace(
-    /(?:access|capture)\.key|Polka-Server\.zip|Polka-Setup\.exe|127\.0\.0\.1(?::\d+)?|(?:Ctrl|Strg|Alt|Shift)(?:\+[A-Za-z0-9]+)+/g,
-    '<code>$&</code>'
+    /(?:access|capture)\.key|Polka-Server\.zip|Polka-Setup\.exe|127\.0\.0\.1(?::\d+)?|\b(?:Ctrl|Strg|Alt|Shift)(?:\+[A-Za-z0-9]+)+\b|\b(?:Ctrl|Strg|Enter|Esc|Space|Q)\b/g,
+    (key) =>
+      `<code>${key.replace(/^(Ctrl|Strg|Alt)/, (k) => `<span class="${k === 'Alt' ? 'alt' : 'ctrl'}">${k}</span>`)}</code>`
   )
+
+// Keep screenshots from the development build separate from the versioned tours.
+const screen = (lang, name) => `media/preview/${lang.toLowerCase()}/${name}.webp`
+const previewKeys = {
+  reference: ['Alt', 'Shift', 'R'],
+  tabs: ['Ctrl', 'T'],
+  images: ['Q'],
+}
+
+export function previewGuide(lang, icon, keycaps) {
+  const { preview } = features[lang]
+  return `<section id="preview-keys" aria-labelledby="preview-keys-title">
+    <h3 id="preview-keys-title">${preview.title}</h3>
+    ${Object.entries(previewKeys)
+      .map(([id, keys]) => {
+        const [title, help] = preview.shortcuts[id]
+        const reference = id === 'reference'
+        return `<details class="explain" id="keys-${id}"${reference ? ' open' : ''}>
+          <summary><span>${title}</span><span class="key-chord" role="group" aria-label="${keys.join(' ')}">${keycaps(keys)}</span>${icon('chevron', 17)}</summary>
+          <div><p>${mark(help)}</p>
+            ${reference ? `<a class="text-link" data-screen href="${screen(lang, 'settings')}">${preview.settings} ${icon('expand', 15)}</a>` : ''}
+          </div>
+        </details>`
+      })
+      .join('\n')}
+    <a class="text-link" href="${articlePath('features', lang)}#preview">${preview.explore} ${icon('arrow', 16)}</a>
+  </section>`
+}
+
+function previewArticle(lang, icon, number, version) {
+  const { preview } = features[lang]
+  return `<section id="preview" class="topic" aria-labelledby="heading-preview">
+    <div class="topic-head"><span>${number}</span><h2 id="heading-preview">${preview.title}</h2></div>
+    <p>${preview.notice.replace('{version}', version)} <a class="article-link" href="${pagePath(lang)}#preview-keys">${copy[lang].shortcuts.label} ${icon('arrow', 16)}</a></p>
+    ${Object.entries(preview.examples)
+      .map(([id, [title, alt, list]]) => {
+        const extra = { reference: 'picker', selection: 'preview' }[id]
+        return `<section class="topic-content" id="preview-${id}" aria-labelledby="heading-${id}">
+        <div>
+          <h3 id="heading-${id}">${title}</h3>
+          <ul>${list.map((line) => `<li>${mark(line)}</li>`).join('\n')}</ul>
+          ${extra ? `<a class="article-link" data-screen href="${screen(lang, extra)}">${preview.screens[extra]} ${icon('expand', 16)}</a>` : ''}
+        </div>
+        <div class="topic-media">${shot(lang, id, alt, icon, screen(lang, id))}</div>
+      </section>`
+      })
+      .join('\n')}
+  </section>`
+}
 export const tourCaption = (lang, id) => features[lang].subjects[id][1]
 export function tour(lang, id, icon) {
   const poster = { capture: 'cards', shelf: 'cards', storage: 'library', agents: 'preferences' }[id] || id
@@ -54,6 +103,8 @@ export function article(kind, lang, data, icon, version, changelog) {
   const server = kind === 'server'
   const tourVersion = '1.4.0'
   const entries = Object.entries(server ? data.sections : data.subjects)
+  const contents = entries.map(([id, [title]]) => [id, title])
+  if (!server) contents.push(['preview', data.preview.title])
   const links = {
     capture: [home + '#shortcuts', copy[lang].shortcuts.label],
     storage: [articlePath('server', lang), pages.server],
@@ -69,7 +120,7 @@ export function article(kind, lang, data, icon, version, changelog) {
      <p class="release-label">${downloads[server ? 'available' : 'demos'].replace('{version}', server ? version : tourVersion)} <a href="${changelog}">${copy[lang].footer.changes}</a></p>
    </div>
    <div class="reader">
-    <nav class="contents" aria-label="${data.title}">${entries.map(([id, [title]], i) => `<a href="#${id}"><span>${number(i)}</span>${title}</a>`).join('\n')}</nav>
+    <nav class="contents" aria-label="${data.title}">${contents.map(([id, title], i) => `<a href="#${id}"><span>${number(i)}</span>${title}</a>`).join('\n')}</nav>
     <div class="topics">
     ${entries
       .map(([id, [title, lead, list]], i) => {
@@ -89,6 +140,7 @@ export function article(kind, lang, data, icon, version, changelog) {
      </section>`
       })
       .join('\n')}
+    ${server ? '' : previewArticle(lang, icon, number(entries.length), version)}
     <div class="article-end"><a class="primary" href="${home}#downloads">${icon('download', 20)}${downloads.title}</a><a href="#top" class="article-link">${nav.top} ↑</a></div>
     </div>
    </div>

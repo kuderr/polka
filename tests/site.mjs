@@ -169,6 +169,7 @@ async function checkHeader(page, lang, kind = '') {
     ['demo', 'storage', 'agents', 'downloads'].map((id) => home + '#' + id)
   )
   const entries = ['features', 'server'].map((name) => name + '-' + pagePath(lang))
+  entries.splice(1, 0, home + '#shortcuts')
   assert.deepEqual(await hrefs(page, '.resources .resource-links a'), entries)
   assert.deepEqual(
     await hrefs(page, '.resource-links [aria-current="page"]'),
@@ -180,15 +181,17 @@ async function checkHeader(page, lang, kind = '') {
   assert.equal(await active.getAttribute('href'), entries[0])
   const menu = await page.locator('.resource-links').boundingBox()
   assert.ok(menu && menu.x >= -1 && menu.x + menu.width <= page.viewportSize().width + 1)
-  await page.keyboard.press('End')
+  await page.keyboard.press('ArrowDown')
   assert.equal(await active.getAttribute('href'), entries[1])
+  await page.keyboard.press('End')
+  assert.equal(await active.getAttribute('href'), entries[2])
   await page.keyboard.press('Home')
   assert.equal(await active.getAttribute('href'), entries[0])
   await page.keyboard.press('Escape')
   await page.locator('.resources-toggle:focus').waitFor()
   assert.equal(await page.locator('.resources[open]').count(), 0)
   await trigger.press('ArrowUp')
-  assert.equal(await active.getAttribute('href'), entries[1])
+  assert.equal(await active.getAttribute('href'), entries[2])
   await page.keyboard.press('Escape')
   await page.locator('.resources-toggle:focus').waitFor()
 }
@@ -509,11 +512,60 @@ async function checkServer(page, lang) {
   await checkSelection(page, setup[0])
 }
 
+async function checkPreviewScreen(page, link, lang, id) {
+  const file = 'media/preview/' + lang.toLowerCase() + '/' + id + '.webp'
+  assert.equal(await link.getAttribute('href'), file)
+  await link.click()
+  const image = page.locator('dialog[open] img')
+  await image.waitFor()
+  assert.deepEqual(
+    await image.evaluate(async (img) => {
+      await img.decode()
+      return [img.src, img.naturalWidth, img.naturalHeight, !!img.alt]
+    }),
+    [url + file, 1440, 900, true]
+  )
+  await page.keyboard.press('Escape')
+  await page.locator('dialog img').waitFor({ state: 'detached' })
+  assert(await link.evaluate((el) => el === document.activeElement))
+}
+
+async function checkKeyGuide(page, lang, mac = false) {
+  const { shortcuts } = copy[lang]
+  const primary = mac ? '⌘' : 'Ctrl'
+  const option = mac ? '⌥' : 'Alt'
+  assert.equal(await page.locator('#shortcuts h2').innerText(), shortcuts.label)
+  assert.equal(await page.locator('#shortcuts dt:visible').count(), 7)
+  assert.deepEqual(await page.locator('#shortcuts dt').allTextContents(), [
+    ...shortcuts.commands,
+    ...shortcuts.browser,
+  ])
+  assert.deepEqual(await hrefs(page, '#preview-keys > a'), ['features-' + pagePath(lang) + '#preview'])
+  for (const [i, keys] of [[option, 'Shift', 'R'], [primary, 'T'], ['Q']].entries()) {
+    const chord = page.locator('#preview-keys .key-chord').nth(i)
+    assert.deepEqual(await chord.locator('kbd').allTextContents(), keys)
+    assert.equal(await chord.getAttribute('aria-label'), keys.join(' '))
+  }
+  assert.equal(await page.locator('#keys-reference code').innerText(), primary + '+K')
+  await checkPreviewScreen(page, page.locator('#keys-reference [data-screen]'), lang, 'settings')
+  for (const id of ['browser-keys', 'keys-tabs', 'keys-images']) {
+    await page.locator('#' + id + ' summary').press('Enter')
+    await page.locator('#' + id + '[open] > div').waitFor()
+  }
+  assert.equal(await page.locator('#shortcuts dt:visible').count(), 11)
+  assert.deepEqual(await page.locator('#keys-tabs code').allTextContents(), [
+    primary + '+W',
+    primary + '+Shift+T',
+  ])
+  for (const key of ['Enter', 'Esc'])
+    assert.ok((await page.locator('#keys-images code').allTextContents()).includes(key))
+}
+
 async function checkArticles(page, lang, widths) {
   const name = lang.toLowerCase()
   await page.goto(url + pagePath(lang))
   await rememberLinks(page)
-  assert.equal(await page.locator('#shortcuts dt:visible').count(), 11)
+  assert.equal(await page.locator('#shortcuts dt:visible').count(), 7)
   assert.equal(await page.locator('.highlights .zoom').count(), 3)
   assert.equal(
     await page.locator('#server .server-help').getAttribute('href'),
@@ -536,7 +588,8 @@ async function checkArticles(page, lang, widths) {
     await checkHeader(page, lang, kind)
     assert.equal(await page.locator('.article-intro .release-label a').getAttribute('href'), changelog)
     assert.equal(await page.locator('html').getAttribute('lang'), lang)
-    assert.equal(await page.locator('.contents a').count(), kind === 'features' ? 9 : 6)
+    assert.equal(await page.locator('.contents a').count(), kind === 'features' ? 10 : 6)
+    assert.equal(await page.locator('#preview').count(), kind === 'features' ? 1 : 0)
     assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'), publicBase + file)
     assert.equal(await page.locator('.languages a[aria-current]').getAttribute('lang'), lang)
     assert.equal(await page.locator('main :is(form,input)').count(), 0)
@@ -568,6 +621,23 @@ async function checkArticles(page, lang, widths) {
     }
     await page.setViewportSize({ width: 1280, height: 840 })
     if (kind === 'features') {
+      await page.locator('.contents a[href="#preview"]').click()
+      assert.equal(
+        await page.locator('#preview > p a').getAttribute('href'),
+        pagePath(lang) + '#preview-keys'
+      )
+      assert.equal(await page.locator('#preview .tour').count(), 0)
+      for (const id of ['reference', 'selection', 'passage', 'reader']) {
+        await checkPreviewScreen(page, page.locator('#preview-' + id + ' .zoom'), lang, id)
+      }
+      for (const id of ['picker', 'preview']) {
+        await checkPreviewScreen(
+          page,
+          page.locator('#preview [data-screen][href$="/' + id + '.webp"]'),
+          lang,
+          id
+        )
+      }
       await checkPosters(page, lang, '.features-article', featureTours)
       // The three home page clips already played. Don't download them a second time on Pages.
       for (const id of featureTours)
@@ -762,7 +832,7 @@ try {
       )
       assert.deepEqual(await page.locator('#connect li').allTextContents(), guide[lang].connect)
       assert.doesNotMatch(await page.locator('#connect').textContent(), /library_overview|POLKA_DATA/)
-      assert.equal(await page.locator('details.explain').count(), 8)
+      assert.equal(await page.locator('details.explain').count(), 12)
       assert.deepEqual(
         await page.locator('.storage .switcher span').allTextContents(),
         guide[lang].storage.modes
@@ -773,11 +843,12 @@ try {
           'server-' + lang.toLowerCase() + '.html#server'
         )
       }
-      assert.deepEqual(
-        await page.locator('#shortcuts dt').allTextContents(),
-        copy[lang].shortcuts.commands.map((text, i) => text + (i >= 5 && i <= 8 ? '*' : ''))
-      )
       await checkHeader(page, lang)
+      await page.locator('.resources-toggle').click()
+      await page.locator('.resource-links [href="#shortcuts"]').click()
+      assert.equal(new URL(page.url()).hash, '#shortcuts')
+      assert.equal(await page.locator('.resources[open]').count(), 0)
+      await checkKeyGuide(page, lang)
       await checkPosters(page, lang, '.stage', galleryTours)
       for (const id of ['sync', 'move', 'hosting', 'connect', 'install', 'begin', 'clipper', 'web']) {
         await page.locator('#' + id + ' summary').click()
@@ -1084,11 +1155,12 @@ try {
     const mac = await tab(1280, 800, 'ru', { platform: 'MacIntel', reducedMotion: 'no-preference' })
     assert((await mac.locator('#get').getAttribute('href')).endsWith('.dmg'))
     assert.equal(await mac.locator('.ctrl').first().innerText(), '⌘')
+    await checkKeyGuide(mac, 'ru', true)
     const shortcuts = mac.locator('#shortcuts dd')
     for (const [i, key] of [...'HJKL'].entries()) {
       assert.deepEqual(
         await shortcuts
-          .nth(i + 5)
+          .nth(i + 7)
           .locator('kbd')
           .allTextContents(),
         ['⌥', 'Shift', key]
@@ -1162,7 +1234,16 @@ try {
     await noJS.keyboard.press('Enter')
     await noJS.waitForURL(url + picturePath('ru', 'cards'))
     await noJS.goBack()
+    await noJS.locator('#browser-keys summary').click()
     assert.equal(await noJS.locator('#shortcuts dt:visible').count(), 11)
+    await noJS.locator('#keys-tabs summary').click()
+    await noJS.locator('#keys-tabs[open] code').first().waitFor()
+    await noJS.locator('#preview-keys > a').click()
+    await noJS.waitForURL(url + 'features-ru.html#preview')
+    await noJS.locator('#preview-reader .zoom').click()
+    await noJS.waitForURL(url + 'media/preview/ru/reader.webp')
+    await noJS.goto(url + 'ru.html')
+    await noJS.locator('#browser-keys summary').click()
     await noJS.locator('#shortcuts dd').last().waitFor()
     await noJS.locator('#connect summary').click()
     await noJS.locator('#connect li').last().waitFor()
