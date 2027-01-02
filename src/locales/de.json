@@ -1282,5 +1282,7 @@
   "Добавить в Polka": "Zu Polka hinzufügen",
   "Карта структуры": "Ordnerstruktur",
   "Выбери файлы": "Dateien auswählen",
-  "Пропущено файлов · {count}": "Übersprungene Dateien · {count}"
+  "Пропущено файлов · {count}": "Übersprungene Dateien · {count}",
+  "Миниатюры слайдов": "Folienminiaturen",
+  "Номер слайда": "Foliennummer"
 }

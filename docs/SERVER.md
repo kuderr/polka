@@ -57,6 +57,8 @@ On the first shelf load, Polka can stream the compact catalog with Zstandard or 
 
 Grid and list views can request smaller covers for compact tiles. The server keeps up to 8 MiB of encoded tiles in memory per library, with at most 256 entries and four concurrent resize jobs. Original downloads, backups and folder transfers use the stored files.
 
+[PDF and video thumbnails](PREVIEW.md#pdf-and-video-thumbnails) can request individual byte ranges from `GET /api/media/{hash}`. This uses the same authorization header and media permissions as a full download. A reverse proxy must preserve the `Range` request header and the `206` status, `Content-Range` and `Content-Length` on a partial response. Polka cancels an unexpected full response before reading its body and disables further range probes on that connection.
+
 ## Sign in with a key
 
 On the Linux server, open `access.key` at the path printed by the installer. By default, the file is `~/.local/share/Polka/Library/access.key`. Copy its entire contents privately. Keep the key out of commands, URLs, screenshots and messages.

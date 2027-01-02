@@ -1282,5 +1282,7 @@
   "Добавить в Polka": "Ajouter à Polka",
   "Карта структуры": "Arborescence",
   "Выбери файлы": "Choisis des fichiers",
-  "Пропущено файлов · {count}": "Fichiers ignorés · {count}"
+  "Пропущено файлов · {count}": "Fichiers ignorés · {count}",
+  "Миниатюры слайдов": "Miniatures des diapositives",
+  "Номер слайда": "Numéro de diapositive"
 }

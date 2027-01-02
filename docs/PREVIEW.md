@@ -16,7 +16,9 @@ Grid and list views can load smaller covers for compact cards. Polka takes displ
 
 The shelf, gallery, list and board show the first page of a PDF or a still frame from a video. Existing attachments work without another import. A cover you chose takes precedence. Open a card and click its generated thumbnail to open the reader. Making a thumbnail never starts playback or changes your reading position.
 
-Polka reads visible attachments from the connected library and keeps the thumbnails in memory. Files over 32 MiB retain their icons to avoid large automatic transfers. Protected PDFs, missing files and formats the browser or desktop webview cannot decode may also show an icon. You can still open or save the original.
+Polka reads visible attachments from the connected library and keeps thumbnails in memory. For files over 32 MiB it requests [parts of the original](SERVER.md) one file at a time. A PDF preview can read up to 32 MiB. A large video preview uses the first 8 MiB and last 2 MiB. Opening a file explicitly still loads the original.
+
+A large file can retain its icon when the server does not support partial reads or the decoder needs more data. Protected PDFs, missing files and formats the browser or desktop webview cannot decode may also show an icon. The usual open and save controls remain available.
 
 These images stay on the viewing device. They do not change the saved card, its cover, its board, backups or the data an authorized agent can retrieve with [`read_material`](MCP.md#ask-about-one-card).
 

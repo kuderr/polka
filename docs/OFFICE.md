@@ -4,11 +4,15 @@ Open a card and choose **Read**. You can check a slide, read an assignment or lo
 
 | File | In the reader | What may differ |
 | --- | --- | --- |
-| PowerPoint (.pptx) | Scroll vertically, choose a thumbnail or use Left, Right, Page Up, Page Down, Home and End. **Slide text** shows the text separately. A narrow portrait window also shows the text beneath a wide slide. | The reader places basic shapes, text boxes and embedded pictures using slide or layout coordinates. Fonts, wrapping, crops and styles can differ. Complex graphics, master decorations, media, animations and notes may be missing. |
+| PowerPoint (.pptx) | Scroll vertically, choose a thumbnail on the left or enter a slide number. **Slide text** shows the text separately. A narrow portrait window also shows the text beneath a wide slide. | The reader places basic shapes, text boxes and embedded pictures using slide or layout coordinates. Fonts, wrapping, crops and styles can differ. Complex graphics, master decorations, media, animations and notes may be missing. |
 | Word (.docx) | Scroll through headings, paragraphs, embedded pictures and simple tables in reading order. | Text reflows to the window. Page breaks, headers, footers, footnotes and tracked changes are not reproduced. |
 | Excel (.xlsx) | Choose a visible sheet. Search within the sheet and page through the results. Column letters and original row numbers stay visible. | Cells show stored values. Formulas use their last cached result, which may be blank or out of date. Numbers and dates can appear as raw values. Charts, merged areas, formatting, hidden sheets and hidden cell contents are omitted. |
 
-The full-screen control and the default **Z** shortcut keep the current file open. **Escape** clears an active sheet search first. Polka remembers the current slide in the same local history as PDF and playback positions. Clearing recent history also clears saved slides. Sheet selection, filters and Word scrolling last only while that file is open.
+The **Slide thumbnails** button toggles the same left panel used by the PDF reader. At window widths of 720 CSS pixels and above, the panel opens with the presentation. On a smaller screen, it opens over the slide on demand and closes when you choose a slide. You can scroll the thumbnails independently. The selected thumbnail follows the main reading view.
+
+Click the slide counter, enter a number and press **Enter** to jump. **Escape** cancels a pending number. Left, Right, Page Up and Page Down step through slides. Home and End go to the first and last. With focus on the thumbnails, Up and Down also work. The zoom controls range from 75% to 175%.
+
+The full-screen control and the default **Z** shortcut keep the current file open. **Escape** clears an active sheet search first. Polka remembers the slide, scroll offset and zoom in the same local history as PDF and playback positions. Clearing recent history also clears saved slides. Sheet selection, filters and Word scrolling last only while that file is open.
 
 ## Access and limits
 

@@ -46,15 +46,21 @@ try {
   const button = (name) => page.getByRole('button', { name, exact: true })
   const press = (key) => page.keyboard.press(key)
   const reader = page.locator('.office-reader')
-  const viewport = reader.locator('.office-viewport')
+  const viewport = reader.locator('.pdf-page')
+  const rail = reader.getByRole('listbox', { name: 'Миниатюры слайдов' })
+  const toggle = button('Миниатюры слайдов')
+  const thumb = (index) => rail.getByRole('option', { name: 'Слайд ' + index + ' из 24' })
+  const field = page.getByRole('textbox', { name: 'Номер слайда' })
   const at = async (index) => {
-    await reader
-      .locator('.office-strip [aria-current="page"][aria-label="Слайд ' + index + ' из 24"]')
-      .waitFor()
-    await page.waitForFunction((n) => {
-      const view = document.querySelector('.office-viewport')
-      return view && Math.abs(view.scrollTop - view.children[n - 1].offsetTop) <= 2
-    }, index)
+    await button(index + ' / 24').waitFor()
+    await viewport.locator('[data-slide="' + index + '"]').waitFor()
+    if (await rail.isVisible()) await thumb(index).and(rail.locator('[aria-current="page"]')).waitFor()
+  }
+  const jump = async (index) => {
+    await reader.locator('button.pdf-number').click()
+    await field.fill(String(index))
+    await field.press('Enter')
+    await at(index)
   }
   const open = async (name) => {
     await button(name).click()
@@ -73,23 +79,50 @@ try {
   await page.goto(await db.link())
   await open('Урок.PPTX')
   await at(1)
-  await page.waitForFunction(() => document.querySelector('.office-frame img')?.naturalWidth === 32)
-  assert.equal(await reader.locator('.office-frame').first().innerText(), 'Глава 1 & тема')
-  await press('ArrowRight')
-  await at(2)
-  await press('End')
+  await rail.waitFor()
+  assert.ok((await rail.boundingBox()).x < (await viewport.boundingBox()).x)
+  await page.waitForFunction(() => document.querySelector('.pdf-page .office-frame img')?.naturalWidth === 32)
+  assert.equal(await viewport.locator('.office-frame').first().innerText(), 'Глава 1 & тема')
+  // Browsing just the rail keeps the reading position.
+  await rail.evaluate((node) => {
+    node.scrollTop = node.scrollHeight
+  })
+  await thumb(24).waitFor()
+  await at(1)
+  await thumb(24).click()
   await at(24)
   assert.ok(await button('Следующий слайд').isDisabled())
+  await press('ArrowUp')
+  await at(23)
   await press('Home')
   await at(1)
-  await button('Слайд 3 из 24').click()
+  await press('ArrowRight')
+  await at(2)
+  await press('PageDown')
   await at(3)
   await button('Текст слайда').click()
   await reader.locator('.office-document').getByText('Глава 3 & тема', { exact: true }).waitFor()
   await button('Текст слайда').click()
+  await button('3 / 24').click()
+  await field.fill('25')
+  await field.press('Enter')
+  assert.equal(await field.getAttribute('aria-invalid'), 'true')
+  await field.press('Escape')
+  await at(3)
+  await jump(16)
   await viewport.evaluate((el) => {
-    el.scrollTop = el.children[16].offsetTop
+    const current = el.querySelector('[data-slide="16"]').closest('.pdf-paper')
+    el.scrollTop = current.offsetTop + current.offsetHeight + 12
   })
+  await at(17)
+  await button('Увеличить').click()
+  await reader.getByText('125%').waitFor()
+  await at(17)
+  await toggle.click()
+  await rail.waitFor({ state: 'hidden' })
+  await at(17)
+  await toggle.click()
+  await rail.waitFor()
   await at(17)
   await press('z')
   await page.locator('.card-media.card-full').waitFor()
@@ -98,23 +131,37 @@ try {
   await page.locator('.card-media:not(.card-full)').waitFor()
   await at(17)
   await page.setViewportSize({ width: 320, height: 680 })
+  await rail.waitFor({ state: 'hidden' })
   await reader.locator('.office-document').getByText('Глава 17 & тема', { exact: true }).waitFor()
   await at(17)
+  await fits()
+  const narrowWidth = (await viewport.boundingBox()).width
+  await toggle.click()
+  await rail.waitFor()
+  assert.equal((await viewport.boundingBox()).width, narrowWidth)
+  await thumb(18).click()
+  await rail.waitFor({ state: 'hidden' })
+  await at(18)
+  await press('ArrowLeft')
+  await at(17)
+  await page.setViewportSize(wide)
+  await rail.waitFor()
+  await at(17)
   await page.waitForFunction(() => {
-    const list = document.querySelector('.office-strip')
+    const list = document.querySelector('.pdf-thumbnails')
     const current = list.querySelector('[aria-current]')
     return (
-      current.offsetLeft >= list.scrollLeft &&
-      current.offsetLeft + current.offsetWidth <= list.scrollLeft + list.clientWidth
+      current &&
+      current.offsetTop >= list.scrollTop - 1 &&
+      current.offsetTop + current.offsetHeight <= list.scrollTop + list.clientHeight + 1
     )
   })
-  await fits()
-  await page.setViewportSize(wide)
-  await at(17)
+  assert.ok((await reader.locator('.office-frame').count()) < 24)
   await close()
   await page.reload()
   await open('Урок.PPTX')
   await at(17)
+  await reader.getByText('125%').waitFor()
   await close()
 
   await open('Задание.docx')

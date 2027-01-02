@@ -7,6 +7,7 @@ pub mod devices;
 pub mod extension;
 pub mod folder_sync;
 mod managed_dir;
+mod media_range;
 pub mod metadata;
 mod office;
 #[cfg(any(feature = "desktop", test))]
@@ -26,7 +27,7 @@ use anyhow::{Context, Result};
 use axum::{
     body::{Body, Bytes},
     extract::{DefaultBodyLimit, Multipart, Path, Query, State},
-    http::{header, HeaderValue, Method, StatusCode, Uri},
+    http::{header, HeaderMap, HeaderValue, Method, StatusCode, Uri},
     middleware::{from_fn_with_state, Next},
     response::{IntoResponse, Response},
     routing::{get, post},
@@ -97,7 +98,8 @@ fn router(lib: Shared) -> Router {
             HeaderValue::from_static("http://localhost:5173"),
         ]))
         .allow_methods([Method::POST, Method::GET])
-        .allow_headers([header::AUTHORIZATION, header::CONTENT_TYPE]);
+        .allow_headers([header::AUTHORIZATION, header::CONTENT_TYPE, header::RANGE])
+        .expose_headers([header::CONTENT_RANGE]);
     let api = Router::new()
         .route("/api/rpc", post(rpc).layer(DefaultBodyLimit::max(16 * MB)))
         .route_layer(catalog_response::compression())
@@ -577,6 +579,7 @@ async fn media(
     State(lib): State<Shared>,
     Path(name): Path<String>,
     Query(query): Query<MediaQuery>,
+    headers: HeaderMap,
     Extension(images): Extension<std::sync::Arc<shelf_images::ShelfImages>>,
 ) -> Response {
     use tokio::io::AsyncSeekExt;
@@ -586,8 +589,13 @@ async fn media(
     let Ok(mut file) = tokio::fs::File::open(path).await else {
         return StatusCode::NOT_FOUND.into_response();
     };
+    let tile = query.tile == Some(1);
+    // Tiles can be re-encoded. A range is meaningful only on the original.
+    if !tile && headers.contains_key(header::RANGE) && !headers.contains_key(header::IF_RANGE) {
+        return media_range::serve(file, headers).await;
+    }
     let stream = |file| Body::from_stream(tokio_util::io::ReaderStream::new(file));
-    let body = if query.tile == Some(1) {
+    let body = if tile {
         match images.get(&name, &mut file).await {
             Some(bytes) => Body::from(bytes),
             None if file.rewind().await.is_ok() => stream(file),
@@ -600,6 +608,7 @@ async fn media(
         [
             (header::CONTENT_TYPE, "application/octet-stream"),
             (header::CONTENT_DISPOSITION, "attachment"),
+            (header::ACCEPT_RANGES, if tile { "none" } else { "bytes" }),
         ],
         body,
     )

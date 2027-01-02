@@ -1282,5 +1282,7 @@
   "Добавить в Polka": "Add to Polka",
   "Карта структуры": "Folder map",
   "Выбери файлы": "Select files",
-  "Пропущено файлов · {count}": "Files skipped · {count}"
+  "Пропущено файлов · {count}": "Files skipped · {count}",
+  "Миниатюры слайдов": "Slide thumbnails",
+  "Номер слайда": "Slide number"
 }

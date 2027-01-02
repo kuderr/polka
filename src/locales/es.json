@@ -1282,5 +1282,7 @@
   "Добавить в Polka": "Añadir a Polka",
   "Карта структуры": "Mapa de carpetas",
   "Выбери файлы": "Selecciona archivos",
-  "Пропущено файлов · {count}": "Archivos omitidos · {count}"
+  "Пропущено файлов · {count}": "Archivos omitidos · {count}",
+  "Миниатюры слайдов": "Miniaturas de diapositivas",
+  "Номер слайда": "Número de diapositiva"
 }
