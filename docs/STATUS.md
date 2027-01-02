@@ -1,5 +1,13 @@
 # Polka verification
 
+## Website for the next release
+
+Local Chromium, Firefox and WebKit runs of `npm run test:site` passed for all eight languages at 19 widths. The home page groups two system-wide shortcuts and four Chrome and Edge extension commands. The Features page shows 19 action and key pairs. The desktop group covers opening, selecting, closing and reopening tabs and switching views. Tests checked the numbered shortcuts for Mac and PC, the guide to creating smart collections, shortcuts for details and full-screen cards, copy and metadata, image zoom, focus return, keyboard navigation, the older extension bookmark and the static fallback. Additional checks covered shortcut visibility at 568 × 320 and 667 × 320. Chromium also opened all 27 entry and localized pages at 320 pixels wide without JavaScript and ran `node tests/site.mjs --preview`.
+
+Each language has 16 silent demonstrations. Seven use the updated workflows for global capture, the extension, a reference over a browser, selections across tabs, the card, passage search and PDF reading. The 56 new videos are available as both H.264 and VP9. The cards use generated materials. The foreground capture and reference windows use the real UI over a staged editor or browser frame. The extension recording sends the two commands in an isolated Chromium profile and verifies that the screenshot updates the same saved page.
+
+The browser checks verify the local website and its image links. They do not verify native keyboard behavior or the contents of a downloadable package. The screenshots use generated materials, with a simulated native bridge for desktop controls. Keep the download links, measurements and original recordings tied to their actual versions. Publish with a build that supports the [documented workflows](PUBLISHING.md#website-and-illustrations).
+
 ## Board selection and panning
 
 The [input](../tests/board-input.mjs), [Focus](../tests/board-focus.mjs), [menu](../tests/board-context.mjs) and [camera](../tests/board-motion.mjs) checks ran on isolated data in Chromium, WebKit and Firefox with the production web build and Rust server. Dragging from empty space selected two blocks with a stationary camera. Space-drag and middle-button drag moved the camera even over a block. Escape and window blur cancelled a selection box. The checks also covered the Hand command, touch taps and the saved board version. A separate Chromium touch simulation confirmed one-finger panning. These checks cover browser input, not a physical touchscreen.

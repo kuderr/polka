@@ -127,9 +127,18 @@ async function checkDocs() {
       assert(links.includes(url), file + ' · localized ' + page)
       assert(source.includes('<b>' + copy[lang].pages[page] + '</b>'), file + ' · ' + page + ' label')
     }
-    const { subjects } = (await import('./features/' + locale + '.mjs')).default
+    const { subjects, examples } = (await import('./features/' + locale + '.mjs')).default
     assert.equal(Object.keys(subjects).length, 9, file + ' · feature demos')
-    for (const id of Object.keys(subjects)) {
+    assert.deepEqual(Object.keys(examples).sort(), [
+      'browser',
+      'passage',
+      'preview',
+      'quick',
+      'reader',
+      'reference',
+      'selection',
+    ])
+    for (const id of [...Object.keys(subjects), ...Object.keys(examples)]) {
       for (const format of ['mp4', 'webm']) {
         const name = id + '-' + locale + '.' + format
         await checkTour('site/tours/' + name)

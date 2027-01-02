@@ -4,14 +4,13 @@ import { readdir, readFile, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
 import { strict as assert } from 'node:assert'
-import { article, teaser, articlePath, tour, tourCaption } from './site-articles.mjs'
+import { article, teaser, articlePath, keySummary, tour, tourCaption } from './site-articles.mjs'
 import { guide } from './site-guide.mjs'
 import { copyButton, panels } from './site-panels.mjs'
 import { copy, header, locales, pagePath, picturePath } from './site-languages.mjs'
 
 const site = fileURLToPath(new URL('../site/', import.meta.url))
 const { version } = JSON.parse(await readFile(join(site, '../package.json'), 'utf8'))
-const { commands } = JSON.parse(await readFile(join(site, '../extension/manifest.json'), 'utf8'))
 const repo = 'https://github.com/kuderr/polka'
 const homepage = 'https://kuderr.github.io/polka/'
 const releases = repo + '/releases'
@@ -39,6 +38,8 @@ const shapes = {
   download: 'M12 3v12m-5-5 5 5 5-5M4 15v4a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-4',
   shelf: 'M4 4v16M9 4v16M14 5l5 15',
   screen: 'M4 5h16v12H4zM8 20h8M12 17v3',
+  keyboard:
+    'M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM6 9h.1M10 9h.1M14 9h.1M18 9h.1M6 12h.1M10 12h.1M14 12h.1M18 12h.1M8 15h8',
   board: 'M4 3.5h6v6H4zM14 14h6v6h-6zM13 6.5h2a2 2 0 0 1 2 2v2.5M7 12.5V15a2 2 0 0 0 2 2h2',
   list: 'm3 6 1.7 1.7L8 4.5M11.5 6H21M3 13l1.7 1.7L8 11.5M11.5 13H21M3 20l1.7 1.7L8 18M11.5 20H21',
   expand: 'M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6',
@@ -149,23 +150,6 @@ function page(lang, entry = false, kind = '', content = null) {
     ],
   ]
   const [first, rest, emphasis] = hero.lines
-  const bindings = [
-    ['Ctrl', 'Shift', 'Space'],
-    ['Ctrl', 'V'],
-    ['Ctrl', 'K'],
-    ['Ctrl', 'B'],
-    ['Ctrl', '1–4'],
-    ...Object.values(commands).map((cmd) => cmd.suggested_key.default.split('+')),
-    ['Shift', 'M'],
-    ['Ctrl', 'Enter'],
-  ]
-  const keycaps = (keys) =>
-    keys
-      .map(
-        (name) =>
-          `<kbd${['Ctrl', 'Alt'].includes(name) ? ` class="${name.toLowerCase()}"` : ''}>${name}</kbd>`
-      )
-      .join('')
   return `<!doctype html>
 <html lang="${lang}">
 <head>
@@ -217,6 +201,7 @@ function page(lang, entry = false, kind = '', content = null) {
         <summary class="resources-toggle">${icon('book', 17)}<span>${header[lang]}</span>${icon('chevron', 14)}</summary>
         <div class="resource-links" role="group" aria-label="${header[lang]}">
           <a href="${articlePath('features', lang)}"${kind === 'features' ? ' aria-current="page"' : ''}>${icon('board', 18)}${pages.features}</a>
+          <a href="${kind === 'features' ? '' : home}#shortcuts">${icon('keyboard', 18)}${shortcuts.label}</a>
           <a href="${articlePath('server', lang)}"${kind === 'server' ? ' aria-current="page"' : ''}>${icon('server', 18)}${pages.server}</a>
         </div>
       </details>
@@ -278,11 +263,7 @@ function page(lang, entry = false, kind = '', content = null) {
     </section>
     <section class="keys wrap" aria-labelledby="quick-title">
       ${teaser(lang, icon)}
-      <div class="key-guide" id="shortcuts">
-        <h2 id="quick-title">${shortcuts.label}</h2>
-        <dl>${bindings.map((keys, i) => `<div><dt>${shortcuts.commands[i]}${keys[0] === 'Alt' ? '<sup>*</sup>' : ''}</dt><dd aria-label="${keys.join(' ')}">${keycaps(keys)}</dd></div>`).join('\n')}</dl>
-        <p class="extension-note">* ${shortcuts.extension}</p>
-      </div>
+      ${keySummary(lang, icon)}
     </section>
     ${sections.storage}
     <section class="agents wrap" id="agents" aria-labelledby="agents-title">
@@ -308,7 +289,7 @@ function page(lang, entry = false, kind = '', content = null) {
     ${sections.speed}
     <section id="downloads" class="downloads wrap" aria-labelledby="download-title">
       <div class="intro">
-        <h2 id="download-title">${downloads.title}&nbsp;<small>v${version}</small></h2>
+        <h2 id="download-title">${downloads.title}</h2>
         <div class="sub-links">${link(releases, downloads.releases)} ${link(changelog, footer.changes)} ${link(download + 'SHA256SUMS.txt', 'SHA-256')}</div>
       </div>
       <div class="systems">
@@ -348,12 +329,11 @@ for (const file of ['index', ...locales]) {
   const entry = file === 'index'
   const lang = entry ? 'en' : file
   verify(copy[lang], copy.ru, lang)
-  for (const key of ['available', 'demos'])
-    assert.equal(
-      copy[lang].downloads[key].split('{version}').length,
-      2,
-      lang + ' · ' + key + ' version token'
-    )
+  assert.equal(
+    copy[lang].downloads.available.split('{version}').length,
+    2,
+    lang + ' · download version token'
+  )
   verify(guide[lang], guide.ru, lang + '.guide')
   assert.equal(copy[lang].hero.os.split('{os}').length, 2, lang + ' · missing platform token')
   for (const kind of ['', 'features', 'server']) {

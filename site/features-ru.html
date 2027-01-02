@@ -37,11 +37,11 @@
   <meta name="theme-color" content="#f8f8f4">
   <link rel="icon" type="image/svg+xml" href="mark.svg">
   <link rel="preload" href="fonts/inter-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="articles.css?v=f891b3e0c140"><script defer src="articles.js?v=b50e632aa783"></script>
-  <link rel="stylesheet" href="style.css?v=e3cec4a6727e">
+  <link rel="stylesheet" href="articles.css?v=7ab63ba27607"><script defer src="articles.js?v=b50e632aa783"></script>
+  <link rel="stylesheet" href="style.css?v=315e61312643">
   <noscript><style>.menu,.chooser,.prompts,.copy{display:none}.prompt-text p::before{display:none}.showcase noscript{display:block;text-align:center;padding:1em}.showcase noscript a{text-decoration:underline}</style></noscript>
-  <script src="site.js?v=481da2380962" defer></script>
-  <script src="tours.js?v=b7c65815a6db" defer></script>
+  <script src="site.js?v=3cdfcb306664" defer></script>
+  <script src="tours.js?v=a0e7673cacca" defer></script>
   <script src="disclosures.js?v=d49196553ca6" defer></script>
 </head>
 <body id="top" data-entry="features.html">
@@ -59,6 +59,7 @@
         <summary class="resources-toggle"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6C9 4 6 4 2.5 4.5v14C6 18 9 18 12 20c3-2 6-2 9.5-1.5v-14C18 4 15 4 12 6Zm0 0v14"/></svg><span>Подробнее</span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
         <div class="resource-links" role="group" aria-label="Подробнее">
           <a href="features-ru.html" aria-current="page"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3.5h6v6H4zM14 14h6v6h-6zM13 6.5h2a2 2 0 0 1 2 2v2.5M7 12.5V15a2 2 0 0 0 2 2h2"/></svg>Возможности</a>
+          <a href="#shortcuts"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM6 9h.1M10 9h.1M14 9h.1M18 9h.1M6 12h.1M10 12h.1M14 12h.1M18 12h.1M8 15h8"/></svg>Горячие клавиши</a>
           <a href="server-ru.html"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18v6H3zM3 14h18v6H3zM6 7h1M6 17h1"/></svg>Запуск на сервере</a>
         </div>
       </details>
@@ -88,10 +89,10 @@
      <a class="article-return" href="ru.html"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg> Polka</a>
      <h1>Что умеет Polka</h1>
      <p>В проекте о свете в Unreal Engine собраны уроки, снимки и заметки. Посмотри, как разобрать эту подборку и составить план занятий.</p>
-     <p class="release-label">Демонстрации Polka 1.4.0 <a href="https://github.com/kuderr/polka/blob/main/CHANGELOG.md">Изменения</a></p>
+     <p class="release-label"> <a href="https://github.com/kuderr/polka/blob/main/CHANGELOG.md">Изменения</a></p>
    </div>
    <div class="reader">
-    <nav class="contents" aria-label="Что умеет Polka"><a href="#capture"><span>01</span>Ссылки без повторов</a>
+    <nav class="contents" aria-label="Что умеет Polka"><a href="#capture"><span>01</span>Как пополнить библиотеку</a>
 <a href="#shelf"><span>02</span>Карточки и заметки на полке</a>
 <a href="#gallery"><span>03</span>Галерея без обрезки</a>
 <a href="#detail"><span>04</span>Задачи и ссылки в карточке</a>
@@ -99,21 +100,22 @@
 <a href="#focus"><span>06</span>Фокус на одной идее</a>
 <a href="#study"><span>07</span>План на сегодня</a>
 <a href="#storage"><span>08</span>Файлы и резервные копии</a>
-<a href="#agents"><span>09</span>Подключение агента</a></nav>
+<a href="#agents"><span>09</span>Подключение агента</a>
+<a href="#shortcuts"><span>10</span>Горячие клавиши</a></nav>
     <div class="topics">
     <section id="capture" class="topic" aria-labelledby="heading-capture">
-       <div class="topic-head"><span>01</span><h2 id="heading-capture">Ссылки без повторов</h2></div>
+       <div class="topic-head"><span>01</span><h2 id="heading-capture">Как пополнить библиотеку</h2></div>
        <p>Одна из четырёх ссылок повторяется. На полке появляются три карточки с обложками из примера Polka.</p>
        <div class="topic-content">
         <div>
          <ul><li>Нажми «Добавить» и вставь ссылки по одной на строку или через пробел.</li>
-<li>Пока Polka запущена, <code>Ctrl+Shift+Space</code> открывает быстрый ввод поверх любой программы.</li>
-<li>С расширением для Chrome и Edge нажми <code>Alt+Shift+L</code> на YouTube, чтобы сохранить ссылку на текущую секунду.</li></ul>
-         <a class="article-link" href="ru.html#shortcuts">Быстрые действия <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
+<li>Выбери «Добавить → Папка». В дереве отметь нужные файлы и подпапки. Polka скопирует их, пропуская файлы с одинаковым содержимым.</li>
+<li>Если у карточки нет обложки, Polka попробует создать её из первой страницы PDF или кадра видео.</li></ul>
+         <a class="article-link" href="#shortcuts">Горячие клавиши <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
         </div>
         <div class="topic-media"><div class="tour" data-video="tours/capture-ru">
-    <a class="zoom shot-cards" href="media/cards.png" aria-label="Увеличить · Ссылки без повторов">
-   <img width="1440" height="900" src="media/cards.png" alt="Ссылки без повторов" loading="lazy">
+    <a class="zoom shot-cards" href="media/cards.png" aria-label="Увеличить · Как пополнить библиотеку">
+   <img width="1440" height="900" src="media/cards.png" alt="Как пополнить библиотеку" loading="lazy">
    <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
  </a>
     <div class="tour-buttons" hidden>
@@ -123,15 +125,54 @@
     <noscript><a href="tours/capture-ru.mp4">Воспроизвести · MP4</a></noscript>
  </div></div>
        </div>
+       <section class="topic-content topic-example" id="quick" aria-labelledby="heading-quick">
+    <div>
+      <h3 id="heading-quick">Заметка из любого окна</h3>
+      <ul><li>Пока Polka запущена, <code><span class="ctrl">Ctrl</span>+Shift+Space</code> открывает быстрый ввод поверх любой программы.</li>
+<li>Запиши мысль и нажми <code><span class="ctrl">Ctrl</span>+Enter</code>. Заметка попадёт во «Входящие», а ты вернёшься к тексту.</li></ul>
+
+    </div>
+    <div class="topic-media"><div class="tour" data-video="tours/quick-ru">
+    <a class="zoom shot-quick" href="media/preview/ru/quick.webp" aria-label="Увеличить · Поле быстрого ввода Polka поверх текста о свете в лесу">
+   <img width="1440" height="900" src="media/preview/ru/quick.webp" alt="Поле быстрого ввода Polka поверх текста о свете в лесу" loading="lazy">
+   <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
+ </a>
+    <div class="tour-buttons" hidden>
+      <button type="button" class="tour-toggle" aria-pressed="false" aria-label="Воспроизвести" data-play="Воспроизвести" data-pause="Пауза"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
+      <button type="button" class="tour-replay" aria-label="Повторить"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
+    </div>
+    <noscript><a href="tours/quick-ru.mp4">Воспроизвести · MP4</a></noscript>
+ </div></div>
+  </section>
+       <section class="topic-content topic-example" id="browser" aria-labelledby="heading-browser">
+    <div>
+      <h3 id="heading-browser">Страница и снимок из браузера</h3>
+      <ul><li>В Chrome или Edge с расширением Polka нажми <code><span class="alt">Alt</span>+Shift+H</code>, чтобы сохранить страницу.</li>
+<li>Нашёл удачный кадр на той же странице? <code><span class="alt">Alt</span>+Shift+K</code> добавит его к карточке без дубля.</li>
+<li>С расширением для Chrome и Edge нажми <code><span class="alt">Alt</span>+Shift+L</code> на YouTube, чтобы сохранить ссылку на текущую секунду.</li></ul>
+
+    </div>
+    <div class="topic-media"><div class="tour" data-video="tours/browser-ru">
+    <a class="zoom shot-browser" href="media/preview/ru/browser.webp" aria-label="Увеличить · Урок о свете в тумане в браузере с расширением Polka">
+   <img width="1440" height="900" src="media/preview/ru/browser.webp" alt="Урок о свете в тумане в браузере с расширением Polka" loading="lazy">
+   <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
+ </a>
+    <div class="tour-buttons" hidden>
+      <button type="button" class="tour-toggle" aria-pressed="false" aria-label="Воспроизвести" data-play="Воспроизвести" data-pause="Пауза"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
+      <button type="button" class="tour-replay" aria-label="Повторить"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
+    </div>
+    <noscript><a href="tours/browser-ru.mp4">Воспроизвести · MP4</a></noscript>
+ </div></div>
+  </section>
      </section>
 <section id="shelf" class="topic" aria-labelledby="heading-shelf">
        <div class="topic-head"><span>02</span><h2 id="heading-shelf">Карточки и заметки на полке</h2></div>
        <p>Перенеси три карточки в «Референсы» и добавь туда заметку о двух вариантах света.</p>
        <div class="topic-content">
         <div>
-         <ul><li>Удерживая Ctrl, выбери карточки и перетащи их на папку в боковой панели.</li>
+         <ul><li>Удерживая <code><span class="ctrl">Ctrl</span></code>, выбери карточки и перетащи их на папку в боковой панели.</li>
 <li>В папке нажми «Добавить», запиши задачи и открой сохранённую карточку на полке.</li>
-<li>Нажми <code>Ctrl+K</code> для поиска по всей библиотеке или задай своё сочетание в настройках.</li></ul>
+<li>Нажми <code><span class="ctrl">Ctrl</span>+K</code> для поиска по всей библиотеке или задай своё сочетание в настройках.</li></ul>
 
         </div>
         <div class="topic-media"><div class="tour" data-video="tours/shelf-ru">
@@ -146,6 +187,26 @@
     <noscript><a href="tours/shelf-ru.mp4">Воспроизвести · MP4</a></noscript>
  </div></div>
        </div>
+       <section class="topic-content topic-example" id="selection" aria-labelledby="heading-selection">
+    <div>
+      <h3 id="heading-selection">Из поиска на доску</h3>
+      <ul><li>Ищи в одной папке, вместе с подпапками или во всей библиотеке. Сохрани подборку по папке, тегам, типу и дате. Новые материалы попадут в неё сами.</li>
+<li>В основной библиотеке открой папку и доску в соседних вкладках. Вернись к папке — запрос и выделение останутся на месте.</li>
+<li>На полке пробелом отметь нужные карточки и выбери «На доску». Polka пропустит уже добавленные карточки.</li></ul>
+
+    </div>
+    <div class="topic-media"><div class="tour" data-video="tours/selection-ru">
+    <a class="zoom shot-selection" href="media/preview/ru/selection.webp" aria-label="Увеличить · Две вкладки и три выделенные карточки с командой «На доску»">
+   <img width="1440" height="900" src="media/preview/ru/selection.webp" alt="Две вкладки и три выделенные карточки с командой «На доску»" loading="lazy">
+   <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
+ </a>
+    <div class="tour-buttons" hidden>
+      <button type="button" class="tour-toggle" aria-pressed="false" aria-label="Воспроизвести" data-play="Воспроизвести" data-pause="Пауза"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
+      <button type="button" class="tour-replay" aria-label="Повторить"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
+    </div>
+    <noscript><a href="tours/selection-ru.mp4">Воспроизвести · MP4</a></noscript>
+ </div></div>
+  </section>
      </section>
 <section id="gallery" class="topic" aria-labelledby="heading-gallery">
        <div class="topic-head"><span>03</span><h2 id="heading-gallery">Галерея без обрезки</h2></div>
@@ -169,6 +230,26 @@
     <noscript><a href="tours/gallery-ru.mp4">Воспроизвести · MP4</a></noscript>
  </div></div>
        </div>
+       <section class="topic-content topic-example" id="card" aria-labelledby="heading-card">
+    <div>
+      <h3 id="heading-card">Карточка и соседние материалы</h3>
+      <ul><li>Открой карточку щелчком или клавишей <code>Enter</code>. Листай стрелками или выбирай миниатюры внизу. Щелчок по фото увеличит его. <code>Z</code> развернёт карточку на весь экран. <code>Esc</code> вернёт обычный вид, ещё одно нажатие закроет карточку.</li>
+<li>В обоих режимах <code>I</code> скрывает или показывает панель сведений. Заметка остаётся под фото. Polka запоминает выбор на этом устройстве.</li>
+<li>В меню карточки можно добавить материал в «На сегодня», скопировать его, экспортировать или передать файл.</li></ul>
+
+    </div>
+    <div class="topic-media"><div class="tour" data-video="tours/preview-ru">
+    <a class="zoom shot-preview" href="media/preview/ru/preview.webp" aria-label="Увеличить · Карточка с фото и миниатюрами">
+   <img width="1440" height="900" src="media/preview/ru/preview.webp" alt="Карточка с фото и миниатюрами" loading="lazy">
+   <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
+ </a>
+    <div class="tour-buttons" hidden>
+      <button type="button" class="tour-toggle" aria-pressed="false" aria-label="Воспроизвести" data-play="Воспроизвести" data-pause="Пауза"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
+      <button type="button" class="tour-replay" aria-label="Повторить"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
+    </div>
+    <noscript><a href="tours/preview-ru.mp4">Воспроизвести · MP4</a></noscript>
+ </div></div>
+  </section>
      </section>
 <section id="detail" class="topic" aria-labelledby="heading-detail">
        <div class="topic-head"><span>04</span><h2 id="heading-detail">Задачи и ссылки в карточке</h2></div>
@@ -192,6 +273,25 @@
     <noscript><a href="tours/detail-ru.mp4">Воспроизвести · MP4</a></noscript>
  </div></div>
        </div>
+       <section class="topic-content topic-example" id="passage" aria-labelledby="heading-passage">
+    <div>
+      <h3 id="heading-passage">К нужной строке</h3>
+      <ul><li>Открой заметку из поиска. В строке совпадений <code>Enter</code> ведёт к следующему фрагменту, <code>Shift+Enter</code> — к предыдущему. <code>Esc</code> вернёт к результатам.</li>
+<li>На Mac с macOS 13 или новее можно включить локальный поиск русского и английского текста на снимках PNG и JPEG.</li></ul>
+
+    </div>
+    <div class="topic-media"><div class="tour" data-video="tours/passage-ru">
+    <a class="zoom shot-passage" href="media/preview/ru/passage.webp" aria-label="Увеличить · Совпадения по слову Lumen в заметке о глубине кадра">
+   <img width="1440" height="900" src="media/preview/ru/passage.webp" alt="Совпадения по слову Lumen в заметке о глубине кадра" loading="lazy">
+   <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
+ </a>
+    <div class="tour-buttons" hidden>
+      <button type="button" class="tour-toggle" aria-pressed="false" aria-label="Воспроизвести" data-play="Воспроизвести" data-pause="Пауза"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
+      <button type="button" class="tour-replay" aria-label="Повторить"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
+    </div>
+    <noscript><a href="tours/passage-ru.mp4">Воспроизвести · MP4</a></noscript>
+ </div></div>
+  </section>
      </section>
 <section id="board" class="topic" aria-labelledby="heading-board">
        <div class="topic-head"><span>05</span><h2 id="heading-board">Связи на доске</h2></div>
@@ -200,7 +300,8 @@
         <div>
          <ul><li>Выдели карточки на полке и нажми «На доску».</li>
 <li>Нажми N для нового стикера и протяни линию от точки на его краю к другому блоку.</li>
-<li>Polka сохраняет доску автоматически, а для снимка есть команда «Сохранить в PNG».</li></ul>
+<li>Polka сохраняет доску автоматически, а для снимка есть команда «Сохранить в PNG».</li>
+<li>Чтобы выделить блоки рамкой, начни перетаскивание на пустом месте. Двигай холст с зажатым пробелом или средней кнопкой мыши.</li></ul>
 
         </div>
         <div class="topic-media"><div class="tour" data-video="tours/board-ru">
@@ -215,6 +316,27 @@
     <noscript><a href="tours/board-ru.mp4">Воспроизвести · MP4</a></noscript>
  </div></div>
        </div>
+       <section class="topic-content topic-example" id="reference" aria-labelledby="heading-reference">
+    <div>
+      <h3 id="heading-reference">Доска перед глазами</h3>
+      <ul><li>Нажми <code><span class="alt">Alt</span>+Shift+R</code>, чтобы показать или скрыть окно поверх других программ. Выбери доску или карточку и настрой прозрачность.</li>
+<li>Нажми «Разблокировать доску», чтобы перемещать карточки или добавлять фото перетаскиванием. Изменения сохраняются на доске.</li>
+<li>Если сочетание занято, открой окно из меню Polka и смени клавиши в настройках. В окне референса <code><span class="ctrl">Ctrl</span>+K</code> открывает поиск.</li></ul>
+      <a class="article-link" data-screen href="media/preview/ru/picker.webp">Выбор доски или материала <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></a>
+<a class="article-link" data-screen href="media/preview/ru/settings.webp">Настройки горячих клавиш <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></a>
+    </div>
+    <div class="topic-media"><div class="tour" data-video="tours/reference-ru">
+    <a class="zoom shot-reference" href="media/preview/ru/reference.webp" aria-label="Увеличить · Доска с тремя снимками и заметкой поверх сайта Polka в браузере">
+   <img width="1440" height="900" src="media/preview/ru/reference.webp" alt="Доска с тремя снимками и заметкой поверх сайта Polka в браузере" loading="lazy">
+   <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
+ </a>
+    <div class="tour-buttons" hidden>
+      <button type="button" class="tour-toggle" aria-pressed="false" aria-label="Воспроизвести" data-play="Воспроизвести" data-pause="Пауза"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
+      <button type="button" class="tour-replay" aria-label="Повторить"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
+    </div>
+    <noscript><a href="tours/reference-ru.mp4">Воспроизвести · MP4</a></noscript>
+ </div></div>
+  </section>
      </section>
 <section id="focus" class="topic" aria-labelledby="heading-focus">
        <div class="topic-head"><span>06</span><h2 id="heading-focus">Фокус на одной идее</h2></div>
@@ -223,7 +345,7 @@
         <div>
          <ul><li>Выдели стикер, нажми «Фокус» и в режиме «Соседи» выбери «Скрыть остальные».</li>
 <li>Выбери «Вся цепочка», чтобы проследить связи дальше первого шага.</li>
-<li>Нажми Esc, чтобы вернуться к прежнему виду с тем же расположением блоков.</li></ul>
+<li>Нажми <code>Esc</code>, чтобы вернуться к прежнему виду с тем же расположением блоков.</li></ul>
 
         </div>
         <div class="topic-media"><div class="tour" data-video="tours/focus-ru">
@@ -261,6 +383,27 @@
     <noscript><a href="tours/study-ru.mp4">Воспроизвести · MP4</a></noscript>
  </div></div>
        </div>
+       <section class="topic-content topic-example" id="reader" aria-labelledby="heading-reader">
+    <div>
+      <h3 id="heading-reader">Вернуться к чтению</h3>
+      <ul><li>В PDF и PPTX переходи к странице или слайду по миниатюре слева либо по номеру внизу.</li>
+<li>Polka запоминает место чтения и масштаб. Аудио и видео продолжатся с места остановки, когда нажмёшь «Воспроизвести».</li>
+<li>Выбери «Читать», чтобы искать строки в CSV и TSV, раскрывать ветки JSON или читать Markdown с форматированием.</li>
+<li>DOCX, XLSX и PPTX открываются в упрощённом виде. Формулы не пересчитываются.</li></ul>
+
+    </div>
+    <div class="topic-media"><div class="tour" data-video="tours/reader-ru">
+    <a class="zoom shot-reader" href="media/preview/ru/reader.webp" aria-label="Увеличить · Прокрутка PDF с миниатюрами слева и выделенной текущей страницей">
+   <img width="1440" height="900" src="media/preview/ru/reader.webp" alt="Прокрутка PDF с миниатюрами слева и выделенной текущей страницей" loading="lazy">
+   <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
+ </a>
+    <div class="tour-buttons" hidden>
+      <button type="button" class="tour-toggle" aria-pressed="false" aria-label="Воспроизвести" data-play="Воспроизвести" data-pause="Пауза"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
+      <button type="button" class="tour-replay" aria-label="Повторить"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
+    </div>
+    <noscript><a href="tours/reader-ru.mp4">Воспроизвести · MP4</a></noscript>
+ </div></div>
+  </section>
      </section>
 <section id="storage" class="topic" aria-labelledby="heading-storage">
        <div class="topic-head"><span>08</span><h2 id="heading-storage">Файлы и резервные копии</h2></div>
@@ -308,6 +451,47 @@
  </div></div>
        </div>
      </section>
+    <section class="topic key-guide" id="shortcuts" aria-labelledby="heading-shortcuts">
+    <div class="topic-head"><span>10</span><h2 id="heading-shortcuts">Горячие клавиши</h2></div>
+    <noscript><p>macOS · Ctrl → ⌘ · Alt → ⌥ · Shift → ⇧</p></noscript>
+    <div class="key-columns">
+      <div>
+        <section aria-labelledby="edit-keys">
+          <h3 id="edit-keys">Сохранение и правка</h3>
+          <dl><div id="keys-capture"><dt>Быстрый ввод поверх любого окна</dt><dd aria-label="Ctrl Shift Space"><kbd class="ctrl">Ctrl</kbd><kbd class="shift">Shift</kbd><kbd>Space</kbd></dd></div>
+<div id="keys-paste"><dt>Вставить сразу несколько ссылок</dt><dd aria-label="Ctrl V"><kbd class="ctrl">Ctrl</kbd><kbd>V</kbd></dd></div>
+<div id="keys-copy"><dt>Скопировать выделенное в Markdown</dt><dd aria-label="Shift M"><kbd class="shift">Shift</kbd><kbd>M</kbd></dd></div>
+<div id="keys-save"><dt>Сохранить правки в карточке</dt><dd aria-label="Ctrl Enter"><kbd class="ctrl">Ctrl</kbd><kbd>Enter</kbd></dd></div></dl>
+        </section>
+        <section aria-labelledby="browse-keys">
+          <h3 id="browse-keys">Поиск и просмотр</h3>
+          <dl><div id="keys-search"><dt>Поиск по библиотеке</dt><dd aria-label="Ctrl K"><kbd class="ctrl">Ctrl</kbd><kbd>K</kbd></dd></div>
+<div id="keys-sidebar"><dt>Показать дерево проектов</dt><dd aria-label="Ctrl B"><kbd class="ctrl">Ctrl</kbd><kbd>B</kbd></dd></div>
+<div id="keys-images"><dt>Скрыть или показать сведения</dt><dd aria-label="I"><kbd>I</kbd></dd></div>
+<div id="keys-fullscreen"><dt>Карточка во весь экран</dt><dd aria-label="Z"><kbd>Z</kbd></dd></div>
+<div id="keys-reference"><dt>Показать или скрыть референс</dt><dd aria-label="Alt Shift R"><kbd class="alt">Alt</kbd><kbd class="shift">Shift</kbd><kbd>R</kbd></dd></div></dl>
+        </section>
+      </div>
+      <div>
+        <section id="browser-keys" aria-labelledby="extension-keys">
+          <h3 id="extension-keys">Расширение для Chrome и Edge</h3>
+          <dl><div id="keys-page"><dt>Сохранить страницу или выбранные вкладки</dt><dd aria-label="Alt Shift H"><kbd class="alt">Alt</kbd><kbd class="shift">Shift</kbd><kbd>H</kbd></dd></div>
+<div id="keys-tags"><dt>Сохранить вкладки с тегами</dt><dd aria-label="Alt Shift J"><kbd class="alt">Alt</kbd><kbd class="shift">Shift</kbd><kbd>J</kbd></dd></div>
+<div id="keys-screenshot"><dt>Сохранить страницу со снимком</dt><dd aria-label="Alt Shift K"><kbd class="alt">Alt</kbd><kbd class="shift">Shift</kbd><kbd>K</kbd></dd></div>
+<div id="keys-video"><dt>Сохранить видео с текущей секунды</dt><dd aria-label="Alt Shift L"><kbd class="alt">Alt</kbd><kbd class="shift">Shift</kbd><kbd>L</kbd></dd></div></dl>
+        </section>
+        <section aria-labelledby="desktop-keys">
+          <h3 id="desktop-keys">Вкладки и виды в приложении</h3>
+          <dl><div id="keys-tabs"><dt>Открыть вкладку</dt><dd aria-label="Ctrl T"><kbd class="ctrl">Ctrl</kbd><kbd>T</kbd></dd></div>
+<div id="keys-tabNumber"><dt>Перейти к вкладке по номеру</dt><dd aria-label="Ctrl 1–8"><kbd class="ctrl">Ctrl</kbd><kbd>1–8</kbd></dd></div>
+<div id="keys-lastTab"><dt>Перейти к последней вкладке</dt><dd aria-label="Ctrl 9"><kbd class="ctrl">Ctrl</kbd><kbd>9</kbd></dd></div>
+<div id="keys-closeTab"><dt>Закрыть вкладку</dt><dd aria-label="Ctrl W"><kbd class="ctrl">Ctrl</kbd><kbd>W</kbd></dd></div>
+<div id="keys-reopenTab"><dt>Вернуть закрытую вкладку</dt><dd aria-label="Ctrl Shift T"><kbd class="ctrl">Ctrl</kbd><kbd class="shift">Shift</kbd><kbd>T</kbd></dd></div>
+<div id="keys-view"><dt>Полка, галерея, список или доска</dt><dd aria-label="Alt 1–4"><kbd class="alt">Alt</kbd><kbd>1–4</kbd></dd></div></dl>
+        </section>
+      </div>
+    </div>
+  </section>
     <div class="article-end"><a class="primary" href="ru.html#downloads"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-4"/></svg>Скачать Polka</a><a href="#top" class="article-link">Наверх ↑</a></div>
     </div>
    </div>

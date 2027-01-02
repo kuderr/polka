@@ -25,7 +25,7 @@
     video.setAttribute('aria-hidden', 'true')
     video.disablePictureInPicture = true
     const sources = [
-      ['mp4', 'video/mp4; codecs="avc1.640020"'],
+      ['mp4', 'video/mp4; codecs="avc1.640028"'],
       ['webm', 'video/webm; codecs="vp9"'],
     ].filter(([, type]) => video.canPlayType(type))
     if (!sources.length) continue

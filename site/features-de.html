@@ -37,11 +37,11 @@
   <meta name="theme-color" content="#f8f8f4">
   <link rel="icon" type="image/svg+xml" href="mark.svg">
   <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="articles.css?v=f891b3e0c140"><script defer src="articles.js?v=b50e632aa783"></script>
-  <link rel="stylesheet" href="style.css?v=e3cec4a6727e">
+  <link rel="stylesheet" href="articles.css?v=7ab63ba27607"><script defer src="articles.js?v=b50e632aa783"></script>
+  <link rel="stylesheet" href="style.css?v=315e61312643">
   <noscript><style>.menu,.chooser,.prompts,.copy{display:none}.prompt-text p::before{display:none}.showcase noscript{display:block;text-align:center;padding:1em}.showcase noscript a{text-decoration:underline}</style></noscript>
-  <script src="site.js?v=481da2380962" defer></script>
-  <script src="tours.js?v=b7c65815a6db" defer></script>
+  <script src="site.js?v=3cdfcb306664" defer></script>
+  <script src="tours.js?v=a0e7673cacca" defer></script>
   <script src="disclosures.js?v=d49196553ca6" defer></script>
 </head>
 <body id="top" data-entry="features.html">
@@ -59,6 +59,7 @@
         <summary class="resources-toggle"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6C9 4 6 4 2.5 4.5v14C6 18 9 18 12 20c3-2 6-2 9.5-1.5v-14C18 4 15 4 12 6Zm0 0v14"/></svg><span>Entdecken</span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
         <div class="resource-links" role="group" aria-label="Entdecken">
           <a href="features-de.html" aria-current="page"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3.5h6v6H4zM14 14h6v6h-6zM13 6.5h2a2 2 0 0 1 2 2v2.5M7 12.5V15a2 2 0 0 0 2 2h2"/></svg>Funktionen</a>
+          <a href="#shortcuts"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM6 9h.1M10 9h.1M14 9h.1M18 9h.1M6 12h.1M10 12h.1M14 12h.1M18 12h.1M8 15h8"/></svg>Tastenkürzel</a>
           <a href="server-de.html"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18v6H3zM3 14h18v6H3zM6 7h1M6 17h1"/></svg>Auf einem Server starten</a>
         </div>
       </details>
@@ -88,10 +89,10 @@
      <a class="article-return" href="de.html"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg> Polka</a>
      <h1>Was du mit Polka machen kannst</h1>
      <p>Schau dir an, wie aus Lektionen, Screenshots und Notizen zur Beleuchtung in Unreal Engine ein Lernplan entsteht.</p>
-     <p class="release-label">Demos von Polka 1.4.0 <a href="https://github.com/kuderr/polka/blob/main/CHANGELOG.md">Änderungen</a></p>
+     <p class="release-label"> <a href="https://github.com/kuderr/polka/blob/main/CHANGELOG.md">Änderungen</a></p>
    </div>
    <div class="reader">
-    <nav class="contents" aria-label="Was du mit Polka machen kannst"><a href="#capture"><span>01</span>Links ohne Duplikate</a>
+    <nav class="contents" aria-label="Was du mit Polka machen kannst"><a href="#capture"><span>01</span>Die Bibliothek füllen</a>
 <a href="#shelf"><span>02</span>Karten und Notizen im Regal</a>
 <a href="#gallery"><span>03</span>Galerie ohne Zuschnitt</a>
 <a href="#detail"><span>04</span>Aufgaben und Links auf einer Karte</a>
@@ -99,21 +100,22 @@
 <a href="#focus"><span>06</span>Eine Idee im Fokus</a>
 <a href="#study"><span>07</span>Dein Lernplan für heute</a>
 <a href="#storage"><span>08</span>Dateien und Sicherungen</a>
-<a href="#agents"><span>09</span>Einen Agenten verbinden</a></nav>
+<a href="#agents"><span>09</span>Einen Agenten verbinden</a>
+<a href="#shortcuts"><span>10</span>Tastenkürzel</a></nav>
     <div class="topics">
     <section id="capture" class="topic" aria-labelledby="heading-capture">
-       <div class="topic-head"><span>01</span><h2 id="heading-capture">Links ohne Duplikate</h2></div>
+       <div class="topic-head"><span>01</span><h2 id="heading-capture">Die Bibliothek füllen</h2></div>
        <p>Einer der vier Links ist doppelt. Die drei neuen Karten zeigen Titelbilder aus dem Polka-Beispielprojekt.</p>
        <div class="topic-content">
         <div>
          <ul><li>Klicke auf „Hinzufügen“ und füge die Links ein. Trenne sie durch Zeilenumbrüche oder Leerzeichen.</li>
-<li>Solange Polka läuft, öffnest du die Schnelleingabe mit <code>Ctrl+Shift+Space</code> aus jeder App.</li>
-<li>Mit der Erweiterung für Chrome oder Edge speicherst du auf YouTube mit <code>Alt+Shift+L</code> einen Link zur aktuellen Stelle im Video.</li></ul>
-         <a class="article-link" href="de.html#shortcuts">Schnellzugriff <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
+<li>Wähle „Hinzufügen → Ordner“. Markiere im Ordnerbaum die Dateien und Unterordner, die du kopieren möchtest. Polka überspringt Dateien mit gleichem Inhalt.</li>
+<li>Bei Karten ohne Titelbild zeigt Polka nach Möglichkeit die erste PDF-Seite oder ein Einzelbild aus dem Video.</li></ul>
+         <a class="article-link" href="#shortcuts">Tastenkürzel <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
         </div>
         <div class="topic-media"><div class="tour" data-video="tours/capture-de">
-    <a class="zoom shot-cards" href="media/de/cards.png" aria-label="Vergrößern · Links ohne Duplikate">
-   <img width="1440" height="900" src="media/de/cards.png" alt="Links ohne Duplikate" loading="lazy">
+    <a class="zoom shot-cards" href="media/de/cards.png" aria-label="Vergrößern · Die Bibliothek füllen">
+   <img width="1440" height="900" src="media/de/cards.png" alt="Die Bibliothek füllen" loading="lazy">
    <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
  </a>
     <div class="tour-buttons" hidden>
@@ -123,15 +125,54 @@
     <noscript><a href="tours/capture-de.mp4">Abspielen · MP4</a></noscript>
  </div></div>
        </div>
+       <section class="topic-content topic-example" id="quick" aria-labelledby="heading-quick">
+    <div>
+      <h3 id="heading-quick">Eine Notiz aus jeder App</h3>
+      <ul><li>Solange Polka läuft, öffnest du die Schnelleingabe mit <code><span class="ctrl">Ctrl</span>+Shift+Space</code> aus jeder App.</li>
+<li>Schreibe deine Idee auf und drücke <code><span class="ctrl">Ctrl</span>+Enter</code>. Polka speichert die Notiz im Eingang und du kannst direkt weiterschreiben.</li></ul>
+
+    </div>
+    <div class="topic-media"><div class="tour" data-video="tours/quick-de">
+    <a class="zoom shot-quick" href="media/preview/de/quick.webp" aria-label="Vergrößern · Schnelleingabe über einem Text zum Licht im Wald">
+   <img width="1440" height="900" src="media/preview/de/quick.webp" alt="Schnelleingabe über einem Text zum Licht im Wald" loading="lazy">
+   <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
+ </a>
+    <div class="tour-buttons" hidden>
+      <button type="button" class="tour-toggle" aria-pressed="false" aria-label="Abspielen" data-play="Abspielen" data-pause="Pausieren"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
+      <button type="button" class="tour-replay" aria-label="Wiederholen"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
+    </div>
+    <noscript><a href="tours/quick-de.mp4">Abspielen · MP4</a></noscript>
+ </div></div>
+  </section>
+       <section class="topic-content topic-example" id="browser" aria-labelledby="heading-browser">
+    <div>
+      <h3 id="heading-browser">Seite und Screenshot aus dem Browser</h3>
+      <ul><li>Mit der Polka-Erweiterung für Chrome oder Edge speicherst du die Seite mit <code><span class="alt">Alt</span>+Shift+H</code>.</li>
+<li>Du hast auf derselben Seite ein passendes Bild gefunden? <code><span class="alt">Alt</span>+Shift+K</code> ergänzt die vorhandene Karte um einen Screenshot.</li>
+<li>Mit der Erweiterung für Chrome oder Edge speicherst du auf YouTube mit <code><span class="alt">Alt</span>+Shift+L</code> einen Link zur aktuellen Stelle im Video.</li></ul>
+
+    </div>
+    <div class="topic-media"><div class="tour" data-video="tours/browser-de">
+    <a class="zoom shot-browser" href="media/preview/de/browser.webp" aria-label="Vergrößern · Lektion über Licht im Nebel in einem Browser mit der Polka-Erweiterung">
+   <img width="1440" height="900" src="media/preview/de/browser.webp" alt="Lektion über Licht im Nebel in einem Browser mit der Polka-Erweiterung" loading="lazy">
+   <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
+ </a>
+    <div class="tour-buttons" hidden>
+      <button type="button" class="tour-toggle" aria-pressed="false" aria-label="Abspielen" data-play="Abspielen" data-pause="Pausieren"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
+      <button type="button" class="tour-replay" aria-label="Wiederholen"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
+    </div>
+    <noscript><a href="tours/browser-de.mp4">Abspielen · MP4</a></noscript>
+ </div></div>
+  </section>
      </section>
 <section id="shelf" class="topic" aria-labelledby="heading-shelf">
        <div class="topic-head"><span>02</span><h2 id="heading-shelf">Karten und Notizen im Regal</h2></div>
        <p>Verschiebe drei Karten in „Referenzen“ und füge eine Notiz zu zwei Lichtvarianten hinzu.</p>
        <div class="topic-content">
         <div>
-         <ul><li>Halte Ctrl gedrückt, wähle die Karten aus und ziehe sie auf einen Ordner in der Seitenleiste.</li>
+         <ul><li>Halte <code><span class="ctrl">Ctrl</span></code> gedrückt, wähle die Karten aus und ziehe sie auf einen Ordner in der Seitenleiste.</li>
 <li>Klicke im Ordner auf „Hinzufügen“, notiere deine Aufgaben und öffne die gespeicherte Karte im Regal.</li>
-<li>Das Kürzel <code>Ctrl+K</code> für die Suche in der Bibliothek kannst du in den Einstellungen ändern.</li></ul>
+<li>Das Kürzel <code><span class="ctrl">Ctrl</span>+K</code> für die Suche in der Bibliothek kannst du in den Einstellungen ändern.</li></ul>
 
         </div>
         <div class="topic-media"><div class="tour" data-video="tours/shelf-de">
@@ -146,6 +187,26 @@
     <noscript><a href="tours/shelf-de.mp4">Abspielen · MP4</a></noscript>
  </div></div>
        </div>
+       <section class="topic-content topic-example" id="selection" aria-labelledby="heading-selection">
+    <div>
+      <h3 id="heading-selection">Von der Suche aufs Board</h3>
+      <ul><li>Suche in einem Ordner, auch in dessen Unterordnern oder in der ganzen Bibliothek. Speichere eine Sammlung nach Ordner, Tags, Typ und Datum. Neue Treffer kommen automatisch hinzu.</li>
+<li>Öffne einen Ordner und ein Board in benachbarten Tabs. Wenn du zum Ordner zurückkehrst, bleiben Suche und Auswahl erhalten.</li>
+<li>Markiere im Regal die Karten mit der Leertaste und wähle „Aufs Board“. Polka überspringt Karten, die schon dort sind.</li></ul>
+
+    </div>
+    <div class="topic-media"><div class="tour" data-video="tours/selection-de">
+    <a class="zoom shot-selection" href="media/preview/de/selection.webp" aria-label="Vergrößern · Zwei Tabs und drei ausgewählte Karten für das Board">
+   <img width="1440" height="900" src="media/preview/de/selection.webp" alt="Zwei Tabs und drei ausgewählte Karten für das Board" loading="lazy">
+   <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
+ </a>
+    <div class="tour-buttons" hidden>
+      <button type="button" class="tour-toggle" aria-pressed="false" aria-label="Abspielen" data-play="Abspielen" data-pause="Pausieren"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
+      <button type="button" class="tour-replay" aria-label="Wiederholen"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
+    </div>
+    <noscript><a href="tours/selection-de.mp4">Abspielen · MP4</a></noscript>
+ </div></div>
+  </section>
      </section>
 <section id="gallery" class="topic" aria-labelledby="heading-gallery">
        <div class="topic-head"><span>03</span><h2 id="heading-gallery">Galerie ohne Zuschnitt</h2></div>
@@ -169,6 +230,26 @@
     <noscript><a href="tours/gallery-de.mp4">Abspielen · MP4</a></noscript>
  </div></div>
        </div>
+       <section class="topic-content topic-example" id="card" aria-labelledby="heading-card">
+    <div>
+      <h3 id="heading-card">Durch Karten blättern</h3>
+      <ul><li>Öffne eine Karte per Klick oder mit <code>Enter</code>. Blättere mit den Pfeiltasten oder wähle unten ein Vorschaubild. Ein Klick vergrößert das Foto. <code>Z</code> schaltet auf Vollbild um. Mit <code>Esc</code> verlässt du das Vollbild, mit einem zweiten Druck schließt du die Karte.</li>
+<li>Mit <code>I</code> blendest du den Infobereich in beiden Ansichten ein oder aus. Die Notiz bleibt unter dem Foto. Polka merkt sich deine Wahl auf diesem Gerät.</li>
+<li>Im Kartenmenü ist „Heute“ direkt erreichbar. Die Befehle zum Kopieren, Exportieren und Teilen einer Datei stehen zusammen.</li></ul>
+
+    </div>
+    <div class="topic-media"><div class="tour" data-video="tours/preview-de">
+    <a class="zoom shot-preview" href="media/preview/de/preview.webp" aria-label="Vergrößern · Karte mit Foto und Vorschaubildern">
+   <img width="1440" height="900" src="media/preview/de/preview.webp" alt="Karte mit Foto und Vorschaubildern" loading="lazy">
+   <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
+ </a>
+    <div class="tour-buttons" hidden>
+      <button type="button" class="tour-toggle" aria-pressed="false" aria-label="Abspielen" data-play="Abspielen" data-pause="Pausieren"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
+      <button type="button" class="tour-replay" aria-label="Wiederholen"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
+    </div>
+    <noscript><a href="tours/preview-de.mp4">Abspielen · MP4</a></noscript>
+ </div></div>
+  </section>
      </section>
 <section id="detail" class="topic" aria-labelledby="heading-detail">
        <div class="topic-head"><span>04</span><h2 id="heading-detail">Aufgaben und Links auf einer Karte</h2></div>
@@ -192,6 +273,25 @@
     <noscript><a href="tours/detail-de.mp4">Abspielen · MP4</a></noscript>
  </div></div>
        </div>
+       <section class="topic-content topic-example" id="passage" aria-labelledby="heading-passage">
+    <div>
+      <h3 id="heading-passage">Zur passenden Stelle springen</h3>
+      <ul><li>Öffne eine Notiz aus den Suchergebnissen. In der Trefferleiste springt <code>Enter</code> zum nächsten Treffer und <code>Shift+Enter</code> zum vorherigen. <code>Esc</code> führt zurück zu den Ergebnissen.</li>
+<li>Ab macOS 13 kannst du die lokale Texterkennung für englischen und russischen Text in PNG- und JPEG-Bildschirmfotos aktivieren.</li></ul>
+
+    </div>
+    <div class="topic-media"><div class="tour" data-video="tours/passage-de">
+    <a class="zoom shot-passage" href="media/preview/de/passage.webp" aria-label="Vergrößern · Treffer für Lumen in einer Notiz zur Bildtiefe">
+   <img width="1440" height="900" src="media/preview/de/passage.webp" alt="Treffer für Lumen in einer Notiz zur Bildtiefe" loading="lazy">
+   <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
+ </a>
+    <div class="tour-buttons" hidden>
+      <button type="button" class="tour-toggle" aria-pressed="false" aria-label="Abspielen" data-play="Abspielen" data-pause="Pausieren"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
+      <button type="button" class="tour-replay" aria-label="Wiederholen"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
+    </div>
+    <noscript><a href="tours/passage-de.mp4">Abspielen · MP4</a></noscript>
+ </div></div>
+  </section>
      </section>
 <section id="board" class="topic" aria-labelledby="heading-board">
        <div class="topic-head"><span>05</span><h2 id="heading-board">Verbindungen auf dem Board</h2></div>
@@ -200,7 +300,8 @@
         <div>
          <ul><li>Wähle Karten im Regal aus und klicke auf „Aufs Board“.</li>
 <li>Drücke N für eine neue Haftnotiz. Ziehe eine Linie von einem Punkt am Rand der Notiz zu einem anderen Block.</li>
-<li>Polka speichert das Board automatisch. Über „Als PNG speichern“ kannst du ein Bild davon teilen.</li></ul>
+<li>Polka speichert das Board automatisch. Über „Als PNG speichern“ kannst du ein Bild davon teilen.</li>
+<li>Ziehe von einer freien Stelle aus einen Rahmen um die gewünschten Blöcke. Zum Verschieben der Arbeitsfläche ziehst du mit gedrückter Leertaste oder mit der mittleren Maustaste.</li></ul>
 
         </div>
         <div class="topic-media"><div class="tour" data-video="tours/board-de">
@@ -215,6 +316,27 @@
     <noscript><a href="tours/board-de.mp4">Abspielen · MP4</a></noscript>
  </div></div>
        </div>
+       <section class="topic-content topic-example" id="reference" aria-labelledby="heading-reference">
+    <div>
+      <h3 id="heading-reference">Das Board im Blick behalten</h3>
+      <ul><li>Mit <code><span class="alt">Alt</span>+Shift+R</code> zeigst oder verbirgst du das Fenster über anderen Apps. Wähle ein Board oder eine Karte und passe die Deckkraft an.</li>
+<li>Wähle „Board entsperren“, um Karten zu verschieben oder Fotos vom Computer hineinzuziehen. Polka speichert die Änderungen im Board.</li>
+<li>Ist das Kürzel belegt, öffne das Fenster im Polka-Menü und ändere das Kürzel in den Einstellungen. <code><span class="ctrl">Ctrl</span>+K</code> öffnet die Suche im Fenster.</li></ul>
+      <a class="article-link" data-screen href="media/preview/de/picker.webp">Board oder Material auswählen <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></a>
+<a class="article-link" data-screen href="media/preview/de/settings.webp">Tastenkürzel einrichten <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></a>
+    </div>
+    <div class="topic-media"><div class="tour" data-video="tours/reference-de">
+    <a class="zoom shot-reference" href="media/preview/de/reference.webp" aria-label="Vergrößern · Board mit drei Bildern und einer Notiz über der Polka-Website im Browser">
+   <img width="1440" height="900" src="media/preview/de/reference.webp" alt="Board mit drei Bildern und einer Notiz über der Polka-Website im Browser" loading="lazy">
+   <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
+ </a>
+    <div class="tour-buttons" hidden>
+      <button type="button" class="tour-toggle" aria-pressed="false" aria-label="Abspielen" data-play="Abspielen" data-pause="Pausieren"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
+      <button type="button" class="tour-replay" aria-label="Wiederholen"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
+    </div>
+    <noscript><a href="tours/reference-de.mp4">Abspielen · MP4</a></noscript>
+ </div></div>
+  </section>
      </section>
 <section id="focus" class="topic" aria-labelledby="heading-focus">
        <div class="topic-head"><span>06</span><h2 id="heading-focus">Eine Idee im Fokus</h2></div>
@@ -223,7 +345,7 @@
         <div>
          <ul><li>Wähle die Haftnotiz aus und klicke auf „Fokus“. Wähle in der Ansicht „Direkt verbundene Elemente“ die Option „Andere ausblenden“.</li>
 <li>Mit „Alle verbundenen Elemente“ folgst du den Verbindungen über den ersten Schritt hinaus.</li>
-<li>Mit Esc kehrst du zur vorherigen Ansicht zurück. Alle Blöcke bleiben an ihrem Platz.</li></ul>
+<li>Mit <code>Esc</code> kehrst du zur vorherigen Ansicht zurück. Alle Blöcke bleiben an ihrem Platz.</li></ul>
 
         </div>
         <div class="topic-media"><div class="tour" data-video="tours/focus-de">
@@ -261,6 +383,27 @@
     <noscript><a href="tours/study-de.mp4">Abspielen · MP4</a></noscript>
  </div></div>
        </div>
+       <section class="topic-content topic-example" id="reader" aria-labelledby="heading-reader">
+    <div>
+      <h3 id="heading-reader">Weiterlesen</h3>
+      <ul><li>Wähle bei PDF und PPTX links eine Miniatur oder gib unten die Seiten- oder Foliennummer ein.</li>
+<li>Polka merkt sich Leseposition und Zoom. Audio und Video laufen beim Starten an der gespeicherten Stelle weiter.</li>
+<li>Unter „Lesen“ kannst du CSV- und TSV-Zeilen durchsuchen, JSON-Zweige aufklappen und formatiertes Markdown lesen.</li>
+<li>Die Vorschau von DOCX, XLSX und PPTX vereinfacht das Layout. Formeln werden nicht neu berechnet.</li></ul>
+
+    </div>
+    <div class="topic-media"><div class="tour" data-video="tours/reader-de">
+    <a class="zoom shot-reader" href="media/preview/de/reader.webp" aria-label="Vergrößern · PDF mit Seitenminiaturen links und hervorgehobener aktueller Seite">
+   <img width="1440" height="900" src="media/preview/de/reader.webp" alt="PDF mit Seitenminiaturen links und hervorgehobener aktueller Seite" loading="lazy">
+   <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
+ </a>
+    <div class="tour-buttons" hidden>
+      <button type="button" class="tour-toggle" aria-pressed="false" aria-label="Abspielen" data-play="Abspielen" data-pause="Pausieren"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
+      <button type="button" class="tour-replay" aria-label="Wiederholen"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
+    </div>
+    <noscript><a href="tours/reader-de.mp4">Abspielen · MP4</a></noscript>
+ </div></div>
+  </section>
      </section>
 <section id="storage" class="topic" aria-labelledby="heading-storage">
        <div class="topic-head"><span>08</span><h2 id="heading-storage">Dateien und Sicherungen</h2></div>
@@ -308,6 +451,47 @@
  </div></div>
        </div>
      </section>
+    <section class="topic key-guide" id="shortcuts" aria-labelledby="heading-shortcuts">
+    <div class="topic-head"><span>10</span><h2 id="heading-shortcuts">Tastenkürzel</h2></div>
+    <noscript><p>macOS · Ctrl → ⌘ · Alt → ⌥ · Shift → ⇧</p></noscript>
+    <div class="key-columns">
+      <div>
+        <section aria-labelledby="edit-keys">
+          <h3 id="edit-keys">Speichern und bearbeiten</h3>
+          <dl><div id="keys-capture"><dt>Schnelleingabe über jedem Fenster</dt><dd aria-label="Ctrl Shift Space"><kbd class="ctrl">Ctrl</kbd><kbd class="shift">Shift</kbd><kbd>Space</kbd></dd></div>
+<div id="keys-paste"><dt>Mehrere Links auf einmal einfügen</dt><dd aria-label="Ctrl V"><kbd class="ctrl">Ctrl</kbd><kbd>V</kbd></dd></div>
+<div id="keys-copy"><dt>Auswahl als Markdown kopieren</dt><dd aria-label="Shift M"><kbd class="shift">Shift</kbd><kbd>M</kbd></dd></div>
+<div id="keys-save"><dt>Änderungen an der Karte speichern</dt><dd aria-label="Ctrl Enter"><kbd class="ctrl">Ctrl</kbd><kbd>Enter</kbd></dd></div></dl>
+        </section>
+        <section aria-labelledby="browse-keys">
+          <h3 id="browse-keys">Suchen und ansehen</h3>
+          <dl><div id="keys-search"><dt>Bibliothek durchsuchen</dt><dd aria-label="Ctrl K"><kbd class="ctrl">Ctrl</kbd><kbd>K</kbd></dd></div>
+<div id="keys-sidebar"><dt>Projektbaum ein- oder ausblenden</dt><dd aria-label="Ctrl B"><kbd class="ctrl">Ctrl</kbd><kbd>B</kbd></dd></div>
+<div id="keys-images"><dt>Kartendetails ein- oder ausblenden</dt><dd aria-label="I"><kbd>I</kbd></dd></div>
+<div id="keys-fullscreen"><dt>Karte im Vollbild anzeigen</dt><dd aria-label="Z"><kbd>Z</kbd></dd></div>
+<div id="keys-reference"><dt>Referenzfenster ein- oder ausblenden</dt><dd aria-label="Alt Shift R"><kbd class="alt">Alt</kbd><kbd class="shift">Shift</kbd><kbd>R</kbd></dd></div></dl>
+        </section>
+      </div>
+      <div>
+        <section id="browser-keys" aria-labelledby="extension-keys">
+          <h3 id="extension-keys">Erweiterung für Chrome und Edge</h3>
+          <dl><div id="keys-page"><dt>Seite oder ausgewählte Tabs speichern</dt><dd aria-label="Alt Shift H"><kbd class="alt">Alt</kbd><kbd class="shift">Shift</kbd><kbd>H</kbd></dd></div>
+<div id="keys-tags"><dt>Tabs mit Tags speichern</dt><dd aria-label="Alt Shift J"><kbd class="alt">Alt</kbd><kbd class="shift">Shift</kbd><kbd>J</kbd></dd></div>
+<div id="keys-screenshot"><dt>Seite mit Bildschirmfoto speichern</dt><dd aria-label="Alt Shift K"><kbd class="alt">Alt</kbd><kbd class="shift">Shift</kbd><kbd>K</kbd></dd></div>
+<div id="keys-video"><dt>Video mit Zeitstempel speichern</dt><dd aria-label="Alt Shift L"><kbd class="alt">Alt</kbd><kbd class="shift">Shift</kbd><kbd>L</kbd></dd></div></dl>
+        </section>
+        <section aria-labelledby="desktop-keys">
+          <h3 id="desktop-keys">Tabs und Ansichten in der Desktop-App</h3>
+          <dl><div id="keys-tabs"><dt>Tab öffnen</dt><dd aria-label="Ctrl T"><kbd class="ctrl">Ctrl</kbd><kbd>T</kbd></dd></div>
+<div id="keys-tabNumber"><dt>Zum Tab mit dieser Nummer wechseln</dt><dd aria-label="Ctrl 1–8"><kbd class="ctrl">Ctrl</kbd><kbd>1–8</kbd></dd></div>
+<div id="keys-lastTab"><dt>Zum letzten Tab wechseln</dt><dd aria-label="Ctrl 9"><kbd class="ctrl">Ctrl</kbd><kbd>9</kbd></dd></div>
+<div id="keys-closeTab"><dt>Tab schließen</dt><dd aria-label="Ctrl W"><kbd class="ctrl">Ctrl</kbd><kbd>W</kbd></dd></div>
+<div id="keys-reopenTab"><dt>Geschlossenen Tab wieder öffnen</dt><dd aria-label="Ctrl Shift T"><kbd class="ctrl">Ctrl</kbd><kbd class="shift">Shift</kbd><kbd>T</kbd></dd></div>
+<div id="keys-view"><dt>Regal, Galerie, Liste oder Board</dt><dd aria-label="Alt 1–4"><kbd class="alt">Alt</kbd><kbd>1–4</kbd></dd></div></dl>
+        </section>
+      </div>
+    </div>
+  </section>
     <div class="article-end"><a class="primary" href="de.html#downloads"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-4"/></svg>Polka herunterladen</a><a href="#top" class="article-link">Nach oben ↑</a></div>
     </div>
    </div>

@@ -50,7 +50,7 @@ export const guide = {
       ],
       start: 'Первая подборка',
       begin:
-        'Создай проект через «…» и вставь несколько ссылок с новой строки. Выдели карточки и добавь их в «На сегодня» или отправь на доску. Действия с папкой и карточками доступны по правому клику.',
+        'Создай проект в меню ⋯ справа от «Добавить» и вставь ссылки по одной на строку. Для новой подборки нажми + рядом с «Подборки» в левой панели или выбери «Новая подборка» в том же меню. Выдели карточки и отправь их в «На сегодня» или на доску.',
       extension: 'Расширение для браузера',
       steps: [
         'Распакуй ZIP расширения. В chrome://extensions или edge://extensions включи режим разработчика и загрузи распакованную папку с manifest.json.',
@@ -111,7 +111,7 @@ export const guide = {
       ],
       start: 'Your first collection',
       begin:
-        'Create a project from the “…” menu and paste a few links, one per line. Select the cards and add them to Today or send them to a board. Right-click a folder or card for more actions.',
+        'Create a project in the ⋯ menu to the right of Add and paste your links, one per line. Click + next to Smart collections in the sidebar or choose New smart collection from the same menu. Select cards to add them to Today or send them to a board.',
       extension: 'Browser extension',
       steps: [
         'Extract the extension ZIP file. Go to chrome://extensions or edge://extensions, turn on developer mode and load the unpacked folder containing manifest.json.',
@@ -172,7 +172,7 @@ export const guide = {
       ],
       start: 'Tu primera colección',
       begin:
-        'Crea un proyecto desde el menú «…» y pega varios enlaces, uno por línea. Selecciona las tarjetas y añádelas a «Para hoy» o envíalas a un tablero. Haz clic derecho en una carpeta o tarjeta para ver sus opciones.',
+        'Crea un proyecto en el menú ⋯ a la derecha de «Añadir» y pega los enlaces, uno por línea. Pulsa + junto a «Colecciones inteligentes» en la barra lateral o elige «Nueva colección inteligente» en el mismo menú. Selecciona las tarjetas y añádelas a «Para hoy» o envíalas a un tablero.',
       extension: 'Extensión del navegador',
       steps: [
         'Descomprime el ZIP de la extensión. En chrome://extensions o edge://extensions, activa el modo de desarrollador y carga la carpeta descomprimida que contiene manifest.json.',
@@ -233,7 +233,7 @@ export const guide = {
       ],
       start: 'Sua primeira coleção',
       begin:
-        'Crie um projeto pelo menu “…” e cole vários links, um por linha. Selecione os cartões e adicione-os a “Para hoje” ou envie-os para um quadro. Clique com o botão direito em uma pasta ou cartão para ver as opções.',
+        'Crie um projeto no menu ⋯ à direita de “Adicionar” e cole os links, um por linha. Clique em + ao lado de “Coleções inteligentes” na barra lateral ou escolha “Nova coleção inteligente” no mesmo menu. Selecione os cartões e adicione-os a “Para hoje” ou envie-os para um quadro.',
       extension: 'Extensão do navegador',
       steps: [
         'Descompacte o ZIP da extensão. Em chrome://extensions ou edge://extensions, ative o modo do desenvolvedor e carregue a pasta descompactada que contém manifest.json.',
@@ -294,7 +294,7 @@ export const guide = {
       ],
       start: 'Deine erste Sammlung',
       begin:
-        'Erstelle über das Menü „…“ ein Projekt und füge mehrere Links ein, einen pro Zeile. Wähle die Karten aus und füge sie zu „Heute“ hinzu oder schicke sie auf ein Board. Ein Rechtsklick auf einen Ordner oder eine Karte zeigt die verfügbaren Aktionen.',
+        'Erstelle im Menü ⋯ rechts neben „Hinzufügen“ ein Projekt und füge pro Zeile einen Link ein. Klicke in der Seitenleiste neben „Intelligente Sammlungen“ auf + oder wähle im selben Menü „Neue intelligente Sammlung“. Wähle Karten aus und füge sie zu „Heute“ hinzu oder schicke sie auf ein Board.',
       extension: 'Browsererweiterung',
       steps: [
         'Entpacke die ZIP-Datei der Erweiterung. Aktiviere unter chrome://extensions oder edge://extensions den Entwicklermodus und lade den entpackten Ordner mit der Datei manifest.json.',
@@ -355,7 +355,7 @@ export const guide = {
       ],
       start: 'Votre première collection',
       begin:
-        'Créez un projet depuis le menu « … » et collez plusieurs liens, un par ligne. Sélectionnez les fiches et ajoutez-les à « Aujourd’hui » ou envoyez-les sur un tableau. Un clic droit sur un dossier ou une fiche affiche les actions disponibles.',
+        'Créez un projet dans le menu ⋯ à droite d’« Ajouter » et collez un lien par ligne. Cliquez sur + à côté de « Collections dynamiques » dans la barre latérale ou choisissez « Nouvelle collection dynamique » dans le même menu. Sélectionnez les fiches et ajoutez-les à « Aujourd’hui » ou envoyez-les sur un tableau.',
       extension: 'Extension de navigateur',
       steps: [
         'Décompressez le ZIP de l’extension. Dans chrome://extensions ou edge://extensions, activez le mode développeur et chargez le dossier décompressé qui contient manifest.json.',
@@ -416,7 +416,7 @@ export const guide = {
       ],
       start: '最初のコレクション',
       begin:
-        '「…」メニューからプロジェクトを作成し、リンクを 1 行に 1 件ずつ貼り付けます。カードを選んで「今日の予定」に追加したり、ボードに送ったりできます。フォルダやカードを右クリックすると操作メニューが開きます。',
+        '「追加」の右にある ⋯ メニューからプロジェクトを作成し、リンクを 1 行に 1 件ずつ貼り付けます。左側の「スマートコレクション」の横の + を押すか、同じメニューで「スマートコレクションを作成」を選びます。カードを選んで「今日の予定」に追加したり、ボードに送ったりできます。',
       extension: 'ブラウザ拡張機能',
       steps: [
         '拡張機能の ZIP を展開します。chrome://extensions または edge://extensions でデベロッパーモードを有効にし、展開先で manifest.json を含むフォルダを読み込みます。',
@@ -477,7 +477,7 @@ export const guide = {
       ],
       start: '收集第一组资料',
       begin:
-        '通过“…”菜单创建项目，粘贴多个链接，每行一个。选中卡片，把它们加入“今日计划”或发送到白板。右键点击文件夹或卡片可查看操作菜单。',
+        '在“添加”右侧的 ⋯ 菜单中新建项目，粘贴链接，每行一个。点击左侧栏“智能合集”旁的 +，也可以在同一菜单中选择“新建智能合集”。选中卡片后，可将它们加入“今日计划”或发送到白板。',
       extension: '浏览器扩展',
       steps: [
         '解压扩展程序的 ZIP 文件。打开 chrome://extensions 或 edge://extensions，启用开发者模式，加载解压后包含 manifest.json 的文件夹。',
