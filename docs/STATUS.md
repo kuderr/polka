@@ -121,6 +121,8 @@ The production frontend and embedded Rust server were built locally on macOS arm
 
 The same browsers passed board gesture, image, placement and synchronization tests. One parallel WebKit placement run failed the card text scroll assertion. The isolated rerun passed. This prototype did not exercise native drag and drop, the operating system clipboard or an installed desktop build. The native checks below predate editable reference boards.
 
+The branch with PDF and video covers passed 244 core checks. In Chromium, WebKit and Firefox the [moving card check](../tests/file-posters.mjs) samples the rendered first page at the pointer while dragging and again after canceling. The card returns to its original position without changing the saved scene. All three engines also passed the placement, selection and editable panel checks together.
+
 ## Reference window in development
 
 The [desktop reference window](REFERENCE.md) passed the production frontend, server and desktop builds on macOS arm64. An isolated Tauri probe used a real WKWebView with activation disabled and no visible pixels. The same native window survived an early hide and reveal, a resize and move, switching from an item to a board, browsing a member, native close and reopening. The probe checked the floating window level, frame and native alpha value while ordered out. Shutting down the panel left a separate capture placeholder open.

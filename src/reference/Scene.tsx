@@ -23,7 +23,6 @@ import {
 import { Button } from '@/components/ui/button'
 import { explain, type Api } from '../api'
 import { cachedPoster, filePoster, posterBudget, requestPoster } from '../posters'
-import type { ReferenceCovers } from '../board/picture'
 import { anchorAt } from '../board/anchorPreview'
 import type { BoardFile } from '../board/document'
 import type { ReferenceCovers } from '../board/picture'
