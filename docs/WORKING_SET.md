@@ -1,10 +1,10 @@
 # Review the combined workflow
 
-This is a local integration of the ten feature drafts tracked in [PR #6](https://github.com/kuderr/polka/pull/6) and [shortcut settings #30](https://github.com/kuderr/polka/pull/30). [Full screen #32](https://github.com/kuderr/polka/pull/32) builds on [the single card #22](https://github.com/kuderr/polka/pull/22). Its baseline is `1e64aa8`. Review the original branches separately. Their diffs overlap. This checkout also contains the resolutions and end-to-end tests. [The website draft #31](https://github.com/kuderr/polka/pull/31) remains separate and labels the new features as a preview. None of these changes has shipped.
+[The workflow plan](https://github.com/kuderr/polka/pull/6) brings together ten library improvements, [shortcut settings](https://github.com/kuderr/polka/pull/30) and [full-screen cards](https://github.com/kuderr/polka/pull/32). This guide covers how they work together and how to verify the result in a temporary library. The [site](https://github.com/kuderr/polka/pull/31) has its own checks and publication schedule.
 
 ## Try it with disposable data
 
-Use [the development prerequisites](../README.md) and a Playwright Chromium installation. Run these commands from this worktree. On a prepared checkout with an up-to-date server, only the last command is needed. The server embeds the built client, so rebuild it after UI changes.
+Use [the development prerequisites](../README.md) and a Playwright Chromium installation. Run these commands from the repository root. On a prepared checkout with an up-to-date server, only the last command is needed. The server embeds the built client, so rebuild it after UI changes.
 
 ```sh
 npm ci

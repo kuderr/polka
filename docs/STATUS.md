@@ -6,11 +6,11 @@ The [card reader](PREVIEW.md#work-on-one-card-in-full-screen) built with the pro
 
 Chromium with a reserved scrollbar gutter reproduced a 5.5 CSS pixel offset on macOS. The card and reader now anchor to the viewport origin. The regression keeps classic scrollbars in Chromium and checks all four bounds when entering, moving between materials and using the in-window fallback. The same geometry checks passed in Firefox and WebKit. A separate narrow-window regression caught the same offset before entering full screen. Matching the horizontal center to the viewport width fixed it. With an isolated library, 48 combined UI checks across three engines, eight languages and two widths (320 and 1280 CSS pixels) verified localized labels, the two view controls, the details preference and unchanged note text. The wider layout also checked hover hints.
 
-The isolated macOS arm64 desktop build passed 299 library and 18 desktop tests, with two library and one desktop test ignored. This checks compilation and the Rust suites. Actual full-screen transitions for the card with the native window manager require an active desktop.
+The isolated macOS arm64 desktop build passed 299 library and 18 desktop tests, with two library and one desktop test ignored. An isolated macOS build also received Z and Escape in a focused native window. AppKit reported both full-screen transitions. The same card stayed open and the window dimensions and focus returned.
 
-## Local combined review
+## Combined workflow
 
-The development entries below describe individual branches. The [combined review](WORKING_SET.md) reconciles the ten feature drafts, [shortcut settings](https://github.com/kuderr/polka/pull/30) and [full-screen cards](https://github.com/kuderr/polka/pull/32). It includes a disposable demo, the cross-feature tests, integration decisions and remaining checks. The [website draft](https://github.com/kuderr/polka/pull/31) uses the combined UI for its examples. The release history starts at 1.6.0 below.
+The development entries below describe individual branches. The [combined review](WORKING_SET.md) covers the ten library changes, [shortcut settings](https://github.com/kuderr/polka/pull/30) and [full-screen cards](https://github.com/kuderr/polka/pull/32). It includes a disposable demo, the cross-feature tests, integration decisions and remaining checks. The [website](https://github.com/kuderr/polka/pull/31) uses the combined UI for its examples. The release history starts at 1.6.0 below.
 
 ## Search scope in development
 
