@@ -3038,6 +3038,7 @@ dependencies = [
  "axum",
  "base64 0.22.1",
  "core-foundation",
+ "core-graphics",
  "directories",
  "fs2",
  "futures-util",

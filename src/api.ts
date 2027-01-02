@@ -1,6 +1,6 @@
 import { tr, translatedError } from './i18n.ts'
 import { invoke, isTauri } from '@tauri-apps/api/core'
-import { standardReference, toGlobal, type GlobalId } from './shortcuts'
+import type { GlobalId } from './shortcuts'
 import type { Destination, Item, Library, Outcome } from './model'
 import { webURL } from './model'
 import { shareApi, shareError } from './share/api'
@@ -413,10 +413,10 @@ export function registerKeys(changes: Partial<GlobalKeys>, save?: () => void) {
     const wanted = new Set(Object.values(next).filter(Boolean))
     async function add(key: string, owner: GlobalKeys) {
       const action = owner.reference === key ? 'reference' : 'quick'
-      // The macOS plugin accepts shared hotkeys. Check the suggested chord
-      // before registration. isRegistered() only reports Polka's own keys.
-      if (action === 'reference' && key === toGlobal(standardReference) && /Mac/.test(navigator.platform)) {
-        const status = await invoke('reference_shortcut').catch(() => undefined)
+      // macOS allows shared registrations. Check the actual chord, including
+      // a replacement or a saved choice, before relying on the plugin.
+      if (action === 'reference' && /Mac/.test(navigator.platform)) {
+        const status = await invoke('reference_shortcut', { key }).catch(() => undefined)
         if (status === 'system' || status === 'occupied') throw new RegistrationError(action, status)
         if (status !== 'available') throw new RegistrationError(action, 'unchecked')
       }

@@ -25,7 +25,7 @@ While Polka is running, press `⌥⇧R` on a Mac or `Alt+Shift+R` on Windows or 
 
 If assignment fails, the shortcut stays **Unassigned**. Click the warning to open **Settings → Shortcuts → From any app**. The **Reference window** row shows why assignment failed. Use the circular arrow to retry, or select the row and press another combination. Press `Backspace` while recording to disable the shortcut. If a replacement is rejected, the working key stays active. The main menu and tray still work without a shortcut.
 
-Polka checks for conflicts with its own commands, including Quick capture. On macOS, before trying `⌥⇧R`, it checks enabled system shortcuts and briefly requests an exclusive Carbon registration. It releases that registration immediately, before asking for the regular shortcut. This can detect an existing Carbon registration, but cannot detect every app’s private key handlers or prevent a later conflict. Other combinations and platforms rely on the system registration result. Only confirmed shortcuts appear as active.
+Polka checks for conflicts with its own commands, including Quick capture. On macOS, each time Polka registers the reference shortcut it checks enabled system shortcuts and briefly requests an exclusive Carbon registration. This applies to the default, a saved shortcut, a manual replacement and a retry. The probe is released immediately before normal registration. This detects an existing Carbon registration, but cannot detect every app’s private key handlers or prevent a later conflict. Windows and Linux use the system registration result. Only confirmed shortcuts appear as active.
 
 ## Data and agent access
 

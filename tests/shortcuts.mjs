@@ -269,7 +269,7 @@ try {
       const params = new URLSearchParams(location.search)
       if (params.has('platform'))
         Object.defineProperty(navigator, 'platform', { value: params.get('platform') })
-      window.checks = 0
+      window.checks = []
       window.availability = params.get('availability') || 'available'
       window.attempts = []
       window.blocked = params.get('blocked')
@@ -287,7 +287,7 @@ try {
           if (command === 'quick') return ++window.quickCount
           if (command === 'reference') return ++window.referenceCount
           if (command === 'reference_shortcut') {
-            ++window.checks
+            window.checks.push(args?.key)
             if (window.availability === 'error') throw Error('Could not inspect keys')
             return window.availability
           }
@@ -502,7 +502,7 @@ try {
   ]) {
     await startDesktop({ availability })
     await conflict(reason)
-    assert.deepEqual(await host.evaluate(() => [window.checks, window.attempts]), [1, [standard]])
+    assert.deepEqual(await host.evaluate(() => [window.checks, window.attempts]), [[reference], [standard]])
     assert.equal(await host.evaluate(() => localStorage.getItem('polka.referenceKey')), null)
     await host.evaluate((key) => window.trigger(key), standard)
     assert.equal(await host.evaluate(() => window.quickCount), 1)
@@ -530,20 +530,34 @@ try {
   await startDesktop({}, { 'polka.shortcuts': JSON.stringify({ search: 'Alt+Shift+KeyR' }) })
   await conflict(/уже используется в Polka/)
   assert.match(await row('reference', host).getByRole('alert').textContent(), /Найти/)
-  assert.deepEqual(await host.evaluate(() => [window.checks, window.attempts]), [0, [standard]])
+  assert.deepEqual(await host.evaluate(() => [window.checks, window.attempts]), [[], [standard]])
   await startDesktop({}, { 'polka.shortcut': reference })
   await conflict(/уже используется в Polka/)
   assert.match(await row('reference', host).getByRole('alert').textContent(), /Быстрый ввод/)
-  assert.deepEqual(await host.evaluate(() => [window.checks, window.attempts]), [0, [reference]])
+  assert.deepEqual(await host.evaluate(() => [window.checks, window.attempts]), [[], [reference]])
   await startDesktop({ blocked: reference })
   await conflict(/Система не разрешила/)
-  assert.deepEqual(await host.evaluate(() => [window.checks, window.attempts]), [1, [standard, reference]])
+  assert.deepEqual(await host.evaluate(() => [window.checks, window.attempts]), [
+    [reference],
+    [standard, reference],
+  ])
   await set('reference', 'Alt+Shift+u', host)
   await host.waitForFunction(() => window.registered().includes('Alt+Shift+U'))
   await row('reference', host).getByRole('alert').waitFor({ state: 'hidden' })
   await host.evaluate(() => {
     window.availability = 'occupied'
   })
+  // A shared registration can succeed without delivering any events on macOS.
+  // Check a replacement first and keep the last working binding on refusal.
+  await set('reference', 'Alt+Shift+y', host)
+  await row('reference', host)
+    .getByRole('alert')
+    .getByText(/занято другой программой/)
+    .waitFor()
+  assert.deepEqual(await host.evaluate(() => window.checks), [reference, 'Alt+Shift+U', 'Alt+Shift+Y'])
+  assert.deepEqual(await host.evaluate(() => window.attempts), [standard, reference, 'Alt+Shift+U'])
+  assert.equal(await host.evaluate(() => localStorage.getItem('polka.referenceKey')), 'Alt+Shift+U')
+  assert.equal(await row('reference', host).locator('kbd').textContent(), '⌥ + Shift + U')
   await button('Сбросить все', host).click()
   await button('Сбросить', host).click()
   await row('reference', host)
@@ -552,6 +566,10 @@ try {
     .waitFor()
   assert.equal(await row('reference', host).locator('kbd').textContent(), '⌥ + Shift + U')
   assert.deepEqual(await host.evaluate(() => window.registered()), [standard, 'Alt+Shift+U'])
+  await startDesktop({ availability: 'system' }, { 'polka.referenceKey': 'Alt+Shift+U' })
+  await conflict(/занято в настройках macOS/)
+  assert.deepEqual(await host.evaluate(() => [window.checks, window.attempts]), [['Alt+Shift+U'], [standard]])
+  assert.equal(await host.evaluate(() => localStorage.getItem('polka.referenceKey')), 'Alt+Shift+U')
   await startDesktop({ blocked: 'Alt+Shift+U' }, { 'polka.referenceKey': 'Alt+Shift+U' })
   await conflict(/Система не разрешила/)
   assert.equal(await host.evaluate(() => localStorage.getItem('polka.referenceKey')), 'Alt+Shift+U')
@@ -562,12 +580,12 @@ try {
   await host.keyboard.press('Meta+,')
   await button('Горячие клавиши', host).click()
   await row('reference', host).locator('button:not(:disabled)').first().waitFor()
-  assert.deepEqual(await host.evaluate(() => [window.checks, window.attempts]), [0, [standard]])
+  assert.deepEqual(await host.evaluate(() => [window.checks, window.attempts]), [[], [standard]])
   assert.equal(await row('reference', host).getByRole('alert').count(), 0)
   await startDesktop({ platform: 'Win32', availability: 'error' })
   await host.waitForFunction(() => window.registered().length === 2)
   assert.deepEqual(await host.evaluate(() => [window.checks, window.registered()]), [
-    0,
+    [],
     [standard, reference],
   ])
   // The OS can refuse a rollback if the previous key was taken while
