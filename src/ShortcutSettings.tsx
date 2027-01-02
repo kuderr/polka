@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { native } from './api'
 import { globalWarning } from './globalKeys'
 import { cmdKey, prettyKey } from './model'
+import { viewNames } from './shelf'
 import type { Store } from './useLibrary'
 import {
   actions,
@@ -54,10 +55,7 @@ export function ShortcutSettings({ s }: { s: Store }) {
     search: tr('Найти'),
     sidebar: tr('Панель проектов'),
     settings: tr('Настройки'),
-    grid: tr('Полка'),
-    list: tr('Список'),
-    board: tr('Доска'),
-    gallery: tr('Галерея'),
+    ...viewNames,
     inbox: tr('Входящие'),
     nextItem: tr('Следующий материал'),
     previousItem: tr('Предыдущий материал'),

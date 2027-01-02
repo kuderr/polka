@@ -2,17 +2,20 @@ import { useSyncExternalStore } from 'react'
 import extension from '../extension/manifest.json' with { type: 'json' }
 import { isTauri } from '@tauri-apps/api/core'
 import { isEditable } from './model.ts'
+import { shelfViews } from './shelf.ts'
 
 // Store physical key codes. Switching between keyboard layouts must not move a shortcut.
 export function defaults(desktop: boolean) {
+  const views = { grid: 'Shift+KeyG', gallery: 'Shift+KeyI', list: 'Shift+KeyL', board: 'Shift+KeyB' }
+  if (desktop) {
+    for (const [index, mode] of shelfViews.entries()) views[mode] = 'Alt+Digit' + (index + 1)
+  }
   return {
     add: desktop ? 'Mod+KeyN' : 'Shift+KeyN',
     search: 'Mod+KeyK',
     sidebar: 'Mod+KeyB',
     settings: 'Mod+Comma',
-    grid: desktop ? 'Alt+Digit1' : 'Shift+KeyG',
-    list: desktop ? 'Alt+Digit2' : 'Shift+KeyL',
-    board: desktop ? 'Alt+Digit3' : 'Shift+KeyB',
+    ...views,
     save: 'Mod+Enter',
     selectAll: 'Mod+KeyA',
     markdown: 'Shift+KeyM',
@@ -35,7 +38,6 @@ export function defaults(desktop: boolean) {
     zoomIn: 'Equal',
     zoomOut: 'Minus',
     resetZoom: 'Digit0',
-    gallery: desktop ? 'Alt+Digit4' : 'Shift+KeyI',
     inbox: 'Shift+KeyU',
     nextItem: 'KeyJ',
     previousItem: 'KeyK',
@@ -78,7 +80,7 @@ const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator
 export const standard = defaults(desktop)
 export const actions = Object.keys(standard) as Shortcut[]
 export const shortcutGroups = {
-  navigation: ['add', 'newTab', 'search', 'sidebar', 'settings', 'inbox', 'grid', 'list', 'board', 'gallery'],
+  navigation: ['add', 'newTab', 'search', 'sidebar', 'settings', 'inbox', ...shelfViews],
   shelf: ['openItem', 'shelfSelect', 'nextItem', 'previousItem', 'shelfMove', 'shelfToday'],
   card: ['zenCard', 'editCard', 'save'],
   shared: ['tags', 'markdown', 'markDone', 'selectAll', 'remove', 'undo', 'redo'],

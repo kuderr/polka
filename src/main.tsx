@@ -43,7 +43,7 @@ import { TabActions, TabPicker, TabStrip } from './tabs/PlaceTabs'
 import { useTabCommands } from './tabs/commands'
 import { useShelf } from './useShelf'
 import { focusedCard, useShelfKeys } from './useShelfKeys'
-import { type ShelfView } from './shelf'
+import { shelfViews, viewNames } from './shelf'
 import { dragKind } from './drag'
 import { ShelfOptions } from './ShelfOptions'
 import { CollectionMenu, CollectionSummary, collectionActions, newCollectionAction } from './Collections'
@@ -838,10 +838,10 @@ function App({ initial }: { initial?: Startup }) {
                   {shelf.canGroupFolders && <FolderViewMenu shelf={shelf} />}
                   {!onBoard && !!lib.items.length && <ShelfOptions s={s} shelf={shelf} show={show} />}
                   <div className="view-toggle" role="group" aria-label={tr('Вид материалов')}>
-                    {(['grid', 'gallery', 'list', 'board'] as ShelfView[])
+                    {shelfViews
                       .filter((mode) => mode !== 'board' || shelf.canBoard)
-                      .map((mode, i) => {
-                        const title = [tr('Полка'), tr('Галерея'), tr('Список'), tr('Доска')][i]
+                      .map((mode) => {
+                        const title = viewNames[mode]
                         return (
                           <Hint key={mode} label={withShortcut(title, mode)}>
                             <button

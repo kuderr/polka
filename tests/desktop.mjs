@@ -250,7 +250,7 @@ try {
     await tabs.waitFor({ state: 'hidden' })
     await b('Освещение с Lumen').waitFor()
     console.log('NATIVE TABS PASS · picker, Ctrl+1, Ctrl+9, modal precedence, close and restore')
-    await main.keyboard.press('Alt+3')
+    await main.keyboard.press('Alt+4')
     await b('Разложить 6 карточек').click()
     await main.waitForFunction(() => document.querySelectorAll('.node-card').length === 6)
     await main.waitForFunction(() => {
@@ -363,7 +363,7 @@ try {
     assert.equal(path.resolve(polka.env.POLKA_DATA), launch.profile)
     assert.equal(polka.command.toLowerCase(), launch.command.toLowerCase())
     console.log(
-      'BOARD PASS · Windows WebView2, Alt+3, six live cards, Alt+1, Ctrl+B, Ctrl+, and MCP configuration'
+      'BOARD PASS · Windows WebView2, Alt+4, six live cards, Alt+1, Ctrl+B, Ctrl+, and MCP configuration'
     )
     await main.getByRole('dialog').getByRole('button', { name: 'Библиотека', exact: true }).click()
     await b('Открыть сайт').waitFor()

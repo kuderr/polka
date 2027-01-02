@@ -119,6 +119,8 @@ Mixed-scale monitor recovery used simulated work areas. The [Windows WebView2 sc
 
 ## Folder and board tabs · development build
 
+The [view shortcut check](../tests/shortcuts.mjs) presses Alt or Option with 1 through 4 in order. It reads the pressed button’s position from the rendered toolbar and checks the content for Shelf, Gallery, List and Board. The [binding tests](../tests/shortcut-registry.test.mjs) also cover custom number assignments.
+
 Chromium, Firefox and WebKit passed the [numbered tab checks](../tests/shortcuts.mjs) with an isolated desktop bridge. They covered switching from a search, remembering its query, respecting custom bindings and leaving text input, composition, dialogs and shortcut recording alone. The [web tests](../tests/place-tabs.mjs) verified that the browser keeps its tab shortcuts. Chromium also checked 11 open tabs and the navigation hints at 320 pixels in all eight languages. These checks simulated desktop key events. Running the new [Windows WebView2 scenario](../tests/desktop.mjs) and testing OS key delivery on physical desktops remain separate checks.
 
 The [tab workflow](TABS.md) was checked on macOS arm64 with disposable profiles. Chromium, Firefox and WebKit passed the picker, keyboard, touch, search, selection, scroll, camera, Focus, board links, undo, delayed requests, save failure, stale targets and access changes. An MCP client at `read` alternated between a folder search and a board without changing the library revision or window focus. The client also checked a removed board and revoked access.

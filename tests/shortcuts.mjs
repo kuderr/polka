@@ -415,15 +415,30 @@ try {
     button(name, host.locator('.view-toggle')).and(host.locator('[aria-pressed=true]')).waitFor()
   await host.waitForFunction(() => window.tabKeys?.[0] && window.tabMenu)
   assert.ok(await key('Digit1'))
-  for (const [digit, name] of [
-    [2, 'Список'],
-    [4, 'Галерея'],
-    [3, 'Доска'],
-    [1, 'Полка'],
+  // Start off the first view, then verify both the visible button position
+  // and the content it opens. The DOM order alone cannot detect CSS reordering.
+  assert.ok(!(await view(3)))
+  await selectedView('Список')
+  for (const [digit, name, content] of [
+    [1, 'Полка', '.mat-grid'],
+    [2, 'Галерея', '.mat-gallery'],
+    [3, 'Список', '.mat-list'],
+    [4, 'Доска', '.board-frame'],
   ]) {
-    assert.ok(!(await view(digit)))
+    await host.keyboard.press('Alt+' + digit)
     await selectedView(name)
+    await host.locator(content).first().waitFor()
+    const position = await host
+      .locator('.view-toggle button:visible')
+      .evaluateAll((buttons) =>
+        buttons
+          .sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left)
+          .findIndex((button) => button.getAttribute('aria-pressed') === 'true')
+      )
+    assert.equal(position + 1, digit, name)
   }
+  await host.keyboard.press('Alt+1')
+  await selectedView('Полка')
   assert.ok(await key('KeyT', { isComposing: true }))
   assert.ok(await key('KeyT', { repeat: true }))
   assert.equal(await picker.count(), 0)

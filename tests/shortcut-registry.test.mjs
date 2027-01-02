@@ -196,9 +196,10 @@ test('Window tab commands respect IME, existing native bindings and browser rese
 test('Desktop digits address tabs by physical position, leaving Alt for views', () => {
   const keys = defaults(true)
   assert.deepEqual(
-    [keys.grid, keys.list, keys.board, keys.gallery],
+    [keys.grid, keys.gallery, keys.list, keys.board],
     ['Alt+Digit1', 'Alt+Digit2', 'Alt+Digit3', 'Alt+Digit4']
   )
+  assert.deepEqual(shortcutGroups.navigation.slice(-4), ['grid', 'gallery', 'list', 'board'])
   assert.deepEqual(tabNumbers(keys), [1, 2, 3, 4, 5, 6, 7, 8, 9])
   assert.equal(tabIndex(8, 12), 7)
   assert.equal(tabIndex(9, 12), 11)
@@ -229,14 +230,16 @@ test('Desktop digits address tabs by physical position, leaving Alt for views', 
 })
 
 test('Explicit bindings keep priority over both tab and view defaults', () => {
-  const old = { grid: 'Mod+Digit2', list: '', nextItem: 'Mod+Digit9', search: 'Alt+Digit3' }
+  const old = { grid: 'Mod+Digit2', list: '', nextItem: 'Mod+Digit9', search: 'Alt+Digit4' }
   const keys = decodeBindings(JSON.stringify(old), true)
   assert.deepEqual(keys, { ...defaults(true), ...old, board: '' })
   assert.deepEqual(tabNumbers(keys), [1, 3, 4, 5, 6, 7, 8])
   assert.equal(bindingIssue('grid', keys.grid, keys, '', true), undefined)
   assert.deepEqual(bindingIssue('search', 'Mod+Digit2', keys, '', true), { issue: 'conflict', other: 'grid' })
   assert.equal(bindingIssue('grid', 'Mod+Digit3', keys, '', true)?.issue, 'tab')
-  assert.equal(bindingIssue('board', 'Alt+Digit3', keys, '', true)?.other, 'search')
+  assert.equal(bindingIssue('board', 'Alt+Digit4', keys, '', true)?.other, 'search')
+  const custom = { gallery: 'Alt+Digit4', list: 'Alt+Digit2', board: 'Alt+Digit3' }
+  assert.deepEqual(decodeBindings(JSON.stringify(custom), true), { ...defaults(true), ...custom })
 })
 
 test('The fixed details hint respects earlier card commands assigned to I', () => {
