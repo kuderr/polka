@@ -123,7 +123,9 @@ Browsers usually reserve `Ctrl+N` and `Ctrl+number`. The following defaults work
 | Undo the last move to or from Trash | `Ctrl+Z` before the next library change |
 | Close a panel or clear the selection | `Esc` |
 
-**Change a shortcut.** Open **… → Settings → Shortcuts**. Click an action and press the new keys. On a touchscreen, choose the keys from the list. `Esc` cancels recording and `Backspace` clears the shortcut. If the combination is taken, the previous shortcut stays active. The desktop app and browser remember their shortcuts separately.
+**Change a shortcut.** Open **… → Settings → Shortcuts**. Desktop shortcuts that work in any app are always visible. Expand a group with a click, `Enter` or `Space`. Choose an action and press the new keys. On a touchscreen, choose the keys from the list. `Esc` cancels recording and `Backspace` clears the shortcut. If the combination is taken, the previous shortcut stays active. The desktop app and browser remember their shortcuts separately.
+
+**Using the shelf.** When a card has focus, `Enter` opens it and `Space` toggles its selection. The extra letter keys (`I` and `X` by default) can be changed or switched off independently. Moving a card to a folder and changing its order on the shelf are separate actions.
 
 **Restore a shortcut.** Click the circular arrow next to a changed action. For **Quick capture**, choose **Default** or **Off**. To restore every default, choose **Reset all → Reset**. Change [extension shortcuts](#chrome-and-edge-extension) in your browser.
 

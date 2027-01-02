@@ -1,6 +1,6 @@
 import { tr } from './i18n.ts'
 import { useEffect, useRef, useState } from 'react'
-import { RotateCcw, Check } from 'lucide-react'
+import { RotateCcw, Check, ChevronRight } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -49,7 +49,7 @@ export function ShortcutSettings({ s }: { s: Store }) {
     previousItem: tr('Предыдущий материал'),
     openItem: tr('Открыть карточку'),
     shelfSelect: tr('Выбрать карточку'),
-    shelfMove: tr('Переместить'),
+    shelfMove: tr('Переместить в папку'),
     shelfToday: tr('На сегодня'),
     editCard: tr('Изменить материал'),
     markDone: tr('Отметить готовность в плане или на доске'),
@@ -86,11 +86,23 @@ export function ShortcutSettings({ s }: { s: Store }) {
   }
   const headings: Record<keyof typeof shortcutGroups, string> = {
     navigation: tr('Навигация'),
-    browsing: tr('Полка и план'),
-    shelf: tr('Полка'),
+    shelf: tr('Полка и план'),
     card: tr('Карточка'),
-    shared: tr('Основные'),
+    shared: tr('Общие команды'),
     board: tr('Доска'),
+  }
+  const fixed: Partial<Record<keyof typeof shortcutGroups, string[][]>> = {
+    navigation: [[tr('Вернуться'), 'Esc']],
+    shelf: [
+      [tr('Вставить на полку'), cmdKey() + ' + V'],
+      [tr('Выбрать несколько карточек'), cmdKey() + ' ' + tr('+ клик')],
+      [tr('Выделить диапазон'), tr('Shift + клик')],
+      [tr('Изменить порядок карточек'), displayKeys('Alt') + ' + ← → ↑ ↓'],
+    ],
+    board: [
+      [tr('Выделить рамкой'), tr('Shift + мышь')],
+      [tr('Панорама'), tr('Пробел + мышь')],
+    ],
   }
   const errors: Record<BindingIssue, string> = {
     unsupported: tr('Выбери другую клавишу'),
@@ -266,7 +278,7 @@ export function ShortcutSettings({ s }: { s: Store }) {
           ))}
       </div>
       {native && (
-        <section>
+        <section className="shortcut-global">
           <h3>{tr('Из любого приложения')}</h3>
           {row('quick')}
           <div className="key-presets" role="group" aria-label={tr('Быстрый ввод')}>
@@ -286,37 +298,30 @@ export function ShortcutSettings({ s }: { s: Store }) {
           {s.hotkeyError && <p className="shortcut-error">{s.hotkeyError}</p>}
         </section>
       )}
-      {(Object.keys(shortcutGroups) as (keyof typeof shortcutGroups)[]).map((group) => (
-        <section key={group} data-shortcut-group={group}>
-          <h3>{headings[group]}</h3>
-          <div className="shortcut-list">{shortcutGroups[group].map(row)}</div>
-        </section>
-      ))}
-      <section>
-        <h3>{tr('Другие действия')}</h3>
-        <dl className="keys shortcut-static">
-          {[
-            [tr('Вставить на полку'), cmdKey() + ' + V'],
-            [tr('Выбрать несколько карточек'), cmdKey() + ' ' + tr('+ клик')],
-            [tr('Выделить диапазон'), tr('Shift + клик')],
-            [tr('Переместить карточку'), 'Alt + ← → ↑ ↓'],
-            [tr('Выделить рамкой'), tr('Shift + мышь')],
-            [tr('Панорама'), tr('Пробел + мышь')],
-            [tr('Вернуться'), 'Esc'],
-          ].map(([label, hint]) => (
-            <div key={label}>
-              <dt>{label}</dt>
-              <dd>
-                <kbd>{hint}</kbd>
-              </dd>
-            </div>
-          ))}
-        </dl>
-      </section>
-      <section>
-        <h3>{tr('Расширение')}</h3>
-        <ExtensionShortcuts />
-      </section>
+      <div className="shortcut-groups">
+        {(Object.keys(shortcutGroups) as (keyof typeof shortcutGroups)[]).map((group) => (
+          <details key={group} data-shortcut-group={group}>
+            <summary>
+              <ChevronRight />
+              {headings[group]}
+            </summary>
+            {group === 'shelf' && (
+              <p className="muted">
+                {tr('Когда карточка в фокусе, её также можно открыть по Enter и выделить пробелом.')}
+              </p>
+            )}
+            <div className="shortcut-list">{shortcutGroups[group].map(row)}</div>
+            {fixed[group] && <FixedShortcuts rows={fixed[group]} />}
+          </details>
+        ))}
+        <details data-shortcut-group="extension">
+          <summary>
+            <ChevronRight />
+            {tr('Расширение браузера')}
+          </summary>
+          <ExtensionShortcuts />
+        </details>
+      </div>
     </>
   )
 }
@@ -373,11 +378,26 @@ function TouchKeys({ set }: { set: (value: string) => void }) {
   )
 }
 
+function FixedShortcuts({ rows }: { rows: string[][] }) {
+  return (
+    <dl className="keys shortcut-static">
+      {rows.map(([label, hint]) => (
+        <div key={label}>
+          <dt>{label}</dt>
+          <dd>
+            <kbd>{hint}</kbd>
+          </dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
 export function ExtensionShortcuts() {
   return (
     <>
-      <dl className="keys shortcut-static">
-        {[
+      <FixedShortcuts
+        rows={[
           [
             tr('Сохранить страницу или выделенные вкладки'),
             prettyKey(extensionCommands._execute_action.suggested_key.default),
@@ -388,15 +408,8 @@ export function ExtensionShortcuts() {
           ],
           [tr('Сохранить со снимком'), prettyKey(extensionCommands.saveScreenshot.suggested_key.default)],
           [tr('Видео с текущей секунды'), prettyKey(extensionCommands.saveTimestamp.suggested_key.default)],
-        ].map(([label, hint]) => (
-          <div key={label}>
-            <dt>{label}</dt>
-            <dd>
-              <kbd>{hint}</kbd>
-            </dd>
-          </div>
-        ))}
-      </dl>
+        ]}
+      />
       <p className="muted">
         {tr('Здесь показаны стандартные сочетания. Изменить их можно в настройках расширений браузера.')}
       </p>

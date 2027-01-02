@@ -1,5 +1,11 @@
 # Polka verification
 
+## Shortcut settings in development
+
+The production frontend and standalone server passed with isolated libraries on macOS arm64. Chromium, Firefox and WebKit covered disclosure by keyboard and touch, opening two groups, changing and disabling shortcuts, conflicts, reset, persistence, keyboard layouts, IME input and a simulated native bridge. In the desktop simulation each of the 48 bindings remained available. Layout checks covered all eight interface languages at nine widths from 320 to 1,280 px in each engine.
+
+All 194 core tests and the documentation check passed. Chromium also covered the shelf, language changes and focus during dialog transitions. System registration and physical touch devices were outside the scope of these settings checks. These preferences stay in the local client. They do not change library data or require a new MCP operation.
+
 ## Polka 1.6.0
 
 The macOS arm64 checks used disposable libraries and test profiles. The production frontend, server and desktop builds passed. The test run covered 194 JavaScript tests, 290 Rust library tests, 12 desktop tests, and a separate Git round trip for unpacked exports. Both Clippy targets passed. The desktop suite leaves the public installer download check to release verification.

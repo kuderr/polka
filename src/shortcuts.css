@@ -14,8 +14,66 @@
 .shortcut-confirm span {
   margin-right: auto;
 }
+.preferences .settings-page section.shortcut-global {
+  border: 0;
+  padding: 0;
+}
+.shortcut-groups {
+  margin: 0 -7px;
+  padding-inline: 7px;
+}
+.settings .shortcut-groups details {
+  border-top: 1px solid var(--border);
+  margin: 0;
+}
+.shortcut-groups details[open] {
+  padding-bottom: 14px;
+}
+.shortcut-groups summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 45px;
+  color: var(--foreground);
+  font-size: 14px;
+  font-weight: 550;
+  letter-spacing: -0.014em;
+  padding: 8px 7px;
+  margin: 0 -7px;
+  border-radius: 8px;
+}
+.shortcut-groups summary::-webkit-details-marker {
+  display: none;
+}
+.shortcut-groups summary svg {
+  color: var(--muted-foreground);
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+.shortcut-groups [open] summary svg {
+  transform: rotate(90deg);
+}
+.shortcut-groups summary:hover {
+  background: var(--settings-panel);
+}
+.shortcut-groups summary:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
 .shortcut-list {
-  margin: -5px -7px;
+  margin: 0 -7px 0 16px;
+}
+.shortcut-groups .shortcut-static,
+.shortcut-groups .muted {
+  margin: 5px 0 9px 23px;
+}
+.shortcut-list + .shortcut-static {
+  margin-top: 9px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
 }
 .shortcut-line {
   display: flex;

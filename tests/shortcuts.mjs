@@ -32,8 +32,11 @@ const dialog = page.getByRole('dialog')
 const button = (name, root = dialog) => root.getByRole('button', { name, exact: true })
 const row = (id, root = dialog) => root.locator('[data-shortcut="' + id + '"]')
 const press = (s) => page.keyboard.press(s)
+const group = (name, root = dialog) => root.locator('[data-shortcut-group="' + name + '"] > summary')
 const record = async (id, p = page) => {
   const item = row(id, p)
+  const folded = p.locator('details:not([open]):has([data-shortcut="' + id + '"]) > summary')
+  if (await folded.count()) await folded.click()
   await item.locator('.shortcut-record').click()
   await item.locator('[aria-pressed=true]').first().waitFor()
 }
@@ -45,7 +48,7 @@ const set = async (id, stroke, p = page) => {
 const settings = async () => {
   await press('ControlOrMeta+,')
   await button('Горячие клавиши').click()
-  await row('search').waitFor()
+  await group('navigation').waitFor()
 }
 const close = async () => {
   await press('Escape')
@@ -57,7 +60,7 @@ const fits = async () => {
     [
       document.documentElement,
       ...document.querySelectorAll(
-        '.settings,.settings-page,.shortcut-item,.shortcut-record,.shortcut-line,.shortcut-record kbd,.shortcut-touch,.shortcut-static div'
+        '.settings,.settings-page,.shortcut-groups summary,.shortcut-item,.shortcut-record,.shortcut-line,.shortcut-record kbd,.shortcut-touch,.shortcut-static div'
       ),
     ]
       .filter((el) => el.scrollWidth > el.clientWidth + 1)
@@ -79,6 +82,24 @@ try {
   await settings()
   await fits()
   await shot('desktop')
+  assert.equal(await dialog.locator('.shortcut-record:visible').count(), 0)
+  const groups = dialog.locator('.shortcut-groups details')
+  assert.deepEqual(await groups.evaluateAll((nodes) => nodes.map((n) => n.dataset.shortcutGroup)), [
+    'navigation',
+    'shelf',
+    'card',
+    'shared',
+    'board',
+    'extension',
+  ])
+  await group('navigation').press('Enter')
+  await row('search').waitFor()
+  await group('board').press('Space')
+  await row('note').waitFor()
+  assert.equal(await groups.and(page.locator('[open]')).count(), 2)
+  await group('board').press('Space')
+  await row('note').waitFor({ state: 'hidden' })
+  await group('board').and(dialog.locator(':focus')).waitFor()
   // Recording the toggle must not dismiss its own editor. Remapping it
   // replaces both directions, including after focus moves to a control.
   await set('settings', 'ControlOrMeta+,')
@@ -89,6 +110,7 @@ try {
   await dialog.waitFor({ state: 'detached' })
   await press('ControlOrMeta+Shift+,')
   await button('Горячие клавиши').click()
+  await group('navigation').click()
   await row('settings').locator('.shortcut-reset').click()
   assert.deepEqual(await prefs(), {})
   await record('add')
@@ -181,6 +203,12 @@ try {
   await button('Проверка', page).waitFor()
   await settings()
   await page.emulateMedia({ colorScheme: 'dark' })
+  for (const summary of await groups.locator('summary').all()) await summary.tap()
+  assert.equal(await groups.and(page.locator('[open]')).count(), 6)
+  await dialog.getByText('Когда карточка в фокусе', { exact: false }).waitFor()
+  await dialog.locator('[data-shortcut-group=shelf]').getByText('Вставить на полку').waitFor()
+  await dialog.locator('[data-shortcut-group=board]').getByText('Пробел + мышь').waitFor()
+  assert.equal(await dialog.locator('[data-shortcut-group=extension] dt:visible').count(), 4)
   for (const width of [320, 360, 390, 680, 681, 930, 1280]) {
     await page.setViewportSize({ width, height: 765 })
     await page.waitForTimeout(70)
@@ -235,6 +263,7 @@ try {
   for (const id of ['nextItem', 'boardFocus', 'gallery']) {
     assert.equal(await row(id).locator('kbd').textContent(), 'Не назначено')
   }
+  await group('shelf').click()
   await row('nextItem').locator('.shortcut-reset').click()
   await row('nextItem').getByRole('alert').getByText(/Найти/).waitFor()
   assert.deepEqual(await prefs(), custom)
@@ -300,6 +329,8 @@ try {
   await host.keyboard.press('ControlOrMeta+,')
   await button('Горячие клавиши', host).click()
   await host.waitForFunction(() => window.registered().length === 1)
+  assert.equal(await row('quick', host).isVisible(), true)
+  assert.equal(await row('note', host).isVisible(), false)
   await set('quick', 'Alt+Shift+s', host)
   await host.waitForFunction(() => localStorage.getItem('polka.shortcut') === 'Alt+Shift+S')
   assert.equal(

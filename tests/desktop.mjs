@@ -390,6 +390,7 @@ try {
       }
     }
     await b('Горячие клавиши').click()
+    await main.locator('[data-shortcut-group=shelf] summary').click()
     await main.getByText('Вставить на полку', { exact: true }).waitFor()
     const bind = async (id, key) => {
       const row = main.locator('[data-shortcut="' + id + '"]')
@@ -406,6 +407,7 @@ try {
     await main.waitForFunction(
       () => localStorage.getItem('polka.shortcut') === 'CommandOrControl+Shift+Space'
     )
+    await main.locator('[data-shortcut-group=card] summary').click()
     await bind('save', 'Control+Shift+Enter')
     await main.waitForFunction(
       () => JSON.parse(localStorage.getItem('polka.shortcuts') || '{}').save === 'Mod+Shift+Enter'
@@ -462,6 +464,7 @@ try {
     )
     console.log('THEME PASS · light, dark, OS preference and quick capture in a second WebView')
     await b('Горячие клавиши').click()
+    await main.locator('[data-shortcut-group=card] summary').click()
     await main.locator('[data-shortcut="save"] .shortcut-reset').click()
     await main.waitForFunction(() => !localStorage.getItem('polka.shortcuts'))
     await main.keyboard.press('Escape')
