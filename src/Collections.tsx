@@ -1,5 +1,5 @@
 import { useId, useRef, useState } from 'react'
-import { ChevronDown, ListFilter, PenLine, Trash2 } from 'lucide-react'
+import { ChevronDown, ListFilter, ListFilterPlus, PenLine, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -9,7 +9,7 @@ import { tr } from './i18n'
 import { all, chain } from './model'
 import { tagIndex } from './tags'
 import { TagDot, TagPicker } from './TagControls'
-import { FolderSelect, Menu, Modal, type Actions, type Show } from './ui'
+import { FolderSelect, Menu, Modal, type Action, type Actions, type Show } from './ui'
 import {
   collectionPlace,
   materialKinds,
@@ -29,6 +29,14 @@ export type CollectionPanel = {
   previous?: Collection
   remove?: boolean
   focusOrigin?: Element | null
+}
+
+export function newCollectionAction(generation: string, open: (panel: CollectionPanel) => void): Action {
+  return {
+    name: tr('Новая подборка'),
+    icon: <ListFilterPlus />,
+    on: (focusOrigin) => open({ type: 'collection', generation, focusOrigin }),
+  }
 }
 
 export function collectionActions(

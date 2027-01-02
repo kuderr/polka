@@ -46,7 +46,7 @@ import { focusedCard, useShelfKeys } from './useShelfKeys'
 import { type ShelfView } from './shelf'
 import { dragKind } from './drag'
 import { ShelfOptions } from './ShelfOptions'
-import { CollectionMenu, CollectionSummary, collectionActions } from './Collections'
+import { CollectionMenu, CollectionSummary, collectionActions, newCollectionAction } from './Collections'
 import { TagSuggestions } from './TagControls'
 import { SearchScopeMenu, searchFieldLabel } from './SearchScopeMenu'
 import { FolderViewMenu } from './FolderViewMenu'
@@ -434,9 +434,11 @@ function App({ initial }: { initial?: Startup }) {
     on: () => show({ type: 'collect' }),
   }
   const settings = { name: tr('Настройки'), icon: <SettingsIcon />, on: () => show({ type: 'settings' }) }
+  const { collections } = shelf
   const more: Actions = [
     newProject,
     newPlan,
+    collections.supported && newCollectionAction(collections.generation!, show),
     collect,
     referenceAction(s),
     importAction(s),
@@ -496,7 +498,6 @@ function App({ initial }: { initial?: Startup }) {
         },
       ]
     : []
-  const { collections } = shelf
   const activeRule = collections.active
   const ruleActions = activeRule ? collectionActions(activeRule, collections.generation!, show) : undefined
   const searchLabel = activeRule ? tr('Поиск в подборке') : searchFieldLabel(shelf)

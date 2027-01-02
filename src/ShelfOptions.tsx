@@ -17,7 +17,6 @@ import {
   Grip,
   Image,
   Link,
-  ListFilterPlus,
   Rows2,
   Rows3,
   Rows4,
@@ -37,7 +36,7 @@ import {
 import { keepActiveFocus, MenuItems } from './MenuItems'
 import type { Show } from './ui'
 import { materialKinds as types } from './collectionRules'
-import { kindNames as typeLabels } from './Collections'
+import { kindNames as typeLabels, newCollectionAction } from './Collections'
 import { sortNames, type Sort } from './shelf'
 import { copyMarkdown } from './share'
 import { TagFilterButton } from './TagControls'
@@ -125,16 +124,7 @@ export function ShelfOptions({ s, shelf, show }: { s: Store; shelf: Shelf; show:
           </div>
         </div>
         {shelf.collections.supported && !shelf.isTrash && !s.query && (
-          <MenuItems
-            items={[
-              {
-                name: tr('Новая подборка'),
-                icon: <ListFilterPlus />,
-                on: (focusOrigin) =>
-                  show({ type: 'collection', generation: shelf.collections.generation!, focusOrigin }),
-              },
-            ]}
-          />
+          <MenuItems items={[newCollectionAction(shelf.collections.generation!, show)]} />
         )}
         <DropdownMenuSeparator />
         {(Object.keys(sortNames) as Sort[])

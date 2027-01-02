@@ -341,7 +341,7 @@ html {
   border-radius: 5px;
 }
 .tree-fold svg,
-.tree-head button:first-child svg {
+.tree-head button:first-child[aria-expanded] svg {
   width: 13px;
   height: 13px;
   transition: transform 150ms var(--out);
@@ -395,6 +395,7 @@ html {
 }
 .tree-head > button:first-child {
   gap: 6px;
+  line-height: 1.2;
 }
 .tree-head > button:hover {
   color: var(--foreground);
