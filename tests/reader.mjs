@@ -1,6 +1,17 @@
 import assert from 'node:assert/strict'
 import { wait, result } from './fixture.mjs'
 import path from 'node:path'
+export async function uploadFile(db, name, body, folder = 0) {
+  const query = new URLSearchParams({ name, folder })
+  const response = await fetch(db.base + '/api/file?' + query, {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + db.key, 'Content-Type': 'application/octet-stream' },
+    body,
+  })
+  assert.ok(response.ok)
+  return (await response.json()).ids[0]
+}
+
 export function twoPages() {
   const objects = [
     '<< /Type /Catalog /Pages 2 0 R >>',
@@ -58,6 +69,18 @@ export async function inspectFiles(page, name) {
   await painted()
   await page.screenshot({ path: path.join(result, name + '-pdf.png') })
   await b('К карточке').click()
+  await diag.getByText('Стр. 2 из 2 · 125%', { exact: true }).waitFor()
+  assert.ok(await b('Открыть PDF').evaluate((el) => el === document.activeElement))
+  await page.keyboard.press('Escape')
+  await b('Полка.pdf').press('Enter')
+  await b('Открыть PDF').press('Enter')
+  await painted()
+  await diag.getByText('2 / 2', { exact: true }).waitFor()
+  await diag.getByText('125%').waitFor()
+  ;[r, g] = await color()
+  assert.ok(r > g)
+  await page.keyboard.press('Escape')
+  await b('Открыть PDF').waitFor()
   await page.keyboard.press('Escape')
   await b('Задача.txt').click()
   await b('Читать').click()
@@ -68,5 +91,5 @@ export async function inspectFiles(page, name) {
   await b('Читать').waitFor()
   await page.keyboard.press('Escape')
   await diag.waitFor({ state: 'hidden' })
-  console.log('READER PASS', name, '· original bytes, two PDF pages, zoom, Cyrillic text as inert content')
+  console.log('READER PASS', name, '· two PDF pages, restored page, zoom, focus and inert Cyrillic text')
 }

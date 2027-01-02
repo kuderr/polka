@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { launchBrowser } from './browser.mjs'
 import { fresh, start } from './fixture.mjs'
+import { twoPages, uploadFile } from './reader.mjs'
+import { inspectFileHistory } from './resume-files.mjs'
 
 const root = await fresh()
 let db = await start(root)
@@ -8,11 +10,13 @@ let browser
 try {
   await db.rpc('previews', { done: false })
   const { id: folder } = await db.rpc('folder', { name: 'Занятия' })
-  const titles = ['Введение', 'Второй урок', 'Практика', 'Конспект']
+  const titles = ['Введение', 'Второй урок', 'Практика']
   const { ids } = await db.rpc('add', {
     folder,
     items: titles.map((title) => ({ title, body: 'Текст ' + title })),
   })
+  ids.push(await uploadFile(db, 'Конспект.pdf', twoPages(), folder))
+  await db.rpc('edit', { id: ids[3], title: 'Конспект', body: 'Текст' })
   const { id: plan } = await db.rpc('plan', { name: 'План недели' })
   await db.rpc('addSteps', { plan, ids: ids.slice(0, 3) })
   const board = await db.rpc('saveBoard', {
@@ -26,6 +30,7 @@ try {
   await db.rpc('saveBoard', { scope: folder, name: 'Другая схема', scene: { nodes: [], edges: [] } })
   const before = await db.rpc('state', { incremental: true })
   const key = 'polka.resume.' + (before.generation ?? before.identity)
+  const files = 'polka.reading.' + (before.generation ?? before.identity)
   browser = await launchBrowser()
   const page = await browser.newPage({
     locale: 'ru-RU',
@@ -49,6 +54,12 @@ try {
   const step = (name) => page.locator('.study-main h2').getByText(name, { exact: true }).waitFor()
   const escape = () => page.keyboard.press('Escape')
   const detail = (name) => page.getByRole('dialog', { name, exact: true })
+  const pdf = detail('Конспект')
+  const restored = async () => {
+    await pdf.locator('.pdf-page[aria-busy=false]').waitFor()
+    await pdf.getByText('2 / 2', { exact: true }).waitFor()
+    await pdf.getByText('125%', { exact: true }).waitFor()
+  }
   const activate = () => page.evaluate(() => window.dispatchEvent(new Event('focus')))
   await page.goto(db.url)
   await button('Конспект').waitFor()
@@ -56,16 +67,43 @@ try {
   await nav('Занятия')
   await button('Конспект').click()
   await detail('Конспект').waitFor()
+  await button('Открыть PDF').click()
+  await button('Следующая страница').click()
+  await button('Увеличить').click()
+  await restored()
+  await escape()
+  await button('Открыть PDF').waitFor()
   await escape()
   await current('Конспект')
+  await row.getByText('Стр. 2 из 2 · 125%').waitFor()
   await nav('Входящие')
   await page.reload()
   await current('Конспект')
   await page.locator('.page-title h1').getByText('Входящие').waitFor()
   assert.equal(await page.getByRole('dialog').count(), 0)
   await resume.press('Enter')
-  await detail('Конспект').waitFor()
+  await restored()
+  await page.setViewportSize({ width: 360, height: 740 })
+  await restored()
+  assert.ok(await pdf.evaluate((el) => el.scrollWidth <= el.clientWidth + 1))
+  await button('Предыдущая страница').tap()
+  await pdf.getByText('1 / 2', { exact: true }).waitFor()
+  await button('Следующая страница').tap()
+  await restored()
+  await page.setViewportSize({ width: 1280, height: 820 })
+  await restored()
   await escape()
+  await button('Открыть PDF').waitFor()
+  await escape()
+  // Switching to the compact drawer removed the original trigger.
+  await page.locator(`[data-itemid="${ids[3]}"] .material-body:focus`).waitFor()
+  await resume.press('Enter')
+  await restored()
+  await escape()
+  await button('Открыть PDF').waitFor()
+  await escape()
+  await drawer.locator('.resume-open:focus').waitFor()
+  await page.setViewportSize({ width: 2560, height: 1416 })
   await page.locator('.page-title h1').getByText('Занятия').waitFor()
 
   await nav('План недели')
@@ -110,6 +148,13 @@ try {
     [ids[1]]
   )
   await nav('Все материалы')
+  await recent.press('Enter')
+  await menu('Конспект · Стр. 2 из 2 · 125%').click()
+  await restored()
+  await escape()
+  await button('Открыть PDF').waitFor()
+  await escape()
+  await nav('Все материалы')
   await db.rpc('deleteBoard', board)
   await db.rpc('edit', { id: ids[3], title: 'Личный конспект', body: 'Текст' })
   await db.rpc('done', { plan, id: ids[0], done: true })
@@ -122,6 +167,7 @@ try {
   await activate()
   await row.waitFor({ state: 'hidden' })
   await page.waitForFunction((k) => localStorage.getItem(k) === null, key)
+  await page.waitForFunction((k) => localStorage.getItem(k) === null, files)
   assert.equal(await values(), null)
 
   await page.emulateMedia({ colorScheme: 'dark' })
@@ -145,6 +191,16 @@ try {
   // A new collection on the same origin can reuse IDs. Never show the old history in it.
   await escape()
   await drawer.waitFor({ state: 'hidden' })
+  const documentId = await uploadFile(db, 'Дневник.pdf', twoPages())
+  await button('Дневник.pdf').tap()
+  await button('Открыть PDF').tap()
+  await button('Следующая страница').tap()
+  await detail('Дневник.pdf').getByText('2 / 2', { exact: true }).waitFor()
+  await escape()
+  await button('Открыть PDF').waitFor()
+  await escape()
+  const savedDocument = await page.evaluate((k) => localStorage.getItem(k), files)
+  assert.equal(JSON.parse(savedDocument)[0].position.page, 2)
   await button('Введение').tap()
   await detail('Введение').waitFor()
   await page.waitForFunction((k) => localStorage.getItem(k) !== null, key)
@@ -154,16 +210,26 @@ try {
   db = await start(await fresh(), db.port)
   const next = await db.rpc('add', { items: [{ title: 'Другой материал', body: 'Текст' }] })
   assert.equal(next.ids[0], ids[0])
+  await db.rpc('add', { items: Array.from({ length: documentId - 2 }, (_, n) => ({ body: 'Занятие ' + n })) })
+  assert.equal(await uploadFile(db, 'Дневник.pdf', twoPages()), documentId)
   await page.goto(db.url)
   await button('Другой материал').waitFor()
   await button('Показать панель').tap()
   await drawer.waitFor()
   assert.equal(await row.count(), 0)
   assert.equal(await values(), previous)
+  await escape()
+  await button('Дневник.pdf').tap()
+  await button('Открыть PDF').tap()
+  await detail('Дневник.pdf').locator('.pdf-page[aria-busy=false]').waitFor()
+  await detail('Дневник.pdf').getByText('1 / 2', { exact: true }).waitFor()
+  assert.equal(await page.evaluate((k) => localStorage.getItem(k), files), savedDocument)
   assert.deepEqual(errors, [])
   console.log(
-    'RESUME PASS · card, study step, board, restart, progress, invalidation, mobile clear and library switch'
+    'RESUME PASS · PDF, card, study step, board, restart, progress, invalidation, mobile clear and library switch'
   )
+  await page.close()
+  await inspectFileHistory(db, browser)
 } finally {
   await browser?.close()
   await db.stop()

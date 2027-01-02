@@ -1,8 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ChevronDown, ClipboardList, FileText, History, ListX, Presentation } from 'lucide-react'
+import { ChevronDown, CirclePlay, ClipboardList, FileText, History, ListX, Presentation } from 'lucide-react'
+import { toast } from 'sonner'
 import { quickMode } from './api'
 import { tr } from './i18n.ts'
 import { type Library, type Place } from './model'
+import {
+  bookmarks,
+  clearBookmarks,
+  positionFor,
+  pruneBookmarks,
+  readingChanged,
+  readingKey,
+  type Bookmark,
+} from './readingPosition'
+import { positionLabel } from './Reader'
 import { Menu, type Panel, type Show } from './ui'
 import type { Store } from './useLibrary'
 import type { Shelf } from './useShelf'
@@ -75,6 +86,25 @@ export function useResume(s: Store, shelf: Shelf, panel: Panel, show: Show) {
   // The process instance changes on restart. A generation changes only when
   // the underlying collection is replaced, even if its UI identity survives.
   const key = !quickMode && lib.identity ? 'polka.resume.' + (lib.generation ?? lib.identity) : ''
+  const files = key ? readingKey(lib) : ''
+  const [positions, setPositions] = useState<{ key: string; entries: Bookmark[] }>()
+  useEffect(() => {
+    if (!files) return
+    const load = (event?: Event) => {
+      if (event instanceof StorageEvent && event.key && event.key !== files) return
+      setPositions({ key: files, entries: bookmarks(files) })
+    }
+    load()
+    window.addEventListener('storage', load)
+    window.addEventListener(readingChanged, load)
+    return () => {
+      window.removeEventListener('storage', load)
+      window.removeEventListener(readingChanged, load)
+    }
+  }, [files])
+  useEffect(() => {
+    pruneBookmarks(files, lib.items)
+  }, [files, lib.items])
   const board = shelf.activeBoard
   const plan = place.type === 'plan' && !s.query ? place.id : 0
   const card = panel?.type === 'detail' ? panel.id : 0
@@ -92,13 +122,16 @@ export function useResume(s: Store, shelf: Shelf, panel: Panel, show: Show) {
   const write = useCallback(
     (entries: Mark[]) => {
       if (!key || previous.current.key !== key) return
+      let saved = true
       try {
         if (entries.length) localStorage.setItem(key, JSON.stringify(entries))
         else localStorage.removeItem(key)
       } catch {
         // Navigation still works if browser storage is full.
+        saved = false
       }
       setHistory({ key, entries })
+      return saved
     },
     [key]
   )
@@ -147,6 +180,20 @@ export function useResume(s: Store, shelf: Shelf, panel: Panel, show: Show) {
     if (JSON.stringify(active) !== snapshot && JSON.stringify(read(key)) === snapshot) write(active)
   }, [entries, history, key, write])
 
+  const recent = useMemo(() => {
+    const saved = positions?.key === files ? positions.entries : []
+    // When all three destinations have gone away, keep the remaining files
+    // reachable along with the command that clears their reading positions.
+    const active = entries.length
+      ? entries
+      : saved
+          .slice(0, 3)
+          .map(({ id }) => resolve(lib, { type: 'card', id }))
+          .filter((e) => !!e)
+          .filter((e) => e.item && positionFor(saved, e.item))
+    return active.map((e) => ({ ...e, position: e.item && positionFor(saved, e.item) }))
+  }, [entries, files, positions, lib])
+
   function open(ref: Mark) {
     const current = s.latest()
     if (
@@ -176,10 +223,16 @@ export function useResume(s: Store, shelf: Shelf, panel: Panel, show: Show) {
                 : { type: 'inbox', id: 0 }
         shelf.visitShelf(destination, id)
       }
-      show({ type: 'detail', id })
+      const reader = positionFor(bookmarks(files), live.item) && live.item.attachment
+      show({ type: 'detail', id, reader })
     }
   }
-  return { entries, open, onCurrent, clear: () => write([]) }
+  function clear() {
+    if (!key || previous.current.key !== key) return
+    const cleared = clearBookmarks(files)
+    if (!write([]) || !cleared) toast.error(tr('Не удалось полностью очистить историю на этом устройстве.'))
+  }
+  return { entries: recent, open, onCurrent, clear }
 }
 
 export type Resume = ReturnType<typeof useResume>
@@ -203,6 +256,7 @@ export function ResumeRow({
       <button
         className="resume-open"
         aria-label={tr('Продолжить')}
+        aria-description={first.position ? first.title + ' · ' + positionLabel(first.position) : first.title}
         title={first.title}
         onClick={() => open(first.ref)}
       >
@@ -210,17 +264,20 @@ export function ResumeRow({
         <span>
           {tr('Продолжить')}
           <small>{first.title}</small>
+          {first.position && <small className="tabular-nums">{positionLabel(first.position)}</small>}
         </span>
       </button>
       <Menu
         items={[
-          ...resume.entries.map(({ ref, title, context }) => ({
-            name: context + ' · ' + title,
+          ...resume.entries.map(({ ref, title, context, position }) => ({
+            name: position ? title + ' · ' + positionLabel(position) : context + ' · ' + title,
             icon:
               ref.type === 'board' ? (
                 <Presentation />
               ) : ref.type === 'plan' ? (
                 <ClipboardList />
+              ) : position && 'seconds' in position ? (
+                <CirclePlay />
               ) : (
                 <FileText />
               ),
@@ -237,7 +294,10 @@ export function ResumeRow({
           },
         ]}
       >
-        <button className="resume-menu" aria-label={tr('Недавние')}>
+        <button
+          className={first.position ? 'resume-menu min-h-11' : 'resume-menu'}
+          aria-label={tr('Недавние')}
+        >
           <ChevronDown />
         </button>
       </Menu>

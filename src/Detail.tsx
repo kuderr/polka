@@ -24,7 +24,8 @@ import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { captureDialogOrigin, DialogClose, isDialogFocusTarget } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { Reader, readerType } from './Reader'
+import { Reader, readerType, positionLabel } from './Reader'
+import { bookmarks, positionFor, readingKey } from './readingPosition'
 import { ImageViewer, saveImage } from './ImageViewer'
 import { keepActiveFocus } from './MenuItems'
 import { ContextActions } from './ContextActions'
@@ -66,6 +67,7 @@ type DetailProps = {
   open: (id: number) => void
   back?: () => void
   anchor?: CardAnchor
+  reader?: string
 }
 type Removal = { kind: 'task' | 'link'; before: string; after: string; updated: number }
 export function Detail(props: DetailProps) {
@@ -118,6 +120,7 @@ function LoadedDetail({
   open,
   back,
   anchor,
+  reader,
   pin,
   undo,
   remember,
@@ -142,7 +145,9 @@ function LoadedDetail({
   const [fresh, prefer] = useState(new Map<string, Promise<LinkPreview>>())
   const [error, problem] = useState('')
   const [cancel, ask] = useState(false)
-  const [reading, read] = useState(false)
+  const [reading, read] = useState(reader)
+  const readButton = useRef<HTMLButtonElement>(null)
+  const returning = useRef(false)
   const [expanded, expand] = useState(false)
   const [long, overflow] = useState(false)
   const description = useRef<HTMLParagraphElement>(null)
@@ -153,6 +158,10 @@ function LoadedDetail({
     wasEditing.current = editing
   }, [editing])
   const type = readerType(i)
+  const files = readingKey(s.lib)
+  useEffect(() => {
+    if (reading && (i.trashed || reading !== i.attachment || !type)) read(undefined)
+  }, [reading, i.trashed, i.attachment, type])
   const raw = editing ? body : i.body
   const { text, links, tasks } = useMemo(() => parseCardNotes(raw), [raw])
   const pending = !!extra?.value.trim()
@@ -287,7 +296,22 @@ function LoadedDetail({
     })
   const inPlan = s.lib.steps.some((st) => st.item === id && st.plan === 1)
   const flag = s.lib.folders.find((f) => f.id === i.folder)
-  if (reading && type) return <Reader item={i} api={s.api} close={() => read(false)} download={download} />
+  if (reading && reading === i.attachment && type && !i.trashed)
+    return (
+      <Reader
+        key={reading}
+        files={files}
+        item={i}
+        api={s.api}
+        close={() => {
+          returning.current = true
+          read(undefined)
+          if (reader) show({ type: 'detail', id, anchor })
+        }}
+        download={download}
+      />
+    )
+  const position = type && !editing && positionFor(bookmarks(files), i)
   if (large) return <ImageViewer key={i.cover} api={s.api} item={i} close={close} />
   const editAction = {
     name: i.body ? tr('Изменить') : tr('Добавить заметку'),
@@ -383,6 +407,12 @@ function LoadedDetail({
       hideTitle
       showCloseButton={false}
       focusOrigin={focusOrigin}
+      onOpenAutoFocus={(event) => {
+        if (!returning.current || !readButton.current) return
+        returning.current = false
+        event.preventDefault()
+        readButton.current.focus({ preventScroll: true })
+      }}
       onCloseAutoFocus={(event) => {
         // An immediately following shortcut may already have focused search.
         keepActiveFocus(event)
@@ -476,6 +506,7 @@ function LoadedDetail({
                       <div className="detail-title" aria-hidden="true">
                         {i.title}
                       </div>
+                      {position && <p className="muted -mt-2 tabular-nums">{positionLabel(position)}</p>}
                       {tags.control}
                       {i.description && (
                         <div className="card-summary">
@@ -611,7 +642,7 @@ function LoadedDetail({
                     <div className="flex gap-2 flex-wrap">
                       <SourceButton item={i} />
                       {type && (
-                        <Button onClick={() => read(true)}>
+                        <Button ref={readButton} onClick={() => read(i.attachment)}>
                           {type === 'pdf'
                             ? tr('Открыть PDF')
                             : type === 'text'

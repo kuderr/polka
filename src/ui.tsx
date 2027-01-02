@@ -61,7 +61,7 @@ export type Action = {
   disabled?: boolean
 }
 export type Actions = (Action | false | null | 'line')[]
-export type CardTarget = { type: 'detail'; id: number; anchor?: CardAnchor }
+export type CardTarget = { type: 'detail'; id: number; anchor?: CardAnchor; reader?: string }
 export type Panel =
   | { type: 'add' | 'settings' | 'pickItems' }
   | { type: 'collect'; tags?: import('./model').TagAssignment }

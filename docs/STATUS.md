@@ -1,5 +1,11 @@
 # Polka verification
 
+## Development build · Resume for local files
+
+The web client and standalone server ran on macOS arm64 with disposable profiles. Chromium, Firefox and WebKit restored page 2 of a two-page PDF at 125% from its card and from Resume. Checks covered restarting both the browser and server, keyboard focus, touch, attachment changes, missing responses, overlapping opens, unavailable history storage and clearing from another window. The PDF controls fit at 360 and 1,280 px in all eight languages.
+
+Local WAV and WebM recordings reopened paused after a seek, pause or close during playback. Completed recordings returned to the beginning. An MP4 reopened paused after a restart. A damaged MP4 produced no saved position. The ZIP catalog, the original WAV and the library revision stayed unchanged during reading. At `read` access, MCP returned identical material metadata and study lists before and after reading, including Today. The server denied a progress change preview at that access level. Native desktop playback and other codecs remain unverified.
+
 ## Polka 1.6.0
 
 The macOS arm64 checks used disposable libraries and test profiles. The production frontend, server and desktop builds passed. The test run covered 194 JavaScript tests, 290 Rust library tests, 12 desktop tests, and a separate Git round trip for unpacked exports. Both Clippy targets passed. The desktop suite leaves the public installer download check to release verification.

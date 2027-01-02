@@ -110,6 +110,7 @@ function Panels({ s, show, panel: p, shelf }: Props) {
         key={`${lib.generation ?? lib.identity}-${it.id}`}
         item={it}
         anchor={p.anchor}
+        reader={p.reader}
         s={s}
         show={show}
         open={(id) => {

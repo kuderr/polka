@@ -1,10 +1,11 @@
 import { tr } from './i18n.ts'
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { ArrowLeft, Download, LoaderCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Modal } from './ui'
 import { explain, type Api } from './api'
 import type { Item } from './model'
+import { beginReading, type Playback, type Position } from './readingPosition'
 const Pdf = lazy(() => import('./Pdf'))
 const media: Record<string, string> = {
   mp3: 'audio/mpeg',
@@ -30,12 +31,79 @@ export function readerType(i: Item) {
     return 'text'
   return Object.hasOwn(media, ext) ? media[ext] : ''
 }
+
+function elapsed(seconds: number) {
+  const minutes = Math.floor(seconds / 60)
+  const two = (n: number) => String(Math.floor(n % 60)).padStart(2, '0')
+  return (minutes >= 60 ? Math.floor(minutes / 60) + ':' + two(minutes) : minutes) + ':' + two(seconds)
+}
+
+export function positionLabel(position: Position) {
+  return 'page' in position
+    ? tr('Стр. {page} из {pages} · {zoom}%', {
+        page: position.page,
+        pages: position.pages,
+        zoom: position.zoom * 100,
+      })
+    : elapsed(position.seconds) + ' / ' + elapsed(position.duration)
+}
+
+function followPlayback(
+  player: HTMLMediaElement,
+  initial: Position | undefined,
+  save: (position: Playback) => void
+) {
+  let ready = false
+  const remember = () => {
+    const { currentTime, duration } = player
+    if (!ready || player.error || !Number.isFinite(duration) || duration <= 0) return
+    save({ seconds: player.ended || currentTime >= duration ? 0 : currentTime, duration })
+  }
+  const restore = () => {
+    const { duration } = player
+    if (ready || player.readyState < 1 || !Number.isFinite(duration) || duration <= 0) return
+    ready = true
+    if (initial && 'seconds' in initial && initial.seconds > 0 && initial.seconds < duration) {
+      try {
+        player.currentTime = initial.seconds
+        return
+      } catch {
+        // A codec may provide metadata but not allow seeking.
+      }
+    }
+    remember()
+  }
+  const stop = () => {
+    remember()
+    player.pause()
+  }
+  const hide = () => {
+    if (document.hidden) remember()
+  }
+  const listeners = new AbortController()
+  const options = { signal: listeners.signal }
+  player.addEventListener('loadedmetadata', restore, options)
+  player.addEventListener('durationchange', restore, options)
+  player.addEventListener('pause', remember, options)
+  player.addEventListener('seeked', remember, options)
+  player.addEventListener('ended', remember, options)
+  window.addEventListener('pagehide', stop, options)
+  document.addEventListener('visibilitychange', hide, options)
+  restore()
+  return () => {
+    listeners.abort()
+    stop()
+  }
+}
+
 export function Reader({
+  files,
   item,
   api,
   close,
   download,
 }: {
+  files: string
   item: Item
   api: Api
   close: () => void
@@ -44,6 +112,21 @@ export function Reader({
   const [state, set] = useState<{ blob?: Blob; text?: string; url?: string }>({})
   const [problem, error] = useState('')
   const type = readerType(item)
+  const [session] = useState(() => beginReading(files, item))
+  const [temporary, warn] = useState(session.temporary)
+  const save = useCallback(
+    (position: Position) => {
+      session.save(position)
+      warn(session.temporary())
+    },
+    [session]
+  )
+  const playback = useCallback(
+    (player: HTMLMediaElement | null) => {
+      if (player) return followPlayback(player, session.initial, save)
+    },
+    [session, save]
+  )
   useEffect(() => {
     const abort = new AbortController()
     let address = ''
@@ -87,7 +170,7 @@ export function Reader({
         </p>
       ) : state.blob ? (
         <Suspense fallback={loading}>
-          <Pdf file={state.blob} error={error} />
+          <Pdf file={state.blob} initial={session.initial} save={save} error={error} />
         </Suspense>
       ) : state.text !== undefined ? (
         <pre
@@ -99,6 +182,8 @@ export function Reader({
       ) : state.url ? (
         type.startsWith('video') ? (
           <video
+            ref={playback}
+            aria-label={item.title}
             className="max-h-[62dvh] w-full rounded-lg bg-black"
             src={state.url}
             controls
@@ -106,12 +191,24 @@ export function Reader({
             onError={failed}
           />
         ) : (
-          <audio className="w-full" src={state.url} controls onError={failed} />
+          <audio
+            ref={playback}
+            aria-label={item.title}
+            className="w-full"
+            src={state.url}
+            controls
+            onError={failed}
+          />
         )
       ) : (
         loading
       )}
-      <div className="flex items-center justify-between gap-2 flex-wrap">
+      {!problem && temporary && type !== 'text' && (
+        <p className="muted" role="status">
+          {tr('Позиция сохранится только до перезагрузки окна.')}
+        </p>
+      )}
+      <div className="flex items-center justify-between gap-2 flex-wrap max-sm:[&>button]:flex-auto max-sm:[&>button]:h-11 max-sm:[&>button]:px-2">
         <Button variant="ghost" onClick={close}>
           <ArrowLeft />
           {tr('К карточке')}
