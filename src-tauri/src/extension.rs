@@ -42,8 +42,6 @@ pub(crate) fn save(lib: &Shared, data: Capture) -> Result<Value> {
         );
         return Ok(json!({"ok":true}));
     }
-    // 1.4 accepts any operation with `items` as a regular save and silently
-    // ignores extra fields. A separate envelope makes older servers fail closed.
     let tagged = data.op == "addTagged";
     let items = if tagged {
         ensure!(

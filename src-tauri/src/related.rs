@@ -43,7 +43,7 @@ pub(crate) struct Preview {
 
 // Check each decoded layer, including nested URLs. A public redirector can
 // carry an unlisted video ID or an access token in its query string.
-fn access_data(text: &str) -> bool {
+pub(crate) fn access_data(text: &str) -> bool {
     let mut value = text.to_owned();
     for _ in 0..=3 {
         let lower = value.to_lowercase().replace('+', " ");
@@ -166,7 +166,7 @@ fn access_data(text: &str) -> bool {
     true
 }
 
-fn allowed(url: &Url) -> bool {
+pub(crate) fn allowed(url: &Url) -> bool {
     if !matches!(url.scheme(), "http" | "https")
         || !url.username().is_empty()
         || url.password().is_some()

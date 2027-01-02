@@ -2,6 +2,8 @@
 #[cfg(target_os = "macos")]
 mod capture_focus;
 mod folder_commands;
+mod share_commands;
+mod snapshot_commands;
 mod updates;
 #[cfg(any(windows, test))]
 mod windows_instance;
@@ -16,6 +18,16 @@ use tauri::{
     Emitter, Manager, WebviewUrl, WebviewWindowBuilder,
 };
 use tauri_plugin_dialog::DialogExt;
+
+// Filesystem pickers belong to the bundled main window only.
+fn main_origin(label: &str, url: &url::Url) -> bool {
+    label == "main"
+        && (matches!(
+            (url.scheme(), url.host_str(), url.port()),
+            ("tauri", Some("localhost"), None) | ("http" | "https", Some("tauri.localhost"), None)
+        ) || (cfg!(debug_assertions)
+            && url.origin().ascii_serialization() == "http://localhost:5173"))
+}
 
 #[derive(Clone, Serialize)]
 struct Local {
@@ -328,6 +340,10 @@ fn main() {
             show_library,
             can_switch,
             folder_commands::sync_folder,
+            share_commands::share_export_folder,
+            share_commands::share_inspect_folder,
+            share_commands::share_import_folder,
+            snapshot_commands::snapshots,
             open_files_folder,
             extension_folder,
             quit,
@@ -341,6 +357,9 @@ fn main() {
             app.manage(updates::windows::Session::default());
             let lib = Library::open(default_dir())?;
             app.manage(lib.clone());
+            let backups = polka_core::snapshots::Manager::desktop(lib.clone());
+            app.manage(backups.clone());
+            tauri::async_runtime::spawn(backups.watch());
             folder_commands::watch_hidden(app.handle().clone(), lib.clone());
             let port = pairing::desktop_port(std::env::var("POLKA_PORT").ok().as_deref());
             let socket =

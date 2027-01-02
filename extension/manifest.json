@@ -30,19 +30,19 @@
         "mac": "Alt+Shift+H"
       }
     },
-    "collection": {
+    "saveWithTags": {
       "suggested_key": {
         "default": "Alt+Shift+J"
       },
-      "description": "__MSG_collection__"
+      "description": "__MSG_saveWithTags__"
     },
-    "screenshot": {
+    "saveScreenshot": {
       "suggested_key": {
         "default": "Alt+Shift+K"
       },
       "description": "__MSG_screenshot__"
     },
-    "moment": {
+    "saveTimestamp": {
       "suggested_key": {
         "default": "Alt+Shift+L"
       },

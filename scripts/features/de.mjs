@@ -8,7 +8,7 @@ export default {
       [
         'Klicke auf „Hinzufügen“ und füge die Links ein. Trenne sie durch Zeilenumbrüche oder Leerzeichen.',
         'Solange Polka läuft, öffnest du die Schnelleingabe mit Ctrl+Shift+Space aus jeder App.',
-        'Mit der Erweiterung für Chrome oder Edge speicherst du auf YouTube mit Alt+Shift+V einen Link zur aktuellen Stelle im Video.',
+        'Mit der Erweiterung für Chrome oder Edge speicherst du auf YouTube mit Alt+Shift+L einen Link zur aktuellen Stelle im Video.',
       ],
     ],
     shelf: [

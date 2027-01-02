@@ -51,13 +51,12 @@ export async function pairLocal(port, code) {
   const response = await localRequest(base, 'pair', { code }, 65000)
   if ([403, 409].includes(response.status)) throw Error(message('pairDeclined'))
   const data = await response.json().catch(() => null)
-  if (!response.ok || !/^[a-f0-9]{64}$/.test(data?.clip)) throw Error(message('manualHelp'))
+  if (!response.ok || !/^[a-f0-9]{64}$/.test(data?.clip)) throw Error(message('unavailable'))
   return { base, clip: data.clip, local: true }
 }
 
 export async function probe(cfg) {
-  // Legacy connections have no proof endpoint. Check reachability without
-  // sending the stored credential on a timer.
+  // Check manually configured servers without sending a stored key on a timer.
   if (!cfg.local) {
     const r = await fetch(cfg.base + '/api/connection', {
       method: 'HEAD',
@@ -181,7 +180,6 @@ export async function sendBatches(items, target, tags, confirmed) {
   }
 }
 
-// Translate errors sent by older local servers. Preserve unexpected details for troubleshooting.
 function failure(status, reason) {
   if (status === 401) return message('invalidKey')
   if (status === 413) return message('tooLarge')
@@ -211,8 +209,6 @@ export async function send(items, settings, tags = []) {
   if (permission && !(await chrome.permissions.contains(permission)))
     throw Error(message('noServerPermission'))
   if (cfg.local) await probe(cfg)
-  // An older server treats any request containing `items` as an ordinary
-  // capture. Use a distinct field so a tagged save cannot lose its tags.
   const payload = !items.length
     ? { op: 'verify' }
     : tags.length
@@ -233,8 +229,6 @@ export async function send(items, settings, tags = []) {
     throw Error(message('unavailable'))
   }
   const j = await r.json().catch(() => null)
-  if (tags.length && r.status === 400 && j?.error === 'Нужно от 1 до 250 материалов')
-    throw Error(message('tagsUnsupported'))
   const confirmed = items.length
     ? Number.isSafeInteger(j?.count) &&
       j.count >= 0 &&

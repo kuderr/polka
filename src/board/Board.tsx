@@ -17,11 +17,13 @@ import {
   type BoardFile,
   type CopyWarning,
 } from './document'
+import { boardAction } from '../share/board'
 import { Canvas } from './Canvas'
 import { UnavailableBoard, useLinkedBoards } from './BoardLinks'
 import { activeTrail } from './links'
 import { BoardSwitcher } from '../BoardDirectory'
 import { trashBoardAction } from '../TrashBoard'
+import { moveBoardAction } from '../TreeMove'
 import '@xyflow/react/dist/style.css'
 import './board.css'
 import './boardLinks.css'
@@ -162,6 +164,7 @@ function Workspace({
   const [snap, setSnap] = useState(() => localStorage.getItem('polka.snap') === '1')
   const [exporting, setExport] = useState(false)
   const frame = useRef<HTMLDivElement>(null)
+  const share = (ids?: Set<string>) => boardAction(s, doc, frame, links.afterSave, ids)
   const conflict = state.phase === 'conflict' || state.phase === 'failed'
   function modal(p: Prompt) {
     setWarning(undefined)
@@ -260,6 +263,7 @@ function Workspace({
             { name: tr('Переименовать'), icon: <PenLine />, on: () => modal('rename') },
             { name: tr('Создать копию'), icon: <Copy />, on: () => modal('copy') },
             ...links.actions,
+            share(),
             {
               name: tr('Сохранить в PNG'),
               icon: <Download />,
@@ -277,6 +281,7 @@ function Workspace({
               },
             },
             'line',
+            moveBoardAction(s, doc.file, true, show),
             trashBoardAction(s, doc.file, true, show),
           ]}
         />
@@ -316,6 +321,7 @@ function Workspace({
             s={s}
             show={show}
             snap={snap}
+            shareSelection={share}
             findLibrary={findLibrary}
             blocked={!!prompt || blocked || links.blocked}
           />
@@ -351,6 +357,19 @@ function Workspace({
                 onFocus={(e) => e.target.select()}
                 onChange={(e) => setName(e.target.value)}
               />
+            )}
+            {prompt === 'copy' && links.history && !conflict && !s.offline && (
+              <Button
+                type="button"
+                variant="outline"
+                disabled={busy}
+                onClick={() => {
+                  ask(undefined)
+                  links.history?.()
+                }}
+              >
+                {tr('Выбрать версию из истории')}
+              </Button>
             )}
             {prompt === 'copy' && warning && (
               <div role="alert" ref={copyAlert} tabIndex={-1} className="board-copy-alert">

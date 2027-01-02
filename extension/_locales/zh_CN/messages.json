@@ -26,7 +26,7 @@
   "moment": {
     "message": "从当前播放位置保存视频"
   },
-  "collection": {
+  "saveWithTags": {
     "message": "为网页或选中的标签页添加标签并保存"
   },
   "quote": {
@@ -111,9 +111,6 @@
   },
   "invalidTags": {
     "message": "请检查名称。最多可添加 128 个标签，每个标签最多 100 个字符。"
-  },
-  "tagsUnsupported": {
-    "message": "此版本的 Polka 不支持标签。请更新 Polka 或清空标签后重试。"
   },
   "pageUnavailable": {
     "message": "此网页不可用或可能含有登录信息。"
@@ -249,9 +246,6 @@
   },
   "pairDeclined": {
     "message": "未确认连接，请重试。"
-  },
-  "manualHelp": {
-    "message": "使用此版本时，请从 Polka 复制连接信息并手动输入。"
   },
   "showConnection": {
     "message": "显示连接信息"

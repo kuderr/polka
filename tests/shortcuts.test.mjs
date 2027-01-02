@@ -16,7 +16,7 @@ import {
 
 const key = (code, mods = {}) => ({ code, ...mods })
 
-test('Physical bindings are stable across layouts, modifiers and legacy desktop presets', () => {
+test('Physical bindings are stable across layouts, modifiers and global shortcut formats', () => {
   const latin = key('KeyK', { key: 'k', ctrlKey: true })
   const cyrillic = key('KeyK', { key: 'л', ctrlKey: true })
   assert.equal(codeFor(latin, false), codeFor(cyrillic, false))
@@ -26,16 +26,24 @@ test('Physical bindings are stable across layouts, modifiers and legacy desktop 
   assert.equal(displayKeys('Mod+Alt+KeyU', true), '⌘ + ⌥ + U')
   assert.equal(displayKeys('Mod+Comma', false), 'Ctrl + ,')
   assert.equal(displayKeys('Mod+Digit1', false), 'Ctrl + 1')
-  for (const prior of [
+  for (const shortcut of [
     'CommandOrControl+Shift+Space',
     'Alt+Shift+S',
     'CommandOrControl+Shift+B',
     'Alt+Shift+P',
     '',
   ]) {
-    assert.equal(toGlobal(fromGlobal(prior)), prior)
+    assert.equal(toGlobal(fromGlobal(shortcut)), shortcut)
   }
   assert.equal(toGlobal(standardQuick), 'CommandOrControl+Shift+Space')
+})
+
+test('Browser window and tab shortcuts stay with the browser', () => {
+  for (const code of ['KeyN', 'Digit1', 'Digit2', 'Digit3', 'Digit4']) {
+    assert.equal(resolveShortcut(key(code, { ctrlKey: true })), undefined)
+    assert.equal(resolveShortcut(key(code, { metaKey: true })), undefined)
+  }
+  assert.equal(resolveShortcut(key('KeyN', { shiftKey: true })), 'add')
 })
 
 test('All default shortcuts have a single owner on desktop and web', () => {
@@ -91,19 +99,21 @@ test('Preferences validate the final map, including swaps, unbound actions and d
   const read = (edits) => decodeBindings(JSON.stringify(edits), false)
   const edits = { search: 'Shift+KeyK', select: 'KeyH', pan: 'KeyV', zoomIn: '', picker: 'Shift+Equal' }
   assert.deepEqual(read(edits), { ...keys, ...edits })
-  assert.deepEqual(read({ ...edits, search: 'Alt+Shift+KeyJ' }), { ...keys, ...edits, search: '' })
+  for (const combination of ['Alt+Shift+KeyJ', 'Mod+KeyV', 'Mod+KeyN', 'Shift+F10']) {
+    assert.deepEqual(read({ ...edits, search: combination }), { ...keys, ...edits, search: '' })
+  }
   assert.equal(bindingIssue('search', 'Shift+F10', keys, '', false).issue, 'reserved')
-  assert.deepEqual(read({ ...edits, search: 'Shift+F10' }), { ...keys, ...edits, search: '' })
+  assert.deepEqual(read({ search: 'KeyH' }), { ...keys, search: 'KeyH', pan: '' })
+  assert.deepEqual(read({ picker: 'Mod+KeyV' }), { ...keys, picker: '' })
   const freedAlias = read({ redo: 'KeyJ', picker: 'Mod+KeyY' })
   assert.equal(freedAlias.picker, 'Mod+KeyY')
   assert.equal(bindingIssue('redo', keys.redo, freedAlias, '', false).other, 'picker')
   assert.deepEqual(decodeBindings('{', false), keys)
   for (const corrupt of [
-    { search: 'KeyH' },
+    { search: 'KeyH', pan: 'KeyH' },
     { add: false },
     { save: 'KeyA' },
     { picker: 'Shift+Equal' },
-    { picker: 'Mod+KeyV' },
     { quick: 'Space' },
     { search: '__proto__' },
     ['Mod+KeyW'],

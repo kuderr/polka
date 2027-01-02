@@ -79,6 +79,18 @@ try {
   await settings()
   await fits()
   await shot('desktop')
+  // Recording the toggle must not dismiss its own editor. Remapping it
+  // replaces both directions, including after focus moves to a control.
+  await set('settings', 'ControlOrMeta+,')
+  await set('settings', 'ControlOrMeta+Shift+,')
+  await press('ControlOrMeta+,')
+  await row('settings').waitFor()
+  await press('ControlOrMeta+Shift+,')
+  await dialog.waitFor({ state: 'detached' })
+  await press('ControlOrMeta+Shift+,')
+  await button('Горячие клавиши').click()
+  await row('settings').locator('.shortcut-reset').click()
+  assert.deepEqual(await prefs(), {})
   await record('add')
   await press('ControlOrMeta+k')
   await row('add').getByRole('alert').getByText(/Найти/).waitFor()
@@ -207,10 +219,9 @@ try {
   await text.waitFor()
   await close()
 
-  // A pre-upgrade profile owns J and F. New defaults must neither take those
-  // keys nor reset unrelated preferences, even after another settings edit.
-  const legacy = { search: 'KeyJ', note: 'KeyF', gallery: '' }
-  await page.evaluate((map) => localStorage.setItem('polka.shortcuts', JSON.stringify(map)), legacy)
+  // User assignments for J and F stay active across edits to other settings.
+  const custom = { search: 'KeyJ', note: 'KeyF', gallery: '' }
+  await page.evaluate((map) => localStorage.setItem('polka.shortcuts', JSON.stringify(map)), custom)
   await page.reload()
   await button('Проверка', page).waitFor()
   await press('j')
@@ -226,7 +237,7 @@ try {
   }
   await row('nextItem').locator('.shortcut-reset').click()
   await row('nextItem').getByRole('alert').getByText(/Найти/).waitFor()
-  assert.deepEqual(await prefs(), legacy)
+  assert.deepEqual(await prefs(), custom)
   await record('nextItem')
   const recorder = row('nextItem').locator('.shortcut-record')
   await recorder.dispatchEvent('keydown', { key: 'Process', code: 'KeyY', isComposing: true })
@@ -234,7 +245,7 @@ try {
   assert.equal(await recorder.getAttribute('aria-pressed'), 'true')
   await press('Shift+p')
   await row('nextItem').locator('[aria-pressed=false]').waitFor()
-  assert.deepEqual(await prefs(), { ...legacy, nextItem: 'Shift+KeyP', boardFocus: '' })
+  assert.deepEqual(await prefs(), { ...custom, nextItem: 'Shift+KeyP', boardFocus: '' })
   await close()
   await page.reload()
   await button('Проверка', page).waitFor()

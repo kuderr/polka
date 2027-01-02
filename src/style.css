@@ -106,6 +106,7 @@
     background: color-mix(in srgb, var(--bright) 20%, transparent);
   }
 }
+.preferences-exit,
 [data-slot='dialog-overlay'] {
   background: #12181e5e;
   backdrop-filter: blur(3px);

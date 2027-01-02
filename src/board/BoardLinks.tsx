@@ -1,5 +1,15 @@
 import { lazy, Suspense, useContext, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, CloudAlert, Layers, Link2, LoaderCircle, Presentation, Trash2, Undo2 } from 'lucide-react'
+import {
+  ArrowLeft,
+  CloudAlert,
+  History,
+  Layers,
+  Link2,
+  LoaderCircle,
+  Presentation,
+  Trash2,
+  Undo2,
+} from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { explain } from '../api'
@@ -20,6 +30,7 @@ import { LinkPicker } from './LinkPicker'
 import { uid, type Point, type Scene } from './scene'
 
 const Overview = lazy(() => import('./BoardOverview'))
+const BoardHistory = lazy(() => import('./BoardHistory'))
 
 export function useBoardLinks() {
   return useContext(LinksContext)!
@@ -29,6 +40,7 @@ type Destination = { link: BoardLink; back?: boolean; restore?: BoardInfo }
 type Dialog =
   | { type: 'picker'; at?: Point }
   | { type: 'incoming'; node?: string }
+  | { type: 'history'; origin?: Element | null; detach?: string }
   | { type: 'missing'; request: Destination; board?: BoardInfo; trashed?: boolean }
   | { type: 'overview'; scene: Scene; position: BoardPosition }
 
@@ -243,7 +255,13 @@ export function useLinkedBoards(s: Store, shelf: Shelf, doc: BoardDocument) {
       }
     }).finally(() => handoff?.dispose())
   }
+  const history =
+    s.lib.boardHistory && id > 0
+      ? (origin?: Element | null, detach?: string) =>
+          void guard(async () => show({ type: 'history', origin, detach }))
+      : undefined
   const links: BoardLinks = {
+    detach: history && ((node, origin) => history(origin, node)),
     enabled,
     canvas,
     arrival,
@@ -252,6 +270,7 @@ export function useLinkedBoards(s: Store, shelf: Shelf, doc: BoardDocument) {
     back: previous ? () => go({ link: { board: previous.board }, back: true }) : undefined,
   }
   const actions: Actions = [
+    !!history && { name: tr('История доски'), icon: <History />, on: history },
     enabled && {
       name: tr('Ссылка на доску'),
       icon: <Presentation />,
@@ -307,6 +326,21 @@ export function useLinkedBoards(s: Store, shelf: Shelf, doc: BoardDocument) {
           close()
         }}
       />
+    ) : dialog?.type === 'history' ? (
+      <Suspense fallback={<LoaderCircle className="animate-spin" />}>
+        <BoardHistory
+          key={generation + '.' + id}
+          s={s}
+          doc={doc}
+          shelf={shelf}
+          close={close}
+          open={links.open}
+          active={active}
+          origin={dialog.origin}
+          detach={dialog.detach}
+          onCloseAutoFocus={onCloseAutoFocus}
+        />
+      </Suspense>
     ) : dialog?.type === 'incoming' ? (
       <BoardBacklinks
         key={generation + '.' + id + '.' + (dialog.node ?? '')}
@@ -389,10 +423,15 @@ export function useLinkedBoards(s: Store, shelf: Shelf, doc: BoardDocument) {
     ) : null
   return {
     actions,
+    history,
     panels,
     back,
     busy,
     blocked: !!dialog || busy,
+    afterSave: (run: (canvas: LinkCanvas) => void) =>
+      void guard(async () => {
+        if (canvas.current) run(canvas.current)
+      }),
     visit: (board: BoardInfo) =>
       void guard(async () => {
         const live = s.latest().boards?.find((b) => b.id === board.id)

@@ -35,7 +35,7 @@ test('Settings list every binding exactly once, including shared shelf and study
   }
 })
 
-test('Older custom shortcuts take precedence over implicit desktop and web defaults', () => {
+test('Explicit shortcuts take precedence over implicit desktop and web defaults', () => {
   for (const native of [true, false]) {
     const keys = defaults(native)
     const read = (edits) => decodeBindings(JSON.stringify(edits), native)

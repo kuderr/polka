@@ -49,7 +49,7 @@ Right-click a folder, a card selection, a study step or a board item to see its 
 
 On one computer, the desktop app is all you need. It includes the library, web interface and MCP server.
 
-**Before opening Polka 1.5, save a ZIP backup and update every device. Polka 1.4 cannot reopen an upgraded library.**
+By default, the desktop app checks for changes daily and keeps one day of [backups](docs/BACKUPS.md). Share cards or a board as [a `.polka` file](docs/EXCHANGE.md).
 
 | Platform | Download |
 | --- | --- |
@@ -71,7 +71,7 @@ Open your desktop library in a browser via **Settings → Library → Open in br
 | ![A project with folders and six reference cards](site/media/en/cards.png) | ![A lighting lesson and three steps for today](site/media/en/study.png) |
 | Drag cards into folders, rearrange them or sort by date. | Reorder steps and check them off as you go. |
 
-**In 1.4** you can choose whether each folder shows items from its subfolders. **Gallery** displays images without cropping. Preview Markdown notes with tasks and links. Select a card on a board and choose **Focus → All connected items** to see the entire chain. Track progress on the board or in a study list you choose.
+You can choose whether each folder shows items from its subfolders. **Gallery** displays images without cropping. Preview Markdown notes with tasks and links. Select a card on a board and choose **Focus → All connected items** to see the entire chain. Track progress on the board or in a study list you choose.
 
 - Open **Where it’s used** in a card’s menu to jump to its folder, a study step or its position on a board.
 - **Copy as Markdown** in the folder or list menu copies titles and links. Study lists include progress checkboxes. Notes and files contribute only their titles. Press `Shift+M` to copy selected cards.
@@ -81,11 +81,11 @@ Open your desktop library in a browser via **Settings → Library → Open in br
 
 ### Chrome and Edge
 
-[Connect the unpacked extension](https://kuderr.github.io/polka/en.html#clipper) using **Settings → Extension**. Press `Alt+Shift+L` to save a page or `Alt+Shift+U` to include a screenshot. You can also save a quote or pick several tabs. The tab picker skips recognized credentials. Review your selection before sending it.
+[Connect the unpacked extension](https://kuderr.github.io/polka/en.html#clipper). Open Polka on this computer and click Connect in the extension. Approve the connection in Polka if the six digits match.
 
-**`Alt+Shift+V`** saves a link to the current playback time on YouTube, supported Vimeo players and video files opened directly in the browser. On macOS, use `Option` instead of `Alt`. Change extension shortcuts in the browser.
+**Default shortcuts** · `Alt+Shift+H` save the page or selected tabs · `Alt+Shift+J` save them with tags · `Alt+Shift+K` save with a screenshot · `Alt+Shift+L` save a video at the current time.
 
-**Development extension** · `Alt+Shift+H` save the page or selected tabs · `Alt+Shift+J` save them with tags · `Alt+Shift+K` save with a screenshot · `Alt+Shift+L` save a video at the current time.
+On Mac, use `Option` instead of `Alt`.
 
 ## Connect an agent
 

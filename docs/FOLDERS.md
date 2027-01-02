@@ -4,15 +4,11 @@ Use Polka on Windows, macOS and Linux, switching between computers even when you
 
 For a one-time move, use a [ZIP backup](GUIDE.md#move-or-share-your-library). To edit the same library on several devices at once, use a [shared server](SERVER.md#share-one-library-across-devices).
 
-Polka 1.5 supports [tags, board links and recovery](PREVIEW.md). These features require format 4 when transferring a library.
-
 ## Before you transfer a library
 
-Save a separate ZIP on each computer **before opening the library in a newer build**. Keep the originals outside the sync folder until you have checked your boards, progress, lists, Trash and a few attachments. Polka 1.3 skips board progress when restoring a 1.4 archive.
+Save a separate ZIP on each computer. Keep it outside the sync folder until you have checked your boards, progress, lists, Trash and a few attachments.
 
-### Moving to Polka 1.5 with format 4
-
-Update every device before resuming sync. Opening a local library in this build upgrades its SQLite database to schema 4. The published Polka 1.4.0 cannot reopen that database. To go back, restore your **pre-upgrade ZIP** in a separate empty library and leave the upgraded files intact.
+### Transfer formats
 
 The ZIP and folder formats depend on the data you save. A library using SQLite schema 4 can still produce a format 3 backup.
 
@@ -21,9 +17,9 @@ The ZIP and folder formats depend on the data you save. A library using SQLite s
 | Cards, files, folders, study lists, custom order, ordinary boards and progress | 3 | 1 |
 | Any tags, board directions, links between boards, high-precision geometry, or boards, folders or study lists in Trash | 4 | 2 |
 
-Polka preserves coordinates, dimensions, pen widths and stroke points exactly. Values that need more than nine decimal places trigger format 4 because older readers can change them.
+Polka preserves coordinates, dimensions, pen widths and stroke points exactly. Values that need more than nine decimal places trigger format 4.
 
-This build reads ZIP formats 1–4 and folder catalogs 3–4. You can keep your existing sync folder. Polka verifies the original catalog before upgrading it and leaves a matching version in place until you edit the library. Some earlier development builds saved removed boards in format 3. Open those backups directly in a format 4 build because Polka 1.4.0 can silently skip those boards.
+Polka reads ZIP formats 1–4 and folder catalogs 3–4. It verifies the catalog and leaves a matching version in place until you edit the library.
 
 ## Set up the first computer
 
@@ -60,7 +56,7 @@ To inspect another version, [run a second library](SERVER.md#run-a-second-librar
 
 Check that the drive is connected, your sync app has finished downloading and the folder is available offline. Finish editing, close **Quick capture** and save or discard any clipboard drafts. Then click **Check now**.
 
-If one device reports damaged files just after another device upgraded, check the installed builds first. Polka 1.4.0 rejects a format 4 ZIP and can report a format 4 folder as damaged. Leave the folder intact, update the older device and try **Check now** again. A format 4 build prompts you to update if it encounters a newer folder format.
+If a client cannot read the folder format, leave the folder intact, check for updates and try **Check now** again.
 
 If the initial setup was interrupted, reopen Polka on the computer that created the folder first. While the folder has no version files, other computers wait for them to arrive. Your local items stay in place.
 

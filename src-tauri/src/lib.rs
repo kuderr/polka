@@ -6,15 +6,19 @@ mod catalog_response;
 pub mod devices;
 pub mod extension;
 pub mod folder_sync;
+mod managed_dir;
 pub mod metadata;
 #[cfg(any(feature = "desktop", test))]
 pub mod pairing;
+pub mod recovery;
 mod related;
 mod shelf_images;
+pub mod snapshots;
 pub mod store;
 mod tags;
 #[cfg(test)]
 mod tests;
+pub mod transfer_pack;
 use anyhow::{Context, Result};
 use axum::{
     body::{Body, Bytes},
@@ -120,6 +124,7 @@ fn router(lib: Shared) -> Router {
             get(media).layer(Extension(shelf_images::ShelfImages::new())),
         )
         .route("/api/backup", get(archive))
+        .merge(transfer_pack::routes())
         .route(
             "/api/restore",
             post(restore).layer(DefaultBodyLimit::disable()),
@@ -238,6 +243,11 @@ async fn auth(State(lib): State<Shared>, mut req: axum::extract::Request, next: 
                     | "/api/file"
                     | "/api/tagged-file"
                     | "/api/backup"
+                    | "/api/share/preview"
+                    | "/api/share/export"
+                    | "/api/share/inspect"
+                    | "/api/share/import"
+                    | "/api/share/undo"
             ) && !path.starts_with("/api/media/")
             {
                 return forbidden();
@@ -377,9 +387,16 @@ async fn rpc(
                 | "cardBody"
                 | "board"
                 | "boardBacklinks"
+                | "boardTimeline"
+                | "boardSnapshot"
+                | "boardCardText"
+                | "saveBoardPoint"
+                | "applyBoardPoint"
                 | "arrange"
                 | "saveBoard"
                 | "renameBoard"
+                | "moveBoard"
+                | "moveFolder"
                 | "deleteBoard"
                 | "trashBoard"
                 | "restoreBoard"

@@ -317,7 +317,14 @@ html {
 .tree-head[data-context-open] {
   color: var(--foreground);
 }
-.tree-line.tree-over {
+.tree-target.tree-dragging {
+  opacity: 0.55;
+}
+.tree-head.tree-over {
+  border-radius: 6px;
+}
+.tree-line.tree-over,
+.tree-head.tree-over {
   box-shadow: inset 0 0 0 1.5px var(--ring);
   background: color-mix(in srgb, var(--ring) 15%, transparent);
 }

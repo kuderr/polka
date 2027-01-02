@@ -8,7 +8,7 @@ export default {
       [
         'Cliquez sur « Ajouter » et collez les liens sur des lignes distinctes ou séparez-les par des espaces.',
         'Quand Polka est en cours d’exécution, appuyez sur Ctrl+Shift+Space dans n’importe quelle application pour ouvrir la saisie rapide.',
-        'Avec l’extension pour Chrome ou Edge, appuyez sur Alt+Shift+V sur YouTube pour enregistrer un lien vers la seconde en cours.',
+        'Avec l’extension pour Chrome ou Edge, appuyez sur Alt+Shift+L sur YouTube pour enregistrer un lien vers la seconde en cours.',
       ],
     ],
     shelf: [

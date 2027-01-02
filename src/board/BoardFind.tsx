@@ -187,7 +187,7 @@ export function useBoardFind({ api, view, full, items, blocked, fit, restore, fo
       event.key === 'Dead'
     )
       return
-    const command = resolveShortcut(event, true)
+    const command = resolveShortcut(event, 'boardSearch')
     if (e.key === 'Escape') {
       e.preventDefault()
       if (!e.repeat) cancel()

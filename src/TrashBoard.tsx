@@ -6,17 +6,11 @@ import { explain } from './api'
 import { tr } from './i18n.ts'
 import { chain, type BoardInfo } from './model'
 import { Modal, type Action, type Show } from './ui'
-import type { BoardDocument } from './board/document'
+import { boardTarget, confirmedBoard, type BoardTarget } from './TreeMove'
 import type { Store } from './useLibrary'
 import type { Shelf } from './useShelf'
 
-export type TrashBoardTarget = {
-  type: 'trashBoard'
-  board: BoardInfo
-  generation?: string
-  // An active board must have a loaded editor, even when opened from the tree.
-  editor?: BoardDocument | null
-}
+export type TrashBoardTarget = { type: 'trashBoard' } & BoardTarget
 
 export function trashBoardAction(s: Store, board: BoardInfo, active: boolean, show: Show): Action | false {
   // Old servers only know permanent deletion. Never fall back to that operation.
@@ -25,13 +19,7 @@ export function trashBoardAction(s: Store, board: BoardInfo, active: boolean, sh
     name: tr('Удалить доску'),
     icon: <Trash2 />,
     warn: true,
-    on: () =>
-      show({
-        type: 'trashBoard',
-        board,
-        generation: s.lib.generation ?? s.lib.identity,
-        editor: active ? s.activeBoardDocument.current : undefined,
-      }),
+    on: () => show({ type: 'trashBoard', ...boardTarget(s, board, active) }),
   }
 }
 
@@ -48,7 +36,7 @@ export function TrashBoard({
 }) {
   const [busy, wait] = useState(false)
   const [error, fail] = useState('')
-  const { board, generation, editor } = target
+  const { board, editor } = target
   const { id, scope, name } = board
   const path =
     scope === -1
@@ -63,30 +51,8 @@ export function TrashBoard({
     if (busy || error) return
     wait(true)
     try {
-      const conflict = tr('Доска изменилась в другом окне')
-      if (editor === null || (!editor && shelf.activeBoard === id)) throw Error(conflict)
-      if (editor) {
-        if (s.activeBoardDocument.current !== editor || editor.file.id !== id) throw Error(conflict)
-        if (!(await editor.flush())) {
-          fail(editor.getSnapshot().reason || conflict)
-          return
-        }
-        if (s.activeBoardDocument.current !== editor || editor.dirty) throw Error(conflict)
-      }
-      const current = s.latest()
-      const live = current.boards?.find((b) => b.id === id)
-      // Only a save by the original editor may advance the confirmed version.
-      // A replacement editor or another window's newer version needs a fresh decision.
-      const version = editor?.file.version ?? board.version
-      if (
-        !Array.isArray(current.trashedBoards) ||
-        (current.generation ?? current.identity) !== generation ||
-        !live ||
-        live.scope !== scope ||
-        live.name !== name ||
-        (editor ? live.version > version : live.version !== version)
-      )
-        throw Error(conflict)
+      const version = await confirmedBoard(s, target, shelf.activeBoard)
+      if (!Array.isArray(s.latest().trashedBoards)) throw Error(tr('Доска изменилась в другом окне'))
       await s.api.rpc('trashBoard', { id, version })
       await s.refresh()
       if (editor) {

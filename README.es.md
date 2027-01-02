@@ -49,7 +49,7 @@ Haz clic con el botón derecho en una carpeta, una selección de tarjetas, un pa
 
 Si trabajas en un solo equipo, basta con la aplicación de escritorio. Incluye la biblioteca, la interfaz web y el servidor MCP.
 
-**Antes de abrir Polka 1.5, guarda una copia ZIP y actualiza todos tus dispositivos. Polka 1.4 no puede abrir la biblioteca actualizada.**
+Por defecto, la aplicación de escritorio comprueba los cambios a diario y conserva un día de [copias de seguridad](docs/BACKUPS.md). Puedes compartir tarjetas o un tablero en [un archivo `.polka`](docs/EXCHANGE.md).
 
 | Plataforma | Descarga |
 | --- | --- |
@@ -71,7 +71,7 @@ Para abrir la biblioteca de escritorio en el navegador, ve a **Ajustes → Bibli
 | ![Proyecto con carpetas y seis tarjetas de referencia](site/media/es/cards.png) | ![Lección de iluminación y tres pasos para hoy](site/media/es/study.png) |
 | Arrastra las tarjetas a las carpetas, cambia su posición u ordénalas por fecha. | Cambia el orden de los pasos y márcalos a medida que los completes. |
 
-**En la versión 1.4** puedes elegir en cada carpeta si quieres ver los elementos de sus subcarpetas. La **Galería** muestra las imágenes sin recortarlas. Previsualiza notas en Markdown con tareas y enlaces. Selecciona una tarjeta del tablero y elige **Enfocar → Todos los elementos conectados** para ver la cadena completa. Registra el progreso en el tablero o en una lista de estudio.
+Puedes elegir en cada carpeta si quieres ver los elementos de sus subcarpetas. La **Galería** muestra las imágenes sin recortarlas. Previsualiza notas en Markdown con tareas y enlaces. Selecciona una tarjeta del tablero y elige **Enfocar → Todos los elementos conectados** para ver la cadena completa. Registra el progreso en el tablero o en una lista de estudio.
 
 - Abre **Dónde se usa** en el menú de una tarjeta para ir a su carpeta, al paso correspondiente de la lista o a su posición en un tablero.
 - **Copiar como Markdown** en el menú de una carpeta o lista copia los títulos y enlaces. Las listas de estudio incluyen casillas que indican el progreso. De las notas y los archivos solo se copia el título. Pulsa `Shift+M` para copiar las tarjetas seleccionadas.
@@ -81,11 +81,11 @@ Para abrir la biblioteca de escritorio en el navegador, ve a **Ajustes → Bibli
 
 ### Chrome y Edge
 
-[Conecta la extensión descomprimida](https://kuderr.github.io/polka/es.html#clipper) desde **Ajustes → Extensión**. Pulsa `Alt+Shift+L` para guardar una página o `Alt+Shift+U` para incluir una captura de pantalla. También puedes guardar una cita o elegir varias pestañas. La extensión omite las pestañas si detecta credenciales en el título o la URL. Revisa la selección antes de enviarla.
+[Conecta la extensión descomprimida](https://kuderr.github.io/polka/es.html#clipper). Abre Polka en este equipo y pulsa Conectar en la extensión. Confirma la conexión en Polka si coinciden los seis dígitos.
 
-**`Alt+Shift+V`** guarda un enlace al momento actual del vídeo en YouTube, en reproductores de Vimeo compatibles y en archivos de vídeo abiertos directamente en el navegador. En macOS, usa `Option` en lugar de `Alt`. Puedes cambiar los atajos de la extensión en el navegador.
+**Atajos predeterminados** · `Alt+Shift+H` guardar la página o las pestañas seleccionadas · `Alt+Shift+J` guardar con etiquetas · `Alt+Shift+K` guardar con captura · `Alt+Shift+L` guardar el momento actual del vídeo.
 
-**Extensión en desarrollo** · `Alt+Shift+H` guardar la página o las pestañas seleccionadas · `Alt+Shift+J` guardar con etiquetas · `Alt+Shift+K` guardar con captura · `Alt+Shift+L` guardar el momento actual del vídeo.
+En Mac, usa `Option` en lugar de `Alt`.
 
 ## Conecta un agente
 

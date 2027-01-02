@@ -49,7 +49,7 @@ Klicke mit der rechten Maustaste auf einen Ordner, eine Auswahl von Karten, eine
 
 Wenn du Polka auf einem Computer nutzt, reicht die Desktop-App. Sie enthält die Bibliothek, die Weboberfläche und den MCP-Server.
 
-**Erstelle vor dem Start von Polka 1.5 ein ZIP-Backup und aktualisiere alle Geräte. Polka 1.4 kann die aktualisierte Bibliothek nicht öffnen.**
+Die Desktop-App prüft standardmäßig täglich auf Änderungen und bewahrt [Sicherungen](docs/BACKUPS.md) einen Tag lang auf. Teile Karten oder ein Board als [`.polka`-Datei](docs/EXCHANGE.md).
 
 | Plattform | Download |
 | --- | --- |
@@ -71,7 +71,7 @@ Die Windows-Programme sind nicht digital signiert. Die macOS-App wurde von Apple
 | ![Projektordner und sechs Karten mit Quellen zur Beleuchtung](site/media/de/cards.png) | ![Lektion zur Beleuchtung und drei Lernschritte für heute](site/media/de/study.png) |
 | Ziehe Karten in Ordner, ordne sie neu an oder sortiere sie nach Datum. | Ändere die Reihenfolge der Schritte und hake erledigte Aufgaben ab. |
 
-**In Version 1.4** kannst du für jeden Ordner festlegen, ob Einträge aus Unterordnern erscheinen. Die **Galerie** zeigt Bilder ohne Zuschnitt. Öffne die Vorschau deiner Markdown-Notizen mit Aufgaben und Links. Wähle auf dem Board eine Karte und dann **Fokus → Alle verbundenen Elemente**, um die ganze Kette zu sehen. Halte deinen Fortschritt auf dem Board oder in einer ausgewählten Lernliste fest.
+Du kannst für jeden Ordner festlegen, ob Einträge aus Unterordnern erscheinen. Die **Galerie** zeigt Bilder ohne Zuschnitt. Öffne die Vorschau deiner Markdown-Notizen mit Aufgaben und Links. Wähle auf dem Board eine Karte und dann **Fokus → Alle verbundenen Elemente**, um die ganze Kette zu sehen. Halte deinen Fortschritt auf dem Board oder in einer ausgewählten Lernliste fest.
 
 - Wähle im Menü einer Karte **Verwendet in**. Von dort gelangst du zu ihrem Ordner, zum passenden Lernschritt oder zu ihrer Position auf einem Board.
 - Mit **Als Markdown kopieren** im Ordner- oder Listenmenü kopierst du Titel und Links. Bei Lernlisten werden die Kontrollkästchen samt aktuellem Stand übernommen, bei Notizen und Dateien nur die Titel. Mit `Shift+M` kopierst du die ausgewählten Karten.
@@ -81,11 +81,11 @@ Die Windows-Programme sind nicht digital signiert. Die macOS-App wurde von Apple
 
 ### Chrome und Edge
 
-[Verbinde die entpackte Erweiterung](https://kuderr.github.io/polka/de.html#clipper) über **Einstellungen → Erweiterung**. Mit `Alt+Shift+L` speicherst du eine Seite, mit `Alt+Shift+U` zusätzlich einen Screenshot. Du kannst auch ein Zitat speichern oder mehrere Tabs auswählen. Die Tab-Auswahl überspringt Einträge, in denen sie Zugangsdaten erkennt. Prüfe deine Auswahl vor dem Senden.
+[Verbinde die entpackte Erweiterung](https://kuderr.github.io/polka/de.html#clipper). Öffne Polka auf diesem Computer und klicke in der Erweiterung auf „Verbinden“. Bestätige die Verbindung in Polka, wenn die sechs Ziffern übereinstimmen.
 
-**`Alt+Shift+V`** speichert einen Link zur aktuellen Wiedergabeposition. Das funktioniert auf YouTube, in unterstützten Vimeo-Playern und bei Videodateien, die du direkt im Browser öffnest. Unter macOS entspricht `Option` der Taste `Alt`. Die Tastenkürzel der Erweiterung änderst du im Browser.
+**Standardkürzel** · `Alt+Shift+H` Seite oder markierte Tabs speichern · `Alt+Shift+J` mit Tags speichern · `Alt+Shift+K` mit Bildschirmfoto speichern · `Alt+Shift+L` aktuelle Videoposition speichern.
 
-**Entwicklungsversion der Erweiterung** · `Alt+Shift+H` Seite oder markierte Tabs speichern · `Alt+Shift+J` mit Tags speichern · `Alt+Shift+K` mit Bildschirmfoto speichern · `Alt+Shift+L` aktuelle Videoposition speichern.
+Auf dem Mac drückst du `Option` statt `Alt`.
 
 ## Einen Agenten verbinden
 

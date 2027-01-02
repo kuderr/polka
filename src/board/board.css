@@ -10,7 +10,8 @@
 .board-space .warning {
   margin: 2px 24px;
 }
-.board-frame {
+.board-frame,
+.history-sketch {
   --board-dots: #d6dbd9;
   --canvas: #f8f9f8;
   --board-wire: #77868c;
@@ -30,6 +31,8 @@
   --paint-violet: #7655da;
   --action: #267958;
   --cast: 0 3px 12px #20312b0a, 0 1px 3px #20312b08;
+}
+.board-frame {
   container-type: size;
   isolation: isolate;
   flex: 1;
@@ -41,7 +44,8 @@
   background: var(--canvas);
   animation: mark-in 0.16s ease;
 }
-.dark .board-frame {
+.dark .board-frame,
+.dark .history-sketch {
   --board-dots: #333739;
   --canvas: #151719;
   --board-card: #222427;

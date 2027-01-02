@@ -27,6 +27,7 @@ import { shortcutLabel, withShortcut } from './shortcuts.ts'
 import { copyPlace } from './copyPlace'
 import {
   chain,
+  descend,
   alias,
   label,
   tree,
@@ -36,7 +37,10 @@ import {
   type BoardInfo,
   type Destination,
 } from './model'
-import { acceptsMaterials, dragKind, dragIds } from './drag'
+import { acceptsMaterials, beginDrag, dragKind, dragIds, treeSource } from './drag'
+import { toast } from 'sonner'
+import { explain } from './api'
+import { boardTarget, moveBoardAction, moveInTree, treeDestination, type TreeSource } from './TreeMove'
 import type { Store } from './useLibrary'
 import type { Draft } from './collect'
 import { ResumeRow, type Resume } from './resume'
@@ -236,12 +240,16 @@ function SidebarBody({
     }
   }, [open])
   useEffect(() => {
+    if (over === 'projects' && !projects) {
+      const t = setTimeout(() => setProjects(true), 540)
+      return () => clearTimeout(t)
+    }
     if (!over.startsWith('folder')) return
     const id = Number(over.slice(6))
     if (!children.has(id) || expanded.has(id)) return
     const t = setTimeout(() => setExpanded((prev) => new Set([...prev, id])), 540)
     return () => clearTimeout(t)
-  }, [over])
+  }, [over, projects])
   function toggle(id: number, force?: boolean) {
     setExpanded((old) => {
       const next = new Set(old)
@@ -296,26 +304,64 @@ function SidebarBody({
       : { name: tr('Найти папку или список'), icon: <Search />, on: () => filter(true) },
     hide,
   ]
+  function dragRow(e: DragEvent, source: TreeSource) {
+    e.dataTransfer.effectAllowed = 'move'
+    const row = e.currentTarget
+    const id = source.type === 'moveBoard' ? source.board.id : source.folder.id
+    const signal = beginDrag(e, 'tree', [id], source)
+    row.classList.add('tree-dragging')
+    signal.addEventListener(
+      'abort',
+      () => {
+        row.classList.remove('tree-dragging')
+        setOver('')
+      },
+      { once: true }
+    )
+  }
+  async function moveRow(source: TreeSource, scope: number) {
+    try {
+      await moveInTree(s, source, scope, activeBoard, visit)
+      if (scope > 0) toggle(scope, true)
+      if (scope > 0 || source.type === 'moveFolder') setProjects(true)
+    } catch (e) {
+      toast.error(explain(e))
+      await s.refresh()
+    }
+  }
   function dropTarget(p: Place, key: string) {
-    if (!['folder', 'plan', 'inbox'].includes(p.type)) return {}
+    if (p.type === 'trash') return {}
     return {
       onDragOver: (e: DragEvent) => {
-        if (!acceptsMaterials(e.dataTransfer)) return
+        const source = treeSource(e.dataTransfer)
+        if (source) {
+          if (treeDestination(source, p) === undefined) {
+            setOver('')
+            return
+          }
+        } else if (p.type === 'all' || !acceptsMaterials(e.dataTransfer)) return
         e.preventDefault()
         e.stopPropagation()
         stopDrag()
         e.dataTransfer.dropEffect =
-          p.type === 'plan' || dragKind(e.dataTransfer) !== 'items' ? 'copy' : 'move'
+          source || (p.type !== 'plan' && dragKind(e.dataTransfer) === 'items') ? 'move' : 'copy'
         setOver(key)
       },
       onDragLeave: (e: DragEvent) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver('')
       },
       onDrop: (e: DragEvent) => {
+        const source = treeSource(e.dataTransfer)
+        if (!source && p.type === 'all') return
         e.preventDefault()
         e.stopPropagation()
         setOver('')
         stopDrag()
+        if (source) {
+          const scope = treeDestination(source, p)
+          if (scope !== undefined) void moveRow(source, scope)
+          return
+        }
         const ids = dragIds(e.dataTransfer)
         if (ids.length) {
           if (p.type === 'plan') void s.addPlan(ids, p.id)
@@ -342,6 +388,7 @@ function SidebarBody({
         const options: Actions = [
           { name: tr('Открыть'), icon: <Presentation />, on: open },
           { name: tr('Открыть полку'), icon: <Library />, on: () => navigate(shelf) },
+          moveBoardAction(s, b, activeBoard === b.id, panel),
           'line',
           trashBoardAction(s, b, activeBoard === b.id, panel),
         ]
@@ -355,6 +402,10 @@ function SidebarBody({
               <button
                 className="tree-target"
                 title={b.name}
+                draggable={!!lib.treeMoves}
+                onDragStart={(e) =>
+                  dragRow(e, { type: 'moveBoard', ...boardTarget(s, b, activeBoard === b.id) })
+                }
                 onClick={open}
                 aria-current={activeBoard === b.id ? 'page' : undefined}
               >
@@ -459,6 +510,18 @@ function SidebarBody({
             ))}
           <button
             className="tree-target"
+            draggable={!!folder && !!lib.treeMoves}
+            onDragStart={
+              folder
+                ? (e) =>
+                    dragRow(e, {
+                      type: 'moveFolder',
+                      folder,
+                      generation: lib.generation ?? lib.identity,
+                      descendants: descend(lib.folders, folder.id),
+                    })
+                : undefined
+            }
             aria-current={active ? 'page' : undefined}
             title={name}
             onClick={() => navigate(p)}
@@ -505,7 +568,10 @@ function SidebarBody({
           },
         ]}
       >
-        <div className="tree-head">
+        <div
+          className={cn('tree-head', create === newProject && over === 'projects' && 'tree-over')}
+          {...(create === newProject ? dropTarget(all, 'projects') : {})}
+        >
           <button aria-expanded={expanded} onClick={toggle}>
             {title}
             <ChevronRight />

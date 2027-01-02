@@ -26,7 +26,7 @@
   "moment": {
     "message": "Guardar vídeo desde este momento"
   },
-  "collection": {
+  "saveWithTags": {
     "message": "Guardar página o pestañas seleccionadas con etiquetas"
   },
   "quote": {
@@ -111,9 +111,6 @@
   },
   "invalidTags": {
     "message": "Revisa los nombres. Puedes usar hasta 128 etiquetas de hasta 100 caracteres cada una."
-  },
-  "tagsUnsupported": {
-    "message": "Esta versión de Polka no admite etiquetas. Actualiza Polka o quita las etiquetas e inténtalo de nuevo."
   },
   "pageUnavailable": {
     "message": "La página no está disponible o puede contener credenciales de acceso."
@@ -249,9 +246,6 @@
   },
   "pairDeclined": {
     "message": "Conexión sin confirmar. Vuelve a intentarlo."
-  },
-  "manualHelp": {
-    "message": "Para esta versión, copia los datos de conexión de Polka e introdúcelos manualmente."
   },
   "showConnection": {
     "message": "Mostrar datos de conexión"

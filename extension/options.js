@@ -269,7 +269,7 @@ function clearTabs(single = false) {
   $('list').hidden = $('tabHelp').hidden = single
   $('reviewClose').hidden = !dedicated
   $('tabTitle').textContent = dedicated
-    ? message(single ? 'saveTagged' : 'collection').replace(/…$/, '')
+    ? message(single ? 'saveTagged' : 'saveWithTags').replace(/…$/, '')
     : message('tabs')
   $('send').textContent = message(single ? 'save' : 'send')
   $('tags').value = ''
@@ -422,7 +422,7 @@ try {
   report('connection', message('settingsError'), true)
 }
 if (connection && review) {
-  document.title = message('collection') + ' · Polka'
+  document.title = message('saveWithTags') + ' · Polka'
   const target = connection
   const result = await chrome.runtime.sendMessage({ review }).catch(() => null)
   $('list').disabled = false

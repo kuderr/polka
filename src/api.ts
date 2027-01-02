@@ -2,6 +2,7 @@ import { tr, translatedError } from './i18n.ts'
 import { invoke, isTauri } from '@tauri-apps/api/core'
 import type { Destination, Item, Library, Outcome } from './model'
 import { webURL } from './model'
+import { shareApi, shareError } from './share/api'
 import { decodeCatalog, type CatalogResponse } from './catalogRows'
 
 export const native = isTauri()
@@ -111,7 +112,10 @@ export function client(conn: Connection, generation?: string) {
         headers: { Authorization: 'Bearer ' + conn.key, ...options.headers },
       })
       if (!r.ok) {
+        if (r.status === 404 && path.startsWith('/api/share/'))
+          throw Error(tr('Обновите сервер Polka, чтобы обмениваться материалами'))
         const j = await r.json().catch(() => ({}))
+        if (j.code && path.startsWith('/api/share/')) throw Error(shareError(j))
         throw Error(
           j.error || (r.status === 413 ? tr('Слишком большой файл') : tr('Ошибка сервера') + ' ' + r.status)
         )
@@ -139,6 +143,9 @@ export function client(conn: Connection, generation?: string) {
       'usages',
       'board',
       'boardBacklinks',
+      'boardTimeline',
+      'boardSnapshot',
+      'boardCardText',
       'cardBody',
       'bodySearch',
       'openWeb',
@@ -148,7 +155,17 @@ export function client(conn: Connection, generation?: string) {
       ...args,
       ...(op === 'saveBoard' ? { board_format: 4 } : {}),
       generation:
-        write || ['board', 'boardBacklinks', 'usages', 'cardBody', 'bodySearch'].includes(op)
+        write ||
+        [
+          'board',
+          'boardBacklinks',
+          'boardTimeline',
+          'boardSnapshot',
+          'boardCardText',
+          'usages',
+          'cardBody',
+          'bodySearch',
+        ].includes(op)
           ? generation
           : undefined,
     })
@@ -195,6 +212,7 @@ export function client(conn: Connection, generation?: string) {
   return {
     conn,
     rpc,
+    share: shareApi(request, generation, native && !!conn.root),
     async fullItem(item: Item, signal?: AbortSignal): Promise<Item> {
       if (!item.bodyPartial) return item
       signal?.throwIfAborted()

@@ -49,7 +49,7 @@ Clique com o botão direito em uma pasta, em um grupo de cartões selecionados, 
 
 Se você usa apenas um computador, o aplicativo para desktop é suficiente. Ele inclui a biblioteca, a interface web e o servidor MCP.
 
-**Antes de abrir o Polka 1.5, salve um backup ZIP e atualize todos os dispositivos. O Polka 1.4 não abre a biblioteca atualizada.**
+Por padrão, o aplicativo para computador verifica as alterações diariamente e mantém um dia de [backups](docs/BACKUPS.md). Compartilhe cartões ou um quadro em [um arquivo `.polka`](docs/EXCHANGE.md).
 
 | Plataforma | Download |
 | --- | --- |
@@ -71,7 +71,7 @@ Para abrir a biblioteca do aplicativo no navegador, acesse **Configurações →
 | ![Projeto com pastas e seis cartões de referência](site/media/pt-br/cards.png) | ![Uma aula sobre iluminação e três etapas para hoje](site/media/pt-br/study.png) |
 | Arraste os cartões para pastas, mude a ordem ou classifique por data. | Reordene as etapas e marque cada uma ao concluí-la. |
 
-**Na versão 1.4**, escolha em cada pasta se quer incluir os itens das subpastas. A **Galeria** exibe imagens sem cortes. Veja a prévia das anotações em Markdown com tarefas e links. Selecione um cartão no quadro e escolha **Foco → Todos os itens conectados** para ver a sequência completa. Registre o progresso no quadro ou em uma lista de estudo.
+Escolha em cada pasta se quer incluir os itens das subpastas. A **Galeria** exibe imagens sem cortes. Veja a prévia das anotações em Markdown com tarefas e links. Selecione um cartão no quadro e escolha **Foco → Todos os itens conectados** para ver a sequência completa. Registre o progresso no quadro ou em uma lista de estudo.
 
 - Abra **Onde é usado** no menu de um cartão para ir até a pasta, a etapa de estudo ou a posição do cartão em um quadro.
 - A opção **Copiar como Markdown** no menu da pasta ou da lista copia os títulos e os links. As listas de estudo incluem caixas de seleção que indicam o progresso. Das notas e dos arquivos, o Polka copia apenas os títulos. Pressione `Shift+M` para copiar os cartões selecionados.
@@ -81,11 +81,11 @@ Para abrir a biblioteca do aplicativo no navegador, acesse **Configurações →
 
 ### Chrome e Edge
 
-[Conecte a extensão descompactada](https://kuderr.github.io/polka/pt-br.html#clipper) em **Configurações → Extensão**. Pressione `Alt+Shift+L` para salvar uma página ou `Alt+Shift+U` para incluir uma captura de tela. Você também pode salvar uma citação ou selecionar várias abas. O seletor ignora as abas em que detecta credenciais no endereço ou no título. Revise a seleção antes de enviá-la.
+[Conecte a extensão descompactada](https://kuderr.github.io/polka/pt-br.html#clipper). Abra o Polka neste computador e clique em Conectar na extensão. Confirme a conexão no Polka se os seis dígitos coincidirem.
 
-**`Alt+Shift+V`** salva um link para o ponto atual do vídeo no YouTube, em players compatíveis do Vimeo e em arquivos de vídeo abertos diretamente no navegador. No macOS, use `Option` no lugar de `Alt`. Você pode alterar os atalhos da extensão no navegador.
+**Atalhos padrão** · `Alt+Shift+H` salvar a página ou as abas selecionadas · `Alt+Shift+J` salvar com tags · `Alt+Shift+K` salvar com captura de tela · `Alt+Shift+L` salvar o ponto atual do vídeo.
 
-**Extensão em desenvolvimento** · `Alt+Shift+H` salvar a página ou as abas selecionadas · `Alt+Shift+J` salvar com tags · `Alt+Shift+K` salvar com captura de tela · `Alt+Shift+L` salvar o ponto atual do vídeo.
+No Mac, use `Option` no lugar de `Alt`.
 
 ## Conecte um agente
 

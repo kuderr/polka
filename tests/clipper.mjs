@@ -275,15 +275,24 @@ export async function checkTabActions(ctx, page, worker, server, msg) {
   await trigger('action', await select([1, 2]))
   await badge(multi, '=')
   await checkNotice(multi, [await msg('repeated', '2')])
-  await page.evaluate(async (id) => {
-    const { clearForScreenshot } = await import('./feedback.js')
-    await clearForScreenshot(id)
-  }, multi.id)
+  // Dispatch the actual screenshot command. A synthetic command does not grant
+  // activeTab, so supply the pixels from the same disposable local page.
+  const image = (await pages[1].screenshot({ type: 'jpeg' })).toString('base64')
+  await worker.evaluate((data) => {
+    const capture = chrome.tabs.captureVisibleTab
+    chrome.tabs.captureVisibleTab = async () => {
+      chrome.tabs.captureVisibleTab = capture
+      return 'data:image/jpeg;base64,' + data
+    }
+  }, image)
+  await trigger('saveScreenshot', multi)
+  await badge(multi, '✓')
   await checkNotice(multi, [])
+  assert.ok((await server.rpc('state')).items.find((item) => item.url === urls[1])?.cover)
   await trigger('action', multi, { changeSelection: other.id })
   await badge(multi, '!')
   assert.equal((await server.rpc('state')).items.length, before + 3)
-  const picker = await open('collection', await select([1, 2, 4]))
+  const picker = await open('saveWithTags', await select([1, 2, 4]))
   await picker.locator('#search').waitFor()
   assert(await picker.locator('#tags').evaluate((el) => document.activeElement === el))
   await picker.getByText(await msg('protectedTabs', '1'), { exact: true }).waitFor()
@@ -381,12 +390,12 @@ export async function checkTabActions(ctx, page, worker, server, msg) {
     await worker.evaluate(async () => (await chrome.storage.local.get('lastError')).lastError),
     undefined
   )
-  const denied = await open('collection', await select([0, 1]), { deny: true })
+  const denied = await open('saveWithTags', await select([0, 1]), { deny: true })
   await denied.getByText(await msg('noTabPermission'), { exact: true }).waitFor()
   assert(await denied.locator('#list').evaluate((el) => document.activeElement === el))
   await Promise.all([denied.waitForEvent('close'), denied.keyboard.down('Escape')])
   const requests = await worker.evaluate(() => self.access.requests)
-  const single = await open('collection', await select([0]))
+  const single = await open('saveWithTags', await select([0]))
   await single.locator('#tags').waitFor()
   assert(await single.locator('#tags').evaluate((el) => el === document.activeElement))
   assert.equal(await worker.evaluate(() => self.access.requests), requests)
@@ -403,7 +412,7 @@ export async function checkTabActions(ctx, page, worker, server, msg) {
     urls[i] = server.base + '/?sharedTag=' + i
     await pages[i].goto(urls[i])
   }
-  const both = await open('collection', await select([1, 2]))
+  const both = await open('saveWithTags', await select([1, 2]))
   await both.locator('#tags').fill('Shared batch')
   await both.locator('#tags').press('Enter')
   await both.getByText(await msg('added', '2'), { exact: true }).waitFor()
@@ -725,7 +734,7 @@ export async function checkOptions(ctx, page, worker, msg) {
     await worker.evaluate(() => chrome.i18n.getUILanguage())
   )
   const commands = await worker.evaluate(() => chrome.commands.getAll())
-  const expected = new Set(['_execute_action', 'collection', 'screenshot', 'moment'])
+  const expected = new Set(['_execute_action', 'saveWithTags', 'saveScreenshot', 'saveTimestamp'])
   assert.deepEqual(
     await page.locator('[data-command]').evaluateAll((els) => els.map((el) => el.dataset.command)),
     [...expected]
@@ -739,7 +748,7 @@ export async function checkOptions(ctx, page, worker, msg) {
   }
   // Remap in this test's disposable Chromium profile. Only returning focus is
   // simulated because headless Chromium treats every tab as focused.
-  const moment = commands.find((c) => c.name === 'moment')
+  const moment = commands.find((c) => c.name === 'saveTimestamp')
   assert.equal(moment.description, await msg('moment'))
   const opened = ctx.waitForEvent('page')
   await page.locator('#customize').click()
@@ -748,14 +757,14 @@ export async function checkOptions(ctx, page, worker, msg) {
   await settings.getByRole('button', { name: moment.description }).click()
   await settings.keyboard.press('Alt+Shift+g')
   const remapped = await page.waitForFunction(async (before) => {
-    const { shortcut } = (await chrome.commands.getAll()).find((c) => c.name === 'moment')
+    const { shortcut } = (await chrome.commands.getAll()).find((c) => c.name === 'saveTimestamp')
     return shortcut && shortcut !== before ? shortcut : null
   }, moment.shortcut)
   await settings.close()
   await page.bringToFront()
   await page.evaluate(() => window.dispatchEvent(new Event('focus')))
   await page.waitForFunction(
-    (value) => document.querySelector('[data-command="moment"]').textContent === value,
+    (value) => document.querySelector('[data-command="saveTimestamp"]').textContent === value,
     await remapped.jsonValue()
   )
   for (const width of [320, 375, 1024]) {
@@ -869,7 +878,14 @@ export async function checkVideo(ctx, page, worker, server) {
   await tab.evaluate(() => {
     document.querySelector('video').currentTime = 2.1
   })
-  assert.equal((await capture()).entry.url, movie + '#t=2')
+  await worker.evaluate(async () => {
+    const [active] = await chrome.tabs.query({ active: true, currentWindow: true })
+    chrome.commands.onCommand.dispatch('saveTimestamp', active)
+  })
+  for (let i = 0; i < 80; i++) {
+    if ((await server.rpc('state')).items.some((item) => item.url === movie + '#t=2')) break
+    await wait(50)
+  }
   const moments = (await server.rpc('state')).items.filter((i) => i.url.startsWith(movie))
   assert.deepEqual(
     moments.map((i) => i.url),

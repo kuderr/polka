@@ -1,0 +1,315 @@
+.pack-dialog {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+}
+.pack-dialog:not(.pack-import) {
+  height: min(660px, 92dvh);
+}
+.pack-dialog.pack-single {
+  height: min(458px, 92dvh);
+}
+.pack-body {
+  display: grid;
+  min-height: 0;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: 20px;
+}
+.pack-controls,
+.pack-preview,
+.pack-import-content {
+  min-width: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.pack-controls,
+.pack-import-content {
+  padding: 4px;
+}
+.pack-controls,
+.pack-preview,
+.pack-import-content,
+.pack-options,
+.pack-picker,
+.pack-bottom,
+.pack-contents,
+.pack-entry,
+.pack-match,
+.pack-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.pack-controls {
+  gap: 20px;
+}
+.pack-dialog fieldset {
+  min-width: 0;
+}
+.pack-dialog legend,
+.pack-preview h3 {
+  color: var(--muted-foreground);
+  font-weight: 550;
+  font-size: 12px;
+}
+.pack-dialog legend {
+  margin-bottom: 6px;
+}
+.pack-choice {
+  gap: 2px;
+}
+.pack-dialog .pack-choice button {
+  justify-content: flex-start;
+  text-align: left;
+  min-height: 36px;
+}
+.pack-dialog [data-slot='button'] {
+  max-width: 100%;
+  white-space: normal;
+  height: auto;
+}
+.pack-choice button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--bright);
+  font-weight: 600;
+}
+.pack-options {
+  gap: 8px;
+}
+.pack-options + .pack-options {
+  border-top: 1px solid var(--border);
+  padding-top: 14px;
+}
+.pack-dialog label,
+.pack-entry strong,
+.pack-line,
+.pack-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+}
+.pack-dialog label {
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.pack-dialog [data-slot='checkbox'] {
+  margin-top: 2px;
+}
+.pack-options small,
+.pack-picker small,
+.pack-match small,
+.pack-header p,
+.pack-entry small {
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 1.55;
+}
+.pack-options label + small,
+.pack-match small {
+  padding-left: 25px;
+}
+.pack-options small + label {
+  margin-top: 3px;
+}
+.pack-preview {
+  background: var(--muted);
+  border-radius: 12px;
+  padding: 16px;
+  gap: 14px;
+}
+.pack-preview:focus-visible,
+.pack-import-content:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.pack-preview button {
+  align-self: flex-start;
+}
+.pack-header,
+.pack-entry {
+  font-size: 13px;
+}
+.pack-dialog strong {
+  font-weight: 600;
+}
+.pack-header,
+.pack-entry strong {
+  align-items: center;
+}
+.pack-header svg {
+  flex-shrink: 0;
+  width: 23px;
+  height: 23px;
+  color: var(--bright);
+}
+.pack-header p {
+  margin-top: 3px;
+}
+.pack-header p span {
+  white-space: nowrap;
+}
+.pack-entry {
+  border-radius: 11px;
+  padding: 13px;
+  background: var(--background);
+  border: 1px solid var(--border);
+  gap: 7px;
+}
+.pack-entry :is(strong, small, .pack-line) svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  color: var(--muted-foreground);
+}
+.pack-line svg {
+  margin-top: 2px;
+}
+.pack-entry small svg {
+  display: inline;
+  vertical-align: middle;
+  margin-right: 5px;
+}
+.pack-entry img.remote {
+  width: 52px;
+  height: 44px;
+  object-fit: contain;
+  flex-shrink: 0;
+  border-radius: 4px;
+}
+.pack-url,
+.pack-entry .pack-line svg {
+  color: var(--bright);
+}
+.pack-url {
+  font-size: 12px;
+}
+.pack-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  tab-size: 2;
+}
+pre.pack-text {
+  font-size: 12px;
+  line-height: 1.65;
+}
+.pack-sketch {
+  flex-shrink: 0;
+  height: 100px;
+  border-radius: 7px;
+  background: var(--muted);
+}
+.pack-picture {
+  align-self: center;
+  max-width: 100%;
+  object-fit: contain;
+  border-radius: 6px;
+}
+.pack-bottom {
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+}
+.pack-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.pack-actions [data-slot='button'] {
+  min-height: 36px;
+  flex-shrink: 1;
+}
+.pack-dialog [role='alert'] {
+  font-size: 13px;
+  color: var(--destructive);
+}
+.pack-dialog :is(.pack-contents, .pack-entry, .pack-choice, .pack-header, .pack-options) {
+  flex-shrink: 0;
+}
+.pack-import-content {
+  border-radius: 9px;
+}
+.pack-import-content .pack-header {
+  padding-block: 3px;
+}
+.pack-import-content[tabindex='-1']:focus {
+  outline: none;
+}
+.pack-picker {
+  gap: 8px;
+}
+.pack-picker [data-slot='button'] {
+  min-height: 40px;
+  justify-content: flex-start;
+  text-align: left;
+}
+.pack-picker small {
+  padding-left: 37px;
+  margin-top: -3px;
+}
+.pack-match {
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+  margin-top: 3px;
+  gap: 5px;
+}
+.pack-boards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 3px;
+}
+.pack-boards [data-slot='button'] {
+  justify-content: flex-start;
+  text-align: left;
+}
+.pack-boards svg {
+  color: var(--muted-foreground);
+}
+@media (max-width: 660px) {
+  .pack-dialog {
+    padding: 16px;
+    gap: 12px;
+  }
+  .pack-dialog:not(.pack-import) {
+    height: auto;
+  }
+  .pack-body {
+    display: flex;
+    flex-direction: column;
+    overflow: auto;
+    overscroll-behavior: contain;
+    gap: 14px;
+  }
+  .pack-controls,
+  .pack-preview {
+    flex-shrink: 0;
+    gap: 14px;
+    overflow: visible;
+  }
+  .pack-preview {
+    padding: 12px;
+  }
+  .pack-preview:focus-visible {
+    outline-offset: -2px;
+  }
+  .pack-choice {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .pack-dialog .pack-choice button {
+    padding: 6px 9px;
+    font-size: 13px;
+    min-height: 32px;
+  }
+  .pack-actions [data-slot='button'] {
+    padding-inline: 10px;
+    font-size: 13px;
+  }
+  .pack-bottom {
+    padding-top: 12px;
+  }
+}

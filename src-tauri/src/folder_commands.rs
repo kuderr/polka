@@ -15,7 +15,7 @@ use std::{
 use tauri::{Manager, WebviewWindow};
 use tauri_plugin_dialog::DialogExt;
 
-static RUNNING: Mutex<()> = Mutex::new(());
+pub(crate) static RUNNING: Mutex<()> = Mutex::new(());
 static ACTIVE: AtomicBool = AtomicBool::new(false);
 
 // Desktop WebViews can suspend timers while the main window is in the tray.
@@ -97,7 +97,12 @@ pub async fn sync_folder(
         let command = match action.as_str() {
             "status" => Action::Status,
             "connect" => match app.dialog().file().blocking_pick_folder() {
-                Some(folder) => Action::Connect(folder.into_path().map_err(|_| "invalid_folder")?),
+                Some(folder) => {
+                    let path = folder.into_path().map_err(|_| "invalid_folder")?;
+                    polka_core::snapshots::guard_sync_folder(&lib, &path)
+                        .map_err(|_| "invalid_folder")?;
+                    Action::Connect(path)
+                }
                 None => return Ok(Value::Null),
             },
             "tick" => Action::Tick,

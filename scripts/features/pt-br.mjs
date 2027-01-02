@@ -8,7 +8,7 @@ export default {
       [
         'Clique em “Adicionar” e cole os links, um por linha ou separados por espaços.',
         'Com o Polka em execução, pressione Ctrl+Shift+Space em qualquer aplicativo para abrir a “Captura rápida”.',
-        'Com a extensão do Chrome ou do Edge, pressione Alt+Shift+V no YouTube para salvar um link para o segundo atual do vídeo.',
+        'Com a extensão do Chrome ou do Edge, pressione Alt+Shift+L no YouTube para salvar um link para o segundo atual do vídeo.',
       ],
     ],
     shelf: [
