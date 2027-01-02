@@ -1,6 +1,6 @@
 # Find words in saved images
 
-This development feature for [#17](https://github.com/kuderr/polka/issues/17) uses Apple Vision in the local Mac app on macOS 13 or later. It reads English and Russian. Saving an image still takes one action and never waits for recognition.
+The local Mac app uses Apple Vision on macOS 13 or later. It reads English and Russian. Saving an image still takes one action and never waits for recognition.
 
 ## Find a label
 

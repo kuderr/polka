@@ -1,6 +1,6 @@
 [package]
 name = "polka"
-version = "1.6.0"
+version = "1.7.0"
 description = "Personal reference library"
 license = "MIT"
 edition = "2021"

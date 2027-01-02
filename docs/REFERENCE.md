@@ -23,7 +23,7 @@ The overview shows the saved positions, drawings, labels and connections. It use
 
 ## Arrange a board in the reference window
 
-In the development build, choose **Unlock board** to drag a card to a new position. Press `Esc` during a drag to cancel. Release it to save one move to the open board. Changes appear in the main window as the library updates. Lock the board again for viewing. Hiding the panel or choosing a different reference locks it automatically.
+Choose **Unlock board** to drag a card to a new position. Press `Esc` during a drag to cancel. Release it to save one move to the open board. Changes appear in the main window as the library updates. Lock the board again for viewing. Hiding the panel or choosing a different reference locks it automatically.
 
 - Use **Add from shelf** to search the library and choose an existing card.
 - Use **Add image** or drop image files onto the board. Paste an image with `⌘V` or `Ctrl+V` while the panel has focus. Polka accepts PNG, JPEG, WebP, GIF and BMP files. A link or HTML fragment alone does not supply an image.

@@ -1,6 +1,14 @@
 # Polka verification
 
-## Website for the next release
+## Polka 1.7.0
+
+### Release checks
+
+The candidate was built on Apple silicon with disposable data. The initial combined web build and standalone server passed 258 core checks and 311 Rust library tests. The optional Git round trip also passed. The desktop binary passed 18 tests. The manual update test that downloads an existing release was excluded. Apple Vision found all 14 expected regions in light, dark, high-density and rotated samples and none in the negative sample. The browser extension ran in an isolated Chromium profile. MCP tests covered all 36 tools at five access levels with the library open and closed. The server tests exercised concurrent saves, file transfers, backup restore, rejected archives and overwrite protection.
+
+The sections below distinguish checks on the combined build from checks at the time each feature was integrated. For the release workflow and platform coverage, see the [publishing guide](PUBLISHING.md) and the [1.7.0 release notes](releases/v1.7.0.md).
+
+### Website
 
 Local Chromium, Firefox and WebKit runs of `npm run test:site` passed for all eight languages at 19 widths. The home page groups two system-wide shortcuts and four Chrome and Edge extension commands. The Features page shows 19 action and key pairs. The desktop group covers opening, selecting, closing and reopening tabs and switching views. Tests checked the numbered shortcuts for Mac and PC, the guide to creating smart collections, shortcuts for details and full-screen cards, copy and metadata, image zoom, focus return, keyboard navigation, the older extension bookmark and the static fallback. Additional checks covered shortcut visibility at 568 × 320 and 667 × 320. Chromium also opened all 27 entry and localized pages at 320 pixels wide without JavaScript and ran `node tests/site.mjs --preview`.
 
@@ -8,17 +16,19 @@ Each language has 16 silent demonstrations. Seven use the updated workflows for 
 
 The browser checks verify the local website and its image links. They do not verify native keyboard behavior or the contents of a downloadable package. The screenshots use generated materials, with a simulated native bridge for desktop controls. Keep the download links, measurements and original recordings tied to their actual versions. Publish with a build that supports the [documented workflows](PUBLISHING.md#website-and-illustrations).
 
-## Board selection and panning
+### Board selection and panning
 
 The [input](../tests/board-input.mjs), [Focus](../tests/board-focus.mjs), [menu](../tests/board-context.mjs) and [camera](../tests/board-motion.mjs) checks ran on isolated data in Chromium, WebKit and Firefox with the production web build and Rust server. Dragging from empty space selected two blocks with a stationary camera. Space-drag and middle-button drag moved the camera even over a block. Escape and window blur cancelled a selection box. The checks also covered the Hand command, touch taps and the saved board version. A separate Chromium touch simulation confirmed one-finger panning. These checks cover browser input, not a physical touchscreen.
 
 Selection and the camera stay local. An agent can choose block IDs from [`read_board`](MCP.md#read-only) without changing the saved scene.
 
-## Document thumbnails
+### Document thumbnails
 
 The [card checks](../tests/document-posters.mjs) on macOS arm64 compared pixels on the shelf, board, filmstrip and open card for 11 attachments in Chromium, Firefox and WebKit. Clicking a thumbnail or pressing Enter opened the correct file. The checks covered a user-selected cover, two different files with the same name and size, a UTF-8 character split across the 64 KiB boundary, a narrow window, a damaged file, no external requests and an unchanged library revision. The Office module passed 11 Rust tests including hidden content, independent reader capacity, bounded image sizes and skipping later slides.
 
-## PDF and video thumbnails
+A detached system WKWebView on macOS loaded the production client with a simulated Tauri bridge and a test folder picker. It showed matching previews of a presentation, PDF, JSON file and CSV table on the shelf, in the filmstrip and inside a card. Clicking the slide opened the presentation. Moving to slide three, returning to the card and opening a six-row CSV all worked. The offscreen test used reduced motion and a timer to schedule PDF drawing.
+
+### PDF and video thumbnails
 
 The production frontend and standalone server built on macOS arm64. [The browser scenario](../tests/file-posters.mjs) passed in Chromium, Firefox and WebKit using disposable libraries. It checked the color of the first PDF page, a nonblank MP4 frame, an existing PDF, a live upload, a custom cover, malformed files and no playback. Switching between the shelf, gallery, list, board and card strip reused the same thumbnail. The panel test used a simulated desktop bridge. Opening a full-screen card and the reader preserved the catalog revision and the read-only MCP response.
 
@@ -26,11 +36,11 @@ The production frontend and standalone server built on macOS arm64. [The browser
 
 [Queue tests](../tests/file-posters.test.mjs) covered the two-job limit, exclusive processing of large files, deduplication, cancellation, pausing during reading, failure throttling and cache eviction. The JavaScript suite passed 240 tests. The standalone Rust library passed 296 tests and its optional Git test passed separately. The [server checks](../tests/server.mjs) verified authorization and byte ranges. These checks cover browser decoding on this Mac. Codec availability in a native webview depends on the platform.
 
-## Structured text attachments
+### Structured text attachments
 
 The production frontend and Rust server built locally. The [reader checks](../tests/structured-files.mjs) passed on isolated data in Chromium, Firefox and WebKit. They covered table search and paging, source switching, JSON navigation, Markdown, full-screen input, invalid and oversized files, absence of automatic external requests and unchanged cards. The [parser tests](../tests/structured-files.test.mjs) cover quoted records, Unicode, limits, duplicate keys and exact numeric tokens. A local layout pass covered 320 and 1,280 CSS pixels in all eight languages and all three engines. Each engine also opened and filtered a 50,000-row file at 320 pixels. A 65,536-character field now scrolls inside its cell. A long filename in the narrow reader originally pushed actions below the viewport. The title now takes at most two lines, leaving the view and actions accessible. See [Reading data files](STRUCTURED_FILES.md) for supported formats and limits.
 
-## Office attachments
+### Office attachments
 
 The [Office reader](OFFICE.md) built with the production web client and standalone Rust server on macOS arm64. The server library suite passed 302 tests. One optional Git integration was skipped. The seven [reader unit tests](../src-tauri/src/office/tests.rs) covered archive and XML limits, invalid relationships, image handling, slide order and layout, sparse worksheets, repeated shared strings, hidden sheets, stale cards and changed attachment bytes.
 
@@ -40,7 +50,7 @@ The [shared reader](../src/PageReader.tsx) now handles left thumbnails, page num
 
 Separate checks opened all three formats in eight languages at 320 and 1,280 CSS pixels in each engine. A four-slide lesson, an illustrated assignment and two worksheets also opened from a sample course. Truncated copies and copies with inconsistent ZIP headers failed preview and remained downloadable byte for byte. The runs used browser engines on macOS. Native application builds, other operating systems and pixel matching against Office were outside these checks.
 
-## Full-screen card
+### Full-screen card
 
 The [card reader](PREVIEW.md#work-on-one-card-in-full-screen) built with the production frontend and Rust server. The [browser checks](../tests/card-screen.mjs) passed on isolated data in Chromium, Firefox and WebKit. They covered full viewport bounds, navigation between cards, the independent details panel, photographs, a PDF, a text file, caret and selection in the editor, italic and undo, saving, the 320-pixel layout, remapping and refusal of the platform request. A separate check in each engine confirmed real document full screen, system exit, an existing full-screen document, an IME, physical keys on a Russian layout and previous bindings of `I` and `Z`. The [adapter tests](../tests/card-fullscreen.test.mjs) simulate delayed desktop transitions and missing resize events. The integrated JavaScript suite passed 235 tests.
 
@@ -50,7 +60,7 @@ The isolated macOS arm64 desktop build passed 299 library and 18 desktop tests, 
 
 A second check on Apple silicon covered a rapid series of Z toggles, Escape, an already full-screen window, the system exit control, closing the card and the floating reference panel. In six scenarios the app completed seven native exits. The WebView regained keyboard input after each exit without a click. This was an isolated AppKit and Tauri test build with a disposable library. It did not use the installed app. [The adapter tests](../tests/card-fullscreen.test.mjs) also cover a resize arriving before the system finishes moving a window to a new Space.
 
-## One-time folder import
+### One-time folder import
 
 The [folder import](FOLDER_IMPORT.md) checks used disposable libraries and the production web client embedded in the standalone server on macOS arm64. Chromium, Firefox and WebKit passed the [picker and upload scenario](../tests/folder-import.mjs). It covers choosing a directory, reviewing the map and files, excluding a branch, cancellation, stopping and resuming, a concurrent rename, a lost response after commit, repeat import and a simulated flat picker. The server also rejected a capture credential, unexpected fields, oversized metadata, a stale generation and changed file contents.
 
@@ -58,11 +68,11 @@ Chromium copied a 128 MiB file and skipped a file one byte larger. A separate 13
 
 A separate macOS arm64 check loaded the production client at `tauri://localhost` in a detached system WKWebView with a simulated desktop bridge. The picker delegate returned one synthetic directory URL. Web Crypto verified SHA-256, all six relative paths survived, and three accepted files reached their original subfolders. Cancelling the directory picker and choosing regular files restored multiple-file selection. This check bypassed the visible system dialog.
 
-## Combined workflow
+### Combined workflow
 
-The development entries below describe individual branches. The [combined review](WORKING_SET.md) covers the ten library changes, [shortcut settings](https://github.com/kuderr/polka/pull/30) and [full-screen cards](https://github.com/kuderr/polka/pull/32). It includes a disposable demo, the cross-feature tests, integration decisions and remaining checks. The [website](https://github.com/kuderr/polka/pull/31) uses the combined UI for its examples. The release history starts at 1.6.0 below.
+The [combined review](WORKING_SET.md) covers the ten library changes, [shortcut settings](https://github.com/kuderr/polka/pull/30) and [full-screen cards](https://github.com/kuderr/polka/pull/32). It includes a disposable demo, the cross-feature tests, integration decisions and remaining checks. The [website](https://github.com/kuderr/polka/pull/31) uses the combined UI for its examples.
 
-## Search scope in development
+### Search scope
 
 The three engines also covered a selection spanning a project and a subfolder. Tagging into a narrower scope excluded hidden cards from bulk actions. Clearing the filter restored the original selection only if the visible selection was untouched.
 
@@ -70,7 +80,7 @@ The shared web client and server used disposable libraries on macOS arm64. Chrom
 
 On 10,000 generated cards, the shelf and read-only MCP returned the same ordered IDs with pages of seven. A text query matched 40 cards. Adding a tag in a project found 20 in its branch and 10 directly in the project. An ancestor name plus decomposed `Café` matched 20 cards. The comparison used the default newest-first order.
 
-## Development build · Resume for local files
+### Resume for local files
 
 The web client and standalone server ran on macOS arm64 with disposable profiles. Chromium, Firefox and WebKit restored page 2 of a two-page PDF at 125% from its card and from Resume. Checks covered restarting both the browser and server, keyboard focus, touch, attachment changes, missing responses, overlapping opens, unavailable history storage and clearing from another window. The PDF controls fit at 360 and 1,280 px in all eight languages.
 
@@ -80,7 +90,7 @@ In a separate Chromium run at 1,280 × 820, a test sampled the reader during 60 
 
 Local WAV and WebM recordings reopened paused after a seek, pause or close during playback. Completed recordings returned to the beginning. An MP4 reopened paused after a restart. A damaged MP4 produced no saved position. The ZIP catalog, the original WAV and the library revision stayed unchanged during reading. At `read` access, MCP returned identical material metadata and study lists before and after reading, including Today. The server denied a progress change preview at that access level. Native desktop playback and other codecs remain unverified.
 
-## Card menus in development
+### Card menus
 
 The [single-card menu](PREVIEW.md#save-a-complete-note-or-pass-its-identity-to-an-agent) is two rows shorter than the first grouped version. **Today** stays on row 3 for a link, 2 for a note and 1 for a pair. It takes two clicks including **…**. The trade-off is one more click for **Where it’s used** under **More actions** and **Share…** under **Copy and export**. Each takes three explicit clicks on a single card, the same as copying a source link or saving Markdown. A pair still offers all ten commands directly.
 
@@ -105,15 +115,13 @@ After returning from an image to a long note, Chromium occasionally delivered an
 
 The [card menu test](../tests/card-menu.mjs) reached the last command in all eight languages at 320 × 248 in each engine. Tests covered touch emulation, right-click, keyboard access, focused-card keys, remapped and disabled alternatives, Trash, disappearing cards and selection changes. Closing **Share…** or **Where it’s used** from an [open card](../tests/detail-context.mjs) preserved the note’s scroll position and returned focus to the menu button. Following a [board reference](../tests/sharing.mjs) closed both dialogs and selected the exact occurrence. The UI and MCP agreed on card IDs, Today order, moves and tags at the corresponding access levels. Export tests used a simulated clipboard and desktop calls. No physical phone, Windows app or native file picker was exercised for this change.
 
-## Development after 1.6.0
-
 ### [Browsing cards](PREVIEW.md#compare-images-on-the-shelf)
 
 The production frontend and Rust web server built locally. The card tests ran in Chromium, Firefox and WebKit on isolated libraries. They covered opening from the keyboard, mouse and emulated touch, mixed notes and images in sorted results, details visibility, selection, editing and IME, clicking through to an original, retry, delayed decoding, deletion and return to a virtualized gallery. A replacement library reused the same numeric IDs and supplied a different full note and image. The test verified that the previous query, selection and media did not carry over.
 
 The [board tests](PREVIEW.md#compare-pictures-on-a-board) checked multiple folders, selection, repeated references, direction and Focus filters, changes from another client and copying the current block ID for an agent. The original block, camera and selection survived browsing. The checks used a simulated clipboard. A physical phone and native screen reader were outside this run.
 
-## Screenshot search in development
+### Screenshot search
 
 The local macOS arm64 desktop and server builds, 196 core tests, four native image tests, 12 desktop tests and Clippy passed. Apple Vision located all 56 generated English and Russian [word regions](SCREENSHOT_TEXT.md#measurements) and returned no words for the empty graph. Native tests also covered oversized originals, WebP, a concurrent edit and replacement during a read.
 
@@ -123,7 +131,7 @@ Chromium, Firefox and WebKit used an isolated server and a test bridge to check 
 
 The desktop executable in MCP mode returned the same search results and counts with recognition on or off, and denied access after revocation. These checks used scripted keys and did not launch the packaged desktop UI or test other operating systems.
 
-## Development · Smart collections
+### Smart collections
 
 Chromium, Firefox and WebKit checked the first collection action in the sidebar and main menu. Cancel returned focus without saving a draft. The tests also covered the context menu, filtering the tree, removing the last collection and connecting to a server without filter support. The sidebar label, add button and menu item fit all eight languages in a 208-pixel sidebar and a 320-pixel mobile viewport.
 
@@ -133,7 +141,7 @@ The shelf and MCP returned the same IDs in newest-first order across pages. Rust
 
 With the server response held back, Chromium, Firefox and WebKit kept the focused card and scroll position on a virtual shelf after an unrelated save and two overlapping saves. Removing a required tag hid the affected card and closed the old selection menu. Reapplying the tag showed the card only after the server confirmed it. The checks also covered renaming the current collection, deleting another collection in a second tab and using Select all during a refresh. The shelf and MCP used the same start and end times for date rules.
 
-## Search passages in development
+### Search passages
 
 Passage navigation was rechecked with a disposable server in Chromium, Firefox and WebKit after changing when Polka records the return point in a stack of dialogs.
 
@@ -145,13 +153,13 @@ In a local Chromium comparison on the same 10,000 cards, both builds returned a 
 
 With read-only MCP access, a version-checked `read_material` range reproduced the highlighted word after an emoji beyond the first body page. Tests covered the running and closed library, stale versions, mismatched library IDs and the same passage in the browser.
 
-## Add search results to a board (development)
+### Add search results to a board
 
 The production frontend and server builds passed with disposable test libraries. Chromium, Firefox and WebKit exercised **Add to board** on a result, a selection and an open note. Tests covered keyboard and touch, duplicate board names in different folders, partial overlap, creating a board, exact **Show** targets, cancellation, scroll and focus. A second window changed the destination during placement. Other checks covered a local draft, Trash during a request, failed catalog refresh and retrying an interrupted undo. The layout check in Chromium exercised all eight interface languages from 320 to 1,280 px.
 
 The library tests checked transactional placement, board history and stale versions. MCP tests covered permissions, previews, repeated requests and targeted undo with the library open and closed. A live browser and an authorized MCP client verified each other’s edits. This run used the web client. Native desktop builds and releases were outside its scope.
 
-## Editable reference board · local prototype
+### Editable reference board
 
 The production frontend and embedded Rust server were built locally on macOS arm64. All 236 core tests passed. Chromium, Firefox and WebKit passed the [viewing checks](../tests/reference.mjs) and [board editing checks](../tests/reference-board.mjs) against disposable libraries with the desktop bridge simulated. They covered locked viewing, pointer zoom and pan, dragging, cancellation, undo and redo, existing items, file selection, synthetic drop and paste, duplicate handling, empty boards, an active main window, a conflicting MCP edit, a library switch during upload and narrow controls in eight languages.
 
@@ -159,7 +167,7 @@ The same browsers passed board gesture, image, placement and synchronization tes
 
 The branch with PDF and video covers passed 244 core checks. In Chromium, WebKit and Firefox the [moving card check](../tests/file-posters.mjs) samples the rendered first page at the pointer while dragging and again after canceling. The card returns to its original position without changing the saved scene. All three engines also passed the placement, selection and editable panel checks together.
 
-## Reference window in development
+### Reference window
 
 The [desktop reference window](REFERENCE.md) passed the production frontend, server and desktop builds on macOS arm64. An isolated Tauri probe used a real WKWebView with activation disabled and no visible pixels. The same native window survived an early hide and reveal, a resize and move, switching from an item to a board, browsing a member, native close and reopening. The probe checked the floating window level, frame and native alpha value while ordered out. Shutting down the panel left a separate capture placeholder open.
 
@@ -175,7 +183,7 @@ In a separate macOS arm64 test build, two disposable applications exercised the 
 
 Mixed-scale monitor recovery used simulated work areas. The [Windows WebView2 scenario](../tests/desktop.mjs), Linux window behavior, a physical shortcut and tray click, and real changes between displays still need target-system checks.
 
-## Folder and board tabs · development build
+### Folder and board tabs
 
 In a WebKit repeat, Enter reached the picker with an empty query and selected **All items**. The [tab test](../tests/place-tabs.mjs) now waits for autofocus, types into the focused field and verifies the query and selected option before pressing Enter. A separate trace showed the shelf moving 1,000 pixels before leaving its tab. The offset check now uses Enter to avoid the automatic scrolling step of a locator click. The test still exercises pointer navigation elsewhere and records full stacks for page errors. The exact cause of the dropped input remains unknown.
 
@@ -197,7 +205,7 @@ During a library replacement immediately after closing a board tab, WebKit could
 
 A separate case occurred when access was denied during the first measurement of a reopened board. The tab strip disappeared and an access warning changed the available height. WebKit reported two undelivered resizes in 90 attempts. Committing the warning and access change together before the canvas measures eliminated the error in 192 desktop repetitions and 80 more that switched from a phone viewport to desktop. The test verifies both the smaller canvas during denial and the recovered height with an empty tab history after access returns.
 
-### Switching two large boards
+#### Switching two large boards
 
 A local Chromium run alternated between two boards with 1,000 sticky notes each. After four warm-up switches, each path ran 20 times at 1,280 × 820 with reduced motion. Timing started at activation and ended on the second animation frame with a measurable destination node. The figures cover one machine and a local server. Heap measurements after garbage collection exclude native and GPU memory.
 
@@ -205,7 +213,7 @@ A local Chromium run alternated between two boards with 1,000 sticky notes each.
 | --- | ---: | ---: | ---: | ---: |
 | Project tree | 141.4 ms | 154.9 ms | 31.65 MiB | 35.34 MiB |
 | Tab strip | 151.8 ms | 174.8 ms | 31.79 MiB | 35.65 MiB |
-## Shortcut settings in development
+### Shortcut settings
 
 The production frontend and standalone server passed with isolated libraries on macOS arm64. Chromium, Firefox and WebKit covered disclosure by keyboard and touch, opening two groups, changing and disabling shortcuts, conflicts, reset, persistence, keyboard layouts, IME input and a simulated native bridge. In the desktop simulation each of the 48 bindings remained available. Layout checks covered all eight interface languages at nine widths from 320 to 1,280 px in each engine.
 

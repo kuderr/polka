@@ -28,7 +28,7 @@
 <img src="site/media/de/board.png" alt="Board zur Beleuchtung in Unreal Engine mit den ursprünglichen Quellen, Notizen und Übungen.">
 
 <p align="center">
-  <a href="https://kuderr.github.io/polka/features-de.html"><b>Funktionen</b></a> · 9 Videos mit deutscher Benutzeroberfläche und 60 Bildern pro Sekunde<br>
+  <a href="https://kuderr.github.io/polka/features-de.html"><b>Funktionen</b></a> · Videos mit deutscher Benutzeroberfläche<br>
   <a href="https://kuderr.github.io/polka/server-de.html"><b>Auf einem Server starten</b></a> · Linux, systemd und ein SSH-Tunnel
 </p>
 
@@ -40,6 +40,8 @@ Die App, die Browsererweiterung und die [Website](https://kuderr.github.io/polka
 2. Füge mehrere Links auf einmal ein. Polka erkennt Duplikate und lädt verfügbare Titel und Vorschaubilder im Hintergrund.
 3. Wähle Karten aus und klicke auf **Aufs Board**. Mit `N` erstellst du eine Haftnotiz, mit `C` verbindest du zwei Blöcke und mit `Shift+1` zeigst du das ganze Board im Fenster an.
 4. Kehre zum Regal zurück und ziehe eine Karte auf **Heute** in der Projektleiste. Wenn du die Liste wieder öffnest, machst du beim ersten offenen Schritt weiter.
+
+Um einen Kursordner zu kopieren, wähle [**Hinzufügen → Ordner**](docs/FOLDER_IMPORT.md). Markiere die Dateien im Ordnerbaum und prüfe die Auswahl unter **Karte**. Unter **Übersprungene Dateien** siehst du Duplikate und weitere Ausschlussgründe.
 
 Klicke mit der rechten Maustaste auf einen Ordner, eine Auswahl von Karten, einen Lernschritt oder ein Element auf dem Board, um die verfügbaren Aktionen zu sehen. Du kannst das Element auch mit der Tastatur ansteuern und `Shift+F10` drücken. Per Rechtsklick auf eine freie Stelle kannst du im Regal einen Link einfügen oder auf dem Board eine Haftnotiz platzieren.
 
@@ -73,9 +75,12 @@ Die Windows-Programme sind nicht digital signiert. Die macOS-App wurde von Apple
 
 Du kannst für jeden Ordner festlegen, ob Einträge aus Unterordnern erscheinen. Die **Galerie** zeigt Bilder ohne Zuschnitt. Öffne die Vorschau deiner Markdown-Notizen mit Aufgaben und Links. Wähle auf dem Board eine Karte und dann **Fokus → Alle verbundenen Elemente**, um die ganze Kette zu sehen. Halte deinen Fortschritt auf dem Board oder in einer ausgewählten Lernliste fest.
 
+- Klicke in der Seitenleiste neben [**Intelligente Sammlungen**](docs/GUIDE.md#smart-collections) auf **+**. Filtere nach Ordner, Tags, Typ oder Datum. Neue Treffer kommen automatisch hinzu.
+- Klicke auf die große [Dokumentvorschau](docs/PREVIEW.md#document-thumbnails) in der Karte, um die Datei zu lesen. Mit `Z` wechselst du ins Vollbild. Mit `I` blendest du in der Karte den Infobereich ein oder aus.
 - Wähle im Menü einer Karte **Verwendet in**. Von dort gelangst du zu ihrem Ordner, zum passenden Lernschritt oder zu ihrer Position auf einem Board.
 - Mit **Als Markdown kopieren** im Ordner- oder Listenmenü kopierst du Titel und Links. Bei Lernlisten werden die Kontrollkästchen samt aktuellem Stand übernommen, bei Notizen und Dateien nur die Titel. Mit `Shift+M` kopierst du die ausgewählten Karten.
 - Solange Polka läuft, öffnest du die **Schnelleingabe** mit `Ctrl+Shift+Space` aus jeder App. Starte eine fünfminütige Sitzung, um mehrere Links aus der Zwischenablage zu sammeln. Prüfe sie vor dem Speichern.
+- Wähle im Menü der Desktop-App [**Referenzfenster**](docs/REFERENCE.md), damit das Board im Vordergrund bleibt. Ist das Kürzel verfügbar, blendest du das Fenster mit `⌥⇧R` auf dem Mac oder `Alt+Shift+R` unter Windows und Linux ein und aus. Wähle **Board entsperren**, um Karten zu verschieben und Bilder hineinzuziehen.
 - Mit `Ctrl+K` öffnest du die **Suche**. `Ctrl+B` blendet die Seitenleiste ein oder aus. In der Desktop-App wechselst du mit `Ctrl+1` bis `Ctrl+8` zum jeweiligen Tab und mit `Ctrl+9` zum letzten Tab. `Alt+1` öffnet das Regal, `Alt+2` die Galerie, `Alt+3` die Liste und `Alt+4` das Board. Unter macOS verwendest du `⌘` statt `Ctrl` und `⌥` statt `Alt`. Unter **Einstellungen → Tastenkürzel** kannst du die Kürzel für die Ansichten ändern.
 - Unter **Einstellungen → Allgemein → Design** kannst du **Hell** oder **Dunkel** wählen. Mit **System** übernimmt Polka die Einstellung deines Geräts.
 
@@ -98,7 +103,7 @@ Sobald die Verbindung steht, kannst du den Agenten um einen Lernplan bitten.
 
 > Finde in meiner Bibliothek drei gespeicherte Quellen zur Beleuchtung in Unreal Engine. Schlage zu jeder Quelle eine praktische Übung vor. Zeig mir den Plan, bevor du ihn speicherst.
 
-Standardmäßig können Agenten Einträge lesen und hinzufügen. Über MCP lassen sich keine Einträge löschen. Kompatible Clients bieten die Prompts `today`, `sources`, `study` und `board` an. Hier findest du die [Verbindungseinstellungen](site/media/de/preferences.png) und [Beispiele für Codex, Claude Code, Cursor und weitere Clients](docs/MCP.md).
+Standardmäßig können Agenten Einträge lesen und hinzufügen. Nur mit **Vollzugriff** können sie Karten in den Papierkorb verschieben. Über MCP lässt sich der Papierkorb nicht leeren. Kompatible Clients bieten die Prompts `today`, `sources`, `study` und `board` an. Hier findest du die [Verbindungseinstellungen](site/media/de/preferences.png) und [Beispiele für Codex, Claude Code, Cursor und weitere Clients](docs/MCP.md).
 
 ### Eigenständiger MCP-Server (optional)
 

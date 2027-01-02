@@ -28,7 +28,7 @@
 <img src="site/media/es/board.png" alt="Tablero de iluminación en Unreal Engine con las referencias originales, notas y ejercicios.">
 
 <p align="center">
-  <a href="https://kuderr.github.io/polka/features-es.html"><b>Funciones</b></a> · 9 vídeos a 60 fps con la interfaz en español<br>
+  <a href="https://kuderr.github.io/polka/features-es.html"><b>Funciones</b></a> · Vídeos con la interfaz en español<br>
   <a href="https://kuderr.github.io/polka/server-es.html"><b>Ejecutar en un servidor</b></a> · Linux, systemd y un túnel SSH
 </p>
 
@@ -40,6 +40,8 @@ La aplicación, la extensión del navegador y el [sitio web](https://kuderr.gith
 2. Pega varios enlaces a la vez. Polka detecta los duplicados y carga en segundo plano los títulos y las vistas previas disponibles.
 3. Selecciona varias tarjetas y haz clic en **Al tablero**. Pulsa `N` para añadir una nota adhesiva, `C` para conectar dos bloques y `Shift+1` para ver el tablero completo.
 4. Vuelve al estante y arrastra una tarjeta a la lista **Para hoy** del panel de proyectos. La próxima vez que abras la lista, continuarás por el primer paso pendiente.
+
+Para copiar la carpeta de un curso, elige [**Añadir → Carpeta**](docs/FOLDER_IMPORT.md). Marca los archivos en el árbol y revisa la selección en **Mapa**. En **Archivos omitidos** verás los duplicados y los demás motivos de exclusión.
 
 Haz clic con el botón derecho en una carpeta, una selección de tarjetas, un paso de la lista o un elemento del tablero para ver las acciones disponibles. También puedes enfocar un elemento con el teclado y pulsar `Shift+F10`. Haz clic con el botón derecho en un espacio vacío para pegar un enlace en el estante o colocar una nota adhesiva en el tablero.
 
@@ -73,9 +75,12 @@ Para abrir la biblioteca de escritorio en el navegador, ve a **Ajustes → Bibli
 
 Puedes elegir en cada carpeta si quieres ver los elementos de sus subcarpetas. La **Galería** muestra las imágenes sin recortarlas. Previsualiza notas en Markdown con tareas y enlaces. Selecciona una tarjeta del tablero y elige **Enfocar → Todos los elementos conectados** para ver la cadena completa. Registra el progreso en el tablero o en una lista de estudio.
 
+- Pulsa **+** junto a [**Colecciones inteligentes**](docs/GUIDE.md#smart-collections) en la barra lateral. Filtra por carpeta, etiquetas, tipo o fecha. Los nuevos resultados aparecerán automáticamente.
+- Haz clic en la [vista previa del documento](docs/PREVIEW.md#document-thumbnails) en la tarjeta para abrir el lector. Pulsa `Z` para ver el contenido a pantalla completa. En la tarjeta, `I` muestra u oculta el panel de información.
 - Abre **Dónde se usa** en el menú de una tarjeta para ir a su carpeta, al paso correspondiente de la lista o a su posición en un tablero.
 - **Copiar como Markdown** en el menú de una carpeta o lista copia los títulos y enlaces. Las listas de estudio incluyen casillas que indican el progreso. De las notas y los archivos solo se copia el título. Pulsa `Shift+M` para copiar las tarjetas seleccionadas.
 - Abre **Captura rápida** con `Ctrl+Shift+Space` desde cualquier aplicación mientras Polka esté en marcha. Para reunir varios enlaces, activa la captura del portapapeles durante cinco minutos. Revisa los enlaces antes de guardarlos.
+- Elige [**Ventana de referencia**](docs/REFERENCE.md) en el menú de la aplicación de escritorio para mantener el tablero en primer plano. Si el atajo está disponible, pulsa `⌥⇧R` en Mac o `Alt+Shift+R` en Windows y Linux para mostrar u ocultar la ventana. Elige **Desbloquear tablero** para mover tarjetas y añadir imágenes arrastrándolas.
 - Abre la **Búsqueda** con `Ctrl+K`. Usa `Ctrl+B` para mostrar u ocultar el panel lateral. En la aplicación de escritorio, usa de `Ctrl+1` a `Ctrl+8` para ir a una pestaña por su posición y `Ctrl+9` para ir a la última. Pulsa `Alt+1` para abrir el estante, `Alt+2` para la galería, `Alt+3` para la lista y `Alt+4` para el tablero. En macOS, usa `⌘` en lugar de `Ctrl` y `⌥` en lugar de `Alt`. Personaliza los atajos de las vistas en **Ajustes → Atajos de teclado**.
 - En **Ajustes → General → Tema**, elige **Claro** u **Oscuro**. Con **Del sistema**, Polka se adapta a la apariencia del dispositivo.
 
@@ -98,7 +103,7 @@ Una vez establecida la conexión, prueba a pedirle un plan de estudio.
 
 > Busca tres referencias sobre iluminación en Unreal Engine que haya guardado en Polka. Propón un ejercicio práctico para cada una. Enséñame el plan antes de guardarlo.
 
-De forma predeterminada, los agentes pueden leer y añadir elementos. MCP no permite eliminarlos. Los clientes compatibles ofrecen las plantillas `today`, `sources`, `study` y `board`. Consulta la [pantalla de conexión](site/media/es/preferences.png) o los [ejemplos para Codex, Claude Code, Cursor y otros clientes](docs/MCP.md).
+De forma predeterminada, los agentes pueden leer y añadir elementos. Para mover tarjetas a la papelera se necesita **Acceso total**. MCP no permite vaciar la papelera. Los clientes compatibles ofrecen las plantillas `today`, `sources`, `study` y `board`. Consulta la [pantalla de conexión](site/media/es/preferences.png) o los [ejemplos para Codex, Claude Code, Cursor y otros clientes](docs/MCP.md).
 
 ### Servidor MCP independiente (opcional)
 
