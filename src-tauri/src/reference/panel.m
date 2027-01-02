@@ -35,6 +35,23 @@ static WKWebView *referenceWebView(NSView *view) {
     return nil;
 }
 
+// When AppKit restores the title bar on fullscreen exit, the main window
+// can become its own first responder. Restore keyboard input to the WebView
+// only if no other control or app has taken focus.
+void polka_watch_main_fullscreen(void *handle) {
+    NSWindow *main = (__bridge NSWindow *)handle;
+    [[NSNotificationCenter defaultCenter] addObserverForName:NSWindowDidExitFullScreenNotification
+        object:main queue:nil usingBlock:^(NSNotification *note) {
+            NSWindow *window = note.object;
+            dispatch_async(dispatch_get_main_queue(), ^{
+                if (!NSApp.active || !window.isKeyWindow || window.firstResponder != window ||
+                    (window.styleMask & NSWindowStyleMaskFullScreen)) return;
+                WKWebView *view = referenceWebView(window.contentView);
+                if (view) [window makeFirstResponder:view];
+            });
+        }];
+}
+
 // Tauri's window and the native panel can have different title bar heights.
 // Preserve the content area and top-left corner when moving between them.
 static void copyContentFrame(NSWindow *from, NSWindow *to) {
