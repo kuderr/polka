@@ -95,8 +95,8 @@ export function useShelf(s: Store) {
     place: Place
     generation?: string
     filter: TagFilter
-    selected?: { all: Set<number>; visible: Set<number> }
   }>()
+  const filteredSelection = useRef<{ all: Set<number>; visible: Set<number> }>(undefined)
   const tagFilter = useMemo(() => {
     if (!tagSelection || tagSelection.place !== p || tagSelection.generation !== generation)
       return noTagFilter
@@ -238,32 +238,24 @@ export function useShelf(s: Store) {
     return { candidates, grid: ordered(matches, sort, order) }
   }, [matching, query, bodyQuery.hits, lib.tags, onBoard, locale, tagFilter, hasTagFilter, sort, order])
   function filterTags(filter: TagFilter) {
-    // A hidden selection cannot be acted on. Bring it back when the filter
-    // clears, unless another selection or navigation has taken its place.
-    const previous = tagSelection?.selected
-    const all =
-      previous &&
-      previous.visible === s.selected &&
-      tagSelection?.place === p &&
-      tagSelection.generation === generation
-        ? previous.all
-        : s.selected
-    if (all.size) {
-      const match = matchTags(filter, lib.tags)
-      const visible = new Set<number>()
-      for (const item of candidates) if (all.has(item.id) && match(item)) visible.add(item.id)
-      select(visible)
-      setTags({
-        place: p,
-        generation,
-        filter,
-        selected: filteringTags(filter) ? { all, visible } : undefined,
-      })
-    } else setTags({ place: p, generation, filter })
+    setTags({ place: p, generation, filter })
     s.target(0)
     window.scrollTo({ top: 0 })
   }
   const ids = useMemo(() => grid.map((i) => i.id), [grid])
+  // Changing the tag filter can also change the search scope. Project the
+  // selection onto the new results before paint. Only an untouched selection
+  // may bring hidden cards back when the filter clears.
+  useLayoutEffect(() => {
+    const previous = filteredSelection.current
+    filteredSelection.current = undefined
+    if (tagSelection?.place !== p || tagSelection.generation !== generation) return
+    const all = previous?.visible === s.selected ? previous.all : s.selected
+    if (!all.size) return
+    const visible = new Set(ids.filter((id) => all.has(id)))
+    if (hasTagFilter) filteredSelection.current = { all, visible }
+    select(visible)
+  }, [tagSelection, p, generation])
   const anchor = useRef(0)
   useEffect(() => {
     anchor.current = 0

@@ -109,6 +109,28 @@ try {
   await finishFilter()
   await find('Сумерки')
   await results(all, full)
+  // An implicit tag filter changes scope as well as the tag predicate.
+  // Both cards match the tag, but only one belongs to this project.
+  const selected = () =>
+    page.locator('.material.selected').evaluateAll((rows) => rows.map((el) => +el.dataset.itemid))
+  const toggle = (id) => page.locator(`[data-itemid="${id}"] .material-body`).press('Space')
+  const tags = async (enable) => {
+    await filter.click()
+    if (enable) await option('Свет').click()
+    else await filterPanel.getByRole('button', { name: 'Сбросить' }).click()
+    await finishFilter()
+    await results(enable ? [first] : all, enable ? recursive : full)
+  }
+  for (const id of all) await toggle(id)
+  assert.deepEqual(await selected(), all)
+  await tags(true)
+  assert.deepEqual(await selected(), [first])
+  await tags(false)
+  assert.deepEqual(await selected(), all)
+  await tags(true)
+  await toggle(first)
+  await tags(false)
+  assert.deepEqual(await selected(), [])
   await input.fill('#Свет Сумерки')
   await results([first], recursive)
   await scope('Вся библиотека')
