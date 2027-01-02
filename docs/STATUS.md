@@ -10,7 +10,9 @@ The [desktop reference window](REFERENCE.md) passed the production frontend, ser
 
 A separate hidden macOS WKWebView loaded the bundled frontend and invoked the Tauri command on the main thread. The probe simulated a system reservation, another app's reservation and then a successful retry. It rejected a busy replacement without releasing the previous binding, then switched to a free key. The native shortcut plugin and Carbon calls were replaced with test doubles. The probe never activated its window or registered a real key. Separately, a read-only Carbon call verified the symbolic shortcut fields. All 70 supported physical key positions matched the macOS mapping in the locked plugin dependency. Browser tests also covered a saved custom key that became reserved before restart.
 
-Mixed-scale monitor recovery used simulated work areas. The [Windows WebView2 scenario](../tests/desktop.mjs), Linux window behavior, live global keys, tray clicks, foreground editor focus, full-screen workspaces and physical display changes still need target-system checks.
+An additional macOS test used two processes and a disposable Ctrl+Option+Shift+F19 chord. The hidden Tauri window ran the actual [reference shortcut command](../src-tauri/src/reference/shortcut.rs). While the helper held an exclusive reservation the command reported the chord occupied. It reported the chord available after release and also while the helper held a shared registration. The real global shortcut plugin registered and immediately released the free test chord. No keypress was sent and the default binding was untouched. The frontend also rejected F21–F24 for global Mac commands before registration. A saved F24 remained intact and was accepted by the simulated Windows client.
+
+Mixed-scale monitor recovery used simulated work areas. The [Windows WebView2 scenario](../tests/desktop.mjs), Linux window behavior, physical key delivery, tray clicks, foreground editor focus, full-screen workspaces and physical display changes still need target-system checks.
 
 ## Polka 1.6.0
 

@@ -10,6 +10,7 @@ import {
   standardReference,
   storeBindings,
   toGlobal,
+  unsupportedMacFunctionKey,
   type BindingId,
   type Bindings,
   type GlobalId,
@@ -33,6 +34,8 @@ export function globalWarning({ key, reason }: Failure) {
     case 'conflict':
       return tr('{shortcut} уже используется в Polka.', { shortcut })
     case 'invalid':
+      if (unsupportedMacFunctionKey(key))
+        return tr('На Mac нельзя назначить F21–F24 для вызова Polka из других приложений.')
       return tr('Выбери другую клавишу')
     case 'system':
       return tr('Сочетание {shortcut} занято в настройках macOS.', { shortcut })

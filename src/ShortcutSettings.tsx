@@ -116,7 +116,10 @@ export function ShortcutSettings({ s }: { s: Store }) {
     if (busy) return
     const problem = bindingIssue(id, key, reset ? standard : keys, quick, native, reset ? '' : reference)
     if (problem) {
-      const text = errors[problem.issue] + (problem.other ? ' · ' + names[problem.other] : '')
+      const text =
+        problem.issue === 'unsupported' && (id === 'quick' || id === 'reference')
+          ? globalWarning({ key, reason: 'invalid' })
+          : errors[problem.issue] + (problem.other ? ' · ' + names[problem.other] : '')
       report({ id, text })
       return
     }

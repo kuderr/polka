@@ -535,6 +535,25 @@ try {
   await conflict(/уже используется в Polka/)
   assert.match(await row('reference', host).getByRole('alert').textContent(), /Быстрый ввод/)
   assert.deepEqual(await host.evaluate(() => [window.checks, window.attempts]), [[], [reference]])
+  // The macOS plugin can map physical function keys only through F20.
+  await startDesktop({}, { 'polka.referenceKey': 'F24' })
+  await conflict(/F21–F24/)
+  assert.deepEqual(await host.evaluate(() => [window.checks, window.attempts]), [[], [standard]])
+  assert.equal(await host.evaluate(() => localStorage.getItem('polka.referenceKey')), 'F24')
+  await record('quick', host)
+  await host.evaluate(() => {
+    document.activeElement.dispatchEvent(
+      new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'F21', code: 'F21' })
+    )
+  })
+  await row('quick', host)
+    .getByRole('alert')
+    .getByText(/F21–F24/)
+    .waitFor()
+  await host.keyboard.press('Escape')
+  assert.deepEqual(await host.evaluate(() => window.registered()), [standard])
+  await startDesktop({ platform: 'Win32' }, { 'polka.referenceKey': 'F24' })
+  await host.waitForFunction(() => window.registered().includes('F24'))
   await startDesktop({ blocked: reference })
   await conflict(/Система не разрешила/)
   assert.deepEqual(await host.evaluate(() => [window.checks, window.attempts]), [

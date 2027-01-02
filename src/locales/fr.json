@@ -1,4 +1,5 @@
 {
+  "На Mac нельзя назначить F21–F24 для вызова Polka из других приложений.": "Sur Mac, les touches F21 à F24 ne permettent pas d’ouvrir Polka depuis une autre app.",
   "{shortcut} уже используется в Polka.": "Polka utilise déjà {shortcut}.",
   "Сочетание {shortcut} занято в настройках macOS.": "macOS réserve {shortcut} dans les Réglages Système.",
   "Сочетание {shortcut} уже занято другой программой.": "Une autre application utilise déjà {shortcut}.",

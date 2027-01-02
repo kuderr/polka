@@ -192,6 +192,10 @@ const browserKeys =
 function reserved(key: string, native: boolean) {
   return protectedKeys.has(key) || (!native && browserKeys.test(key))
 }
+// The global shortcut plugin on macOS only maps physical keys through F20.
+export function unsupportedMacFunctionKey(key: string) {
+  return mac && /(?:^|\+)F2[1-4]$/.test(key)
+}
 export function bindingIssue(
   id: BindingId,
   key: string,
@@ -205,6 +209,7 @@ export function bindingIssue(
   if (reserved(key, native)) return { issue: 'reserved' }
   const main = /^(Mod|Ctrl)\+/.test(key)
   const global = id === 'quick' || id === 'reference'
+  if (global && unsupportedMacFunctionKey(key)) return { issue: 'unsupported' }
   if (global && mac && key === 'Mod+Shift+KeyQ') return { issue: 'reserved' }
   if (global && key.split('+').length < 3 && !/^F(?:1[3-9]|2[0-4])$/.test(key)) return { issue: 'global' }
   if (id === 'save' && !main) return { issue: 'modifier' }
