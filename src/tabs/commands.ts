@@ -23,7 +23,6 @@ export function useTabCommands(tabs: PlaceTabs, blocked: boolean) {
     }
     function run(action: Command) {
       const { tabs, blocked } = latest.current
-      if (composing || document.querySelector('[data-listening]')) return
       if (document.querySelector(overlays)) {
         // Give the topmost dialog its regular cancellation path, including
         // discard confirmation for dirty drafts and guards on pending writes.
@@ -41,7 +40,7 @@ export function useTabCommands(tabs: PlaceTabs, blocked: boolean) {
     function key(event: KeyboardEvent) {
       if (composing) return
       const action = tabCommand(event)
-      if (!action) return
+      if (!action || document.querySelector('[data-listening]')) return
       event.preventDefault()
       run(action)
     }
@@ -72,13 +71,15 @@ export function useTabCommands(tabs: PlaceTabs, blocked: boolean) {
           { target: 'main' }
         )
       )
-    window.addEventListener('keydown', key)
+    // Board search and inline editors stop bubbling to contain local keys.
+    // Handle tab chords before those editors, leaving recording to Settings.
+    window.addEventListener('keydown', key, true)
     window.addEventListener('compositionstart', start)
     window.addEventListener('compositionend', finish)
     window.addEventListener('blur', finish)
     return () => {
       if (menu) void menu.then((unlisten) => unlisten())
-      window.removeEventListener('keydown', key)
+      window.removeEventListener('keydown', key, true)
       window.removeEventListener('compositionstart', start)
       window.removeEventListener('compositionend', finish)
       window.removeEventListener('blur', finish)

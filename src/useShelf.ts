@@ -289,7 +289,9 @@ export function useShelf(s: Store) {
     !s.selected.size
       ? savedShelf
       : undefined
-  useEffect(() => {
+  // Reset the outgoing place before a tab fallback restores its filters
+  // in the same commit, including when a folder disappears on refresh.
+  useLayoutEffect(() => {
     if (!savedShelf) {
       pick('')
       setTags(undefined)

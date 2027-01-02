@@ -396,7 +396,7 @@ export function useLibrary(
       }
     )
   }
-  function addPlan(ids: number[], plan = 1) {
+  function addPlan(ids: number[], plan = 1, navigate = go) {
     return run(
       () => rpc('addSteps', { ids, plan }),
       (r) => {
@@ -405,7 +405,14 @@ export function useLibrary(
           r.count
             ? tr('Добавлено в «{name}»', { name: label(view, { type: 'plan', id: plan }) })
             : tr('Уже в этом списке'),
-          { action: { label: tr('Перейти'), onClick: () => go({ type: 'plan', id: plan }) } }
+          {
+            action: {
+              label: tr('Перейти'),
+              onClick: () => {
+                if (current.current.plans.some((p) => p.id === plan)) navigate({ type: 'plan', id: plan })
+              },
+            },
+          }
         )
       }
     )

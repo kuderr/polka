@@ -48,10 +48,14 @@ function without(keys: string[], key: string) {
 export function reconcile<State>(tabs: Tabs<State>, lib: Library, current: Location): Tabs<State> {
   const active = tabs.recent[0]
   const key = keyOf(current)
+  // A deletion can make the shelf fall back to another open place. Keep
+  // that tab in its original slot, including its saved search or camera.
+  const reuse = active !== key && tabs.recent.includes(key)
   const open = tabs.open.flatMap((tab) => {
     const id = keyOf(tab.to)
-    if (id === active) return [id === key ? tab : { to: current }]
-    return id !== key && available(lib, tab.to) ? [tab] : []
+    if (id === key) return [tab]
+    if (id === active) return reuse ? [] : [{ to: current }]
+    return available(lib, tab.to) ? [tab] : []
   })
   const closed = tabs.closed.filter(({ to }) => keyOf(to) !== key && available(lib, to))
   if (active === key && open.length === tabs.open.length && closed.length === tabs.closed.length) return tabs
@@ -110,7 +114,8 @@ export function catalog(lib: Library) {
   }
   const boards = new Map(lib.boards?.map((b) => [b.id, b]))
   function describe(to: Location) {
-    const board = boards.get(to.id)
+    const board =
+      boards.get(to.id) ?? (to.type === 'board' ? lib.trashedBoards?.find((b) => b.id === to.id) : undefined)
     const name =
       to.type === 'board'
         ? (board?.name ?? tr('Доска'))

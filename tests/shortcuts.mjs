@@ -410,9 +410,18 @@ try {
     }),
     1
   )
-  // Pressing a registered OS chord while recording should report a conflict
-  // in the recorder, without opening the quick capture window.
+  // The recorder owns tab chords from AppKit and physical keys.
   await record('add', host)
+  if (await host.evaluate(() => /Mac/.test(navigator.platform))) await menu('close')
+  else await key('KeyW')
+  await row('add', host)
+    .getByRole('alert')
+    .getByText(/занято браузером или системой/)
+    .waitFor()
+  await key('KeyT')
+  await row('add', host).getByRole('alert').getByText(/Найти/).waitFor()
+  // A registered OS chord should also report a conflict in the recorder
+  // without opening the quick capture window.
   await host.evaluate(() => window.trigger('Alt+Shift+S'))
   await row('add', host)
     .getByRole('alert')
@@ -459,6 +468,14 @@ try {
   await host.keyboard.press('Escape')
   await host.getByRole('dialog').waitFor({ state: 'hidden' })
   // Simulate the modifier mapping without touching system shortcuts.
+  const { id: board } = await db.rpc('saveBoard', {
+    scope: 0,
+    name: 'Этюды',
+    scene: {
+      nodes: [{ id: 'idea', kind: 'note', text: 'Туман', x: 0, y: 0, w: 240, h: 150, tone: 'mint' }],
+      edges: [],
+    },
+  })
   for (const platform of ['Win32', 'Linux x86_64']) {
     await host.evaluate((platform) => {
       sessionStorage.setItem('test-platform', platform)
@@ -476,6 +493,28 @@ try {
     await shelfTabs.waitFor()
     await key('KeyW')
     await shelfTabs.waitFor({ state: 'hidden' })
+    // Board search and inline editing stop key propagation to protect typed
+    // text. The desktop still owns tab chords in both fields.
+    await key('KeyT')
+    await picker.getByRole('option', { name: 'Этюды' }).click()
+    const sticky = host.locator('.react-flow__node[data-id=idea]')
+    await sticky.waitFor()
+    await host.keyboard.press('Control+f')
+    const find = host.locator('.board-find input')
+    await find.fill('Туман')
+    assert.ok(await key('KeyT', { isComposing: true }))
+    assert.ok(!(await key('KeyT')))
+    await picker.waitFor()
+    await host.keyboard.press('Escape')
+    await picker.waitFor({ state: 'hidden' })
+    await find.press('Escape')
+    await sticky.dblclick()
+    const editor = host.getByLabel('Текст на доске')
+    await editor.fill('Туман · ' + platform)
+    assert.ok(await key('KeyW', { isComposing: true }))
+    assert.ok(!(await key('KeyW')))
+    await shelfTabs.waitFor({ state: 'hidden' })
+    assert.equal((await db.rpc('board', { id: board })).scene.nodes[0].text, 'Туман · ' + platform)
     assert.equal(await host.evaluate(() => window.closedWindows), 0)
   }
   await host.route('**/api/rpc', (route) =>

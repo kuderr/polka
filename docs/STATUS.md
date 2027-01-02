@@ -4,7 +4,9 @@
 
 The [tab workflow](TABS.md) was checked on macOS arm64 with disposable profiles. Chromium, Firefox and WebKit passed the picker, keyboard, touch, search, selection, scroll, camera, Focus, board links, undo, delayed requests, save failure, stale targets and access changes. An MCP client at `read` alternated between a folder search and a board without changing the library revision or window focus. The client also checked a removed board and revoked access.
 
-The production frontend, server and desktop builds passed, along with 199 core tests, 12 desktop tests and desktop Clippy. One installer test was excluded. Chromium also passed the shortcut, context menu, shelf, board, scroll, sidebar layout and Resume scenarios.
+The production frontend and server builds passed, along with 200 core tests. Chromium, Firefox and WebKit also verified notification actions after another tab opened, restoring an existing search or board after deletion, and recovering the active board from Trash. With a simulated desktop bridge, the same engines checked Ctrl+T in board search, Ctrl+W during an inline edit, the saved text, IME handling and shortcut recording.
+
+Chromium also passed the shortcut, context menu, shelf, board, scroll, sidebar layout and Resume scenarios. The desktop build, 12 desktop tests and desktop Clippy passed before the navigation and shortcut fixes. One installer test was excluded.
 
 A separate AppKit test sent synthetic key equivalents to the actual menu and verified one new, close and reopen command each. A hidden Tauri WKWebView exercised menu events, synthetic keyboard events and the final native close request with a simulated tray handler. The browser tests simulated Windows and Linux modifier mappings. Physical shortcuts in a foreground app, a live tray and native Windows and Linux behavior remain unverified.
 

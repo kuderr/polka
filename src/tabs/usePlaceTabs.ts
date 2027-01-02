@@ -21,6 +21,7 @@ import {
 } from './places'
 
 type Session = Tabs<TabPosition>
+type Navigate = (session: Session, shelf: Shelf) => void
 type Visit = {
   focus?: number
   trail?: BoardTrail
@@ -72,11 +73,15 @@ export function usePlaceTabs(store: Store, source: Shelf) {
   const locale = language()
   const directory = useMemo(
     () => (multiple || picker || tabs.closed.length ? catalog(lib) : undefined),
-    [multiple, picker, !!tabs.closed.length, lib.folders, lib.boards, lib.plans, locale]
+    [multiple, picker, !!tabs.closed.length, lib.folders, lib.boards, lib.trashedBoards, lib.plans, locale]
   )
-  const latest = useRef({ store, source, tabs })
+  const latest = useRef({ store, source, tabs, open, leave })
   useLayoutEffect(() => {
-    latest.current = { store, source, tabs }
+    latest.current = { store, source, tabs, open, leave }
+    // A tree click or a background open can leave an ordinary board in a
+    // tab. Pin it too so an external move or deletion cannot redirect edits.
+    if (multiple && source.activeBoard && !source.boardTrail.current)
+      source.boardTrail.current = { generation: id!, target: source.activeBoard, steps: [] }
     if (restoreFocus.current) {
       restoreFocus.current = false
       if (!document.querySelector('[data-state=open]:is([role=dialog],[role=alertdialog],[role=menu])'))
@@ -88,7 +93,14 @@ export function usePlaceTabs(store: Store, source: Shelf) {
       request.current++
       if (picker) setPicker(false)
     }
-    if (session.tabs !== tabs) set(tabs)
+    if (session.tabs !== tabs) {
+      // When a deletion redirects the shelf to an existing tab, apply its
+      // snapshot just as if the user had selected the tab directly.
+      if (!reset && session.tabs.recent[0] !== active && session.tabs.recent.includes(active)) {
+        request.current++
+        activate(tabs)
+      } else set(tabs)
+    }
   })
 
   function pick(open: boolean) {
@@ -98,7 +110,7 @@ export function usePlaceTabs(store: Store, source: Shelf) {
 
   // Only the most recent request may leave the editor. Flushing also covers
   // the first save of a blank board, whose durable ID arrives asynchronously.
-  async function leave(run: (session: Session, shelf: Shelf) => void, verify = true) {
+  async function leave(run: Navigate, verify = true) {
     const ticket = ++request.current
     const doc = store.activeBoardDocument.current
     const same = () =>
@@ -204,53 +216,62 @@ export function usePlaceTabs(store: Store, source: Shelf) {
     if (to) open(to, 'restore')
   }
 
-  // Ordinary navigation replaces the current destination. If it is already
-  // open, switch to that tab and keep both views instead.
-  function visit(to: Location, run: () => void, options?: Visit) {
+  // Notifications and async actions can outlive their source tab. Resolve
+  // the active editor and the destination when the user follows the action,
+  // while keeping the request bound to the library that offered it.
+  function visit(to: Location, run: Navigate, options?: Visit) {
+    const live = latest.current
+    if (
+      live.store.api !== api ||
+      live.store.accessLost !== store.accessLost ||
+      generation(live.store.latest()) !== id
+    )
+      return
     const key = keyOf(to)
-    if (multiple && key !== active && tabs.open.some((tab) => keyOf(tab.to) === key))
-      return open(to, 'open', options)
-    if (store.activeBoardDocument.current?.dirty) void leave(run, false)
+    if (key !== live.tabs.recent[0] && live.tabs.recent.includes(key)) return live.open(to, 'open', options)
+    if (live.store.activeBoardDocument.current?.dirty) void live.leave(run, false)
     else {
       request.current++
-      run()
+      run(live.tabs, live.source)
     }
   }
   const boardTarget = () => boardLocation({ id: source.lastBoard(), scope: source.scope })
   const shelf: Shelf = {
     ...source,
     visit: (board, focus, trail) =>
-      visit(boardLocation(board), () => source.visit(board, focus, trail), { focus, trail }),
-    visitShelf: (place, focus) => visit(place, () => source.visitShelf(place, focus), { focus }),
+      visit(boardLocation(board), (_, live) => live.visit(board, focus, trail), { focus, trail }),
+    visitShelf: (place, focus) => visit(place, (_, live) => live.visitShelf(place, focus), { focus }),
     toBoard: (...args) => {
       if (store.query || !multiple) return source.toBoard(...args)
-      visit(boardTarget(), () => source.toBoard(...args), { targets: args[0] })
+      visit(boardTarget(), (_, live) => live.toBoard(...args), { targets: args[0] })
     },
     changeView: (mode) => {
-      if (mode === 'board' && !source.onBoard) visit(boardTarget(), () => source.changeView(mode), { mode })
-      else if (mode !== 'board' && source.onBoard) visit(store.place, () => source.changeView(mode), { mode })
+      if (mode === 'board' && !source.onBoard)
+        visit(boardTarget(), (_, live) => live.changeView(mode), { mode })
+      else if (mode !== 'board' && source.onBoard)
+        visit(store.place, (_, live) => live.changeView(mode), { mode })
       else source.changeView(mode)
     },
   }
-  const s: Store =
-    multiple || source.onBoard
-      ? {
-          ...store,
-          go: multiple ? shelf.visitShelf : store.go,
-          search: (value) => {
-            if (value && source.activeBoard && source.boardCanvas.current) {
-              const canvas = source.boardCanvas.current
-              source.boardTrail.current = {
-                generation: id!,
-                target: source.activeBoard,
-                steps: source.boardTrail.current?.steps ?? [],
-                arrival: { position: canvas.capture(), undo: canvas.undo(), tab: true },
-              }
-            }
-            store.search(value)
-          },
+  const go: Store['go'] = (place, focus) =>
+    visit(place, (tabs, live) => (tabs.open.length > 1 ? live.visitShelf : store.go)(place, focus), { focus })
+  const s: Store = {
+    ...store,
+    go,
+    addPlan: (ids, plan) => store.addPlan(ids, plan, go),
+    search: (value) => {
+      if (value && source.activeBoard && source.boardCanvas.current) {
+        const canvas = source.boardCanvas.current
+        source.boardTrail.current = {
+          generation: id!,
+          target: source.activeBoard,
+          steps: source.boardTrail.current?.steps ?? [],
+          arrival: { position: canvas.capture(), undo: canvas.undo(), tab: true },
         }
-      : store
+      }
+      store.search(value)
+    },
+  }
   return { s, shelf, tabs, active, multiple, directory, allowed, picker, pick, open, close, restore }
 }
 

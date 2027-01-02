@@ -4,6 +4,8 @@ Keep a search open while you work on a board. Choose **+** in the header, type p
 
 The strip appears with the second place. A regular click in the project tree still navigates within the current tab. To keep both places, choose **Open in new tab** in a folder or board menu. Middle-click a tree row or hold Ctrl or ⌘ while clicking to open it in the background.
 
+Actions in notifications use the tabs open when you click. For example, restore a board from Trash, middle-click it in the tree and choose **Open** in the notification. Polka switches to the board and keeps Trash open in its own tab.
+
 | Action | macOS app | Windows and Linux apps | Any client |
 | --- | --- | --- | --- |
 | Find a place | ⌘T | Ctrl+T | **+** |
@@ -15,6 +17,10 @@ Use ← and → to move between tab buttons and Enter to activate one. Closing t
 ## What comes back
 
 The shelf restores its query, type and tag filters, view, selection and scroll position. A board restores its camera, selection, Focus and linked-board navigation. Only the current canvas runs. Switching waits for pending board edits to save. A failed save keeps the editor open for recovery. Undo and redo belong to the same board version.
+
+Desktop tab shortcuts also work while searching a board or editing a sticky note. Polka waits for the text to save before closing the tab. While composing text with an input method or recording a shortcut in Settings, the keys stay with that control.
+
+If deleting a folder takes you back to an open **All items** tab, its search and selection come back too. If deleting a board returns you to another open board, Polka restores its camera and Focus. With multiple tabs open, you can restore the active board from its tab if another window sends it to Trash.
 
 The picker’s **Recently closed** section holds up to ten places in memory. Reopen any entry there, or use History repeatedly in reverse order. A restored tab returns to its former position. Opening a place afresh removes its earlier entry. A reload, a library switch or loss of access clears the tab session. The usual [Resume](../SPEC.md#shelf-and-navigation) entries and view preferences are separate.
 

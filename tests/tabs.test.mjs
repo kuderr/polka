@@ -78,6 +78,15 @@ test('Closed history keeps at most ten places and drops an explicit visit', () =
   assert.equal(active(tabs).state, undefined)
 })
 
+test('Falling back to an open place keeps its position and saved state', () => {
+  let tabs = openTab(startTabs(all), board(2), 'search')
+  tabs = openTab(tabs, folder(3), 'camera')
+  tabs = reconcile(tabs, { ...lib, folders: lib.folders.filter((f) => f.id !== 3) }, all)
+  assert.deepEqual(order(tabs), ['all:0', 'board:2'])
+  assert.equal(active(tabs).state, 'search')
+  assert.deepEqual(tabs.recent, ['all:0', 'board:2'])
+})
+
 test('Current paths disambiguate equal folder and board names after moves and renames', () => {
   const { describe } = catalog(lib)
   assert.equal(describe(folder(3)).parent, 'Spring')
