@@ -4,13 +4,15 @@
 
 ### Release checks
 
-The candidate was built on Apple silicon with disposable data. The combined web build and standalone server passed 259 core checks and 311 Rust library tests. The optional Git round trip also passed. The desktop binary passed 18 tests. The manual update test that downloads an existing release was excluded. Apple Vision found all 14 expected regions in light, dark, high-density and rotated samples and none in the negative sample. The browser extension ran in an isolated Chromium profile. MCP tests covered all 36 tools at five access levels with the library open and closed. The server tests exercised concurrent saves, file transfers, backup restore, rejected archives and overwrite protection.
+The candidate was built on Apple silicon with disposable data. The combined web build and standalone server passed 260 core checks and 312 Rust library tests. The optional Git round trip also passed. The desktop binary passed 18 tests. The manual update test that downloads an existing release was excluded. Apple Vision found all 14 expected regions in light, dark, high-density and rotated samples and none in the negative sample. The browser extension ran in an isolated Chromium profile. MCP tests covered all 36 tools at five access levels with the library open and closed. The server tests exercised concurrent saves, file transfers, backup restore, rejected archives and overwrite protection.
 
 The sections below distinguish checks on the combined build from checks at the time each feature was integrated. For the release workflow and platform coverage, see the [publishing guide](PUBLISHING.md) and the [1.7.0 release notes](releases/v1.7.0.md).
 
 An arm64 test app launched on macOS with separate library storage, a separate local port and a distinct bundle identity. Its embedded web files matched the production build. Distribution packages and their signatures are checked separately.
 
 The second import exercise used an isolated copy of the training library. Nine files in three folders included two identical images. Chromium, WebKit and Firefox imported eight unique files, preserved every byte and showed the same eight IDs through read-only MCP. The WAV recording opened paused from its waveform. A second import skipped all nine files.
+
+The Word tests compare the shelf preview with the reader for normal text and table cells. Explicitly disabled hiding preserves the text. Hidden runs and rows are omitted.
 
 ### Files in the reference window
 
@@ -84,7 +86,7 @@ A second check on Apple silicon covered a rapid series of Z toggles, Escape, an 
 
 ### One-time folder import
 
-The [folder import](FOLDER_IMPORT.md) checks used disposable libraries and the production web client embedded in the standalone server on macOS arm64. Chromium, Firefox and WebKit passed the [picker and upload scenario](../tests/folder-import.mjs). It covers choosing a directory, reviewing the map and files, excluding a branch, cancellation, stopping and resuming, a concurrent rename, a lost response after commit, repeat import and a simulated flat picker. The server also rejected a capture credential, unexpected fields, oversized metadata, a stale generation and changed file contents.
+The [folder import](FOLDER_IMPORT.md) checks used disposable libraries and the production web client embedded in the standalone server on macOS arm64. Chromium, Firefox and WebKit passed the [picker and upload scenario](../tests/folder-import.mjs). It covers choosing a directory, reviewing the map and files, excluding a branch while keeping a checked copy in another folder, cancellation, stopping and resuming, a concurrent rename, a lost response after commit, repeat import and a simulated flat picker. The server also rejected a capture credential, unexpected fields, oversized metadata, a stale generation and changed file contents.
 
 Chromium copied a 128 MiB file and skipped a file one byte larger. A separate 13-file sample exposed one duplicate. The review fit at five viewport sizes from 320 to 1,280 px in all eight interface languages. These checks used Playwright file choosers.
 
