@@ -141,6 +141,7 @@ export function useLibrary(
           )
         }
         setOffline('')
+        return true
       } catch (e) {
         if (!current.current.rev) setError(explain(e))
         else setOffline(explain(e))
@@ -191,7 +192,9 @@ export function useLibrary(
     return watchLibrary(
       api,
       () => current.current,
-      () => refresh(api),
+      async () => {
+        await refresh(api)
+      },
       queued ? 1200 : 3800,
       activity
     )
@@ -336,22 +339,37 @@ export function useLibrary(
   }
   // Bind the keyboard undo to the last library revision. A newer write,
   // import or folder switch must not undo an action from a stale window.
-  const lastTrash = useRef<
+  const lastUndo = useRef<
     { library: Pick<Library, 'rev' | 'generation' | 'instance' | 'identity'>; undo: () => void } | undefined
   >(undefined)
-  function undoTrash() {
-    const entry = lastTrash.current
-    if (!entry) return false
+  useEffect(() => {
+    // Drop callbacks that can retain an earlier shelf and its card elements.
+    lastUndo.current = currentUndo()
+  }, [lib.rev, lib.instance, lib.generation, lib.identity])
+  function rememberUndo(undo: () => void) {
+    const { rev, generation, instance, identity } = current.current
+    lastUndo.current = { library: { rev, generation, instance, identity }, undo }
+    return () => {
+      if (lastUndo.current?.undo === undo) lastUndo.current = undefined
+    }
+  }
+  function currentUndo() {
+    const entry = lastUndo.current
+    if (!entry) return
     // A watch and an RPC may deliver separate copies of the same revision.
     const { rev, instance, generation, identity } = entry.library
     const now = current.current
     if (
-      now.rev !== rev ||
-      now.instance !== instance ||
-      now.generation !== generation ||
-      now.identity !== identity
+      now.rev === rev &&
+      now.instance === instance &&
+      now.generation === generation &&
+      now.identity === identity
     )
-      return false
+      return entry
+  }
+  function undoLast() {
+    const entry = currentUndo()
+    if (!entry) return false
     entry.undo()
     return true
   }
@@ -360,10 +378,8 @@ export function useLibrary(
       () => rpc('trash', { ids, trashed }),
       () => {
         select(new Set())
-        const { rev, generation, instance, identity } = current.current
-        const library = { rev, generation, instance, identity }
         const rollback = () => {
-          if (lastTrash.current?.undo === rollback) lastTrash.current = undefined
+          forget()
           toast.dismiss(notification)
           void run(
             () => rpc('trash', { ids, trashed: !trashed }),
@@ -375,7 +391,7 @@ export function useLibrary(
         const notification = toast.success(trashed ? tr('В корзине') : tr('Восстановлено'), {
           action: { label: tr('Отменить'), onClick: rollback },
         })
-        lastTrash.current = { library, undo: rollback }
+        const forget = rememberUndo(rollback)
       }
     )
   }
@@ -500,7 +516,8 @@ export function useLibrary(
     submit,
     move,
     trash,
-    undoTrash,
+    undoLast,
+    rememberUndo,
     latest: () => current.current,
     activeBoardDocument,
     sharing,

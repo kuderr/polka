@@ -32,6 +32,7 @@ import { openAddress } from './NoteLink'
 import { cardShareActions } from './CardShare'
 import { shareCards } from './share/actions'
 import { CardLoading } from './CardLoading'
+import { useCardPlacement } from './BoardPlacement'
 import { useFullItem } from './useFullItem'
 import type { CardAnchor } from './markdown'
 import { useCardTags } from './TagControls'
@@ -57,11 +58,13 @@ import { parseCardNotes } from './cardNotes'
 import { additionalLines, freshLinks, type SideDraft } from './relatedNotes'
 import type { LinkPreview } from './api'
 import type { Store } from './useLibrary'
+import type { Shelf } from './useShelf'
 import './card.css'
 
 type DetailProps = {
   item: Item
   s: Store
+  shelf: Shelf
   show: Show
   open: (id: number) => void
   back?: () => void
@@ -114,6 +117,7 @@ export function Detail(props: DetailProps) {
 function LoadedDetail({
   item: i,
   s,
+  shelf,
   show,
   open,
   back,
@@ -287,6 +291,13 @@ function LoadedDetail({
     })
   const inPlan = s.lib.steps.some((st) => st.item === id && st.plan === 1)
   const flag = s.lib.folders.find((f) => f.id === i.folder)
+  const placement = useCardPlacement(
+    s,
+    shelf,
+    id,
+    canAct && visible && !i.trashed && !reading && !large,
+    close
+  )
   if (reading && type) return <Reader item={i} api={s.api} close={() => read(false)} download={download} />
   if (large) return <ImageViewer key={i.cover} api={s.api} item={i} close={close} />
   const editAction = {
@@ -331,6 +342,7 @@ function LoadedDetail({
       icon: <ClipboardList />,
       on: () => show({ type: 'pickPlan', ids: [id] }),
     },
+    placement.action,
     { name: tr('Переместить'), icon: <FolderInput />, on: () => show({ type: 'move', ids: [id] }) },
     'line',
     ...coverActions,
@@ -519,6 +531,7 @@ function LoadedDetail({
             </div>
           </ScrollArea>
           <div className="detail-foot">
+            {placement.notice}
             {/* Outside toasts cannot be operated while a modal owns focus.
                 Offer undo only after the full saved text has been checked. */}
             {canAct && !i.trashed && undo && undo.updated === i.updated && undo.after === i.body && (
@@ -678,6 +691,7 @@ function LoadedDetail({
           </div>
         </div>
       </ContextActions>
+      {placement.dialog}
     </Modal>
   )
 }

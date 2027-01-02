@@ -291,6 +291,10 @@ Diagnostics estimate label bounds and curve intersections. Check `truncated` and
 
 ### Patch a board
 
+To place search results on an existing board, start with `library_overview`. Resolve the board’s `scope` through the folder parents to distinguish boards with the same name. Use the live material IDs from `search_materials`. Follow each `next_offset` in compact `read_board` pages at one `generation` and `expected_version`. Compare the result IDs with `blocks[].item`. If all are present, return the existing block IDs without writing.
+
+With `read_write`, preview one `patch_board` with `dry_run:true` and `validate:true`. Send an `add_node` for each missing card in result order, leaving space beside the saved layout. Apply the reviewed operations at the same generation and version without the preview flags. Read the returned version to verify placement. For an authorized undo, remove only `diff.nodes.added` with `remove_node` at that returned version. On a conflict, re-read before proposing another change. Neither `read` nor `read_add` can patch an existing board. `read_add` can create a named destination with `create_board`. Search state, recent destinations, drafts and camera position stay on the device.
+
 Each object in `operations` has an `op` and the following fields. References use stable element IDs. Operations run in order and the final graph must be valid.
 
 | Operation | Fields |

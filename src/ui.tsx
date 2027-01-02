@@ -48,6 +48,7 @@ import { MenuItems, keepActiveFocus } from './MenuItems'
 import type { Store } from './useLibrary'
 import type { TrashBoardTarget } from './TrashBoard'
 import type { BoardTarget } from './TreeMove'
+import type { BoardPlacementTarget } from './BoardPlacement'
 import type { CardAnchor } from './markdown'
 type Node = React.ReactNode
 export type Action = {
@@ -71,6 +72,7 @@ export type Panel =
   | { type: 'tags'; ids: number[] }
   | { type: 'deleteFolder' | 'deletePlan'; id: number }
   | TrashBoardTarget
+  | BoardPlacementTarget
   | ({ type: 'moveBoard' } & BoardTarget)
   | CardTarget
   | { type: 'uses'; id: number; back?: CardTarget }
@@ -93,7 +95,7 @@ export function IconButton({
 }: {
   label: string
   children: Node
-  onClick: () => void
+  onClick: (origin: HTMLButtonElement) => void
   className?: string
   disabled?: boolean
 }) {
@@ -103,7 +105,7 @@ export function IconButton({
         variant="ghost"
         size="icon"
         aria-label={label}
-        onClick={onClick}
+        onClick={(e) => onClick(e.currentTarget)}
         disabled={disabled}
         className={cn('text-muted-foreground', className)}
       >
@@ -235,6 +237,7 @@ export function FolderSelect({
   root = tr('Входящие'),
   exclude,
   wide = false,
+  board = false,
 }: {
   folders: FolderT[]
   value: number
@@ -242,18 +245,22 @@ export function FolderSelect({
   root?: string
   exclude?: Set<number>
   wide?: boolean
+  board?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState('')
   const [limit, setLimit] = useState(80)
-  const selected = folders.find((f) => f.id === value)?.name ?? root
+  const selected =
+    board && value === -1 ? tr('Входящие') : (folders.find((f) => f.id === value)?.name ?? root)
+  const icon = (id: number) => (id > 0 ? <Folder /> : board && !id ? <Library /> : <Inbox />)
   const choices = React.useMemo(() => {
     if (!open) return []
     const names = new Map(folders.map((f) => [f.id, f.name]))
-    return [{ id: 0, parent: 0, name: root, depth: 0 }, ...tree(folders)]
+    const inbox = board ? [{ id: -1, parent: 0, name: tr('Входящие'), depth: 0 }] : []
+    return [{ id: 0, parent: 0, name: root, depth: 0 }, ...inbox, ...tree(folders)]
       .filter((f) => !exclude?.has(f.id))
       .map((f) => ({ ...f, parentName: names.get(f.parent), match: alias(f.name) }))
-  }, [open, folders, root, exclude])
+  }, [open, folders, root, exclude, board])
   const query = alias(search.trim())
   const matches = query ? choices.filter((f) => f.match.includes(query)) : choices
   const visible = matches.slice(0, limit)
@@ -285,7 +292,7 @@ export function FolderSelect({
             }
           }}
         >
-          {value ? <Folder /> : <Inbox />}
+          {icon(value)}
           <span dir="auto">{selected}</span>
           <ChevronDown />
         </Button>
@@ -322,7 +329,7 @@ export function FolderSelect({
                   toggle(false)
                 }}
               >
-                {f.id ? <Folder /> : <Inbox />}
+                {icon(f.id)}
                 <span className="min-w-0 flex-1" dir="auto">
                   {f.name}
                   {query && f.parentName && <small>{f.parentName}</small>}

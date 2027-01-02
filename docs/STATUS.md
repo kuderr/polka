@@ -1,5 +1,11 @@
 # Polka verification
 
+## Add search results to a board (development)
+
+The production frontend and server builds passed with disposable test libraries. Chromium, Firefox and WebKit exercised **Add to board** on a result, a selection and an open note. Tests covered keyboard and touch, duplicate board names in different folders, partial overlap, creating a board, exact **Show** targets, cancellation, scroll and focus. A second window changed the destination during placement. Other checks covered a local draft, Trash during a request, failed catalog refresh and retrying an interrupted undo. The layout check in Chromium exercised all eight interface languages from 320 to 1,280 px.
+
+The library tests checked transactional placement, board history and stale versions. MCP tests covered permissions, previews, repeated requests and targeted undo with the library open and closed. A live browser and an authorized MCP client verified each other’s edits. This run used the web client. Native desktop builds and releases were outside its scope.
+
 ## Polka 1.6.0
 
 The macOS arm64 checks used disposable libraries and test profiles. The production frontend, server and desktop builds passed. The test run covered 194 JavaScript tests, 290 Rust library tests, 12 desktop tests, and a separate Git round trip for unpacked exports. Both Clippy targets passed. The desktop suite leaves the public installer download check to release verification.

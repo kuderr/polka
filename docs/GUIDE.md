@@ -49,7 +49,11 @@ When a link matches another card, click it in **Links** to open that card. Choos
 
 ## Boards
 
-Clear the search, select cards and click **Add to board**. **Board** reopens the last board in that folder or starts with a blank canvas. Click the board name to choose **New board**, search by board or folder name, or switch to another folder’s board. Click a star to add a board to **Favorites** on this device.
+In search, choose **Add to board** from a result’s menu, from the open card or from the selection bar. Type part of a board name or folder path. Press Enter to focus the first match, then Enter again to choose it. Escape cancels. **New board** lets you name a board and choose its folder.
+
+Polka keeps search open and adds only missing references, in result order. Original cards stay in their folders. **Show** goes to the first addition or to the existing reference if all were already present. **Undo** removes this batch as long as the board version still matches. If you just created a board, it stays available.
+
+Outside search, select cards and click **Add to board** to open the current folder’s board. **Board** reopens the last board in that folder or starts with a blank canvas. Click the board name to choose **New board**, search by board or folder name, or switch to another folder’s board. Click a star to add a board to **Favorites** on this device.
 
 - Press `A` to choose cards from your shelf. Double-click a card to open it or a sticky note to edit it. Changes to cards on the shelf also appear on the board.
 - Paste or drop images onto the board. Images with only a filename appear without a frame. Drag a corner to resize an image while keeping its proportions. Add a title or note to show a caption.

@@ -20,7 +20,6 @@ import { Modal, Preview, type Action } from '../ui'
 import { cardShareActions } from '../CardShare'
 import { copyMarkdown } from '../share'
 import { explain, openLink } from '../api'
-import { coverRatio } from '../imageMetrics'
 import { offerContext } from '../ContextActions'
 import { reduced } from '../Motion'
 import { Context, nodeTypes, edgeTypes, type CardNode, type LinkEdge, pack, withPorts } from './Flow'
@@ -33,7 +32,7 @@ import { useNeighbors } from './Neighbors'
 import { DirectionContext, useDirections } from './directions/DirectionControls'
 import { viewActions } from './ViewOptions'
 import { useGraph } from './useGraph'
-import { boardCaption, boardItemIds, boardItems, imageSize } from './images'
+import { boardItemIds, boardItems, cardSizes } from './images'
 import { useImageDetails } from './detail'
 import { Tools, ShelfPicker, icons } from './Tools'
 import { canvasActions, selectionActions } from './actions'
@@ -396,18 +395,7 @@ export function Canvas({ s, shelf, doc, show, blocked, snap, findLibrary, shareS
     }
     const existing = new Set(g.current.current.nodes.map((n) => n.data.block.item))
     const covers = [...requested].filter((id) => !existing.has(id) && current(id)?.cover)
-    const sizes = new Map<number, ReturnType<typeof imageSize>>()
-    let index = 0
-    async function measure() {
-      while (surface.current && index < covers.length) {
-        const id = covers[index++]
-        const item = current(id)
-        if (!item || item.trashed) continue
-        const ratio = await coverRatio(s.api, item.cover)
-        if (ratio) sizes.set(id, imageSize(ratio, boardCaption(item).height))
-      }
-    }
-    if (covers.length) await Promise.all(Array.from({ length: Math.min(4, covers.length) }, measure))
+    const sizes = covers.length ? await cardSizes(s.api, covers, current, () => !!surface.current) : undefined
     if (!surface.current) return
     const valid = ids.filter((id) => {
       const item = current(id)

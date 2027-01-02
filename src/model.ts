@@ -49,6 +49,7 @@ export type Library = {
   hasEntityTrash?: boolean
   entityTrash?: { folders: RemovedGroup[]; studyLists: RemovedGroup[] }
   boardHistory?: boolean
+  boardPlacement?: boolean
   treeMoves?: boolean
   boards?: BoardInfo[]
   trashedBoards?: BoardInfo[]

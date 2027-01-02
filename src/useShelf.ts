@@ -18,12 +18,13 @@ import {
   type FolderMode,
 } from './folderView'
 import type { Store, DropPoint } from './useLibrary'
+import type { Show } from './ui'
 import { saveOrder } from './shelfOrder'
 
 const readSort = (v: string | null): Sort | undefined =>
   v && Object.hasOwn(sortNames, v) ? (v as Sort) : undefined
 export type TrashTab = 'materials' | 'boards' | 'groups'
-export function useShelf(s: Store) {
+export function useShelf(s: Store, show: Show) {
   const boardTrail = useRef<BoardTrail | undefined>(undefined)
   const { lib, place: p, query, select } = s
   const scope = scopeOf(p)
@@ -112,8 +113,9 @@ export function useShelf(s: Store) {
   const boardSelection = active?.key === boardKey ? active.id : Number(localStorage.getItem(boardKey) ?? -1)
   const supported = !!lib.boards && !!lib.identity
   const canBoard = supported && !isTrash && p.type !== 'plan' && !query
+  const canPlaceOnBoard = canBoard || (supported && !!lib.boardPlacement && !isTrash && !!query)
   const trail = boardTrail.current
-  const expired = !!trail?.steps.length && trail.generation !== generation
+  const expired = !!trail && trail.generation !== generation
   const onBoard = canBoard && boardSelection >= 0 && !expired
   const mode: ShelfView = onBoard ? 'board' : view
   const boards = useMemo(() => lib.boards?.filter((b) => b.scope === scope) ?? [], [lib.boards, scope])
@@ -341,7 +343,17 @@ export function useShelf(s: Store) {
     const destination = board === activeBoard ? target : { key: insertionKey(board) }
     placeOnBoard((prev) => [...prev, { target: destination, ids: Array.from(new Set(targets)), point }])
   }
-  function toBoard(targets: number[]) {
+  function toBoard(targets: number[], origin?: Element | null, source = targets[0]) {
+    if (!canPlaceOnBoard || !targets.length || !generation) return
+    if (query) {
+      // The item in a closing context menu is transient. Restore the actual
+      // card, ellipsis or selection button without scrolling the results.
+      const focusOrigin = origin?.closest('.material,.shelf-selection')
+        ? origin
+        : document.querySelector('[data-itemid="' + source + '"] .material-body')
+      show({ type: 'placeBoard', ids: targets, generation, scope, focusOrigin })
+      return
+    }
     const remembered = lastBoard()
     enqueue(targets, undefined, boards.some((b) => b.id === remembered) ? remembered : (boards[0]?.id ?? 0))
     changeView('board')
@@ -427,6 +439,7 @@ export function useShelf(s: Store) {
     arranging: !!optimistic,
     arrange,
     canBoard,
+    canPlaceOnBoard,
     onBoard,
     boards,
     activeBoard,

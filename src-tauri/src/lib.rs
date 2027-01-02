@@ -394,6 +394,7 @@ async fn rpc(
                 | "applyBoardPoint"
                 | "arrange"
                 | "saveBoard"
+                | "placeBoardCards"
                 | "renameBoard"
                 | "moveBoard"
                 | "moveFolder"

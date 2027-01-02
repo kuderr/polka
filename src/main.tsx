@@ -126,7 +126,7 @@ function App({ initial }: { initial?: Startup }) {
   const { lib, place: p, go, selected, select, query, search, session } = s
   const hasUpdate = useUpdateSchedule(s.activity)
   useDismissContextMenu(lib.generation ?? lib.identity)
-  const shelf = useShelf(s)
+  const shelf = useShelf(s, show)
   const resume = useResume(s, shelf, panel, show)
   useFolderSync(s, !!(drag || shelf.arranging || shelf.queued || (panel && panel.type !== 'settings')))
   const { kind, pick, grid, isTrash, folder, onBoard } = shelf
@@ -342,7 +342,7 @@ function App({ initial }: { initial?: Startup }) {
         // The trash keeps its separate confirmation for permanent removal.
         if (!isTrash) void s.trash([...selected])
       }
-      if (action === 'undo' && s.undoTrash()) e.preventDefault()
+      if (action === 'undo' && s.undoLast()) e.preventDefault()
     }
     function onPaste(e: ClipboardEvent) {
       if (

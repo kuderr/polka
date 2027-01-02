@@ -159,10 +159,14 @@ export function useLinkedBoards(s: Store, shelf: Shelf, doc: BoardDocument) {
   // a manual reload must not jump the camera back to an old anchor.
   useLayoutEffect(() => {
     if (trail) {
+      // Show can target a board the user has already reopened. Its editor
+      // remains mounted, so the initial state above won't see this arrival.
+      if (trail.file && doc.file.version < trail.file.version) return
+      if (trail.arrival?.node && hasAnchor(doc.file.scene, trail.arrival.node, s.lib)) arrive(trail.arrival)
       delete trail.file
       delete trail.arrival
     }
-  }, [trail])
+  }, [trail, doc])
   useLayoutEffect(() => () => pending.current?.abort(), [])
 
   function active() {

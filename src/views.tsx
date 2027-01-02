@@ -265,8 +265,12 @@ export function Selection({ s, show, shelf }: Props & { shelf: Shelf }) {
         </>
       ) : (
         <>
-          {shelf.canBoard && (
-            <IconButton label={tr('На доску')} onClick={() => shelf.toBoard(arr)}>
+          {shelf.canPlaceOnBoard && (
+            <IconButton
+              className="placement-trigger"
+              label={tr('На доску')}
+              onClick={(origin) => shelf.toBoard(arr, origin)}
+            >
               <Presentation />
             </IconButton>
           )}
@@ -383,7 +387,11 @@ function Card({
           icon: <ClipboardList />,
           on: () => (inPlan ? void s.run(() => s.rpc('removeSteps', { plan: 1, ids })) : void s.addPlan(ids)),
         },
-        shelf.canBoard && { name: tr('На доску'), icon: <Presentation />, on: () => shelf.toBoard(ids) },
+        shelf.canPlaceOnBoard && {
+          name: tr('На доску'),
+          icon: <Presentation />,
+          on: (origin) => shelf.toBoard(ids, origin, id),
+        },
         { name: tr('В другой список'), icon: <Plus />, on: () => show({ type: 'pickPlan', ids }) },
         {
           name: tr('Переместить'),

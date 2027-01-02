@@ -32,6 +32,7 @@ Use the connected tool schemas to verify that the requested scope, ordering and 
 
 ## Plan a readable board
 
+- To [place search results on a board](../../../docs/MCP.md#patch-a-board), resolve its folder and ID, then compare the requested material IDs with `blocks[].item` across all compact `read_board` pages. Preview one `add_node` per missing card in result order. Skip an empty patch. For a requested undo remove only the added block IDs at the version returned by the placement. Stop and re-read on conflict.
 - Put the goal and first step on the left. Add a short plan on large maps. Run genuine prerequisites from left to right. Separate branches vertically, name them and keep a consistent color per topic. Reuse one card where paths meet. Label important arrows with actions such as “test the lock”. Put a short explanation or self-check beside the step it helps.
 - For twelve lessons, try four numbered stages across the top with three steps under each stage, all reading left to right. Avoid snake layouts, alternating directions and long return arrows across unrelated cards. Link to a detailed board when the topic needs its own canvas.
 - For `create_board`, use 1–120 blocks and up to 360 links. Give blocks and connectors distinct short ASCII IDs. Each block needs one of `item` (a live material ID) or `text`. A note may carry a `link` to a board and optional node. Supply both `x` and `y` to fix a position or omit both for automatic placement. Start around 380 units across and 320 down for a 236 × 202 card. Allow extra room for long notes and labels.

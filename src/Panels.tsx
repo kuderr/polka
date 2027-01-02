@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Settings } from './Settings'
 import { TrashBoard } from './TrashBoard'
+import { BoardPlacement } from './BoardPlacement'
 import { moveInTree } from './TreeMove'
 import { Capture, CollectPanel } from './Capture'
 import { explain } from './api'
@@ -101,6 +102,7 @@ function Panels({ s, show, panel: p, shelf }: Props) {
   if (p.type === 'settings') return <Settings s={s} close={close} />
   if (p.type === 'trashBoard')
     return <TrashBoard key={p.board.id} s={s} shelf={shelf} target={p} close={close} />
+  if (p.type === 'placeBoard') return <BoardPlacement s={s} shelf={shelf} target={p} close={close} />
   if (p.type === 'pickItems') return <PickItems s={s} close={close} />
   if (p.type === 'uses') return <UsedIn key={p.id} s={s} shelf={shelf} show={show} id={p.id} back={p.back} />
   if (p.type === 'detail') {
@@ -109,6 +111,7 @@ function Panels({ s, show, panel: p, shelf }: Props) {
       <Detail
         key={`${lib.generation ?? lib.identity}-${it.id}`}
         item={it}
+        shelf={shelf}
         anchor={p.anchor}
         s={s}
         show={show}

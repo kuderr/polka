@@ -243,6 +243,33 @@ try {
   assert.notEqual((await live(2)).scene.nodes[0].item, ids[0])
   assert.deepEqual(await live(), moved)
   await page.close()
+  // An independent card with the same title is a different material. A
+  // placement and its inverse each make one recoverable version.
+  const detached = await live(2)
+  const addition = {
+    generation,
+    id: 2,
+    ids: [ids[0]],
+    scope: detached.scope,
+    version: detached.version,
+    scene: {
+      nodes: [{ id: 'fromSearch', kind: 'card', item: ids[0], x: 1240, y: 120, w: 236, h: 202 }],
+      edges: [],
+    },
+  }
+  const placement = await db.rpc('placeBoardCards', { ...addition, mode: 'add' })
+  const placed = await live(2)
+  assert.deepEqual(placed.scene.nodes.slice(0, -1), detached.scene.nodes)
+  const after = await db.rpc('placeBoardCards', { ...addition, mode: 'undo', version: placement.version })
+  assert.deepEqual((await live(2)).scene, detached.scene)
+  const snapshot = await db.rpc('boardSnapshot', {
+    generation,
+    id: 2,
+    version: after.version,
+    to_version: placement.version,
+  })
+  assert.deepEqual(snapshot.scene, placed.scene)
+  assert.deepEqual(await live(), moved)
   page = await open()
   dlg = await history(page)
   await pick(dlg)

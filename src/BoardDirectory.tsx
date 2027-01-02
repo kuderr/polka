@@ -7,7 +7,7 @@ import {
   type KeyboardEvent,
   type RefObject,
 } from 'react'
-import { Check, ChevronDown, Plus, Presentation, Search, Star, X } from 'lucide-react'
+import { Check, ChevronDown, LoaderCircle, Plus, Presentation, Search, Star, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -59,7 +59,8 @@ type DirectoryProps = {
   active: number
   visit: (board: BoardInfo) => void
   scope: number
-  create?: () => void
+  create?: (name: string) => void
+  placement?: { last: number; pending?: number }
 }
 
 export function BoardFilter({
@@ -102,7 +103,7 @@ export function BoardFilter({
   )
 }
 
-export function BoardDirectory({ lib, active, visit, scope, create }: DirectoryProps) {
+export function BoardDirectory({ lib, active, visit, scope, create, placement }: DirectoryProps) {
   const { stars, toggle } = useFavorites(lib)
   const locale = language()
   const entries = useMemo(
@@ -117,7 +118,14 @@ export function BoardDirectory({ lib, active, visit, scope, create }: DirectoryP
     id ? '' : query,
     scope
   )
-  const first = favorites[0] ?? local[0] ?? others[0]
+  const recent: BoardEntry[] = []
+  if (placement?.last) {
+    for (const group of [favorites, local, others]) {
+      const index = group.findIndex(({ board }) => board.id === placement.last)
+      if (index >= 0) recent.push(...group.splice(index, 1))
+    }
+  }
+  const first = recent[0] ?? favorites[0] ?? local[0] ?? others[0]
   const input = useRef<HTMLInputElement>(null)
   const list = useRef<HTMLDivElement>(null)
   const restoreStar = useRef(0)
@@ -130,12 +138,17 @@ export function BoardDirectory({ lib, active, visit, scope, create }: DirectoryP
   }, [stars])
 
   function choose(board: BoardInfo) {
-    search('')
+    if (!placement) search('')
     visit(board)
   }
   function keys(e: KeyboardEvent<HTMLDivElement>) {
-    if (e.nativeEvent.isComposing || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
-    if (e.key === 'Escape' && query) {
+    if (e.nativeEvent.isComposing || e.keyCode === 229 || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey)
+      return
+    if (placement && e.repeat && e.key === 'Enter') {
+      e.preventDefault()
+      return
+    }
+    if (!placement && e.key === 'Escape' && query) {
       e.stopPropagation()
       e.preventDefault()
       search('')
@@ -146,7 +159,9 @@ export function BoardDirectory({ lib, active, visit, scope, create }: DirectoryP
     if (field && e.key === 'Enter' && first) {
       e.stopPropagation()
       e.preventDefault()
-      choose(first.board)
+      // Enter can navigate directly. A write needs a second, explicit choice.
+      if (placement) list.current?.querySelector<HTMLButtonElement>('.tree-target')?.focus()
+      else choose(first.board)
       return
     }
     if (!field && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
@@ -203,9 +218,16 @@ export function BoardDirectory({ lib, active, visit, scope, create }: DirectoryP
             aria-current={current ? 'page' : undefined}
             role="menuitem"
             title={name + '\n' + parent}
+            aria-disabled={placement?.pending !== undefined || undefined}
             onClick={open}
           >
-            {current ? <Check /> : <Presentation />}
+            {placement?.pending === id ? (
+              <LoaderCircle className="animate-spin" />
+            ) : current ? (
+              <Check />
+            ) : (
+              <Presentation />
+            )}
             <span>{name}</span>
           </button>
           <small aria-hidden="true">
@@ -213,25 +235,27 @@ export function BoardDirectory({ lib, active, visit, scope, create }: DirectoryP
             {!create && ' · #' + id}
           </small>
         </div>
-        <button
-          type="button"
-          className="board-star"
-          aria-label={title + ' · ' + name}
-          aria-description={parent}
-          title={title}
-          role="menuitemcheckbox"
-          aria-checked={starred}
-          onClick={(event) => {
-            if (event.detail === 0) restoreStar.current = id
-            star()
-          }}
-        >
-          <Star fill={starred ? 'currentColor' : 'none'} />
-        </button>
+        {!placement && (
+          <button
+            type="button"
+            className="board-star"
+            aria-label={title + ' · ' + name}
+            aria-description={parent}
+            title={title}
+            role="menuitemcheckbox"
+            aria-checked={starred}
+            onClick={(event) => {
+              if (event.detail === 0) restoreStar.current = id
+              star()
+            }}
+          >
+            <Star fill={starred ? 'currentColor' : 'none'} />
+          </button>
+        )}
       </div>
     )
   }
-  function group(items: BoardEntry[], section: 'favorites' | 'local' | 'other', label: string) {
+  function group(items: BoardEntry[], section: 'favorites' | 'local' | 'other' | 'recent', label: string) {
     if (!items.length) return null
     return (
       <div className="board-group" data-group={section} role="group" aria-label={label}>
@@ -248,7 +272,7 @@ export function BoardDirectory({ lib, active, visit, scope, create }: DirectoryP
         <BoardFilter
           input={input}
           label={tr('Найти доску')}
-          autoFocus={!create}
+          autoFocus={!create || !!placement}
           query={query}
           search={search}
         />
@@ -259,12 +283,19 @@ export function BoardDirectory({ lib, active, visit, scope, create }: DirectoryP
         </p>
       )}
       <div className="board-results" ref={list} role="menu" aria-label={tr('Доски')}>
+        {group(recent, 'recent', tr('Последняя доска'))}
         {group(favorites, 'favorites', tr('Избранное'))}
         {group(local, 'local', tr('В этой папке'))}
         {group(others, 'other', tr('Другие доски'))}
 
         {create && (
-          <button type="button" className="board-new" role="menuitem" onClick={create}>
+          <button
+            type="button"
+            className="board-new"
+            role="menuitem"
+            disabled={placement?.pending !== undefined}
+            onClick={() => create(query.trim())}
+          >
             <Plus />
             {tr('Новая доска')}
           </button>

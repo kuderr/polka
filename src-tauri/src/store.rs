@@ -923,6 +923,7 @@ fn apply(tx: &Transaction<'_>, req: Request, screenshots: &[(String, String)]) -
             out = crate::tags::change(tx, &req)?;
         }
         "saveBoardPoint" | "applyBoardPoint" => out = crate::board::apply_history(tx, &req)?,
+        "placeBoardCards" => out = crate::board::place_cards(tx, req)?,
         "arrange" | "saveBoard" | "renameBoard" | "moveBoard" | "deleteBoard" | "trashBoard"
         | "restoreBoard" | "purgeBoard" => out = crate::board::change(tx, &req)?,
         "add" => {
