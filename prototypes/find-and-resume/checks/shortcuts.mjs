@@ -11,4 +11,4 @@ for (const desktop of [false, true]) {
   assert.equal(issue('Shift+KeyQ'), undefined)
   assert.equal(issue('Shift+KeyQ', 'quick'), 'global')
 }
-console.log('PASS 1.5.2 binding guard for tab and reference commands in both modes')
+console.log('PASS binding guard for tab and reference commands in both modes')

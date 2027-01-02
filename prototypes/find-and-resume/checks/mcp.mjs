@@ -130,7 +130,7 @@ try {
     [second]
   )
   console.log(
-    'The web client also searches ancestor folder names and normalizes Unicode. These two MCP queries have no results in 1.5.2.'
+    'The web client also searches ancestor folder names and normalizes Unicode. These two MCP queries returned no results.'
   )
   await page.locator('.drawer').getByRole('button', { name: 'Освещение', exact: true }).click()
   const mode = page.locator('.view-options').getByRole('button', { name: 'Вид папки', exact: true })
@@ -216,7 +216,7 @@ try {
   await mode.waitFor()
   if (!(await field.isVisible())) await page.keyboard.press('ControlOrMeta+k')
   assert.equal(await field.inputValue(), '', '1.5.2 clears this query on navigation')
-  console.log('Folder → board → folder cleared the working query in 1.5.2')
+  console.log('Folder → board → folder cleared the working query')
   assert.deepEqual(errors, [])
   console.log(
     'Matching IDs and order on supported queries, denied writes, dry run, stale retry, one live reference, unchanged source and browser edit read back through MCP passed'

@@ -2,11 +2,11 @@
 
 Seven offline studies for [the Polka proposal](../../docs/NEXT.md). The demo uses Russian labels. The proposal and review instructions are in English. These interactions are independent of the installed app and its library.
 
-[What remains for each feature](../../docs/NEXT.md#what-remains-for-each-feature) lists all ten features, their demos and the product work still needed. The suggested order starts with scope and passage navigation. All ten remain in the plan.
+[Draft #6](https://github.com/kuderr/polka/pull/6) tracks all ten features. The [implementation plan](../../docs/NEXT.md#what-remains-for-each-feature) links each scene to the corresponding GitHub issue. Choose one issue to start a small implementation PR from current `main`. Keep this study as a reference.
 
 **Try it.** Download [Polka-lab.html](Polka-lab.html) with GitHub’s **Download raw file** button. Keep the `.html` extension and open the file in a browser. All assets, the video, the plan and the required notices are inside. No server, account, installation or internet connection is needed to run it.
 
-On a wide screen, use the tabs above the example. On a narrow screen, open the scene selector at the upper left. The circular arrow below the example resets that scene. **План** opens the roadmap and offers an English Markdown download. Source links in the download point to the 1.5.2 release on GitHub.
+On a wide screen, use the tabs above the example. On a narrow screen, open the scene selector at the upper left. The circular arrow below the example resets that scene. **План** opens the roadmap and offers an English Markdown download. The downloaded plan includes links to the ten implementation issues. Relative source links resolve to the original 1.5.2 baseline.
 
 ![Search for fog with four results across the library and three matches in the first note](images/search.jpg)
 
@@ -77,9 +77,9 @@ The panel inside the demo represents one shared desktop window. A pin, a tray ac
 
 ## What changed during the review
 
-The [card menu comparison](../../docs/NEXT.md#card-menu) now includes a separate development build with sharing. It covers the same link, note, selection and search in both builds, at two sizes in Chromium, Firefox and WebKit. All 24 pairs had matching command names and order after excluding the newly added sharing action. The prototype keeps its three original menu variants so the comparison with 1.5.2 is still reproducible.
+The [card menu comparison](../../docs/NEXT.md#card-menu) compares 1.5.2 with [1.6.0 at 68a041f](https://github.com/kuderr/polka/tree/68a041fde4674a3aecc8ff0471e6cae6230243b4) including Share. It covers the same link, note, selection and search in both builds, at two sizes in Chromium, Firefox and WebKit. All 24 pairs had matching command names and order after excluding the newly added sharing action. The prototype keeps its three original menu variants so the comparison with 1.5.2 is still reproducible.
 
-The UI and MCP probe also ran on the isolated development build using its own server and test helpers. It reproduced the differences in direct folder scope, folder names, Unicode normalization and the query lost after visiting a board. The two-way board edit still passed. These checks cover specific tasks in a development build. The release comparison below remains the reference for tool counts.
+The UI and MCP probe ran against the 1.6.0 server in all three engines. It confirmed the differences in direct folder scope, folder names, Unicode normalization and the query lost after visiting a board. The two-way board edit still passed. A separate two-note test at 1,280 × 835 confirmed that the label stayed library-wide after adding a tag. An unmarked match appeared 6,458–6,461 px down a 90-section note. The two-page PDF reopened on page 1 at 100% after closing on page 2 at 125%.
 
 ### Search and actions
 
@@ -136,7 +136,7 @@ The responsive check covered 15 states at 22 widths from 320 to 1,680 pixels in 
 
 ## Compare the released UI with MCP
 
-This separate check uses the Polka server built from the 1.5.2 baseline. It runs in a new disposable data directory on a free loopback port with generated notes. It does not open the offline demo, a personal profile or an existing library. Run from the repository root with the project's Rust toolchain, Node dependencies and a Playwright Chromium installation.
+This check uses the server and client built from the current checkout. It ran on the 1.5.2 baseline and again on 1.6.0. It runs in a new disposable data directory on a free loopback port with generated notes. It does not open the offline demo, a personal profile or an existing library. Run from the repository root with the project's Rust toolchain, Node dependencies and a Playwright Chromium installation.
 
 ```sh
 npm run server
@@ -144,7 +144,7 @@ npm run test:mcp
 CHROME_CHANNEL=chromium node prototypes/find-and-resume/checks/mcp.mjs
 ```
 
-These commands use POSIX shell syntax. The test characterizes the release, including known differences. Recheck those observations when the implementation changes. The [comparison by task](../../docs/NEXT.md#can-an-agent-do-the-same-work) distinguishes a complete workflow, a gap and device-only behavior.
+These commands use POSIX shell syntax. The test records current behavior, including known differences. Recheck those observations when the implementation changes. The [comparison by task](../../docs/NEXT.md#can-an-agent-do-the-same-work) distinguishes a complete workflow, a gap and device-only behavior.
 
 - The access suite checked discovery and permissions with the library open and closed. The available sets were 0, 11, 17, 28 and 36 tools from Off through Full. The browser variants of the MCP and board rendering tests also passed.
 - The additional check verified IDs and default order for supported searches, a paged read beyond the excerpt, explicit write denial at two levels, a dry run, a rejected stale retry and one live board reference. A browser edit was read back through MCP. It also reproduced the loss of a folder query after visiting a board.
