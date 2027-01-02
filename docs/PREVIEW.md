@@ -28,7 +28,7 @@ Polka skips automatic audio downloads over 4 MiB. For smaller files it checks th
 
 ### PDF and video thumbnails
 
-The shelf, gallery, list and board show the first page of a PDF or a still frame from a video. Existing attachments work without another import. A cover you chose takes precedence. Open a card and click the preview to open the reader. Making a thumbnail never starts playback or changes your reading position.
+The shelf, gallery, list and board show the first page of a PDF or a still frame from a video. Existing attachments work without another import. A cover you chose takes precedence. Open a card and click the preview to open the reader. Click a file preview in the [reference window](REFERENCE.md) to read it there. Press `Esc` to return to the same material. Making a thumbnail never starts playback or changes your reading position.
 
 Polka reads visible attachments from the connected library and keeps thumbnails in memory. For files over 32 MiB it requests [parts of the original](SERVER.md) one file at a time. A PDF preview can read up to 32 MiB. A large video preview uses the first 8 MiB and last 2 MiB. Opening a file explicitly still loads the original.
 

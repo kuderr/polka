@@ -29,7 +29,7 @@ export function filePoster(item: Item, target: 'thumbnail' | 'card' = 'thumbnail
   const source = { hash: item.attachment, size: item.size }
   const type = ext === 'pdf' ? 'application/pdf' : mediaType(ext)
   // Keep the open action in a card without spending a poster slot on a
-  // large recording in the grid, filmstrip or reference window.
+  // large recording in the grid, filmstrip or reference picker.
   if (target === 'thumbnail' && type.startsWith('audio/') && item.size > audioBudget) return
   if (type) return { ...source, type }
   if (item.trashed || !(item.id > 0)) return

@@ -12,6 +12,10 @@ An arm64 test app launched on macOS with separate library storage, a separate lo
 
 The second import exercise used an isolated copy of the training library. Nine files in three folders included two identical images. Chromium, WebKit and Firefox imported eight unique files, preserved every byte and showed the same eight IDs through read-only MCP. The WAV recording opened paused from its waveform. A second import skipped all nine files.
 
+### Files in the reference window
+
+Chromium, WebKit and Firefox on macOS opened PDF, PowerPoint, Word, Excel, Markdown, video and audio from a reference using a simulated desktop bridge. The checks covered playback on pause, focus on return, keyboard navigation, hiding the panel and removal of the open material. At 320 × 236 pixels, spreadsheets scroll within the window. Reading left the saved board and the main window’s history unchanged.
+
 ### Website
 
 Local Chromium, Firefox and WebKit runs of `npm run test:site` passed for all eight languages at 19 widths. The home page groups two system-wide shortcuts and four Chrome and Edge extension commands. The Features page shows 19 action and key pairs. The desktop group covers opening, selecting, closing and reopening tabs and switching views. Tests checked the numbered shortcuts for Mac and PC, the guide to creating smart collections, shortcuts for details and full-screen cards, copy and metadata, image zoom, focus return, keyboard navigation, the older extension bookmark and the static fallback. Additional checks covered shortcut visibility at 568 × 320 and 667 × 320. Chromium also opened all 27 entry and localized pages at 320 pixels wide without JavaScript and ran `node tests/site.mjs --preview`.
