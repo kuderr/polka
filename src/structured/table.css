@@ -74,10 +74,13 @@
   top: 0;
   background: var(--muted);
 }
-.file-table-body thead span {
+.file-table-body :is(th, td) > span {
   display: block;
-  max-height: min(96px, 12dvh);
+  max-height: min(240px, 28dvh);
   overflow: auto;
+}
+.file-table-body thead th > span {
+  max-height: min(96px, 12dvh);
 }
 .file-table-body tr > :first-child {
   min-width: 0;

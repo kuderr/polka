@@ -19,6 +19,13 @@ function column(index: number) {
   return result
 }
 
+// A single long description should not push the next row thousands of
+// pixels away. Keep ordinary values directly selectable without a tab stop.
+function cell(value = '') {
+  if (value.length > 200 || value.split(/\r\n?|\n/, 7).length === 7) return <span tabIndex={0}>{value}</span>
+  return value
+}
+
 export function DataTable({ rows, heading = true }: Props) {
   const [header, setHeader] = useState(heading && rows.length > 1)
   const [query, setQuery] = useState('')
@@ -129,7 +136,7 @@ export function DataTable({ rows, heading = true }: Props) {
               <tr key={index}>
                 <th scope="row">{index + 1}</th>
                 {columns.map((i) => (
-                  <td key={i}>{rows[index][i]}</td>
+                  <td key={i}>{cell(rows[index][i])}</td>
                 ))}
               </tr>
             ))}

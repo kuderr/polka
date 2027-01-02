@@ -29,7 +29,8 @@ try {
   const csv = await put('Замеры.CSV', sheet)
   const tsv = await put(
     'Плёнка и настройки камеры на рассвете в начале осени.tsv',
-    'Кадр\tСцена\n' + Array.from({ length: 111 }, (_, i) => i + 1 + '\tБерег').join('\n')
+    'Кадр\tСцена\n' +
+      Array.from({ length: 111 }, (_, i) => i + 1 + '\t' + (i === 0 ? 'Ф'.repeat(65536) : 'Берег')).join('\n')
   )
   const scene = await put('Камера.json', json)
   const lines = await put(
@@ -152,6 +153,14 @@ try {
   await rows.first().waitFor()
   await fit()
   assert.equal(await rows.count(), 100)
+  const longCell = rows.first().locator('td').last().locator('span')
+  assert.equal((await longCell.textContent()).length, 65536)
+  assert.ok(
+    await longCell.evaluate((el) => el.clientHeight < 0.3 * innerHeight && el.scrollHeight > el.clientHeight)
+  )
+  await longCell.focus()
+  await longCell.press('End')
+  await page.waitForFunction(() => document.activeElement?.scrollTop > 0)
   await button('Следующая страница').click()
   assert.equal(await rows.count(), 11)
   assert.equal(await rows.first().locator('td').first().textContent(), '101')

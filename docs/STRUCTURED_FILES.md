@@ -6,7 +6,7 @@ Open a file card and choose **Read**. The code icon shows the source text. The e
 
 For CSV, Polka looks for commas, semicolons or tabs outside quoted fields in the first 20 records. A leading `sep=` line can specify one of these separators. TSV always uses tabs. Quoted cells may span lines. Two quotes inside a quoted field represent one literal quote. Values stay as text, including leading zeroes, dates, long identifiers and formulas.
 
-Use the button next to search to include the first row in the data instead of treating it as column names. A single record is always data. Search filters rows by a case-insensitive substring in a cell. It keeps the original row numbers. Escape clears a populated search field when the browser passes the key to Polka. Use the page arrows for longer tables.
+Use the button next to search to include the first row in the data instead of treating it as column names. A single record is always data. Search filters rows by a case-insensitive substring in a cell. It keeps the original row numbers. Escape clears a populated search field when the browser passes the key to Polka. Use the page arrows for longer tables. Scroll within a long cell to read its entire value.
 
 ## JSON and Markdown
 
