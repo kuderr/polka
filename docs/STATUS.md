@@ -165,6 +165,10 @@ Mixed-scale monitor recovery used simulated work areas. The [Windows WebView2 sc
 
 ## Folder and board tabs · development build
 
+In a WebKit repeat, Enter reached the picker with an empty query and selected **All items**. The [tab test](../tests/place-tabs.mjs) now waits for autofocus, types into the focused field and verifies the query and selected option before pressing Enter. A separate trace showed the shelf moving 1,000 pixels before leaving its tab. The offset check now uses Enter to avoid the automatic scrolling step of a locator click. The test still exercises pointer navigation elsewhere and records full stacks for page errors. The exact cause of the dropped input remains unknown.
+
+The revised scenario passed in Chromium, Firefox and WebKit. A WebKit stress run kept the same card selected at the same offset across 100 returns after inserting two or six cards each time. An earlier diagnostic run also caught non-finite coordinates in Playwright’s `expectHitTarget` listener. The final stress run had no page errors.
+
 The [view shortcut check](../tests/shortcuts.mjs) presses Alt or Option with 1 through 4 in order. It reads the pressed button’s position from the rendered toolbar and checks the content for Shelf, Gallery, List and Board. The [binding tests](../tests/shortcut-registry.test.mjs) also cover custom number assignments.
 
 Chromium, Firefox and WebKit passed the [numbered tab checks](../tests/shortcuts.mjs) with an isolated desktop bridge. They covered switching from a search, remembering its query, respecting custom bindings and leaving text input, composition, dialogs and shortcut recording alone. The [web tests](../tests/place-tabs.mjs) verified that the browser keeps its tab shortcuts. Chromium also checked 11 open tabs and the navigation hints at 320 pixels in all eight languages. These checks simulated desktop key events. Running the new [Windows WebView2 scenario](../tests/desktop.mjs) and testing OS key delivery on physical desktops remain separate checks.
