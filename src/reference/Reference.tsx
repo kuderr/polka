@@ -225,11 +225,18 @@ function Viewer({ lib, api, target, change, opacity, setOpacity }: Catalog & Con
 function Visible({ sequence, ...controls }: Controls & { sequence: number }) {
   const { snapshot, error, revoked, retry } = useCatalog()
   const [problem, fail] = useState('')
+  const { target, opacity } = controls
+  const presented = useRef(false)
   useLayoutEffect(() => {
-    void invoke('reference_present', { sequence, picker: !controls.target, opacity: controls.opacity }).catch(
-      () => fail(tr('Не удалось изменить непрозрачность'))
+    // Visible is keyed by sequence. Validate a remembered pin on this opening
+    // only: a background refresh must never take focus from another app.
+    if (presented.current || (target && !snapshot && !error)) return
+    presented.current = true
+    const picker = !target || (!!snapshot && !resolvePin(snapshot.lib, target))
+    void invoke('reference_present', { sequence, picker, opacity }).catch(() =>
+      fail(tr('Не удалось изменить непрозрачность'))
     )
-  }, [sequence])
+  }, [sequence, target, opacity, snapshot, error])
   useEffect(() => {
     if (revoked) controls.change()
   }, [revoked])
