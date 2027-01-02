@@ -165,6 +165,14 @@ export async function verifyPassages(browser, db) {
   const original = await anchor()
   assert.ok(original[0] > 1000 && original[2])
 
+  // A selection made on the shelf is a separate layer from the query.
+  await press('Escape')
+  await page.locator('.shelf-selection').waitFor(hidden)
+  assert.equal(await search.inputValue(), query)
+  await card(id).press('Space')
+  await settle()
+  assert.deepEqual(await anchor(), original)
+
   await holdBody(id)
   await press('Escape')
   await focus(card(id))
