@@ -14,6 +14,12 @@ The second import exercise used an isolated copy of the training library. Nine f
 
 The Word tests compare the shelf preview with the reader for normal text and table cells. Explicitly disabled hiding preserves the text. Hidden runs and rows are omitted.
 
+### Previews after an upgrade
+
+On Apple silicon, the published 1.6.0 server created an isolated library with a board and nine attachments. The 1.7.0 server opened a copy of that library and separately restored its ZIP archive. In both paths, Chromium, Firefox and WebKit displayed the first page, frame, text, table or waveform on the shelf, in the filmstrip and on the card. Clicking each preview opened the corresponding reader for PDF, PowerPoint, Word, Excel, CSV, JSON, Markdown, MP4 and WAV. The file bytes and board matched the originals, with no second upload.
+
+A separate 1.7.0 backup test restored 28 cards, two boards and 32 media files before restarting the server. All three browsers reopened the previews after restart. The server version check also exited with an empty test directory.
+
 ### Files in the reference window
 
 Chromium, WebKit and Firefox on macOS opened PDF, PowerPoint, Word, Excel, Markdown, video and audio from a reference using a simulated desktop bridge. The checks covered playback on pause, focus on return, keyboard navigation, hiding the panel and removal of the open material. At 320 × 236 pixels, spreadsheets scroll within the window. Reading left the saved board and the main window’s history unchanged.
