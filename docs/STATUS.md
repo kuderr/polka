@@ -2,7 +2,9 @@
 
 ## Polka 1.6.0
 
-The macOS arm64 checks used disposable libraries and test profiles. The production frontend, server and desktop builds passed. The test run covered 193 JavaScript tests, 290 Rust library tests, 12 desktop tests, and a separate Git round trip for unpacked exports. Both Clippy targets passed. The desktop suite leaves the public installer download check to release verification.
+The macOS arm64 checks used disposable libraries and test profiles. The production frontend, server and desktop builds passed. The test run covered 194 JavaScript tests, 290 Rust library tests, 12 desktop tests, and a separate Git round trip for unpacked exports. Both Clippy targets passed. The desktop suite leaves the public installer download check to release verification.
+
+The npm and RustSec audits reported no known vulnerabilities in the locked dependencies. RustSec flagged four unmaintained crates (`ttf-parser`, `zbus_names`, `zvariant` and `zvariant_derive`).
 
 The full client suite passed in Chromium, Firefox and WebKit. It used the real web server and a test bridge for desktop calls. Local website checks covered 19 widths per language in each engine, with eight languages and 144 localized videos.
 
