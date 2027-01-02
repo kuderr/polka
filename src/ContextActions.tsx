@@ -180,6 +180,7 @@ export function useDismissContextMenu(generation?: string | number) {
 export function ContextHost({ children }: { children: ReactNode }) {
   const [offer, prepare] = useState<Offer | null>(null)
   const [open, change] = useState(false)
+  const opening = useRef<{ x: number; y: number } | null>(null)
   useEffect(() => {
     // Suppress unrelated webview commands on desktop chrome and empty dialogs.
     function fallback(e: MouseEvent) {
@@ -226,7 +227,12 @@ export function ContextHost({ children }: { children: ReactNode }) {
   }, [open, offer])
   return (
     <ContextMenu modal={false} open={open} onOpenChange={change}>
-      <ContextMenuTrigger asChild>
+      <ContextMenuTrigger
+        asChild
+        onContextMenu={(event) => {
+          opening.current = { x: event.clientX, y: event.clientY }
+        }}
+      >
         <Surface prepare={prepare}>
           <CloseMenu.Provider value={change}>{children}</CloseMenu.Provider>
         </Surface>
@@ -239,6 +245,16 @@ export function ContextHost({ children }: { children: ReactNode }) {
         regionLabel={tr('Контекстное меню')}
         aria-label={tr('Другие действия')}
         onContextMenu={(e) => e.preventDefault()}
+        onPointerDownCapture={() => {
+          opening.current = null
+        }}
+        onPointerUpCapture={(event) => {
+          // Radix treats a release over an item as a drag to that command.
+          // On small screens the menu can shift under a stationary pointer.
+          const at = opening.current
+          opening.current = null
+          if (at && Math.hypot(event.clientX - at.x, event.clientY - at.y) <= 3) event.preventDefault()
+        }}
         onEscapeKeyDown={leaveMenuGroup}
         onCloseAutoFocus={offer?.onCloseAutoFocus ?? keepActiveFocus}
       >

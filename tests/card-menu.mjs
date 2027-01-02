@@ -76,6 +76,51 @@ async function pressAndFocus(stroke, name) {
   assert.ok(visible, name)
 }
 
+// A narrow viewport can put the popup directly under the opening press.
+// Simulate the platforms that send contextmenu before pointerup, independent
+// of the operating system running Playwright.
+async function releaseAtOrigin(id) {
+  await page.setViewportSize({ width: 320, height: 248 })
+  await card(id).waitFor()
+  await tick()
+  const at = { button: 2, clientX: 218, clientY: 117 }
+  const open = async () => {
+    await card(id).evaluate((target, point) => {
+      target.dispatchEvent(new MouseEvent('contextmenu', { ...point, bubbles: true, cancelable: true }))
+    }, at)
+    await menu.waitFor()
+    await tick()
+  }
+  const details = item('Открыть карточку')
+  await open()
+  const owner = await page.evaluateHandle(
+    ({ clientX, clientY }) => document.elementFromPoint(clientX, clientY)?.closest('[role=menuitem]'),
+    at
+  )
+  assert.ok(owner.asElement(), 'An action must be under the pointer')
+  await owner.asElement().dispatchEvent('pointerup', { ...at, pointerType: 'mouse' })
+  await tick()
+  assert.ok(await menu.isVisible(), 'Releasing the opening press must leave the commands visible')
+  assert.equal(await page.getByRole('dialog').count(), 0)
+  await details.click()
+  await page.locator('.card-dialog[data-state=open]').waitFor()
+  await key('Escape')
+  await page.locator('.card-dialog').waitFor(hidden)
+
+  // Deliberately dragging to a command and releasing still activates it.
+  await open()
+  const rect = await details.boundingBox()
+  await details.dispatchEvent('pointerup', {
+    ...at,
+    pointerType: 'mouse',
+    clientX: rect.x + 12,
+    clientY: rect.y + rect.height / 2,
+  })
+  await page.locator('.card-dialog[data-state=open]').waitFor()
+  await key('Escape')
+  await page.locator('.card-dialog').waitFor(hidden)
+}
+
 async function inspect(id, { link = false, pair = false, search = false } = {}) {
   const tap = page.viewportSize().width === 360
   const activate = (row) => (tap ? row.tap() : row.click())
@@ -294,6 +339,8 @@ try {
   })
   const before = (await db.rpc('state')).rev
   await page.goto(db.url)
+  await releaseAtOrigin(second)
+  assert.equal((await db.rpc('state')).rev, before)
   for (const width of [360, 1280]) {
     await page.emulateMedia({ colorScheme: width === 360 ? 'dark' : 'light' })
     await page.setViewportSize({ width, height: width === 360 ? 740 : 835 })
