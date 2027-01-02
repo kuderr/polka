@@ -3,7 +3,7 @@
 ## 1.7.0
 
 - **Keep your place.** Open folders and boards in tabs, switch by number and reopen a closed tab. View shortcuts now follow the toolbar in order, from Shelf to Board. Keyboard settings group related commands and explain unavailable global shortcuts.
-- **Read and compare.** Click a card preview to open a file. Browse slides and PDF pages from the left strip, resume reading or playback, and use the same full-screen card for notes and images. Hide details without hiding the note.
+- **Read and compare.** Click the preview in a card to open a file. Short recordings show a waveform and open paused. Browse slides and PDF pages from the left strip, resume reading or playback, and use the same full-screen card for notes and images. Hide details without hiding the note.
 - **Collect references while you work.** Pin an adjustable window over other apps. Unlock a board there to arrange cards and add images. On the main canvas a drag with Select draws a selection box.
 - **Work from a folder.** Inspect the directory tree and skipped duplicates before copying files. Preview PowerPoint, Word, Excel, CSV, TSV, JSON, JSON Lines and Markdown in Polka.
 - **Find and reuse material.** Save smart collections, search selected folders, jump to a passage and put a set of results on a board. The local Mac app supports optional English and Russian text recognition for screenshots.

@@ -4,9 +4,13 @@
 
 ### Release checks
 
-The candidate was built on Apple silicon with disposable data. The initial combined web build and standalone server passed 258 core checks and 311 Rust library tests. The optional Git round trip also passed. The desktop binary passed 18 tests. The manual update test that downloads an existing release was excluded. Apple Vision found all 14 expected regions in light, dark, high-density and rotated samples and none in the negative sample. The browser extension ran in an isolated Chromium profile. MCP tests covered all 36 tools at five access levels with the library open and closed. The server tests exercised concurrent saves, file transfers, backup restore, rejected archives and overwrite protection.
+The candidate was built on Apple silicon with disposable data. The combined web build and standalone server passed 259 core checks and 311 Rust library tests. The optional Git round trip also passed. The desktop binary passed 18 tests. The manual update test that downloads an existing release was excluded. Apple Vision found all 14 expected regions in light, dark, high-density and rotated samples and none in the negative sample. The browser extension ran in an isolated Chromium profile. MCP tests covered all 36 tools at five access levels with the library open and closed. The server tests exercised concurrent saves, file transfers, backup restore, rejected archives and overwrite protection.
 
 The sections below distinguish checks on the combined build from checks at the time each feature was integrated. For the release workflow and platform coverage, see the [publishing guide](PUBLISHING.md) and the [1.7.0 release notes](releases/v1.7.0.md).
+
+An arm64 test app launched on macOS with separate library storage, a separate local port and a distinct bundle identity. Its embedded web files matched the production build. Distribution packages and their signatures are checked separately.
+
+The second import exercise used an isolated copy of the training library. Nine files in three folders included two identical images. Chromium, WebKit and Firefox imported eight unique files, preserved every byte and showed the same eight IDs through read-only MCP. The WAV recording opened paused from its waveform. A second import skipped all nine files.
 
 ### Website
 
@@ -41,6 +45,8 @@ The production frontend and standalone server built on macOS arm64. [The browser
 [Large attachment checks](../tests/large-posters.mjs) passed in the same three browsers. Page one used 1,049,356 of 50,332,428 bytes and the video still used 10,485,760 of 67,618,081 bytes, each in two authenticated requests. Switching folders canceled an active request. Simulating a server that ignores ranges left the icon in place and the reader could still open the original. A separate local recording with 52,109,098 bytes also yielded a frame in each engine from 10 MiB of data.
 
 [Queue tests](../tests/file-posters.test.mjs) covered the two-job limit, exclusive processing of large files, deduplication, cancellation, pausing during reading, failure throttling and cache eviction. The JavaScript suite passed 240 tests. The standalone Rust library passed 296 tests and its optional Git test passed separately. The [server checks](../tests/server.mjs) verified authorization and byte ranges. These checks cover browser decoding on this Mac. Codec availability in a native webview depends on the platform.
+
+On Linux, WebKit once sampled a blank frame after a seek. The [video test](../tests/file-posters.mjs) now also withholds the first 50 ms of decoded pixels for a seekable clip and an unindexed clip. In Chromium, WebKit and Firefox on macOS both yielded a nonblank frame without playback.
 
 ### Structured text attachments
 
