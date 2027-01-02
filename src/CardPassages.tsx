@@ -166,12 +166,21 @@ function PassageBar({
 }) {
   const bar = useRef<HTMLDivElement>(null)
   const interrupted = useRef(false)
+  const waiting = useRef(false)
   useLayoutEffect(() => {
     const shell = bar.current?.closest('.detail-shell')
     if (!shell) return
     // A slow Markdown parse or image decode must not move the reader back
     // after they scroll, type or activate a different control.
-    if (current?.hidden || interrupted.current) {
+    // The scroll event may arrive a frame after the worker. Check both the
+    // wide panes and the single narrow viewport before the first reveal.
+    const moved =
+      waiting.current &&
+      Array.from(shell.querySelectorAll('[data-slot=scroll-area-viewport]')).some(
+        (pane) => pane.scrollTop || pane.scrollLeft
+      )
+    waiting.current = !current
+    if (current?.hidden || interrupted.current || moved) {
       interrupted.current = false
       return
     }

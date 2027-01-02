@@ -259,6 +259,36 @@ export async function verifyPassages(browser, db) {
   await press('Escape')
   await focus(card(first))
 
+  // A scrollbar drag or an assistive scroll can move the text before the
+  // Markdown worker replies, without any wheel or key event in the dialog.
+  await page.evaluate(() => {
+    const send = Worker.prototype.postMessage
+    Worker.prototype.postMessage = function (message, ...args) {
+      if (typeof message !== 'string' || !message.includes('## Урок'))
+        return send.call(this, message, ...args)
+      Worker.prototype.postMessage = send
+      window.resumeMarkup = () => send.call(this, message, ...args)
+    }
+  })
+  await card(first).press('Enter')
+  await page.waitForFunction(() => window.resumeMarkup)
+  await dialog.evaluate((el) => {
+    const panes = [...el.querySelectorAll('[data-slot=scroll-area-viewport]')]
+    const scroll = panes.find((pane) => pane.scrollHeight > pane.clientHeight + 600)
+    scroll.scrollTop = 500
+    window.readingPane = scroll
+    window.resumeMarkup()
+    delete window.resumeMarkup
+  })
+  await hit.waitFor()
+  await settle()
+  assert.equal(await page.evaluate(() => window.readingPane.scrollTop), 500)
+  await page.evaluate(() => delete window.readingPane)
+  await next.click()
+  await current('strong', 2, 'СУМЕРКИ')
+  await press('Escape')
+  await focus(card(first))
+
   // Changing the active card and query must detach a delayed body's continuation.
   await holdBody(first)
   await press('Escape')
