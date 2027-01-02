@@ -202,6 +202,8 @@ try {
     window.delayedFrames = 0
     CanvasRenderingContext2D.prototype.drawImage = function (source, ...args) {
       if (source instanceof HTMLVideoElement) {
+        // WebKitGTK draws no pixels if the decoder has no render box.
+        if (!source.isConnected || !source.getClientRects().length) return
         if (time !== source.currentTime) {
           time = source.currentTime
           until = performance.now() + 50
@@ -223,6 +225,7 @@ try {
     await page.reload()
     await checkFrame()
     assert.ok(await page.evaluate(() => window.delayedFrames > 0 && window.played === 0))
+    assert.equal(await page.locator('video').count(), 0)
   }
 
   const context = await browser.newContext({ locale: 'ru-RU', reducedMotion: 'reduce' })
