@@ -18,6 +18,21 @@ type Anchor = {
   inset: number
 }
 
+// When a shelf replaces a board during ResizeObserver delivery, WebKit
+// can skip the shallower grid in that delivery. Measure it immediately,
+// then subscribe on the next frame, after the outgoing canvas is gone.
+function watchShelfSize(root: Element, measure: () => void) {
+  measure()
+  const observer = new ResizeObserver(measure)
+  const frame = requestAnimationFrame(() => observer.observe(root))
+  window.addEventListener('resize', measure)
+  return () => {
+    cancelAnimationFrame(frame)
+    observer.disconnect()
+    window.removeEventListener('resize', measure)
+  }
+}
+
 function useGallery(
   grid: RefObject<MotionGrid | null>,
   items: Item[] | undefined,
@@ -37,14 +52,7 @@ function useGallery(
       const height = innerHeight
       resize((old) => (old.width === width && old.height === height ? old : { width, height }))
     }
-    measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(root)
-    window.addEventListener('resize', measure)
-    return () => {
-      observer.disconnect()
-      window.removeEventListener('resize', measure)
-    }
+    return watchShelfSize(root, measure)
   }, [grid, metrics, location])
   useLayoutEffect(() => {
     if (!metrics) return
@@ -233,14 +241,10 @@ export function useCardWindow(
       // change. Let resize measure the new rows before interpreting it.
       if (anchor.current?.width === root.clientWidth) update(true)
     }
-    resize()
-    const observer = new ResizeObserver(resize)
-    observer.observe(root)
-    window.addEventListener('resize', resize)
+    const stop = watchShelfSize(root, resize)
     window.addEventListener('scroll', scroll, { passive: true })
     return () => {
-      observer.disconnect()
-      window.removeEventListener('resize', resize)
+      stop()
       window.removeEventListener('scroll', scroll)
     }
   }, [count, windowed, list, layout, location, gallery, galleryItems, restore])

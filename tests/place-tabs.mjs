@@ -591,6 +591,11 @@ try {
   await refresh()
   await tabs.first().waitFor({ state: 'hidden' })
   assert.equal(await restore.count(), 0)
+  // The replacement library must finish measuring the shelf after the
+  // old board has unmounted, even when its last read was still in flight.
+  await page.locator('.material').first().waitFor()
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+  assert.equal(await page.locator('.work-area .react-flow').count(), 0)
   assert.deepEqual(errors, [])
   console.log('PLACE TABS PASS')
 } finally {
