@@ -16,6 +16,7 @@ import {
   folderView,
   readFolderMode,
   type FolderMode,
+  type SearchScope,
 } from './folderView'
 import type { Store, DropPoint } from './useLibrary'
 import { saveOrder } from './shelfOrder'
@@ -23,7 +24,7 @@ import { saveOrder } from './shelfOrder'
 const readSort = (v: string | null): Sort | undefined =>
   v && Object.hasOwn(sortNames, v) ? (v as Sort) : undefined
 export type TrashTab = 'materials' | 'boards' | 'groups'
-type SearchPreference = 'library' | 'inbox' | FolderMode
+type SearchPreference = Exclude<SearchScope, 'trash'>
 export function useShelf(s: Store) {
   const boardTrail = useRef<BoardTrail | undefined>(undefined)
   const { lib, place: p, query, select } = s
@@ -112,7 +113,13 @@ export function useShelf(s: Store) {
   const inFlight = useRef(false)
   const boardSelection = active?.key === boardKey ? active.id : Number(localStorage.getItem(boardKey) ?? -1)
   const supported = !!lib.boards && !!lib.identity
-  const canBoard = supported && !isTrash && p.type !== 'plan' && !query
+  // An explicit choice also applies to an existing shelf filter when the
+  // text field is empty. Keep the choice local to this search and library.
+  const [override, setOverride] = useState<{ place: Place; generation?: string; scope: SearchPreference }>()
+  const searchPreference =
+    override?.place === p && override.generation === generation ? override.scope : undefined
+  const searching = !!query || !!searchPreference
+  const canBoard = supported && !isTrash && p.type !== 'plan' && !searching
   const trail = boardTrail.current
   const expired = !!trail?.steps.length && trail.generation !== generation
   const onBoard = canBoard && boardSelection >= 0 && !expired
@@ -157,7 +164,7 @@ export function useShelf(s: Store) {
       ? sortPref.sort
       : (readSort(localStorage.getItem(sortKey)) ??
         (saved ? 'manual' : (readSort(localStorage.getItem('polka.sort')) ?? 'recent')))
-  const sort = preferredSort === 'manual' && (!!query || isTrash) ? 'recent' : preferredSort
+  const sort = preferredSort === 'manual' && (searching || isTrash) ? 'recent' : preferredSort
   const folder = lib.folders.find((f) => p.type === 'folder' && f.id === p.id)
   const contents = useMemo(
     () => (folder ? folderContents(lib.folders, lib.items, folder.id) : undefined),
@@ -168,11 +175,6 @@ export function useShelf(s: Store) {
     folderPref?.key === context
       ? folderPref.mode
       : readFolderMode(folderKey ? localStorage.getItem(folderKey) : null)
-  // An explicit choice belongs to this search. It never writes the folder's
-  // browsing preference or carries over to another place or library.
-  const [override, setOverride] = useState<{ place: Place; generation?: string; scope: SearchPreference }>()
-  const searchPreference =
-    override?.place === p && override.generation === generation ? override.scope : undefined
   const local = folder ? folderMode : p.type === 'inbox' ? 'inbox' : undefined
   const tagQuery = !!lib.tags && /(?:^|\s)#/.test(query)
   const searchScope = isTrash
@@ -182,7 +184,7 @@ export function useShelf(s: Store) {
       : 'library'
   function chooseSearchScope(scope?: SearchPreference) {
     setOverride(scope ? { place: p, generation, scope } : undefined)
-    if (query && scope && scope !== searchScope) {
+    if (scope && (!searching || scope !== searchScope)) {
       s.target(0)
       window.scrollTo({ top: 0 })
     }
@@ -190,30 +192,22 @@ export function useShelf(s: Store) {
   const { childFolders, canGroupFolders, showFolders, source } = folderView(
     contents,
     folderMode,
-    query,
+    searching ? searchScope : undefined,
     onBoard
   )
   const locale = language()
-  const searching = !!query
-  const items = !searching
-    ? source
-    : searchScope === 'direct'
-      ? contents?.direct
-      : searchScope === 'recursive'
-        ? contents?.cards
-        : undefined
   const inbox = searching ? searchScope === 'inbox' : p.type === 'inbox'
   const { matching, searchItems } = useMemo(() => {
     if (nonCardTrash || (p.type === 'plan' && !searching)) return { matching: () => [] }
     const available = () =>
-      (items ?? lib.items).filter(
+      (source ?? lib.items).filter(
         (i) => !!i.trashed === isTrash && (onBoard || !kind || i.kind === kind) && (!inbox || !i.folder)
       )
     if (!searching) return { matching: available }
     const searchItems = available()
     return { matching: shelfSearch(searchItems, { folders: lib.folders, tags: lib.tags }), searchItems }
   }, [
-    items,
+    source,
     lib.items,
     lib.folders,
     lib.tags,
@@ -385,7 +379,8 @@ export function useShelf(s: Store) {
     () => !contents || canOrderFolder(contents.cards, showFolders ? saved?.ids : undefined),
     [contents, showFolders, saved?.ids]
   )
-  const canArrange = supported && !isTrash && !query && !kind && !hasTagFilter && p.type !== 'plan' && fits
+  const canArrange =
+    supported && !isTrash && !searching && !kind && !hasTagFilter && p.type !== 'plan' && fits
   async function commit(
     values: number[],
     version: number,
@@ -428,6 +423,7 @@ export function useShelf(s: Store) {
   return {
     grid,
     searchPreference,
+    showingResults: searching,
     searchScope,
     chooseSearchScope,
     searchTags,

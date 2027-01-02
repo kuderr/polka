@@ -117,8 +117,12 @@ fn search(db: &Connection, p: Search) -> Result<Value> {
     reads::check_library(db, p.library_id.as_deref())?;
     let limit = page(p.limit, 15, 50);
     ensure!(p.query.len() <= 1024, "Слишком длинный запрос");
-    let filter = search_alias(p.query.trim());
-    let words: Vec<_> = filter.split_whitespace().collect();
+    let filter = search_alias(&p.query);
+    // Match JavaScript trim and \s for pasted text, including a byte-order mark.
+    let words: Vec<_> = filter
+        .split(|c: char| c == '\u{feff}' || (c.is_whitespace() && c != '\u{85}'))
+        .filter(|s| !s.is_empty())
+        .collect();
     ensure!(words.len() <= 32, "Не более 32 слов в запросе");
     let kind = p.kind.unwrap_or_default();
     ensure!(

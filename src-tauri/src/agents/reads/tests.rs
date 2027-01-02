@@ -113,6 +113,14 @@ fn search_respects_direct_scope_folder_names_and_normalized_text() -> Result<()>
     assert!(search(json!({"include_subfolders":false})).is_err());
     assert!(search(json!({"folder":999,"include_subfolders":false})).is_err());
     let first = search(json!({"query":"PROJECT gate","limit":1}))?;
+    assert_eq!(
+        search(json!({"query":"\u{feff}PROJECT\u{feff}gate\u{feff}","limit":1}))?,
+        first
+    );
+    assert_eq!(
+        search(json!({"query":"PROJECT\u{85}gate"}))?["items"],
+        json!([])
+    );
     assert_eq!(ids(&first["items"]), json!([2]));
     assert_eq!(first["next_offset"], 1);
     let second = search(json!({"query":"project gate","limit":1,"offset":1}))?;

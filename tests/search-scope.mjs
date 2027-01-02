@@ -90,6 +90,23 @@ try {
   const full = 'Поиск по всей библиотеке'
   const direct = 'Поиск в папке «Освещение»'
   const recursive = direct + ' и подпапках'
+  // An existing shelf tag is a query in its own right. Switching to the
+  // whole library should work before typing any text, including in Inbox.
+  const filter = page.getByRole('button', { name: 'Фильтр по тегам', exact: true })
+  const filterPanel = page.locator('[data-slot=popover-content]')
+  const finishFilter = () => filterPanel.getByRole('button', { name: 'Готово' }).click()
+  await filter.click()
+  await option('Свет').click()
+  await finishFilter()
+  await find('')
+  await scope('Вся библиотека')
+  await results([inbox, ...all], full)
+  await scope('Только эта папка')
+  await results([first], direct)
+  await key('Escape')
+  await filter.click()
+  await filterPanel.getByRole('button', { name: 'Сбросить' }).click()
+  await finishFilter()
   await find('Сумерки')
   await results(all, full)
   await input.fill('#Свет Сумерки')
@@ -125,12 +142,20 @@ try {
   await key('Enter')
   await focused()
   await results(await ids({ ...both, folder: project }), recursive)
-  for (const query of ['Освещение', 'Café', 'Café'.normalize('NFD')]) {
+  for (const [query, expected] of [
+    ['Освещение', all],
+    ['Café', [second]],
+    ['Café'.normalize('NFD'), [second]],
+    ['Освещение\ufeffCafé', [second]],
+    ['Освещение\u0085Café', []],
+  ]) {
     const viaMcp = await ids({ folder: project, query })
-    assert.deepEqual(viaMcp, query === 'Освещение' ? all : [second])
+    assert.deepEqual(viaMcp, expected)
     await input.fill(query)
     await results(viaMcp, recursive)
   }
+  await input.fill('Café')
+  await results([second], recursive)
   await input.dispatchEvent('keydown', { key: 'Enter', keyCode: 229 })
   await input.dispatchEvent('keydown', { key: 'Enter', isComposing: true })
   await focused()
@@ -163,6 +188,10 @@ try {
   await results(await ids({ folder: 0, tag_ids: [light] }), 'Поиск во входящих')
   await scope('Вся библиотека')
   await results([inbox, ...all], full)
+  await input.fill('')
+  await results([inbox, ...all], full)
+  await scope('Входящие')
+  await results([inbox], 'Поиск во входящих')
   await go('Корзина')
   await find('Сумерки')
   await results([removed], 'Поиск в корзине')

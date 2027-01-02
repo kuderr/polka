@@ -2,6 +2,7 @@ import type { Folder, Item } from './model'
 import { ordered, type Sort } from './shelf.ts'
 
 export type FolderMode = 'direct' | 'recursive'
+export type SearchScope = 'library' | 'inbox' | 'trash' | FolderMode
 export const DEFAULT_FOLDER_MODE: FolderMode = 'recursive'
 
 export const folderModeKey = (identity: string | undefined, id: number) =>
@@ -53,13 +54,14 @@ export function folderContents(folders: Folder[], items: Item[], parent: number)
 export function folderView(
   contents: ReturnType<typeof folderContents> | undefined,
   mode: FolderMode,
-  query: string,
+  search: SearchScope | undefined,
   onBoard: boolean
 ) {
   const childFolders = contents?.childFolders ?? []
-  const canGroupFolders = childFolders.length > 0 && !query && !onBoard
+  const canGroupFolders = childFolders.length > 0 && !search && !onBoard
   const showFolders = canGroupFolders && mode === 'direct'
-  const source = query ? undefined : showFolders ? contents?.direct : contents?.cards
+  const direct = showFolders || search === 'direct'
+  const source = direct ? contents?.direct : !search || search === 'recursive' ? contents?.cards : undefined
   return { childFolders, canGroupFolders, showFolders, source }
 }
 

@@ -77,7 +77,7 @@ export function FolderBar({
   const [more, setMore] = useState(false)
   const parent = s.place.type === 'folder' ? s.place.id : 0
   useEffect(() => setMore(false), [parent])
-  if (!['folder', 'all'].includes(s.place.type) || s.query.trim()) return null
+  if (!['folder', 'all'].includes(s.place.type)) return null
   const kids = folders.filter((f) => f.parent === parent)
   if (!kids.length && !s.lib.items.length) return null
   return (
@@ -671,7 +671,7 @@ export function Grid({ s, show, shelf, layout }: Props & { shelf: Shelf; layout:
     '-' +
     s.query +
     '-' +
-    (s.query ? shelf.searchScope : '') +
+    (shelf.showingResults ? shelf.searchScope : '') +
     '-' +
     shelf.kind +
     '-' +
@@ -702,7 +702,7 @@ export function Grid({ s, show, shelf, layout }: Props & { shelf: Shelf; layout:
           </Button>
         </div>
       ) : (
-        empty && !shelf.showFolders && <Empty s={s} show={show} searching={!!s.query} />
+        empty && !shelf.showFolders && <Empty s={s} show={show} searching={shelf.showingResults} />
       )}
       {list && !empty && (
         <div className="list-head">
