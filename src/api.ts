@@ -1,7 +1,7 @@
 import { tr, translatedError } from './i18n.ts'
 import { invoke, isTauri } from '@tauri-apps/api/core'
 import type { GlobalId } from './shortcuts'
-import type { Destination, Item, Library, Outcome } from './model'
+import type { BoardInfo, Destination, Item, Library, Outcome } from './model'
 import { webURL } from './model'
 import type { Candidate, Destination as FolderDestination, Receipt } from './folderImport/plan'
 import { shareApi, shareError } from './share/api'
@@ -99,12 +99,36 @@ export function canReplaceLibrary() {
 export type LinkPreview = { title: string; description: string; image: string }
 type MediaRange = { start: number; end: number; size: number }
 export function client(conn: Connection, generation?: string) {
+  return makeClient(conn, generation)
+}
+
+// Keep the catalog client read-only. Only a single, explicit gesture in an
+// unlocked panel gets a writer, pinned to the board that was on screen.
+type BoardWrite = Pick<BoardInfo, 'id' | 'scope' | 'version'> & { signal: AbortSignal }
+export function referenceWriter(
+  api: Api,
+  generation: string,
+  board: BoardWrite
+): Pick<Api, 'rpc' | 'upload'> {
+  if (!referenceMode || !generation || !board.id || !board.version) throw Error(tr('Материал недоступен'))
+  const { rpc, upload } = makeClient(api.conn, generation, board)
+  return { rpc, upload }
+}
+function makeClient(conn: Connection, generation?: string, edit?: BoardWrite) {
   let ranges = true
   function request(path: string, options?: RequestInit): Promise<Response>
   function request(path: string, options: RequestInit, read: 'blob' | MediaRange): Promise<Blob>
   async function request(path: string, options: RequestInit = {}, read?: 'blob' | MediaRange) {
-    if (referenceMode && !(path === '/api/rpc' || (!options.method && path.startsWith('/api/media/'))))
+    if (
+      referenceMode &&
+      !(
+        path === '/api/rpc' ||
+        (!options.method && path.startsWith('/api/media/')) ||
+        (edit && options.method === 'POST' && path.startsWith('/api/file?'))
+      )
+    )
       throw Error(tr('Материал недоступен'))
+    if (edit) options.signal = edit.signal
     const write = options.method === 'POST' && path !== '/api/rpc' && path !== '/api/link-preview'
     if (write) ++writes
     const controller = new AbortController()
@@ -187,7 +211,13 @@ export function client(conn: Connection, generation?: string) {
     ].includes(op)
     if (
       referenceMode &&
-      ('op' in args || !['state', 'watch', 'board', 'cardBody', 'bodySearch'].includes(op))
+      ('op' in args ||
+        !(edit
+          ? (op === 'saveBoard' || op === 'placeBoardCards') &&
+            args.id === edit.id &&
+            args.version === edit.version &&
+            args.scope === edit.scope
+          : ['state', 'watch', 'board', 'cardBody', 'bodySearch'].includes(op)))
     )
       throw Error(tr('Материал недоступен'))
     const body = JSON.stringify({
@@ -323,6 +353,17 @@ export function client(conn: Connection, generation?: string) {
       return (await request('/api/folder-file', { method: 'POST', body: form })).json()
     },
     async upload(file: File, d: Destination, cover = 0): Promise<Outcome> {
+      if (
+        referenceMode &&
+        (!edit ||
+          cover ||
+          d.plan ||
+          d.folder !== Math.max(0, edit.scope) ||
+          d.tag_ids?.length ||
+          d.tag_names?.length ||
+          !/^image\/(png|jpeg|webp|gif|bmp)$/.test(file.type))
+      )
+        throw Error(tr('Материал недоступен'))
       if (!cover && (d.tag_ids?.length || d.tag_names?.length)) {
         const form = new FormData()
         form.append('metadata', JSON.stringify({ ...d, name: file.name, generation }))

@@ -20,14 +20,16 @@ export function Picker({
   lib,
   api,
   current,
+  add = false,
   choose,
   cancel,
 }: Catalog & {
   current?: Pin
+  add?: boolean
   choose: (target: Pin) => void
   cancel: () => void
 }) {
-  const [group, filter] = useState<Group>('all')
+  const [group, filter] = useState<Group>(add ? 'item' : 'all')
   const [text, search] = useState('')
   const [index, highlight] = useState(0)
   const field = useRef<HTMLInputElement>(null)
@@ -62,7 +64,7 @@ export function Picker({
   const rows = cardWindow(count, 1, stride, viewport.height)
   const { start, end, before, after, overflow } = rows.range(viewport.top + rows.offset(viewport.top))
   const labels = { all: tr('Все'), board: tr('Доски'), item: tr('Материалы') }
-  const placeholder = tr('Найти доску или материал')
+  const placeholder = add ? tr('Найти материал') : tr('Найти доску или материал')
 
   useLayoutEffect(() => {
     const node = list.current!
@@ -186,19 +188,23 @@ export function Picker({
         </IconButton>
       </div>
       <div className="reference-filters" role="group" aria-label={tr('Поиск по всей библиотеке')}>
-        {(['all', 'board', 'item'] as const).map((type) => (
-          <button
-            key={type}
-            type="button"
-            aria-pressed={type === group}
-            onClick={() => {
-              filter(type)
-              field.current?.focus()
-            }}
-          >
-            {labels[type]}
-          </button>
-        ))}
+        {add ? (
+          <strong>{tr('Добавить с полки')}</strong>
+        ) : (
+          (['all', 'board', 'item'] as const).map((type) => (
+            <button
+              key={type}
+              type="button"
+              aria-pressed={type === group}
+              onClick={() => {
+                filter(type)
+                field.current?.focus()
+              }}
+            >
+              {labels[type]}
+            </button>
+          ))
+        )}
         <small role="status">{body.pending ? tr('Загрузка…') : count.toLocaleString(locale)}</small>
       </div>
       {body.error && <SearchStatus error={body.error} retry={body.retry} />}

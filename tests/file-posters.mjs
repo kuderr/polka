@@ -194,6 +194,38 @@ try {
       ).data
     return r < 60 && g > 125
   })
+  // Drag the PDF clear of its old position. The moving crop must show its
+  // decoded first page, and Escape must restore it without saving a change.
+  await panel.getByRole('button', { name: 'Разблокировать доску' }).click()
+  const origin = await panel.locator('.reference-scene svg').evaluate((surface) => {
+    const { x, y } = new DOMPoint(150, 75).matrixTransform(surface.getScreenCTM())
+    return { x, y }
+  })
+  const green = (position) =>
+    panel.waitForFunction(({ x, y }) => {
+      const canvas = document.querySelector('.reference-scene canvas')
+      if (!canvas) return false
+      const rect = canvas.getBoundingClientRect()
+      if (x < rect.left || y < rect.top || x >= rect.right || y >= rect.bottom) return false
+      const [r, g, b] = canvas
+        .getContext('2d')
+        .getImageData(
+          ((x - rect.left) / rect.width) * canvas.width,
+          ((y - rect.top) / rect.height) * canvas.height,
+          1,
+          1
+        ).data
+      return r < 60 && g > 125 && b > 75
+    }, position)
+  await green(origin)
+  await panel.mouse.move(origin.x, origin.y)
+  await panel.mouse.down()
+  const moved = { x: origin.x, y: origin.y + 215 }
+  await panel.mouse.move(moved.x, moved.y, { steps: 4 })
+  await green(moved)
+  await panel.keyboard.press('Escape')
+  await panel.mouse.up()
+  await green(origin)
   await panel.evaluate((pin) => window.updateReference({ pin }), { kind: 'item', id: film, generation })
   await panel.locator('.reference-text img[data-poster=video]').waitFor()
   await panel.locator('.reference-title').click()
