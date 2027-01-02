@@ -62,6 +62,7 @@ In order of priority, protect the data, minimize the number of actions, keep the
 
 ### Shelf and navigation
 
+- Show [PDF and video thumbnails](docs/PREVIEW.md#pdf-and-video-thumbnails) for visible attachments. Prefer an existing cover. Limit automatic reads to 32 MiB per thumbnail and use authenticated byte ranges for larger originals. Generate the first page or a silent still on the viewing device without changing playback, reading position or stored data. Scope the in-memory cache to one library connection and generation.
 - Request smaller covers only for grid and list tiles that fit at the display's pixel density. Upgrade the image if a tile grows. Preserve the usual image for gallery layout, boards, detail, downloads and backups.
 - **One card for reading and comparison.** Click or press Enter to open a large card. Keep the note and main text below the image. An icon with a hover and keyboard-focus hint or `I` toggles the details panel. Remember the choice on this device. Clicking an image opens the original. Escape returns one level at a time.
 - **Full-screen card.** In an open card or file reader, the expand icon and the configurable `Z` action toggle full screen. Keep the same editor, selection and file position. `I` still controls details in the card. Preserve typing, undo, italic and IME behavior in fields. Escape returns to the previous size before dismissing the card. Keep an existing system full-screen session intact. Fall back to the available viewport if full screen is unavailable. This is local display state.

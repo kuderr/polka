@@ -6,6 +6,16 @@ The [input](../tests/board-input.mjs), [Focus](../tests/board-focus.mjs), [menu]
 
 Selection and the camera stay local. An agent can choose block IDs from [`read_board`](MCP.md#read-only) without changing the saved scene.
 
+## PDF and video thumbnails
+
+The production frontend and standalone server built on macOS arm64. [The browser scenario](../tests/file-posters.mjs) passed in Chromium, Firefox and WebKit using disposable libraries. It checked the color of the first PDF page, a nonblank MP4 frame, an existing PDF, a live upload, a custom cover, malformed files and no playback. Switching between the shelf, gallery, list, board and card strip reused the same thumbnail. The panel test used a simulated desktop bridge. Opening a full-screen card and the reader preserved the catalog revision and the read-only MCP response.
+
+[Large attachment checks](../tests/large-posters.mjs) passed in the same three browsers. Page one used 1,049,356 of 50,332,428 bytes and the video preview used 10,485,760 of 67,618,081 bytes, each in two authenticated requests. Switching folders canceled an active request. Simulating a server that ignores ranges left the icon in place and the reader could still open the original. A separate local recording with 52,109,098 bytes also yielded a frame in each engine from 10 MiB of data.
+
+[Queue tests](../tests/file-posters.test.mjs) covered the two-job limit, exclusive processing of large files, deduplication, cancellation, pausing during reading, failure throttling and cache eviction. The JavaScript suite passed 240 tests. The standalone Rust library passed 296 tests and its optional Git test passed separately. The [server checks](../tests/server.mjs) verified authorization and byte ranges. Codec availability in a native webview depends on the platform.
+
+A separate WebKit run on Ubuntu 24.04 arm64 used the Mac test server. A detached video reported a completed seek but produced transparent pixels. Keeping the paused decoder in the viewport fixed the missing frame. The tests cover delayed pixels, an unknown duration, and two large MP4 files with the index at the end. One file has a large padding box and the other has a second media box. Both used the same two ranges. The desktop app was not involved in this check.
+
 ## Full-screen card
 
 The [card reader](PREVIEW.md#work-on-one-card-in-full-screen) built with the production frontend and Rust server. The [browser checks](../tests/card-screen.mjs) passed on isolated data in Chromium, Firefox and WebKit. They covered full viewport bounds, navigation between cards, the independent details panel, photographs, a PDF, a text file, caret and selection in the editor, italic and undo, saving, the 320-pixel layout, remapping and refusal of the platform request. A separate check in each engine confirmed real document full screen, system exit, an existing full-screen document, an IME, physical keys on a Russian layout and previous bindings of `I` and `Z`. The [adapter tests](../tests/card-fullscreen.test.mjs) simulate delayed desktop transitions and missing resize events. The integrated JavaScript suite passed 235 tests.

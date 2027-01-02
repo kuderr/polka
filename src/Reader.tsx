@@ -1,3 +1,4 @@
+import { pausePosters } from './posters'
 import { ScreenButton, useCardScreen } from './CardScreen'
 import { tr } from './i18n.ts'
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
@@ -114,6 +115,7 @@ export function Reader({
   const [problem, error] = useState('')
   const screen = useCardScreen()
   const type = readerType(item)
+  useEffect(() => pausePosters(api), [api])
   const [session] = useState(() => beginReading(files, item))
   const [temporary, warn] = useState(session.temporary)
   const save = useCallback(

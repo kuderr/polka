@@ -180,11 +180,14 @@ try {
   await page.evaluate(() => document.documentElement.classList.remove('reduce'))
 
   await button('Вместить доску').click()
-  await wait(260)
+  await cameraDone()
+  const boardCamera = await matrix()
   await node('a').click()
   await page.keyboard.press('f')
   await focus.waitFor()
-  await wait(260)
+  // The Focus toolbar mounts before the fit finishes. A zoom burst must
+  // start at the same completed scale used to compute its expected target.
+  await cameraDone()
   const fitted = await cameraZoom()
   await burst([-1, -1, -1])
   await atZoom(fitted / 1.24 ** 3)
@@ -199,7 +202,8 @@ try {
   assert.deepEqual(await matrix(), focusedCamera)
   await page.keyboard.press('Escape')
   await focus.waitFor({ state: 'hidden' })
-  await wait(260)
+  await cameraDone()
+  assert.deepEqual(await matrix(), boardCamera)
 
   // Test both independent reduced-motion sources without changing host settings.
   for (const [os, local] of [

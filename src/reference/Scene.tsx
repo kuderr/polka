@@ -8,6 +8,8 @@ import {
   type MouseEvent,
 } from 'react'
 import { explain, type Api } from '../api'
+import { cachedPoster, filePoster, posterBudget, requestPoster } from '../posters'
+import type { ReferenceCovers } from '../board/picture'
 import { anchorAt } from '../board/anchorPreview'
 import type { BoardFile } from '../board/document'
 import type { Block, Frame } from '../board/scene'
@@ -29,6 +31,44 @@ type PaintProps = {
   report: (painting: Painting) => void
 }
 
+// The board is immediately usable before any PDF worker or video decoder
+// runs. Share the existing 24-cover budget, reserving saved images first.
+async function addPosters(api: Api, cards: Item[], covers: ReferenceCovers, signal: AbortSignal) {
+  const pending: Promise<void>[] = []
+  let bytes = posterBudget
+  let added = false
+  for (const card of cards) {
+    if (pending.length >= 4 || covers.size >= 24) break
+    const file = filePoster(card)
+    if (!file || card.trashed) continue
+    const key = 'file:' + file.hash
+    if (covers.has(key)) continue
+    if (!cachedPoster(api, file)) {
+      const cost = Math.min(file.size, posterBudget)
+      if (cost > bytes) continue
+      bytes -= cost
+    }
+    covers.set(key, null)
+    pending.push(
+      requestPoster(api, file, signal).then(async (blob) => {
+        if (!blob || signal.aborted) return
+        const image = new Image()
+        const url = URL.createObjectURL(blob)
+        try {
+          image.src = url
+          await image.decode()
+          covers.set(key, image)
+          added = true
+        } finally {
+          URL.revokeObjectURL(url)
+        }
+      })
+    )
+  }
+  await Promise.allSettled(pending)
+  return added
+}
+
 // Catalog deltas preserve unchanged card identities. An edit elsewhere in
 // the library should not clear this canvas and fetch its covers again.
 const Paint = memo(
@@ -39,27 +79,28 @@ const Paint = memo(
       report({})
       if (!file.scene.nodes.length) return
       const node = frame.current!
-      const canvas = document.createElement('canvas')
+      let canvas = document.createElement('canvas')
       const controller = new AbortController()
       const { signal } = controller
       void import('../board/picture')
         .then(async ({ renderPicture }) => {
           if (signal.aborted) return
-          const box = await renderPicture(
-            canvas,
-            file,
-            cards,
-            api,
-            node,
-            tags,
-            links,
-            signal,
-            true,
-            'reference'
-          )
+          const covers: ReferenceCovers = new Map()
+          const paint = (target: HTMLCanvasElement) =>
+            renderPicture(target, file, cards, api, node, tags, links, signal, true, covers)
+          const box = await paint(canvas)
           if (signal.aborted) return
           node.replaceChildren(canvas)
           report({ box })
+          if (!(await addPosters(api, cards, covers, signal)) || signal.aborted) return
+          // Repeat the same draw order so overlapping cards, arrows and tags
+          // remain in their original layers. Reuse all decoded saved covers.
+          const complete = document.createElement('canvas')
+          await paint(complete)
+          if (signal.aborted) return
+          node.replaceChildren(complete)
+          canvas.width = canvas.height = 0
+          canvas = complete
         })
         .catch((e) => {
           if (!signal.aborted) report({ error: explain(e) })

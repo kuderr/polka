@@ -1,3 +1,5 @@
+import { filePoster } from './posters'
+import { FilePoster } from './FilePoster'
 import { referenceAction } from './reference/actions'
 import { useState, useMemo, useRef, useEffect, useLayoutEffect, useContext } from 'react'
 import {
@@ -188,6 +190,7 @@ function LoadedDetail({
     wasEditing.current = editing
   }, [editing])
   const type = readerType(i)
+  const poster = type && !i.trashed && filePoster(i)
   const files = readingKey(s.lib)
   useEffect(() => {
     if (reading && (i.trashed || reading !== i.attachment || !type)) read(undefined)
@@ -622,6 +625,13 @@ function LoadedDetail({
                     </div>
                   )}
                   {cover}
+                  {poster && canAct && (
+                    <FilePoster
+                      api={s.api}
+                      file={poster}
+                      open={{ label: tr('Открыть ·') + ' ' + i.title, onClick: () => read(i.attachment) }}
+                    />
+                  )}
                   {editing ? (
                     <>
                       <label className="card-edit-label card-edit-title">

@@ -1,4 +1,6 @@
 import { tr } from './i18n.ts'
+import { filePoster } from './posters'
+import { FilePoster } from './FilePoster'
 import { rememberRatio } from './imageMetrics'
 import React, { useEffect, useRef, useState } from 'react'
 import {
@@ -664,6 +666,14 @@ export function Preview({
   small?: boolean
   adaptive?: boolean
 }) {
+  const poster = filePoster(i)
+  const file =
+    !i.cover && (i.kind === 'file' || i.kind === 'image') ? (
+      <div className="file-art">
+        <TypeFile i={i} />
+        {!small && <span>{source(i)}</span>}
+      </div>
+    ) : null
   const pending = i.state === 'fetching' || i.state === 'pending'
   const summary = !i.cover && !small && i.kind === 'link' ? previewText(excerpt(i)) : ''
   const variant = i.folder ? i.folder % 5 : domain(i.url).length % 5
@@ -688,11 +698,12 @@ export function Preview({
             </>
           )}
         </div>
+      ) : poster ? (
+        <FilePoster api={api} file={poster}>
+          {file}
+        </FilePoster>
       ) : (
-        <div className="file-art">
-          <TypeFile i={i} />
-          {!small && <span>{source(i)}</span>}
-        </div>
+        file
       )}
       {pending && !small && <span className="pending" aria-label={tr('Получаем данные')} role="status" />}
     </div>
