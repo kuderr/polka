@@ -190,7 +190,7 @@ function LoadedDetail({
     wasEditing.current = editing
   }, [editing])
   const type = readerType(i)
-  const poster = type && !i.trashed && filePoster(i)
+  const poster = type && !i.trashed && filePoster(i, 'card')
   const files = readingKey(s.lib)
   useEffect(() => {
     if (reading && (i.trashed || reading !== i.attachment || !type)) read(undefined)

@@ -1,5 +1,11 @@
 # Polka verification
 
+## Audio thumbnails
+
+The [audio card scenario](../tests/audio-posters.mjs) passed on isolated libraries in Chromium, WebKit and Firefox on macOS arm64. Two synthetic stereo WAV files had opposite channels and silence in different halves. The shelf, filmstrip and card showed the expected peaks. Opening a waveform or a chosen cover brought up a paused player. A 24-second file over 4 MiB was only requested on open. A 91-second recording kept its play button without waveform decoding. No external requests or library changes occurred. Other codecs depend on the browser or desktop webview.
+
+The production frontend and standalone server built and 258 core checks passed. Chromium passed [playback history](../tests/resume-files.mjs), including pause, restart and restoring the saved position. The document, PDF, video and large attachment scenarios also passed in Chromium.
+
 ## Board selection and panning
 
 The [input](../tests/board-input.mjs), [Focus](../tests/board-focus.mjs), [menu](../tests/board-context.mjs) and [camera](../tests/board-motion.mjs) checks ran on isolated data in Chromium, WebKit and Firefox with the production web build and Rust server. Dragging from empty space selected two blocks with a stationary camera. Space-drag and middle-button drag moved the camera even over a block. Escape and window blur cancelled a selection box. The checks also covered the Hand command, touch taps and the saved board version. A separate Chromium touch simulation confirmed one-finger panning. These checks cover browser input, not a physical touchscreen.

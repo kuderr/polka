@@ -57,8 +57,8 @@ export function FilePoster({ api, file, children, open }: Props) {
       stop()
     }
   }, [api, type, hash, size, id, priority])
-  const video = type.startsWith('video/')
-  const kind = video ? 'video' : type === 'application/pdf' ? 'pdf' : type
+  const kind = type === 'application/pdf' ? 'pdf' : type.split('/')[0]
+  const playable = kind === 'video' || kind === 'audio'
   const img = src && (
     <img className="remote" data-poster={kind} src={src} alt="" draggable={false} decoding="async" />
   )
@@ -66,14 +66,14 @@ export function FilePoster({ api, file, children, open }: Props) {
     <div ref={box} className="file-poster">
       {open ? (
         <button type="button" aria-label={open.label} onClick={open.onClick} data-type={kind}>
-          {img || (video ? <Play /> : <FileText />)}
+          {img || (playable ? <Play /> : <FileText />)}
         </button>
       ) : !src ? (
         children
       ) : (
         <>
           {img}
-          {video && (
+          {playable && (
             <span className="poster-mark" aria-hidden="true">
               <Play fill="currentColor" />
             </span>

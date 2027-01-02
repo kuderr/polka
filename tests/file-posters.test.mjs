@@ -9,7 +9,7 @@ const one = file('one')
 const image = new Blob(['jpeg'])
 const request = () => new AbortController()
 
-test('only bounded, attached, uncovered documents and videos are candidates', () => {
+test('only bounded, attached, uncovered files are candidates', () => {
   assert.deepEqual(filePoster(row), file(row.attachment))
   assert.equal(filePoster({ ...row, filename: 'take.m4v' }).type, 'video/mp4')
   assert.equal(filePoster({ ...row, filename: 'take.WebM' }).type, 'video/webm')
@@ -26,6 +26,23 @@ test('only bounded, attached, uncovered documents and videos are candidates', ()
     { filename: 'script.html' },
   ])
     assert.equal(filePoster({ ...row, ...change }), undefined)
+})
+
+test('every audio player type has a cover action, even above the waveform size limit', () => {
+  for (const [ext, mime] of [
+    ['mp3', 'audio/mpeg'],
+    ['wav', 'audio/wav'],
+    ['m4a', 'audio/mp4'],
+    ['ogg', 'audio/ogg'],
+    ['flac', 'audio/flac'],
+    ['aac', 'audio/aac'],
+  ]) {
+    const item = { ...row, filename: 'Lecture.' + ext.toUpperCase(), size: 48 * 1024 * 1024 }
+    assert.equal(filePoster(item), undefined)
+    assert.equal(filePoster(item, 'card').type, mime)
+    assert.equal(filePoster({ ...item, size: 4 * 1024 * 1024 }).type, mime)
+    assert.equal(filePoster({ ...item, cover: 'user-cover' }, 'card'), undefined)
+  }
 })
 
 test('document thumbnails follow the reader limits and stay bound to the current card', () => {

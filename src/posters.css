@@ -49,6 +49,12 @@
   color: var(--muted-foreground);
   background: var(--muted);
 }
+.detail-main .file-poster button[data-type='audio'] {
+  aspect-ratio: 3.2;
+}
+.detail-main .file-poster img[data-poster='audio'] {
+  object-fit: fill;
+}
 .detail-main .file-poster button[data-type='pdf'] {
   aspect-ratio: 1 / 1.414;
 }
