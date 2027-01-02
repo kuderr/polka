@@ -83,15 +83,17 @@ try {
     if (block?.match(args)) {
       const hold = block
       block = undefined
+      const response = hold.stage === 'response' && (await route.fetch())
       hold.signal()
       await hold.gate
+      if (response) return route.fulfill({ response })
     }
     await route.continue().catch(() => {})
   })
-  const delay = (match) => {
+  const delay = (match, stage = 'request') => {
     const { promise, resolve, reject: rejectWait } = Promise.withResolvers()
     const { promise: gate, resolve: release } = Promise.withResolvers()
-    block = { match, signal: resolve, gate }
+    block = { match, signal: resolve, gate, stage }
     const timeout = setTimeout(() => rejectWait(Error('Missing request ' + match)), 7500)
     return { start: promise.finally(() => clearTimeout(timeout)), release }
   }
@@ -316,6 +318,8 @@ try {
     })),
   })
   await open('Освещение Референсы')
+  const folderActive = () => tab('Референсы').and(page.locator('[aria-selected=true]')).waitFor()
+  await folderActive()
   await settled()
   await card(visible).and(page.locator('.selected')).waitFor()
   assert.ok(Math.abs((await offset()) - saved) < 2)
@@ -323,6 +327,22 @@ try {
   await page.locator('.sort-btn.active-filter').waitFor()
   await page.locator('.tag-filter.active-filter').waitFor()
   assert.equal((await names()).length, 4)
+
+  // A watch update can overtake the response that verifies the switch.
+  // Keep the new directory and complete the original picker selection.
+  await tab('Схема света').click()
+  await active('a')
+  const earlier = delay((args) => args.op === 'state', 'response')
+  await open('Освещение Референсы')
+  await earlier.start
+  await db.rpc('folder', { name: 'Раскадровки' })
+  await button('Раскадровки', side).waitFor()
+  earlier.release()
+  await folderActive()
+  await settled()
+  await card(visible).and(page.locator('.selected')).waitFor()
+  assert.equal(await search.inputValue(), 'полутень')
+  assert.ok(await button('Раскадровки', side).isVisible())
 
   // A full-body match can arrive later than the shelf excerpt. Wait for
   // that selection, but never undo a newer filter while the request runs.

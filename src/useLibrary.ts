@@ -145,8 +145,14 @@ export function useLibrary(
               ? all
               : p
           )
-        } else if (!full && next.rev === current.current.rev) {
-          // A revision-only reply confirms continued access to this snapshot.
+        } else if (
+          !full &&
+          next.rev >= ticket.rev &&
+          next.rev <= current.current.rev &&
+          (next.instance ?? ticket.instance) === current.current.instance
+        ) {
+          // A watch refresh can overtake a successful navigation check.
+          // Keep the newer snapshot and let the caller revalidate its target.
           onLoaded?.(current.current)
         }
         deny(false)
