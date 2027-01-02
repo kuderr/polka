@@ -202,22 +202,31 @@ try {
   // the disabled command and still reaches the final export action.
   const release = Promise.withResolvers()
   const rpc = db.base + '/api/rpc'
+  const isSave = (request) => request.url() === rpc && request.postDataJSON().op === 'saveBoard'
   const pause = async (route) => {
-    if (route.request().postDataJSON().op === 'saveBoard') await release.promise
+    if (isSave(route.request())) await release.promise
     await route.continue()
   }
   await page.route(rpc, pause)
-  const saved = page.waitForResponse(
-    (response) => response.url() === rpc && response.request().postDataJSON().op === 'saveBoard'
-  )
+  let saving
   try {
     await button('Главное меню').click()
     await choose('Входящие')
     await right(button('Lens'))
-    await choose('На доску')
+    ;[saving] = await Promise.all([page.waitForRequest(isSave), choose('На доску')])
     await page.locator('.node-card .live-open').click()
     await button('Ещё', dialog).press('Enter')
-    await action('Копирование и экспорт').press('ArrowRight')
+    // The pointer can leave an unrelated row as the menu settles under it.
+    const first = action('Скопировать ссылку на источник').and(page.locator(':focus'))
+    for (const prior of ['Переместить', 'Ещё действия']) {
+      await action(prior).hover()
+      if (prior === 'Ещё действия') await action('В другой список').waitFor()
+      await action('Копирование и экспорт').press('ArrowRight')
+      await first.waitFor()
+      await page.mouse.move(0, 0)
+      await first.waitFor()
+      if (prior === 'Переместить') await page.keyboard.press('Escape')
+    }
     const agent = action('Скопировать ID для агента')
     assert.equal(await agent.getAttribute('aria-disabled'), 'true')
     assert.equal(await agent.getAttribute('title'), 'Сначала сохрани доску')
@@ -229,7 +238,8 @@ try {
     await button('Ещё', dialog).and(page.locator(':focus')).waitFor()
   } finally {
     release.resolve()
-    await saved
+    // The response is deliberately paused for the entire keyboard check.
+    if (saving) assert.ok((await saving.response())?.ok())
     await page.unroute(rpc, pause)
   }
   assert.deepEqual(errors, [])

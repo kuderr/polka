@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
 import { ContextMenu, DropdownMenu } from 'radix-ui'
 import { Check, ChevronLeft, ChevronRight } from 'lucide-react'
 import { DropdownMenuItem, DropdownMenuSeparator, DropdownMenuShortcut } from '@/components/ui/dropdown-menu'
@@ -27,6 +27,13 @@ export function leaveMenuGroup(event: KeyboardEvent) {
   if (!back) return
   event.preventDefault()
   back.click()
+}
+
+// A menu settling under a stationary pointer can fire pointerleave on an
+// unrelated row. Radix would move keyboard focus out of the open flyout.
+function keepFlyoutFocus(event: PointerEvent<HTMLElement>) {
+  const flyout = document.activeElement?.closest('.action-submenu')
+  if (flyout && !flyout.contains(event.currentTarget)) event.preventDefault()
 }
 
 // A flyout's immediate trigger disappears with the root menu. Resolve the
@@ -125,7 +132,8 @@ function Submenu({
       open={open}
       onOpenChange={(next) => {
         if (!next) return dismiss()
-        if (dismissed.current) return
+        // A delayed hover must not open over another keyboard selection.
+        if (dismissed.current || document.activeElement !== trigger.current) return
         if (needsOverlap()) return inline()
         change(true)
       }}
@@ -135,6 +143,7 @@ function Submenu({
         data-slot="menu-sub-trigger"
         textValue={group.name}
         onPointerEnter={activate}
+        onPointerLeave={keepFlyoutFocus}
         onClick={activate}
         onKeyDown={(event) => {
           if (['Enter', ' ', 'ArrowRight'].includes(event.key)) activate()
@@ -204,6 +213,7 @@ export function MenuItems({ items, context = false }: { items: Actions; context?
         textValue={it.name}
         title={it.hint}
         variant={it.warn ? 'destructive' : 'default'}
+        onPointerLeave={keepFlyoutFocus}
         onSelect={() => {
           const origin = menuOrigin()
           setTimeout(() => {
