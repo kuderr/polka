@@ -4,6 +4,7 @@ import { launchBrowser } from './browser.mjs'
 import { fresh, start } from './fixture.mjs'
 import { examples } from './office-fixture.mjs'
 import { uploadFile } from './reader.mjs'
+import { referenceBridge } from './reference-bridge.mjs'
 
 // Compare sampled pixels within each browser. Comparing re-encoded PNGs
 // can fail in WebKit even when the image content is identical.
@@ -66,7 +67,7 @@ try {
   const state = await db.rpc('state')
   const generation = state.generation ?? state.identity
   const hash = (id) => state.items.find((item) => item.id === id).attachment
-  await db.rpc('saveBoard', {
+  const board = await db.rpc('saveBoard', {
     generation,
     scope: folder,
     name: 'Документы',
@@ -175,6 +176,34 @@ try {
     await poster.waitFor()
     await closeCard()
   }
+  // A stationary reference board should fill beyond the first batch. Count
+  // distinct decoded posters on the visible canvas, not just media requests.
+  const context = await browser.newContext({ locale: 'ru-RU', reducedMotion: 'reduce' })
+  await referenceBridge(context, db, {
+    sequence: 1,
+    visible: true,
+    pin: { kind: 'board', id: board.id, generation },
+  })
+  const panel = await context.newPage()
+  panel.setDefaultTimeout(12000)
+  panel.on('pageerror', (e) => errors.push(e.message))
+  await panel.addInitScript(() => {
+    const draw = CanvasRenderingContext2D.prototype.drawImage
+    const sources = new WeakMap()
+    CanvasRenderingContext2D.prototype.drawImage = function (source, ...args) {
+      const result = draw.call(this, source, ...args)
+      if (source instanceof HTMLImageElement && source.naturalWidth) {
+        const images = sources.get(this.canvas) ?? new Set()
+        images.add(source.src)
+        sources.set(this.canvas, images)
+        this.canvas.dataset.posters = images.size
+      }
+      return result
+    }
+  })
+  await panel.goto(db.base + '/?reference=1')
+  await panel.locator('.reference-scene canvas[data-posters="' + docs.length + '"]').waitFor()
+  await context.close()
   const after = await db.rpc('state')
   assert.deepEqual(after.items, before.items)
   assert.equal(after.rev, before.rev)

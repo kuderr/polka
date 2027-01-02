@@ -23,7 +23,7 @@ With the window focused, `Esc` backs out one level at a time. It cancels the sea
 
 Boards start locked. Pan by scrolling, dragging the background, using the middle mouse button or holding `Space` while dragging. Use `Ctrl` and the wheel or pinch to zoom at the pointer. Choose **Fit board** to see everything again. The board shortcuts for zoom and fit work here too. These controls affect only this window.
 
-The overview shows the saved positions, drawings, labels and connections. It uses up to 24 distinct stored covers, giving newly placed images priority. Other cards have text previews and can still be opened. Looking at the board never saves a scene or changes a progress mark. The window requests no external link previews.
+The overview shows the saved positions, drawings, labels and connections. It shows up to 24 distinct covers, giving newly placed images and saved covers priority. For the remaining slots, Polka loads file previews in groups of four with a shared 32 MiB budget for uncached files per draw. Other cards have text previews and can still be opened. Looking at the board never saves a scene or changes a progress mark. The window requests no external link previews.
 
 ## Arrange a board in the reference window
 

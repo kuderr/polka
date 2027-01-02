@@ -48,6 +48,8 @@ Selection and the camera stay local. An agent can choose block IDs from [`read_b
 
 ### Document thumbnails
 
+On a stationary floating board, loading used to stop after four automatic previews. The [document test](../tests/document-posters.mjs) now checks that all eleven appear on the canvas without any pan or zoom. Chromium, Firefox and WebKit on macOS also showed all nine covers on a mixed board with a video and a recording. In a separate 31-file check each browser requested and displayed 24 previews.
+
 The [card checks](../tests/document-posters.mjs) on macOS arm64 compared pixels on the shelf, board, filmstrip and open card for 11 attachments in Chromium, Firefox and WebKit. Clicking a thumbnail or pressing Enter opened the correct file. The checks covered a user-selected cover, two different files with the same name and size, a UTF-8 character split across the 64 KiB boundary, a narrow window, a damaged file, no external requests and an unchanged library revision. The Office module passed 11 Rust tests including hidden content, independent reader capacity, bounded image sizes and skipping later slides.
 
 A detached system WKWebView on macOS loaded the production client with a simulated Tauri bridge and a test folder picker. It showed matching previews of a presentation, PDF, JSON file and CSV table on the shelf, in the filmstrip and inside a card. Clicking the slide opened the presentation. Moving to slide three, returning to the card and opening a six-row CSV all worked. The offscreen test used reduced motion and a timer to schedule PDF drawing.
