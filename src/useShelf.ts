@@ -6,7 +6,7 @@ import { toast } from 'sonner'
 import { explain } from './api'
 import { type Place, type BoardInfo } from './model'
 import type { BoardTrail } from './board/linkTypes'
-import { filteringTags, matchTags, noTagFilter, tagIndex, type TagFilter } from './tags'
+import { countTags, filteringTags, matchTags, noTagFilter, tagIndex, type TagFilter } from './tags'
 import { scopeOf, ordered, sortNames, rearrange, range, type Sort, type ShelfView } from './shelf'
 import {
   canOrderFolder,
@@ -23,6 +23,7 @@ import { saveOrder } from './shelfOrder'
 const readSort = (v: string | null): Sort | undefined =>
   v && Object.hasOwn(sortNames, v) ? (v as Sort) : undefined
 export type TrashTab = 'materials' | 'boards' | 'groups'
+type SearchPreference = 'library' | 'inbox' | FolderMode
 export function useShelf(s: Store) {
   const boardTrail = useRef<BoardTrail | undefined>(undefined)
   const { lib, place: p, query, select } = s
@@ -167,29 +168,52 @@ export function useShelf(s: Store) {
     folderPref?.key === context
       ? folderPref.mode
       : readFolderMode(folderKey ? localStorage.getItem(folderKey) : null)
-  // Plain text search spans the whole library. A tag narrows the current folder
-  // (including its direct/recursive mode), Inbox or Trash, even with extra words.
-  const scoped = !onBoard && (hasTagFilter || (!!lib.tags && /(?:^|\s)#/.test(query)))
+  // An explicit choice belongs to this search. It never writes the folder's
+  // browsing preference or carries over to another place or library.
+  const [override, setOverride] = useState<{ place: Place; generation?: string; scope: SearchPreference }>()
+  const searchPreference =
+    override?.place === p && override.generation === generation ? override.scope : undefined
+  const local = folder ? folderMode : p.type === 'inbox' ? 'inbox' : undefined
+  const tagQuery = !!lib.tags && /(?:^|\s)#/.test(query)
+  const searchScope = isTrash
+    ? 'trash'
+    : local
+      ? (searchPreference ?? (hasTagFilter || tagQuery ? local : 'library'))
+      : 'library'
+  function chooseSearchScope(scope?: SearchPreference) {
+    setOverride(scope ? { place: p, generation, scope } : undefined)
+    if (query && scope && scope !== searchScope) {
+      s.target(0)
+      window.scrollTo({ top: 0 })
+    }
+  }
   const { childFolders, canGroupFolders, showFolders, source } = folderView(
     contents,
     folderMode,
-    scoped ? '' : query,
+    query,
     onBoard
   )
   const locale = language()
   const searching = !!query
-  const matching = useMemo(() => {
-    if (nonCardTrash || (p.type === 'plan' && !searching)) return () => []
+  const items = !searching
+    ? source
+    : searchScope === 'direct'
+      ? contents?.direct
+      : searchScope === 'recursive'
+        ? contents?.cards
+        : undefined
+  const inbox = searching ? searchScope === 'inbox' : p.type === 'inbox'
+  const { matching, searchItems } = useMemo(() => {
+    if (nonCardTrash || (p.type === 'plan' && !searching)) return { matching: () => [] }
     const available = () =>
-      (source ?? lib.items).filter(
-        (i) =>
-          !!i.trashed === isTrash &&
-          (onBoard || !kind || i.kind === kind) &&
-          ((!scoped && searching) || p.type !== 'inbox' || !i.folder)
+      (items ?? lib.items).filter(
+        (i) => !!i.trashed === isTrash && (onBoard || !kind || i.kind === kind) && (!inbox || !i.folder)
       )
-    return searching ? shelfSearch(available(), { folders: lib.folders, tags: lib.tags }) : available
+    if (!searching) return { matching: available }
+    const searchItems = available()
+    return { matching: shelfSearch(searchItems, { folders: lib.folders, tags: lib.tags }), searchItems }
   }, [
-    source,
+    items,
     lib.items,
     lib.folders,
     lib.tags,
@@ -200,8 +224,19 @@ export function useShelf(s: Store) {
     isTrash,
     onBoard,
     nonCardTrash,
-    scoped,
+    inbox,
   ])
+  const searchTags = useMemo(() => {
+    const tags = lib.tags
+    if (!tagQuery || !tags || !searchItems || (searchScope === 'library' && !kind && !hasTagFilter))
+      return tags
+    const eligible = hasTagFilter ? searchItems.filter(matchTags(tagFilter, tags)) : searchItems
+    const counts = countTags(eligible, tags)
+    return tags.flatMap((tag) => {
+      const count = counts.get(tag.id)
+      return count ? [{ ...tag, count }] : []
+    })
+  }, [tagQuery, lib.tags, searchItems, searchScope, kind, hasTagFilter, tagFilter])
   const { candidates, grid } = useMemo(() => {
     const candidates = matching(query, bodyQuery.hits)
     const matches = !onBoard && hasTagFilter ? candidates.filter(matchTags(tagFilter, lib.tags)) : candidates
@@ -238,7 +273,7 @@ export function useShelf(s: Store) {
   const anchor = useRef(0)
   useEffect(() => {
     anchor.current = 0
-  }, [p, query, kind, tagFilter, onBoard, showFolders, lib.generation])
+  }, [p, query, kind, tagFilter, onBoard, showFolders, lib.generation, searchScope])
   function mark(id: number, multi = false, shift = false) {
     if (shift) {
       if (!anchor.current || !ids.includes(anchor.current))
@@ -392,6 +427,10 @@ export function useShelf(s: Store) {
   }
   return {
     grid,
+    searchPreference,
+    searchScope,
+    chooseSearchScope,
+    searchTags,
     searchPending: bodyQuery.pending,
     searchError: bodyQuery.error,
     retrySearch: bodyQuery.retry,

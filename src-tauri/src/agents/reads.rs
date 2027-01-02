@@ -15,10 +15,12 @@ pub(super) use scene::{board_page, board_snapshot, BoardEdit};
 #[derive(Debug, Serialize, Deserialize, schemars::JsonSchema, Default)]
 #[serde(default, deny_unknown_fields)]
 pub struct Search {
-    /// Words in the title, note, description, file name or URL. Empty lists recent items.
+    /// Words in the title, note, description, file name, URL or folder path. Empty lists recent items.
     pub(super) query: String,
-    /// Folder including its descendants. Omit for all materials, 0 for Inbox.
+    /// Omit for the library, use 0 for Inbox or a folder ID for a project.
     pub(super) folder: Option<i64>,
+    /// Include nested folders (default true). Set false with a folder ID for direct items only.
+    pub(super) include_subfolders: Option<bool>,
     /// Optional filter: link, note, image or file.
     pub(super) kind: Option<String>,
     /// Up to 128 distinct live IDs from list_tags.

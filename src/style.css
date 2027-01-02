@@ -347,6 +347,44 @@
 .quick-search + .top-actions {
   margin-left: auto;
 }
+.search-scope {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  max-width: min(45%, 250px);
+  min-height: 28px;
+  padding-inline: 8px 5px;
+  margin-right: -5px;
+  border-radius: 7px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  font-weight: 500;
+}
+.search-scope:hover,
+.search-scope[data-state='open'] {
+  color: var(--foreground);
+  background: color-mix(in srgb, var(--foreground) 7%, transparent);
+}
+.search-scope bdi {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.search-scope svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+.search-scope svg:last-child {
+  width: 13px;
+}
+.search-count {
+  margin-inline-start: 2px;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted-foreground);
+}
 .material[data-context-open] .material-surface,
 .folder-button[data-context-open],
 .study-row[data-context-open] {
@@ -1465,6 +1503,25 @@
   .quick-search {
     gap: 8px;
     padding-left: 10px;
+  }
+  .quick-search:has(.search-scope) {
+    gap: 5px;
+    padding-left: 8px;
+  }
+  .quick-search:has(.search-scope) input {
+    min-width: min(112px, 42%);
+  }
+  .search-scope {
+    max-width: 39%;
+    min-height: 32px;
+    margin: 0;
+    padding-inline: 5px 3px;
+    gap: 3px;
+    font-size: 12px;
+  }
+  .quick-search:has(.search-scope) button[data-slot='button'] {
+    width: 32px;
+    height: 32px;
   }
   .quick-search + .top-actions {
     display: none;

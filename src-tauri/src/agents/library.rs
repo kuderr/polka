@@ -6,7 +6,7 @@ use super::{
 };
 use crate::{
     board,
-    store::{clean, entity_version, list, Request, Shared},
+    store::{clean, entity_version, list, search_alias, Request, Shared},
 };
 use anyhow::{bail, ensure, Context, Result};
 use rusqlite::{Connection, OptionalExtension, Row, Transaction};
@@ -56,8 +56,44 @@ fn overview(db: &Connection) -> Result<Value> {
     )
 }
 
-fn normalized(s: &str) -> String {
-    s.to_lowercase().replace('ё', "е")
+// Each query contains at most 32 words. Record which of them occur anywhere
+// in each folder path without materializing every path or walking it per card.
+fn folder_matches(db: &Connection, words: &[&str]) -> Result<HashMap<i64, u32>> {
+    let mut resolved = HashMap::new();
+    if words.is_empty() {
+        return Ok(resolved);
+    }
+    let mut parents = HashMap::new();
+    let mut ids = Vec::new();
+    let mut statement = db.prepare_cached("SELECT id,coalesce(parent,0),name FROM folders")?;
+    let mut rows = statement.query([])?;
+    while let Some(row) = rows.next()? {
+        let name = search_alias(row.get_ref(2)?.as_str()?);
+        let mut mask = 0u32;
+        for (i, word) in words.iter().enumerate() {
+            if name.contains(word) {
+                mask |= 1 << i;
+            }
+        }
+        let id = row.get::<_, i64>(0)?;
+        ids.push(id);
+        parents.insert(id, (row.get::<_, i64>(1)?, mask));
+    }
+    // Imported folders can appear before their parents. Visit each once,
+    // even for a deep tree or a malformed cycle.
+    let mut path = Vec::new();
+    for mut id in ids {
+        while let Some((parent, mask)) = parents.remove(&id) {
+            path.push((id, mask));
+            id = parent;
+        }
+        let mut inherited = resolved.get(&id).copied().unwrap_or_default();
+        while let Some((child, mask)) = path.pop() {
+            inherited |= mask;
+            resolved.insert(child, inherited);
+        }
+    }
+    Ok(resolved)
 }
 
 fn compact(r: &Row<'_>) -> rusqlite::Result<Value> {
@@ -81,7 +117,7 @@ fn search(db: &Connection, p: Search) -> Result<Value> {
     reads::check_library(db, p.library_id.as_deref())?;
     let limit = page(p.limit, 15, 50);
     ensure!(p.query.len() <= 1024, "Слишком длинный запрос");
-    let filter = normalized(p.query.trim());
+    let filter = search_alias(p.query.trim());
     let words: Vec<_> = filter.split_whitespace().collect();
     ensure!(words.len() <= 32, "Не более 32 слов в запросе");
     let kind = p.kind.unwrap_or_default();
@@ -91,6 +127,11 @@ fn search(db: &Connection, p: Search) -> Result<Value> {
     );
     if let Some(id) = p.folder {
         crate::store::folder_exists(db, id)?;
+    } else {
+        ensure!(
+            p.include_subfolders.is_none(),
+            "Для include_subfolders укажите folder"
+        );
     }
     ensure!(p.tag_ids.len() <= 128, "За раз до 128 тегов");
     let required = match p.tag_mode {
@@ -116,8 +157,9 @@ fn search(db: &Connection, p: Search) -> Result<Value> {
         )?;
         ensure!(live == p.tag_ids.len() as i64, "Повтор или недоступный тег");
     }
+    let folder_words = folder_matches(db, &words)?;
     let mut statement = db.prepare_cached(
-      "WITH RECURSIVE tree(id) AS (SELECT ?1 UNION SELECT f.id FROM folders f JOIN tree t ON f.parent=t.id)
+      "WITH RECURSIVE tree(id) AS (SELECT ?1 UNION SELECT f.id FROM folders f JOIN tree t ON f.parent=t.id WHERE ?6)
        SELECT id,coalesce(folder,0),kind,title,url,cover!='',created,updated,body,description,filename
        FROM items WHERE trashed=0 AND (?1 IS NULL OR coalesce(folder,0) IN (SELECT id FROM tree))
        AND (?2='' OR kind=?2)
@@ -131,21 +173,32 @@ fn search(db: &Connection, p: Search) -> Result<Value> {
         kind,
         required as i64,
         ids,
-        p.tag_mode == TagMode::Untagged
+        p.tag_mode == TagMode::Untagged,
+        p.include_subfolders.unwrap_or(true)
     ])?;
     let mut matched = Vec::new();
     let mut more = false;
     let mut skip = p.offset;
     while let Some(row) = rows.next()? {
         if !words.is_empty() {
-            let mut fields = String::new();
-            for ix in [3, 4, 8, 9, 10] {
-                fields.push(' ');
-                fields.push_str(row.get_ref(ix)?.as_str()?);
-            }
-            let folded = normalized(&fields);
-            if !words.iter().all(|word| folded.contains(word)) {
-                continue;
+            let mask = folder_words
+                .get(&row.get::<_, i64>(1)?)
+                .copied()
+                .unwrap_or_default();
+            if mask.count_ones() as usize != words.len() {
+                let mut fields = String::new();
+                for ix in [3, 4, 8, 9, 10] {
+                    fields.push(' ');
+                    fields.push_str(row.get_ref(ix)?.as_str()?);
+                }
+                let folded = search_alias(&fields);
+                if !words
+                    .iter()
+                    .enumerate()
+                    .all(|(i, word)| mask & (1 << i) != 0 || folded.contains(word))
+                {
+                    continue;
+                }
             }
         }
         if skip > 0 {

@@ -47,7 +47,7 @@ fn simple_alias(source: &str) -> Option<Cow<'_, str>> {
 }
 
 /// Match model.alias, including contextual lowercase (e.g. final sigma).
-fn alias(source: &str) -> Cow<'_, str> {
+pub(crate) fn alias(source: &str) -> Cow<'_, str> {
     if source.is_ascii() {
         return if source.as_bytes().iter().any(u8::is_ascii_uppercase) {
             Cow::Owned(source.to_ascii_lowercase())

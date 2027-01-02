@@ -1,5 +1,11 @@
 # Polka verification
 
+## Search scope in development
+
+The shared web client and server used disposable libraries on macOS arm64. Chromium, Firefox and WebKit passed the [search scope scenario](../tests/search-scope.mjs), including a live move to a subfolder, a delayed note, keyboard navigation after scrolling through 240 results, and a 360 px touch viewport. Chromium also ran the scope picker in all eight languages at 320, 360, 720 and 1,280 px. The composition test uses keyboard events, so a physical input method remains a separate check.
+
+On 10,000 generated cards, the shelf and read-only MCP returned the same ordered IDs with pages of seven. A text query matched 40 cards. Adding a tag in a project found 20 in its branch and 10 directly in the project. An ancestor name plus decomposed `Café` matched 20 cards. The comparison used the default newest-first order.
+
 ## Polka 1.6.0
 
 The macOS arm64 checks used disposable libraries and test profiles. The production frontend, server and desktop builds passed. The test run covered 194 JavaScript tests, 290 Rust library tests, 12 desktop tests, and a separate Git round trip for unpacked exports. Both Clippy targets passed. The desktop suite leaves the public installer download check to release verification.

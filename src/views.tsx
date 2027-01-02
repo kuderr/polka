@@ -671,6 +671,8 @@ export function Grid({ s, show, shelf, layout }: Props & { shelf: Shelf; layout:
     '-' +
     s.query +
     '-' +
+    (s.query ? shelf.searchScope : '') +
+    '-' +
     shelf.kind +
     '-' +
     shelf.showFolders +

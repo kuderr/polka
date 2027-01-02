@@ -43,6 +43,7 @@ import { type ShelfView } from './shelf'
 import { dragKind } from './drag'
 import { ShelfOptions } from './ShelfOptions'
 import { TagSuggestions } from './TagControls'
+import { SearchScopeMenu, searchFieldLabel } from './SearchScopeMenu'
 import { FolderViewMenu } from './FolderViewMenu'
 import { FolderShelf } from './FolderShelf'
 import { SignIn } from './Settings'
@@ -148,15 +149,21 @@ function App({ initial }: { initial?: Startup }) {
   useEffect(() => setMobile(false), [wide])
   const searchField = useRef<HTMLInputElement>(null)
   type SearchAction = 'focus' | 'open' | 'link'
-  const queuedSearch = useRef<{ query: string; action: SearchAction; api: typeof s.api }>(undefined)
+  const queuedSearch = useRef<{
+    query: string
+    scope: typeof shelf.searchScope
+    action: SearchAction
+    api: typeof s.api
+  }>(undefined)
   function actOnResult(action: SearchAction) {
     if (shelf.searchPending) {
-      queuedSearch.current = { query, action, api: s.api }
+      queuedSearch.current = { query, scope: shelf.searchScope, action, api: s.api }
       return
     }
     if (!grid.length || shelf.searchError) return
-    if (action === 'focus') document.querySelector<HTMLButtonElement>('.material-body')?.focus()
-    else if (action === 'link' && grid[0].url) void s.run(() => openLink(grid[0].url))
+    if (action === 'focus') {
+      if (!onBoard) shelf.focusCard(grid[0].id)
+    } else if (action === 'link' && grid[0].url) void s.run(() => openLink(grid[0].url))
     else show({ type: 'detail', id: grid[0].id })
   }
   useEffect(() => {
@@ -165,6 +172,7 @@ function App({ initial }: { initial?: Startup }) {
     if (
       !searching ||
       next.query !== query ||
+      next.scope !== shelf.searchScope ||
       s.api !== next.api ||
       document.activeElement !== searchField.current
     ) {
@@ -214,6 +222,7 @@ function App({ initial }: { initial?: Startup }) {
   }
   const clear = () => {
     setSearch(false)
+    shelf.chooseSearchScope()
     search('')
     select(new Set())
   }
@@ -454,7 +463,8 @@ function App({ initial }: { initial?: Startup }) {
         },
       ]
     : []
-  const searchLabel = isTrash ? tr('Поиск в корзине') : tr('Поиск по всей библиотеке')
+  const searchLabel = searchFieldLabel(shelf)
+  const canChooseScope = !!folder || p.type === 'inbox'
   const page = label(lib, p)
   const back = folder?.parent ? { type: 'folder' as const, id: folder.parent } : all
   return (
@@ -527,7 +537,7 @@ function App({ initial }: { initial?: Startup }) {
                 <Search />
               )}
               <Input
-                placeholder={searchLabel}
+                placeholder={canChooseScope ? tr('Поиск') : searchLabel}
                 aria-label={searchLabel}
                 ref={searchField}
                 value={query}
@@ -535,6 +545,7 @@ function App({ initial }: { initial?: Startup }) {
                   if (
                     e.defaultPrevented ||
                     e.nativeEvent.isComposing ||
+                    e.nativeEvent.keyCode === 229 ||
                     (!grid.length && !shelf.searchPending)
                   )
                     return
@@ -552,7 +563,14 @@ function App({ initial }: { initial?: Startup }) {
                 }}
                 autoFocus
               />
-              <TagSuggestions query={query} tags={lib.tags} onSelect={search} input={searchField} />
+              <TagSuggestions
+                key={shelf.searchScope}
+                query={query}
+                tags={shelf.searchTags}
+                onSelect={search}
+                input={searchField}
+              />
+              {canChooseScope && <SearchScopeMenu shelf={shelf} input={searchField} />}
               <IconButton label={tr('Закрыть поиск')} onClick={clear}>
                 <X />
               </IconButton>
@@ -724,6 +742,16 @@ function App({ initial }: { initial?: Startup }) {
                 </IconButton>
               )}
               <h1>{query ? tr('Поиск') : page}</h1>
+              {query && !shelf.nonCardTrash && (
+                <span aria-live="polite" className="search-count">
+                  {!shelf.searchPending && !shelf.searchError && (
+                    <>
+                      <span className="sr-only">{tr('Найдено · {count}', { count: grid.length })}</span>
+                      <span aria-hidden="true">{grid.length}</span>
+                    </>
+                  )}
+                </span>
+              )}
               {!query && folder && (
                 <Menu label={tr('Изменить папку')} items={folderActions}>
                   <Button size="icon-sm" variant="ghost" aria-label={tr('Действия с папкой')}>
