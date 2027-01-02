@@ -2,8 +2,8 @@ import type { Api } from './api'
 import type { Item } from './model'
 
 // A poster is only a local rendering of an attachment, never the saved cover.
-// The media endpoint returns the whole file even for an authenticated tile.
-const limit = 32 * 1024 * 1024
+// The import limit is 128 MiB. Never automatically read more than 32 MiB.
+export const posterBudget = 32 * 1024 * 1024
 const formats: Record<string, string> = {
   pdf: 'application/pdf',
   mp4: 'video/mp4',
@@ -13,7 +13,7 @@ const formats: Record<string, string> = {
   ogv: 'video/ogg',
 }
 
-export type Poster = { hash: string; type: string }
+export type Poster = { hash: string; type: string; size: number }
 
 export function filePoster(item: Item): Poster | undefined {
   if (
@@ -21,11 +21,11 @@ export function filePoster(item: Item): Poster | undefined {
     item.cover ||
     !item.attachment ||
     item.state === 'missing' ||
-    !(item.size > 0 && item.size <= limit)
+    !(item.size > 0 && item.size <= 128 * 1024 * 1024)
   )
     return
   const ext = item.filename.split('.').pop()?.toLowerCase() || ''
-  if (Object.hasOwn(formats, ext)) return { hash: item.attachment, type: formats[ext] }
+  if (Object.hasOwn(formats, ext)) return { hash: item.attachment, type: formats[ext], size: item.size }
 }
 
 type Receive = (image: Blob | null) => void
@@ -40,12 +40,26 @@ type Result = { image: Blob | null; expires: number }
 // Each API client belongs to one connection and one library generation. Never
 // let an identical hash reuse data or work after a library switch.
 const queues = new WeakMap<Api, PosterQueue>()
-async function load(api: Api, { type, hash }: Poster, signal: AbortSignal) {
+async function load(api: Api, { type, hash, size }: Poster, signal: AbortSignal) {
   if (type !== 'application/pdf' && !document.createElement('video').canPlayType(type)) return null
   const { renderPoster } = await import('./renderPoster')
   signal.throwIfAborted()
+  if (size > posterBudget) {
+    // Serve only the pieces needed by a decoder. Charge every request,
+    // including duplicates, against the same per-poster transfer budget.
+    let remaining = posterBudget,
+      requests = 0
+    const read = async (start: number, end: number, abort: AbortSignal) => {
+      abort.throwIfAborted()
+      remaining -= end - start
+      if (remaining < 0 || ++requests > 64) throw Error('Poster budget exceeded')
+      return api.mediaRange(hash, { start, end, size }, abort)
+    }
+    const head = await read(0, type === 'application/pdf' ? 512 * 1024 : 8 * 1024 * 1024, signal)
+    return renderPoster(head, type, signal, { size, read })
+  }
   const blob = await api.media(hash, signal)
-  if (blob.size === 0 || blob.size > limit || signal.aborted) return null
+  if (blob.size === 0 || blob.size > posterBudget || signal.aborted) return null
   return renderPoster(blob, type, signal)
 }
 
@@ -79,6 +93,7 @@ export class PosterQueue {
   private waiting = new Set<Job>()
   private active = 0
   private readers = 0
+  private large = false
   private render: Renderer
 
   constructor(render: Renderer) {
@@ -140,13 +155,17 @@ export class PosterQueue {
   }
 
   private pump() {
-    while (!this.readers && this.active < 2) {
+    while (!this.readers && !this.large && this.active < 2) {
       const job = this.waiting.values().next().value
       if (!job) return
+      const large = job.file.size > posterBudget
+      if (large && this.active) return
+      this.large = large
       this.waiting.delete(job)
       this.active++
       void this.run(job).finally(() => {
         this.active--
+        this.large = false
         this.pump()
       })
     }

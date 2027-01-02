@@ -4,7 +4,7 @@ import { setImmediate } from 'node:timers/promises'
 import { filePoster, PosterQueue } from '../src/posters.ts'
 
 const row = { attachment: 'a'.repeat(64), kind: 'file', filename: 'Chapter.PDF', size: 1024, state: 'ready' }
-const file = (hash) => ({ hash, type: 'application/pdf' })
+const file = (hash) => ({ hash, type: 'application/pdf', size: row.size })
 const one = file('one')
 const image = new Blob(['jpeg'])
 const request = () => new AbortController()
@@ -19,7 +19,7 @@ test('only bounded, attached, uncovered documents and videos are candidates', ()
     { attachment: '' },
     { size: 0 },
     { state: 'missing' },
-    { size: 32 * 1024 * 1024 + 1 },
+    { size: 128 * 1024 * 1024 + 1 },
     { filename: 'book.pdf.zip' },
     { filename: 'video.m3u8' },
     { filename: 'video.constructor' },
@@ -117,4 +117,23 @@ test('the cache bounds both entry count and retained bytes and throttles failure
   await other.request(file('large'), signal)
   await other.request(file('larger'), signal)
   assert.equal(other.cached(file('large')), undefined)
+})
+
+test('large posters run one at a time and never overlap an existing small transfer', async () => {
+  const calls = []
+  const queue = new PosterQueue((row) => new Promise((resolve) => calls.push({ hash: row.hash, resolve })))
+  const { signal } = request()
+  const queued = [
+    queue.request(file('small'), signal),
+    queue.request({ ...file('large'), size: 48 * 1024 * 1024 }, signal),
+    queue.request({ ...file('movie'), size: 128 * 1024 * 1024 }, signal),
+    queue.request(file('end'), signal),
+  ]
+  for (const [index, name] of ['small', 'large', 'movie', 'end'].entries()) {
+    assert.equal(calls.length, index + 1)
+    assert.equal(calls[index].hash, name)
+    calls[index].resolve(image)
+    await setImmediate()
+  }
+  assert.deepEqual(await Promise.all(queued), Array(4).fill(image))
 })

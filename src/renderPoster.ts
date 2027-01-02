@@ -1,6 +1,11 @@
 import type { RenderTask } from 'pdfjs-dist/legacy/build/pdf.mjs'
 import worker from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url'
 
+type Parts = {
+  size: number
+  read: (start: number, end: number, signal: AbortSignal) => Promise<Blob>
+}
+
 function fit(canvas: HTMLCanvasElement, width: number, height: number) {
   const scale = Math.min(1152 / Math.max(width, height), Math.sqrt(720000 / (width * height)))
   if (!(scale > 0 && Number.isFinite(scale) && Math.min(width, height) * scale >= 1))
@@ -10,14 +15,16 @@ function fit(canvas: HTMLCanvasElement, width: number, height: number) {
   return scale
 }
 
-async function firstPage(canvas: HTMLCanvasElement, file: Blob, signal: AbortSignal) {
-  const { getDocument, GlobalWorkerOptions } = await import('pdfjs-dist/legacy/build/pdf.mjs')
+async function firstPage(canvas: HTMLCanvasElement, file: Blob, signal: AbortSignal, parts?: Parts) {
+  const { getDocument, GlobalWorkerOptions, PDFDataRangeTransport } =
+    await import('pdfjs-dist/legacy/build/pdf.mjs')
   signal.throwIfAborted()
   const data = await file.arrayBuffer()
   signal.throwIfAborted()
   GlobalWorkerOptions.workerSrc = worker
+  const range = parts && new PDFDataRangeTransport(parts.size, new Uint8Array(data), true)
   const task = getDocument({
-    data,
+    ...(range ? { range, rangeChunkSize: file.size, disableStream: true, disableAutoFetch: true } : { data }),
     useWorkerFetch: false,
     useWasm: false,
     useSystemFonts: true,
@@ -26,12 +33,26 @@ async function firstPage(canvas: HTMLCanvasElement, file: Blob, signal: AbortSig
     verbosity: 0,
   })
   let render: RenderTask | undefined
-  function cancel() {
-    render?.cancel()
-    void task.destroy().catch(() => {})
+  const reads = new AbortController()
+  let cancel!: () => void
+  const interrupted = new Promise<never>((_, reject) => {
+    cancel = () => reject(Error('PDF poster cancelled'))
+  })
+  if (range && parts) {
+    // Let PDF.js ask for cross-references, fonts and images on page one.
+    // Serialize its reads and stop even if a damaged document stalls.
+    let pending = Promise.resolve()
+    range.requestDataRange = (start, end) => {
+      pending = pending
+        .then(async () => {
+          const chunk = await parts.read(start, end, reads.signal)
+          const data = await chunk.arrayBuffer()
+          if (!reads.signal.aborted) range.onDataRange(start, new Uint8Array(data))
+        })
+        .catch(cancel)
+    }
   }
-  signal.addEventListener('abort', cancel, { once: true })
-  try {
+  async function paint() {
     const doc = await task.promise
     signal.throwIfAborted()
     const page = await doc.getPage(1)
@@ -40,9 +61,15 @@ async function firstPage(canvas: HTMLCanvasElement, file: Blob, signal: AbortSig
     const viewport = page.getViewport({ scale: fit(canvas, width, height) })
     render = page.render({ canvas, viewport, annotationMode: 0 })
     await render.promise
+  }
+  signal.addEventListener('abort', cancel, { once: true })
+  try {
+    await Promise.race([paint(), interrupted])
   } finally {
     signal.removeEventListener('abort', cancel)
-    if (!signal.aborted) await task.destroy()
+    reads.abort()
+    render?.cancel()
+    await task.destroy().catch(() => {})
   }
 }
 
@@ -79,7 +106,27 @@ function blank(ctx: CanvasRenderingContext2D) {
   return max - min < 20
 }
 
-async function still(canvas: HTMLCanvasElement, file: Blob, type: string, signal: AbortSignal) {
+// The native video element cannot attach a Bearer header. Keep the start
+// and trailing index at their original offsets in a private blob. Reuse
+// one small block for the unread middle. Seek only near the beginning.
+async function sampleFile(head: Blob, parts: Parts, signal: AbortSignal) {
+  const offset = parts.size - 2 * 1024 * 1024
+  const tail = await parts.read(offset, parts.size, signal)
+  signal.throwIfAborted()
+  const gap = offset - head.size
+  const zero = new Blob([new Uint8Array(256 * 1024)])
+  const padding = Array<Blob>(Math.floor(gap / zero.size)).fill(zero)
+  return new Blob([head, ...padding, zero.slice(0, gap % zero.size), tail])
+}
+
+async function still(
+  canvas: HTMLCanvasElement,
+  head: Blob,
+  type: string,
+  signal: AbortSignal,
+  parts?: Parts
+) {
+  const file = parts ? await sampleFile(head, parts, signal) : head
   const video = document.createElement('video')
   video.defaultMuted = video.muted = true
   video.playsInline = true
@@ -89,11 +136,19 @@ async function still(canvas: HTMLCanvasElement, file: Blob, type: string, signal
     video.src = url
     await ready(video, 'loadedmetadata', signal)
     const { videoWidth: w, videoHeight: h, duration } = video
-    if (w * h > 16000000 || !(duration > 0 && Number.isFinite(duration))) throw Error('Invalid video')
+    if (w * h > 16000000 || !(duration > 0)) throw Error('Invalid video')
     fit(canvas, w, h)
     const ctx = canvas.getContext('2d', { alpha: false, willReadFrequently: true })!
+    // Locally recorded WebM clips can have no duration index. Their first
+    // decoded frame is still useful, and no seek or playback is required.
+    if (!Number.isFinite(duration)) {
+      if (video.readyState < 2) await ready(video, 'loadeddata', signal)
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height)
+      return
+    }
+    const span = parts ? Math.min((duration * head.size) / parts.size, 5) : duration
     for (const fraction of [0.12, 0.45, 0.75]) {
-      video.currentTime = Math.min(duration * fraction, 3600)
+      video.currentTime = Math.min(span * fraction, 3600)
       if (video.seeking) await ready(video, 'seeked', signal)
       if (video.readyState < 2) await ready(video, 'loadeddata', signal)
       signal.throwIfAborted()
@@ -107,7 +162,7 @@ async function still(canvas: HTMLCanvasElement, file: Blob, type: string, signal
   }
 }
 
-export async function renderPoster(file: Blob, type: string, signal: AbortSignal) {
+export async function renderPoster(file: Blob, type: string, signal: AbortSignal, parts?: Parts) {
   // Do not hand a renamed playlist, HTML document or arbitrary link to a
   // native media player. Only local byte-backed containers are candidates.
   const header = new TextDecoder('latin1').decode(await file.slice(0, 1024).arrayBuffer())
@@ -125,8 +180,8 @@ export async function renderPoster(file: Blob, type: string, signal: AbortSignal
     return null
   const canvas = document.createElement('canvas')
   try {
-    if (pdf) await firstPage(canvas, file, signal)
-    else await still(canvas, file, type, signal)
+    if (pdf) await firstPage(canvas, file, signal, parts)
+    else await still(canvas, file, type, signal, parts)
     signal.throwIfAborted()
     return await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.88))
   } finally {
