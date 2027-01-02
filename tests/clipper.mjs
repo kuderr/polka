@@ -393,7 +393,25 @@ export async function checkTabActions(ctx, page, worker, server, msg) {
   const denied = await open('saveWithTags', await select([0, 1]), { deny: true })
   await denied.getByText(await msg('noTabPermission'), { exact: true }).waitFor()
   assert(await denied.locator('#list').evaluate((el) => document.activeElement === el))
-  await Promise.all([denied.waitForEvent('close'), denied.keyboard.down('Escape')])
+  // The key handler closes the picker synchronously. Chromium can tear down
+  // the target before acknowledging keydown. Require both the real key event
+  // and a close, even in that order of delivery.
+  await denied.evaluate(() => {
+    document.addEventListener(
+      'keydown',
+      (event) => {
+        if (event.isTrusted && event.key === 'Escape') console.debug('picker received Escape')
+      },
+      { capture: true, once: true }
+    )
+  })
+  await Promise.all([
+    denied.waitForEvent('console', (m) => m.type() === 'debug' && m.text() === 'picker received Escape'),
+    denied.waitForEvent('close'),
+    denied.keyboard.down('Escape').catch((error) => {
+      assert.match(error.message, /Target page, context or browser has been closed/)
+    }),
+  ])
   const requests = await worker.evaluate(() => self.access.requests)
   const single = await open('saveWithTags', await select([0]))
   await single.locator('#tags').waitFor()

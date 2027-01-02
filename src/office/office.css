@@ -1,0 +1,219 @@
+.office-reader,
+.office-deck {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  min-height: 0;
+}
+.office-reader {
+  height: clamp(240px, min(70dvh, 92dvh - 174px), 900px);
+}
+.card-full > .office-reader,
+.office-deck,
+.office-stage,
+.office-document {
+  flex: 1;
+}
+.office-notice {
+  display: inline-flex;
+  align-self: center;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.office-notice svg {
+  width: 14px;
+  height: 14px;
+}
+.office-sheets {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 500;
+}
+.office-document {
+  min-height: 0;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+}
+.office-document,
+.office-document-table {
+  overflow: auto;
+  overscroll-behavior: contain;
+  outline-offset: -2px;
+}
+.office-document {
+  background: var(--background);
+  user-select: text;
+}
+.office-document article {
+  max-width: 780px;
+  margin: auto;
+  padding: clamp(18px, 4vw, 48px);
+  font-size: clamp(15px, 1.4vw, 17px);
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.office-document article > * + * {
+  margin-top: 1em;
+}
+.office-document :is(h2, h3, h4) {
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+}
+.office-document h2 {
+  font-size: 1.8em;
+}
+.office-document h3 {
+  font-size: 1.4em;
+}
+.office-document img {
+  max-height: 60dvh;
+  border-radius: 6px;
+  margin-inline: auto;
+}
+.office-document table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.office-document td {
+  min-width: 7em;
+  border: 1px solid var(--border);
+  padding: 6px 12px;
+}
+.office-stage {
+  min-width: 0;
+  min-height: 0;
+  position: relative;
+  container: office-stage / size;
+  overflow: hidden;
+  background: var(--muted);
+}
+.office-viewport,
+.office-stage > .office-document {
+  position: absolute;
+  inset: 0;
+}
+.office-viewport {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+}
+.office-viewport .pdf-page:focus-visible {
+  outline: 2px solid var(--ring);
+}
+.office-stage > [data-expanded='false'] {
+  display: none;
+}
+/* On portrait screens, use the space beneath a wide slide for readable text. */
+@container office-stage (max-aspect-ratio: 1/1) {
+  .office-stage[data-notes='true'] > .office-viewport {
+    bottom: 55%;
+  }
+  .office-stage[data-notes='true'] > [data-expanded='false'] {
+    display: block;
+    top: 45%;
+    border: 0;
+    border-top: 1px solid var(--border);
+    border-radius: 0;
+  }
+}
+.office-frame {
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  place-items: center;
+  container-type: size;
+}
+.office-deck .pdf-paper {
+  user-select: text;
+  box-shadow: none;
+}
+.office-deck .pdf-thumbnails .office-canvas {
+  border-radius: 2px;
+  box-shadow:
+    0 0 0 1px var(--border),
+    0 1px 4px #0001;
+}
+.office-deck .pdf-thumbnails [aria-selected='true'] .office-canvas {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.office-text-toggle {
+  position: absolute;
+  right: 84px;
+  top: 8px;
+  color: var(--muted-foreground);
+}
+.card-media[data-slot='dialog-content']:has(.office-deck .pdf-reader) > [data-slot='dialog-title'] {
+  padding-right: 148px;
+}
+.office-reader:has(.office-deck) > .office-notice {
+  position: absolute;
+  right: 120px;
+  top: 8px;
+  display: flex;
+  justify-content: center;
+  width: 32px;
+  height: 36px;
+  font-size: 0;
+  gap: 0;
+}
+.office-reader:has(.office-deck) > .office-notice svg {
+  width: 16px;
+  height: 16px;
+}
+.office-canvas {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  container-type: inline-size;
+  font-family: Arial, Helvetica, sans-serif;
+  line-height: 1.12;
+  box-shadow: 0 1px 5px #0001;
+}
+.office-canvas img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.office-shape {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.office-shape > span {
+  position: relative;
+  flex: none;
+}
+.office-shape > span + span {
+  margin-top: 0.2em;
+}
+@media (max-width: 719px) {
+  .office-reader,
+  .office-deck {
+    gap: 4px;
+  }
+  .office-deck .pdf-view {
+    position: relative;
+  }
+  .office-deck .pdf-thumbnails {
+    position: absolute;
+    inset: 0 auto 0 0;
+    z-index: 1;
+    width: min(140px, 48%);
+    box-shadow: 3px 0 15px #0001;
+  }
+}

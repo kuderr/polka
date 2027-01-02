@@ -16,6 +16,7 @@ import { CollectionDialog } from './Collections'
 import { BoardPlacement } from './BoardPlacement'
 import { moveInTree } from './TreeMove'
 import { Capture, CollectPanel } from './Capture'
+import { FolderImport } from './folderImport/FolderImport'
 import { explain } from './api'
 import { tree, descend, source, label, alias } from './model'
 import { TagDialog, TagSummary, TagSuggestions } from './TagControls'
@@ -87,7 +88,7 @@ function Panels({ s, show, panel: p, shelf, result }: Props) {
   // same numeric IDs. Never mount a card from it under the old dialog.
   const release = useContext(DialogOwnerContext)
   const [initialApi] = useState(s.api)
-  const replaced = p.type === 'detail' && initialApi !== s.api
+  const replaced = (p.type === 'detail' || p.type === 'importFolder') && initialApi !== s.api
   useLayoutEffect(() => {
     if (!replaced || !visible) return
     // The old dialog cannot animate out against another generation.
@@ -119,9 +120,18 @@ function Panels({ s, show, panel: p, shelf, result }: Props) {
   if (p.type === 'add')
     return (
       <Modal title={tr('Добавить')} close={close} width="grid-cols-1">
-        <Capture s={s} close={close} collect={(tags) => show({ type: 'collect', tags })} />
+        <Capture
+          s={s}
+          close={close}
+          collect={(tags) => show({ type: 'collect', tags })}
+          importFolder={(files, parent) => {
+            if (current() && s.api === initialApi) show({ type: 'importFolder', files, parent })
+          }}
+        />
       </Modal>
     )
+  if (p.type === 'importFolder')
+    return <FolderImport s={s} close={close} current={current} files={p.files} parent={p.parent} />
   if (p.type === 'collect') return <CollectPanel s={s} close={close} initialTags={p.tags} />
   if (p.type === 'collection')
     return <CollectionDialog target={p} s={s} shelf={shelf} current={current} close={close} />

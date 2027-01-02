@@ -1,20 +1,24 @@
 import './posters.css'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type MouseEventHandler, type ReactNode } from 'react'
 import { FileText, Play } from 'lucide-react'
 import type { Api } from './api'
 import { cachedPoster, requestPoster, type Poster } from './posters'
+
+export type OpenFile = { label: string; onClick: MouseEventHandler<HTMLButtonElement> }
 
 type Props = {
   api: Api
   file: Poster
   children?: ReactNode
-  open?: { label: string; onClick: () => void }
+  open?: OpenFile
 }
 
-export function FilePoster({ api, file: { type, hash, size }, children, open }: Props) {
+export function FilePoster({ api, file, children, open }: Props) {
+  const { type, hash, size, id } = file
   const box = useRef<HTMLDivElement>(null)
-  const [image, show] = useState<{ api: Api; type: string; hash: string; src: string }>()
-  const src = image?.api === api && image.type === type && image.hash === hash ? image.src : ''
+  const [image, show] = useState<{ api: Api; type: string; hash: string; id?: number; src: string }>()
+  const src =
+    image?.api === api && image.type === type && image.hash === hash && image.id === id ? image.src : ''
   const priority = !children
   useEffect(() => {
     let url = ''
@@ -29,13 +33,13 @@ export function FilePoster({ api, file: { type, hash, size }, children, open }: 
     function load() {
       request = new AbortController()
       const { signal } = request
-      void requestPoster(api, { type, hash, size }, signal, priority).then((blob) => {
+      void requestPoster(api, file, signal, priority).then((blob) => {
         if (!blob || signal.aborted) return
         url = URL.createObjectURL(blob)
-        show({ api, type, hash, src: url })
+        show({ api, type, hash, id, src: url })
       })
     }
-    // Keep a standalone poster mounted while scrolling through a long note.
+    // The active card stays loaded even when scrolling through a long note.
     if (priority) {
       load()
       return stop
@@ -46,7 +50,7 @@ export function FilePoster({ api, file: { type, hash, size }, children, open }: 
       stop()
       show(undefined)
       if (!entries.at(-1)?.isIntersecting) return
-      if (cachedPoster(api, { type, hash, size })) load()
+      if (cachedPoster(api, file)) load()
       else timer = setTimeout(load, 100)
     })
     observer.observe(box.current!)
@@ -54,35 +58,24 @@ export function FilePoster({ api, file: { type, hash, size }, children, open }: 
       observer.disconnect()
       stop()
     }
-  }, [api, type, hash, size, priority])
-  const pdf = type === 'application/pdf'
+  }, [api, type, hash, size, id, priority])
+  const kind = type === 'application/pdf' ? 'pdf' : type.split('/')[0]
+  const playable = kind === 'video' || kind === 'audio'
   const img = src && (
-    <img
-      className="remote"
-      data-poster={pdf ? 'pdf' : 'video'}
-      src={src}
-      alt=""
-      draggable={false}
-      decoding="async"
-    />
+    <img className="remote" data-poster={kind} src={src} alt="" draggable={false} decoding="async" />
   )
   return (
     <div ref={box} className="file-poster">
       {open ? (
-        <button
-          type="button"
-          aria-label={open.label}
-          onClick={open.onClick}
-          data-type={pdf ? 'pdf' : 'video'}
-        >
-          {img || (pdf ? <FileText /> : <Play />)}
+        <button type="button" aria-label={open.label} onClick={open.onClick} data-type={kind}>
+          {img || (playable ? <Play /> : <FileText />)}
         </button>
       ) : !src ? (
         children
       ) : (
         <>
           {img}
-          {!pdf && (
+          {playable && (
             <span className="poster-mark" aria-hidden="true">
               <Play fill="currentColor" />
             </span>

@@ -3,12 +3,12 @@ export default {
   lead: 'Découvrez comment organiser les leçons, les captures d’écran et les notes d’un projet sur l’éclairage dans Unreal Engine pour en faire un plan d’étude.',
   subjects: {
     capture: [
-      'Des liens sans doublons',
+      'Enrichir la bibliothèque',
       'Un des quatre liens est en double. Les trois nouvelles fiches reprennent les couvertures du projet d’exemple de Polka.',
       [
         'Cliquez sur « Ajouter » et collez les liens sur des lignes distinctes ou séparez-les par des espaces.',
-        'Quand Polka est en cours d’exécution, appuyez sur Ctrl+Shift+Space dans n’importe quelle application pour ouvrir la saisie rapide.',
-        'Avec l’extension pour Chrome ou Edge, appuyez sur Alt+Shift+L sur YouTube pour enregistrer un lien vers la seconde en cours.',
+        'Choisissez « Ajouter → Dossier ». Cochez les fichiers et sous-dossiers à copier dans l’arborescence. Polka ignore les fichiers au contenu identique.',
+        'Si la fiche n’a pas de couverture, Polka affiche la première page du PDF ou une image de la vidéo quand elle est disponible.',
       ],
     ],
     shelf: [
@@ -45,6 +45,7 @@ export default {
         'Sélectionnez des fiches sur l’étagère et cliquez sur « Au tableau ».',
         'Appuyez sur N pour créer un pense-bête. Tracez une ligne depuis un point sur son bord jusqu’à un autre bloc.',
         'Polka enregistre le tableau automatiquement. Choisissez « Enregistrer en PNG » pour en partager une image.',
+        'Fais glisser la souris depuis une zone vide pour encadrer les blocs à sélectionner. Pour déplacer la toile, fais-la glisser en maintenant la barre d’espace ou le bouton central de la souris enfoncé.',
       ],
     ],
     focus: [
@@ -81,6 +82,74 @@ export default {
         'Le client lance Polka sur cet ordinateur avec --mcp et communique avec l’application via stdio.',
         'Polka renseigne le chemin du programme, sans avoir besoin de l’URL HTTP ni du chemin de la base de données.',
         'Confiez ce prompt à un agent de confiance, car il peut transmettre vos textes au fournisseur de son modèle.',
+      ],
+    ],
+  },
+  screens: {
+    settings: 'Réglages des raccourcis',
+    picker: 'Choisir un tableau ou une ressource',
+  },
+  examples: {
+    quick: [
+      'Une note depuis n’importe quelle application',
+      'Saisie rapide au-dessus d’un texte sur la lumière en forêt',
+      [
+        'Quand Polka est en cours d’exécution, appuyez sur Ctrl+Shift+Space dans n’importe quelle application pour ouvrir la saisie rapide.',
+        'Notez votre idée et appuyez sur Ctrl+Enter. Polka enregistre la note dans la boîte de réception et vous retrouvez votre texte.',
+      ],
+    ],
+    browser: [
+      'Une page et une capture du navigateur',
+      'Leçon sur la lumière dans la brume ouverte dans un navigateur avec l’extension Polka',
+      [
+        'Avec l’extension Polka pour Chrome ou Edge, appuyez sur Alt+Shift+H pour enregistrer la page.',
+        'Une image vous plaît sur cette même page ? Alt+Shift+K ajoute une capture à la fiche existante.',
+        'Avec l’extension pour Chrome ou Edge, appuyez sur Alt+Shift+L sur YouTube pour enregistrer un lien vers la seconde en cours.',
+      ],
+    ],
+    reference: [
+      'Garder le tableau sous les yeux',
+      'Tableau avec trois images et une note au-dessus du site de Polka dans le navigateur',
+      [
+        'Appuyez sur Alt+Shift+R pour afficher ou masquer la fenêtre au-dessus des autres applications. Choisissez un tableau ou une fiche et réglez l’opacité.',
+        'Choisissez « Déverrouiller le tableau » pour déplacer les fiches ou faire glisser des photos depuis votre ordinateur. Polka enregistre les changements sur le tableau.',
+        'Si le raccourci est pris, ouvrez la fenêtre via le menu Polka et modifiez le raccourci dans les réglages. Ctrl+K ouvre la recherche dans la fenêtre.',
+      ],
+    ],
+    selection: [
+      'De la recherche au tableau',
+      'Deux onglets et trois fiches sélectionnées pour le tableau',
+      [
+        'Cherche dans un dossier, inclus ses sous-dossiers ou parcours toute la bibliothèque. Enregistre une collection par dossier, étiquettes, type et date. Les nouveaux résultats s’y ajoutent automatiquement.',
+        'Ouvre un dossier et un tableau dans deux onglets voisins. En revenant au dossier, tu retrouveras ta recherche et ta sélection.',
+        'Sur l’étagère, sélectionne les fiches avec la barre d’espace et choisis « Au tableau ». Polka ignore les fiches déjà présentes.',
+      ],
+    ],
+    preview: [
+      'Parcourir les fiches',
+      'Fiche avec photo et vignettes',
+      [
+        'Clique sur une fiche ou appuie sur Enter pour l’ouvrir. Utilise les flèches ou les vignettes du bas pour naviguer. Clique sur la photo pour l’agrandir. Appuie sur Z pour passer en plein écran, puis sur Esc pour en sortir et encore une fois pour fermer la fiche.',
+        'Dans les deux modes, appuie sur I pour masquer ou réafficher le panneau d’informations. La note reste sous la photo. Polka mémorise ton choix sur cet appareil.',
+        'Dans le menu de la fiche, « Aujourd’hui » reste à portée de main. Les commandes pour copier, exporter et partager un fichier sont regroupées.',
+      ],
+    ],
+    passage: [
+      'Retrouver un passage',
+      'Occurrences de Lumen dans une note sur la profondeur de la scène',
+      [
+        'Ouvre une note depuis les résultats. Dans la barre de recherche de la note, Enter passe à l’occurrence suivante et Shift+Enter à la précédente. Esc te ramène aux résultats.',
+        'À partir de macOS 13, tu peux activer la reconnaissance locale de texte pour rechercher des mots anglais et russes dans les captures PNG et JPEG.',
+      ],
+    ],
+    reader: [
+      'Reprendre la lecture',
+      'PDF avec les vignettes à gauche et la page en cours en surbrillance',
+      [
+        'Pour un PDF ou un PPTX, choisissez une vignette à gauche ou saisissez le numéro de page ou de diapositive en bas.',
+        'Polka retient votre position et le zoom. Les pistes audio et les vidéos reprennent au même endroit à la prochaine lecture.',
+        'Cliquez sur « Lire » pour rechercher des lignes dans les fichiers CSV et TSV, déplier les branches JSON ou lire le Markdown mis en forme.',
+        'L’aperçu des fichiers DOCX, XLSX et PPTX simplifie la mise en page. Les formules ne sont pas recalculées.',
       ],
     ],
   },

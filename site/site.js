@@ -73,7 +73,8 @@ function headerPicker(panel) {
   })
   return close
 }
-headerPicker($('.resources'))
+const closeResources = headerPicker($('.resources'))
+for (const link of all('.resource-links a[href^="#"]')) link.addEventListener('click', () => closeResources())
 languageMenu()
 
 // Opening a setup step previews the same route without moving keyboard focus.
@@ -93,6 +94,15 @@ for (const [id, mode] of [
 function reveal(hash) {
   const part = document.getElementById(hash.slice(1))
   if (part?.matches('details.explain')) part.open = true
+  // Bookmarks to full shortcut explanations moved from the home page to Features.
+  if (!part && ['#browser-keys', '#keys-reference', '#keys-tabs', '#keys-images'].includes(hash)) {
+    const guide = $('.key-more')
+    if (guide) {
+      const url = new URL(guide.href)
+      url.hash = hash
+      location.replace(url)
+    }
+  }
 }
 reveal(location.hash)
 window.addEventListener('hashchange', () => reveal(location.hash))
@@ -124,6 +134,7 @@ function suggestBuild() {
   if (desktop && /^Mac/i.test(os)) {
     for (const key of all('.ctrl')) key.textContent = '⌘'
     for (const key of all('.alt')) key.textContent = '⌥'
+    for (const key of all('kbd.shift')) key.textContent = '⇧'
     for (const group of all('.shortcut, .key-guide dd'))
       group.setAttribute('aria-label', [...group.children].map((key) => key.textContent).join(' '))
   }

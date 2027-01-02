@@ -1,0 +1,110 @@
+.card-media:not(.card-full):has(> .structured-file) {
+  display: flex;
+  flex-direction: column;
+  height: min(940px, 86dvh);
+}
+.card-media:has(> .structured-file) > [data-slot='dialog-title'] {
+  flex: none;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.structured-file,
+.structured-view:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+.structured-file {
+  min-height: 180px;
+  flex: 1;
+}
+.structured-view {
+  flex: 1;
+}
+.card-media:has(.file-source-toggle) > [data-slot='dialog-title'] {
+  padding-right: 116px;
+}
+.file-source-toggle {
+  position: absolute;
+  top: 8px;
+  right: 84px;
+  color: var(--muted-foreground);
+}
+.file-markdown,
+.structured-file > pre,
+.json-tree {
+  flex: 1;
+  overflow: auto;
+  overscroll-behavior: contain;
+  user-select: text;
+  padding: clamp(12px, 2vw, 36px);
+}
+.file-markdown .detail-text {
+  max-width: 690px;
+  margin-inline: auto;
+  font-size: 16px;
+  line-height: 1.68;
+}
+.file-markdown .note-markdown h3 {
+  font-size: clamp(24px, 3vw, 34px);
+  letter-spacing: -0.035em;
+}
+.file-markdown .note-markdown h4 {
+  font-size: 1.3em;
+}
+.structured-file > .muted {
+  margin-bottom: 12px;
+}
+.structured-file > pre,
+.json-tree {
+  font:
+    14px/1.7 ui-monospace,
+    SFMono-Regular,
+    Consolas,
+    monospace;
+  letter-spacing: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.structured-file > pre {
+  padding: 16px;
+  border-radius: 8px;
+  background: var(--muted);
+}
+.json-tree p,
+.json-tree summary {
+  padding: 4px 0;
+}
+.json-tree summary {
+  width: fit-content;
+  max-width: 100%;
+  cursor: pointer;
+}
+.json-tree summary::marker,
+.json-tree small {
+  color: var(--muted-foreground);
+}
+.json-tree .json-indent {
+  border-inline-start: 1px solid var(--border);
+  padding-inline-start: clamp(9px, 2vw, 22px);
+  margin-inline-start: 3px;
+}
+.json-tree code {
+  color: var(--bright);
+  margin-left: 6px;
+}
+@media (max-width: 520px) {
+  .card-media:not(.card-full):has(> .structured-file) {
+    height: 92dvh;
+  }
+  .json-tree summary {
+    padding-block: 9px;
+  }
+  .file-markdown,
+  .json-tree {
+    padding-inline: 5px;
+  }
+}

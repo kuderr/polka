@@ -1,4 +1,5 @@
 import { tr } from '../i18n.ts'
+import type { Api } from '../api'
 import type { BoardInfo, Library } from '../model'
 import type { Store } from '../useLibrary'
 import type { Shelf } from '../useShelf'
@@ -112,7 +113,19 @@ export async function changePlacement(s: Store, result: Placement, mode: 'add' |
     return result
   }
   checkDestination(s, generation, board, mode === 'undo')
-  const stamp = await s.api.rpc<Pick<BoardInfo, 'id' | 'version'>>('placeBoardCards', {
+  const stamp = await savePlacement(s.api, board, cards, ids, mode)
+  await s.refresh()
+  return { ...result, board: { ...board, ...stamp } }
+}
+
+export function savePlacement(
+  api: Pick<Api, 'rpc'>,
+  board: BoardInfo,
+  cards: Block[],
+  ids: number[],
+  mode: 'add' | 'undo'
+) {
+  return api.rpc<Pick<BoardInfo, 'id' | 'version'>>('placeBoardCards', {
     id: board.id,
     ids: mode === 'add' ? ids : undefined,
     version: board.version,
@@ -121,8 +134,6 @@ export async function changePlacement(s: Store, result: Placement, mode: 'add' |
     mode,
     scene: { nodes: cards, edges: [] },
   })
-  await s.refresh()
-  return { ...result, board: { ...board, ...stamp } }
 }
 
 export async function showPlacement(s: Store, shelf: Shelf, result: Placement, signal?: AbortSignal) {

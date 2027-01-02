@@ -190,7 +190,7 @@ function LoadedDetail({
     wasEditing.current = editing
   }, [editing])
   const type = readerType(i)
-  const poster = type && !i.trashed && filePoster(i)
+  const poster = type && !i.trashed && filePoster(i, 'card')
   const files = readingKey(s.lib)
   useEffect(() => {
     if (reading && (i.trashed || reading !== i.attachment || !type)) read(undefined)
@@ -472,6 +472,11 @@ function LoadedDetail({
   ]
   if (!i.trashed) imageActions.push('line', ...coverActions)
 
+  const openFile =
+    type && !i.trashed && canAct
+      ? { name: tr('Открыть ·') + ' ' + i.title, on: () => read(i.attachment) }
+      : undefined
+  const activateCover = openFile ?? enlarge
   const cover =
     !!i.cover &&
     (editing ? (
@@ -480,7 +485,12 @@ function LoadedDetail({
       </div>
     ) : (
       <ContextActions items={imageActions}>
-        <button type="button" className="zoomable card-cover" aria-label={enlarge.name} onClick={enlarge.on}>
+        <button
+          type="button"
+          className={cn('card-cover', !openFile && 'zoomable')}
+          aria-label={activateCover.name}
+          onClick={activateCover.on}
+        >
           <Preview api={s.api} it={i} large />
         </button>
       </ContextActions>
@@ -490,7 +500,11 @@ function LoadedDetail({
       <SourceButton item={i} />
       {type && (
         <Button ref={readButton} onClick={() => read(i.attachment)}>
-          {type === 'pdf' ? tr('Открыть PDF') : type === 'text' ? tr('Читать') : tr('Воспроизвести')}
+          {type === 'pdf'
+            ? tr('Открыть PDF')
+            : type === 'text' || type === 'office'
+              ? tr('Читать')
+              : tr('Воспроизвести')}
         </Button>
       )}
       {!!i.attachment &&
@@ -625,11 +639,11 @@ function LoadedDetail({
                     </div>
                   )}
                   {cover}
-                  {poster && canAct && (
+                  {poster && openFile && (
                     <FilePoster
                       api={s.api}
                       file={poster}
-                      open={{ label: tr('Открыть ·') + ' ' + i.title, onClick: () => read(i.attachment) }}
+                      open={{ label: openFile.name, onClick: openFile.on }}
                     />
                   )}
                   {editing ? (

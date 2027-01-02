@@ -28,7 +28,7 @@
 <img src="site/media/pt-br/board.png" alt="Quadro sobre iluminação no Unreal Engine com as referências originais, notas e exercícios.">
 
 <p align="center">
-  <a href="https://kuderr.github.io/polka/features-pt-br.html"><b>Recursos</b></a> · 9 vídeos a 60 fps com a interface em português do Brasil<br>
+  <a href="https://kuderr.github.io/polka/features-pt-br.html"><b>Recursos</b></a> · Vídeos com a interface em português do Brasil<br>
   <a href="https://kuderr.github.io/polka/server-pt-br.html"><b>Executar em um servidor</b></a> · Linux, systemd e um túnel SSH
 </p>
 
@@ -40,6 +40,8 @@ O aplicativo, a extensão do navegador e o [site](https://kuderr.github.io/polka
 2. Cole vários links de uma vez. O Polka identifica as duplicatas e carrega os títulos e as prévias disponíveis em segundo plano.
 3. Selecione os cartões e clique em **Para o quadro**. Pressione `N` para adicionar uma nota adesiva, `C` para conectar dois blocos e `Shift+1` para ver o quadro inteiro.
 4. Volte à estante e arraste um cartão para a lista **Para hoje** no painel de projetos. Quando abrir a lista de novo, você vai retomar os estudos na primeira etapa pendente.
+
+Para copiar a pasta de um curso, escolha [**Adicionar → Pasta**](docs/FOLDER_IMPORT.md). Marque os arquivos na árvore de pastas e confira a seleção em **Mapa**. Abra **Arquivos ignorados** para ver o motivo de cada exclusão, como conteúdo duplicado.
 
 Clique com o botão direito em uma pasta, em um grupo de cartões selecionados, em uma etapa de estudo ou em um item do quadro para ver as ações disponíveis. Você também pode usar o teclado para dar foco a um item e pressionar `Shift+F10`. Clique com o botão direito em uma área vazia para colar um link na estante ou inserir uma nota adesiva no quadro.
 
@@ -73,9 +75,12 @@ Para abrir a biblioteca do aplicativo no navegador, acesse **Configurações →
 
 Escolha em cada pasta se quer incluir os itens das subpastas. A **Galeria** exibe imagens sem cortes. Veja a prévia das anotações em Markdown com tarefas e links. Selecione um cartão no quadro e escolha **Foco → Todos os itens conectados** para ver a sequência completa. Registre o progresso no quadro ou em uma lista de estudo.
 
+- Clique em **+** ao lado de [**Coleções inteligentes**](docs/GUIDE.md#smart-collections) na barra lateral. Filtre por pasta, etiquetas, tipo ou data. Os novos itens que atenderem aos critérios aparecerão automaticamente.
+- Clique na [prévia do documento](docs/PREVIEW.md#document-thumbnails) no cartão para abrir o leitor. Pressione `Z` para ver em tela cheia. No cartão, `I` mostra ou oculta o painel de informações.
 - Abra **Onde é usado** no menu de um cartão para ir até a pasta, a etapa de estudo ou a posição do cartão em um quadro.
 - A opção **Copiar como Markdown** no menu da pasta ou da lista copia os títulos e os links. As listas de estudo incluem caixas de seleção que indicam o progresso. Das notas e dos arquivos, o Polka copia apenas os títulos. Pressione `Shift+M` para copiar os cartões selecionados.
 - Abra a **Captura rápida** com `Ctrl+Shift+Space` em qualquer aplicativo enquanto o Polka estiver em execução. Para reunir vários links, ative a captura da área de transferência por cinco minutos. Revise a seleção antes de salvar.
+- No menu do aplicativo para desktop, escolha [**Janela de referência**](docs/REFERENCE.md) para manter o quadro em primeiro plano. Se o atalho estiver disponível, use `⌥⇧R` no Mac ou `Alt+Shift+R` no Windows e no Linux para mostrar ou ocultar a janela. Escolha **Desbloquear quadro** para mover cartões e arrastar imagens para o quadro.
 - Abra a **Busca** com `Ctrl+K`. Use `Ctrl+B` para mostrar ou ocultar o painel lateral. No aplicativo para desktop, use de `Ctrl+1` a `Ctrl+8` para selecionar uma aba pela posição e `Ctrl+9` para ir à última. Pressione `Alt+1` para abrir a estante, `Alt+2` para a galeria, `Alt+3` para a lista e `Alt+4` para o quadro. No macOS, use `⌘` no lugar de `Ctrl` e `⌥` no lugar de `Alt`. Personalize os atalhos das visualizações em **Configurações → Atalhos de teclado**.
 - Em **Configurações → Geral → Tema**, escolha **Claro** ou **Escuro**. Com a opção **Do sistema**, o Polka acompanha a aparência do dispositivo.
 
@@ -98,7 +103,7 @@ Depois de conectar o agente, experimente pedir um plano de estudos.
 
 > Encontre três referências sobre iluminação no Unreal Engine que salvei no Polka. Sugira um exercício prático para cada uma. Mostre o plano antes de salvá-lo.
 
-Por padrão, os agentes podem ler e adicionar itens. O MCP não permite excluí-los. Os clientes compatíveis oferecem os prompts `today`, `sources`, `study` e `board`. Confira a [tela de conexão](site/media/pt-br/preferences.png) ou os [exemplos para Codex, Claude Code, Cursor e outros clientes](docs/MCP.md).
+Por padrão, os agentes podem ler e adicionar itens. Mover cartões para a lixeira exige **Acesso total**. O MCP não permite esvaziar a lixeira. Os clientes compatíveis oferecem os prompts `today`, `sources`, `study` e `board`. Confira a [tela de conexão](site/media/pt-br/preferences.png) ou os [exemplos para Codex, Claude Code, Cursor e outros clientes](docs/MCP.md).
 
 ### Servidor MCP independente (opcional)
 

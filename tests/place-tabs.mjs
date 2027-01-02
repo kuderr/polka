@@ -44,7 +44,7 @@ try {
   })
   page.setDefaultTimeout(7500)
   const errors = []
-  page.on('pageerror', (err) => errors.push(err.message))
+  page.on('pageerror', (err) => errors.push(err.stack ?? err.message))
   const button = (name, root = page) => root.getByRole('button', { name, exact: true })
   const side = page.locator('.drawer')
   const pick = button('Новая вкладка')
@@ -65,10 +65,16 @@ try {
   const card = (id) => page.locator('.material[data-itemid="' + id + '"]')
   const search = page.locator('.quick-search input')
   const refresh = () => page.evaluate(() => window.dispatchEvent(new Event('focus')))
-  const open = async (name) => {
+  const open = async (name, parent = '') => {
     await pick.click()
-    await input.fill(name)
-    await input.press('Enter')
+    // Let the picker take focus itself. In WebKit, fill() immediately after
+    // opening could leave an empty query and Enter would open All items.
+    await input.and(page.locator(':focus')).waitFor()
+    const query = parent ? parent + ' ' + name : name
+    await page.keyboard.insertText(query)
+    assert.equal(await input.inputValue(), query)
+    await dialog.getByRole('option', { name, exact: true, selected: true }).waitFor()
+    await page.keyboard.press('Enter')
     await dialog.waitFor({ state: 'hidden' })
   }
   let block,
@@ -320,7 +326,9 @@ try {
         el.getBoundingClientRect().top - document.querySelector('.app-header').getBoundingClientRect().bottom
     )
   const saved = await offset()
-  await tab('Схема света').click()
+  // Keep the shelf still while measuring restoration. Enter avoids the
+  // scroll-into-view step of a Playwright click on the sticky header.
+  await tab('Схема света').press('Enter')
   await active('a')
   const prepend = (count) =>
     db.rpc('add', {
@@ -332,7 +340,7 @@ try {
       })),
     })
   await prepend(6)
-  await open('Освещение Референсы')
+  await open('Референсы', 'Освещение')
   const folderActive = () => tab('Референсы').and(page.locator('[aria-selected=true]')).waitFor()
   await folderActive()
   await settled()
@@ -345,10 +353,10 @@ try {
 
   // A watch update can overtake the response that verifies the switch.
   // Keep the new directory and complete the original picker selection.
-  await tab('Схема света').click()
+  await tab('Схема света').press('Enter')
   await active('a')
   const earlier = delay((args) => args.op === 'state', 'response')
-  await open('Освещение Референсы')
+  await open('Референсы', 'Освещение')
   await earlier.start
   await db.rpc('folder', { name: 'Раскадровки' })
   await button('Раскадровки', side).waitFor()
@@ -361,10 +369,10 @@ try {
 
   // A second insert wraps the selected card onto another row. Preserve
   // its viewport offset across switches even if the first column changed.
-  await tab('Схема света').click()
+  await tab('Схема света').press('Enter')
   await active('a')
   await prepend(2)
-  await tab('Референсы').click()
+  await tab('Референсы').press('Enter')
   await folderActive()
   await settled()
   await card(visible).and(page.locator('.selected')).waitFor()
@@ -441,7 +449,7 @@ try {
   await refresh()
   await restore.waitFor({ state: 'hidden' })
   await call('read_board', { id: b }, true)
-  await open('Монтаж Референсы')
+  await open('Референсы', 'Монтаж')
   await tab('Референсы · Монтаж').waitFor()
   await close('Референсы · Монтаж')
   await active('a')
@@ -546,7 +554,7 @@ try {
   // A shortcut's follow-up goes through the same tab-aware navigation as
   // the sidebar, even after another tab has become active.
   await button('На сегодня', side).click()
-  await open('Освещение Референсы')
+  await open('Референсы', 'Освещение')
   await card(ids.at(-1)).waitFor()
   await page.keyboard.press('ControlOrMeta+k')
   await search.fill('полутень 219')

@@ -28,7 +28,7 @@
 <img src="site/media/en/board.png" alt="An Unreal Engine lighting board with the original references, notes and exercises.">
 
 <p align="center">
-  <a href="https://kuderr.github.io/polka/features-en.html"><b>Features</b></a> · 9 videos showing Polka in English at 60 fps<br>
+  <a href="https://kuderr.github.io/polka/features-en.html"><b>Features</b></a> · Video guides in English<br>
   <a href="https://kuderr.github.io/polka/server-en.html"><b>Run on a server</b></a> · Linux, systemd and an SSH tunnel
 </p>
 
@@ -40,6 +40,8 @@ The app, browser extension and [website](https://kuderr.github.io/polka/) suppor
 2. Paste a batch of links. Polka detects duplicates and fetches available titles and previews in the background.
 3. Select cards and click **Add to board**. Press `N` for a sticky note, `C` to connect two blocks and `Shift+1` to fit the board.
 4. Return to the shelf and drag a card onto **Today** in the project sidebar. The next time you open the list, you’ll pick up at the first unfinished step.
+
+Choose [**Add → Folder**](docs/FOLDER_IMPORT.md) to copy a course folder. Check your selection on the **Map**. Open **Files skipped** to see duplicates and other reasons for skipping files.
 
 Right-click a folder, a card selection, a study step or a board item to see its actions. You can also focus an item and press `Shift+F10`. Right-click a blank area to paste a link on the shelf or place a sticky note on the board.
 
@@ -73,9 +75,12 @@ Open your desktop library in a browser via **Settings → Library → Open in br
 
 You can choose whether each folder shows items from its subfolders. **Gallery** displays images without cropping. Preview Markdown notes with tasks and links. Select a card on a board and choose **Focus → All connected items** to see the entire chain. Track progress on the board or in a study list you choose.
 
+- Click **+** beside [**Smart collections**](docs/GUIDE.md#smart-collections) in the sidebar. Set filters for folder, tags, type or date. New matches appear automatically.
+- Click the large [document preview](docs/PREVIEW.md#document-thumbnails) in a card to open the reader. Press `Z` for full screen. In the card, `I` shows or hides the details panel.
 - Open **Where it’s used** in a card’s menu to jump to its folder, a study step or its position on a board.
 - **Copy as Markdown** in the folder or list menu copies titles and links. Study lists include progress checkboxes. Notes and files contribute only their titles. Press `Shift+M` to copy selected cards.
 - **Quick capture** opens from any app with `Ctrl+Shift+Space` while Polka is running. Start a five-minute clipboard session to collect several links, then review them before saving.
+- Choose [**Reference window**](docs/REFERENCE.md) in the desktop app menu to keep a board on top. If the shortcut is available, toggle the window with `⌥⇧R` on Mac or `Alt+Shift+R` on Windows and Linux. Choose **Unlock board** to move cards and drag in images.
 - **Search** with `Ctrl+K`. Toggle the sidebar with `Ctrl+B`. In the desktop app, `Ctrl+1` through `Ctrl+8` select tabs by position and `Ctrl+9` selects the last tab. Use `Alt+1` for Shelf, `Alt+2` for Gallery, `Alt+3` for List and `Alt+4` for Board. On macOS, use `⌘` for `Ctrl` and `⌥` for `Alt`. Reassign view shortcuts in **Settings → Shortcuts**.
 - Choose **Light** or **Dark** in **Settings → General → Theme**. **System** follows your device’s appearance.
 
@@ -98,7 +103,7 @@ Once connected, try asking for a study plan.
 
 > Find three saved references on lighting in Unreal Engine. Suggest one practical exercise per source. Show me the plan before saving it.
 
-By default, agents can read and add items. MCP cannot delete them. Compatible clients offer `today`, `sources`, `study` and `board` prompts. See the [connection screen](site/media/en/preferences.png) or [examples for Codex, Claude Code, Cursor and other clients](docs/MCP.md).
+By default, agents can read and add items. Moving cards to Trash requires **Full access**. MCP cannot empty Trash. Compatible clients offer `today`, `sources`, `study` and `board` prompts. See the [connection screen](site/media/en/preferences.png) or [examples for Codex, Claude Code, Cursor and other clients](docs/MCP.md).
 
 ### Standalone MCP server (optional)
 

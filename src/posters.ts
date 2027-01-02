@@ -1,21 +1,22 @@
 import type { Api } from './api'
 import type { Item } from './model'
+import { mediaType } from './mediaType.ts'
+import { maxText, textFormat } from './structured/fileText.ts'
 
 // A poster is only a local rendering of an attachment, never the saved cover.
 // The import limit is 128 MiB. Never automatically read more than 32 MiB.
 export const posterBudget = 32 * 1024 * 1024
-const formats: Record<string, string> = {
-  pdf: 'application/pdf',
-  mp4: 'video/mp4',
-  m4v: 'video/mp4',
-  mov: 'video/quicktime',
-  webm: 'video/webm',
-  ogv: 'video/ogg',
+const audioBudget = 4 * 1024 * 1024
+
+export type DocumentFormat = NonNullable<ReturnType<typeof textFormat>> | 'pptx' | 'docx' | 'xlsx'
+export type Poster = { hash: string; size: number } & (
+  { type: string; id?: never } | { type: DocumentFormat; id: number }
+)
+function posterKey(file: Poster) {
+  return file.type + '/' + file.hash + '/' + (file.id ?? '')
 }
 
-export type Poster = { hash: string; type: string; size: number }
-
-export function filePoster(item: Item): Poster | undefined {
+export function filePoster(item: Item, target: 'thumbnail' | 'card' = 'thumbnail'): Poster | undefined {
   if (
     item.kind !== 'file' ||
     item.cover ||
@@ -25,7 +26,19 @@ export function filePoster(item: Item): Poster | undefined {
   )
     return
   const ext = item.filename.split('.').pop()?.toLowerCase() || ''
-  if (Object.hasOwn(formats, ext)) return { hash: item.attachment, type: formats[ext], size: item.size }
+  const source = { hash: item.attachment, size: item.size }
+  const type = ext === 'pdf' ? 'application/pdf' : mediaType(ext)
+  // Keep the open action in a card without spending a poster slot on a
+  // large recording in the grid, filmstrip or reference picker.
+  if (target === 'thumbnail' && type.startsWith('audio/') && item.size > audioBudget) return
+  if (type) return { ...source, type }
+  if (item.trashed || !(item.id > 0)) return
+  if (ext === 'pptx' || ext === 'docx' || ext === 'xlsx') {
+    if (item.size <= 64 * 1024 * 1024) return { ...source, id: item.id, type: ext }
+    return
+  }
+  const format = textFormat(item.filename)
+  if (format && item.size <= maxText) return { ...source, id: item.id, type: format }
 }
 
 type Receive = (image: Blob | null) => void
@@ -40,7 +53,21 @@ type Result = { image: Blob | null; expires: number }
 // Each API client belongs to one connection and one library generation. Never
 // let an identical hash reuse data or work after a library switch.
 const queues = new WeakMap<Api, PosterQueue>()
-async function load(api: Api, { type, hash, size }: Poster, signal: AbortSignal) {
+async function load(api: Api, file: Poster, signal: AbortSignal) {
+  if (file.id !== undefined) {
+    const { documentPoster } = await import('./documentPoster')
+    signal.throwIfAborted()
+    return documentPoster(api, file, signal)
+  }
+  const { type, hash, size } = file
+  if (type.startsWith('audio/')) {
+    if (size > audioBudget || typeof OfflineAudioContext === 'undefined') return null
+    const { audioPoster } = await import('./audioPoster')
+    signal.throwIfAborted()
+    const blob = await api.media(hash, signal)
+    if (blob.size !== size) return null
+    return audioPoster(blob, type, signal)
+  }
   if (type !== 'application/pdf' && !document.createElement('video').canPlayType(type)) return null
   const { renderPoster } = await import('./renderPoster')
   signal.throwIfAborted()
@@ -101,12 +128,12 @@ export class PosterQueue {
   }
 
   cached(file: Poster) {
-    return this.cache.get(file.type + '/' + file.hash)?.image
+    return this.cache.get(posterKey(file))?.image
   }
 
   request(file: Poster, signal: AbortSignal, priority = false): Promise<Blob | null> {
     if (signal.aborted) return Promise.resolve(null)
-    const key = file.type + '/' + file.hash
+    const key = posterKey(file)
     const hit = this.cache.get(key)
     if (hit && hit.expires > Date.now()) {
       this.cache.delete(key)

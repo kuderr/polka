@@ -1,4 +1,5 @@
 import { pausePosters } from './posters'
+import { mediaType } from './mediaType'
 import { ScreenButton, useCardScreen } from './CardScreen'
 import { tr } from './i18n.ts'
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
@@ -8,30 +9,17 @@ import { Modal } from './ui'
 import { explain, type Api } from './api'
 import type { Item } from './model'
 import { beginReading, type Playback, type Position } from './readingPosition'
+import { decodeText, maxText, structuredFormat, textFormat } from './structured/fileText'
+const StructuredText = lazy(() => import('./structured/StructuredText'))
 const Pdf = lazy(() => import('./Pdf'))
-const media: Record<string, string> = {
-  mp3: 'audio/mpeg',
-  wav: 'audio/wav',
-  m4a: 'audio/mp4',
-  ogg: 'audio/ogg',
-  flac: 'audio/flac',
-  aac: 'audio/aac',
-  mp4: 'video/mp4',
-  mov: 'video/quicktime',
-  webm: 'video/webm',
-  m4v: 'video/mp4',
-  ogv: 'video/ogg',
-}
+const Office = lazy(() => import('./office/Office'))
 export function readerType(i: Item) {
   if (i.kind !== 'file' || !i.attachment) return ''
   const ext = i.filename.toLowerCase().split('.').pop() || ''
   if (ext === 'pdf') return 'pdf'
-  if (
-    ['txt', 'md', 'csv', 'log', 'json', 'cpp', 'h', 'rs', 'ts', 'srt', 'vtt'].includes(ext) &&
-    i.size <= 4 * 1024 * 1024
-  )
-    return 'text'
-  return Object.hasOwn(media, ext) ? media[ext] : ''
+  if (['pptx', 'docx', 'xlsx'].includes(ext)) return 'office'
+  if (i.size <= maxText && textFormat(i.filename)) return 'text'
+  return mediaType(ext)
 }
 
 function elapsed(seconds: number) {
@@ -41,6 +29,11 @@ function elapsed(seconds: number) {
 }
 
 export function positionLabel(position: Position) {
+  if ('page' in position && position.slide)
+    return (
+      tr('Слайд {page} из {pages}', { page: position.page, pages: position.pages }) +
+      (position.zoom === 1 ? '' : ' · ' + Math.round(position.zoom * 100) + '%')
+    )
   return 'page' in position
     ? tr('Стр. {page} из {pages} · {zoom}%', {
         page: position.page,
@@ -109,13 +102,16 @@ export function Reader({
   item: Item
   api: Api
   close: () => void
-  download: () => void
+  download?: () => void
 }) {
   const [state, set] = useState<{ blob?: Blob; text?: string; url?: string }>({})
   const [problem, error] = useState('')
   const screen = useCardScreen()
   const type = readerType(item)
   useEffect(() => pausePosters(api), [api])
+  const format = structuredFormat(item.filename)
+  const paged = type === 'pdf' || (type === 'office' && /\.pptx$/i.test(item.filename))
+  const [navigation, setNavigation] = useState<HTMLDivElement | null>(null)
   const [session] = useState(() => beginReading(files, item))
   const [temporary, warn] = useState(session.temporary)
   const save = useCallback(
@@ -132,6 +128,7 @@ export function Reader({
     [session, save]
   )
   useEffect(() => {
+    if (type === 'office') return
     const abort = new AbortController()
     let address = ''
     void api
@@ -139,8 +136,11 @@ export function Reader({
       .then(async (data) => {
         if (abort.signal.aborted) return
         if (type === 'text') {
-          const text = await data.text()
-          if (!abort.signal.aborted) set({ text })
+          const text = format ? await decodeText(data) : await data.text()
+          if (abort.signal.aborted) return
+          if (text === undefined)
+            error(tr('Не удалось прочитать текст. Сохраните файл, чтобы открыть его в другом приложении.'))
+          else set({ text })
         } else if (type === 'pdf') set({ blob: data })
         else {
           address = URL.createObjectURL(data.slice(0, data.size, type))
@@ -154,12 +154,14 @@ export function Reader({
       abort.abort()
       if (address) URL.revokeObjectURL(address)
     }
-  }, [api, item.attachment, type])
+  }, [api, item.attachment, type, format])
   const loading = (
     <div className="grid place-items-center min-h-28">
       <LoaderCircle aria-label={tr('Открываю файл')} className="animate-spin text-muted-foreground" />
     </div>
   )
+  // Ask for metadata first on both players. WebKitGTK can reject a valid
+  // MP4 or WAV during automatic buffering, even after decoding a poster.
   const failed = () =>
     error(tr('Формат не воспроизводится в этом окне. Можно сохранить файл и открыть в плеере.'))
   return (
@@ -170,15 +172,20 @@ export function Reader({
       width={
         'card-media ' +
         (screen.full ? 'card-full ' : '') +
-        (type === 'pdf'
+        (type === 'pdf' || type === 'office' || format
           ? 'sm:max-w-[min(1120px,96vw)] max-sm:p-3 max-sm:gap-2'
           : type.startsWith('audio')
             ? 'sm:max-w-lg'
             : 'sm:max-w-[min(940px,94vw)]')
       }
       onEscapeKeyDown={(event) => {
-        // Let Escape cancel a pending page number before it closes the reader.
-        if (type === 'pdf' && event.target instanceof HTMLInputElement) event.preventDefault()
+        // Let Escape cancel a pending page number or clear a search before closing.
+        if (
+          event.target instanceof HTMLInputElement &&
+          (event.target.classList.contains('pdf-number') ||
+            (event.target.type === 'search' && event.target.value))
+        )
+          event.preventDefault()
         else screen.onEscapeKeyDown(event)
       }}
     >
@@ -186,9 +193,31 @@ export function Reader({
         <p className="muted" role="alert">
           {problem}
         </p>
+      ) : type === 'office' ? (
+        <Suspense fallback={loading}>
+          <Office
+            navigation={navigation}
+            api={api}
+            item={item}
+            initial={session.initial}
+            save={save}
+            error={error}
+            loading={loading}
+          />
+        </Suspense>
       ) : state.blob ? (
         <Suspense fallback={loading}>
-          <Pdf file={state.blob} initial={session.initial} save={save} error={error} />
+          <Pdf
+            navigation={navigation}
+            file={state.blob}
+            initial={session.initial}
+            save={save}
+            error={error}
+          />
+        </Suspense>
+      ) : state.text !== undefined && format ? (
+        <Suspense fallback={loading}>
+          <StructuredText text={state.text} format={format} />
         </Suspense>
       ) : state.text !== undefined ? (
         <pre
@@ -203,6 +232,7 @@ export function Reader({
             ref={playback}
             aria-label={item.title}
             className="max-h-[62dvh] w-full rounded-lg bg-black"
+            preload="metadata"
             src={state.url}
             controls
             playsInline
@@ -213,6 +243,7 @@ export function Reader({
             ref={playback}
             aria-label={item.title}
             className="w-full"
+            preload="metadata"
             src={state.url}
             controls
             onError={failed}
@@ -221,20 +252,28 @@ export function Reader({
       ) : (
         loading
       )}
-      {!problem && temporary && type !== 'text' && (
+      {!problem && temporary && type !== 'text' && (type !== 'office' || paged) && (
         <p className="muted" role="status">
           {tr('Позиция сохранится только до перезагрузки окна.')}
         </p>
       )}
-      <div className="flex items-center justify-between gap-2 flex-wrap max-sm:[&>button]:flex-auto max-sm:[&>button]:h-11 max-sm:[&>button]:px-2">
-        <Button variant="ghost" onClick={close}>
+      <div className="reader-actions flex items-center justify-between gap-2 flex-wrap max-sm:[&>button]:flex-auto max-sm:[&>button]:h-11 max-sm:[&>button]:px-2">
+        <Button variant="ghost" onClick={close} title={tr('К карточке')} aria-label={tr('К карточке')}>
           <ArrowLeft />
-          {tr('К карточке')}
+          <span>{tr('К карточке')}</span>
         </Button>
-        <Button variant="outline" onClick={download}>
-          <Download />
-          {tr('Сохранить файл')}
-        </Button>
+        {paged && <div className="reader-navigation" ref={setNavigation} />}
+        {download && (
+          <Button
+            variant="outline"
+            onClick={download}
+            title={tr('Сохранить файл')}
+            aria-label={tr('Сохранить файл')}
+          >
+            <Download />
+            <span>{tr('Сохранить файл')}</span>
+          </Button>
+        )}
       </div>
       {/* Keep initial focus in the reader. A focused tooltip would consume Escape. */}
       <ScreenButton />

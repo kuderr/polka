@@ -1,0 +1,104 @@
+.file-table {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  gap: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.file-table-tools,
+.file-table-pages {
+  display: flex;
+  align-items: center;
+  color: var(--muted-foreground);
+}
+.file-table-tools {
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+.file-table-tools label {
+  position: relative;
+  min-width: 130px;
+  flex: 1;
+  max-width: 340px;
+}
+.file-table-tools label svg {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  top: calc(50% - 8px);
+  left: 10px;
+  pointer-events: none;
+}
+.file-table-tools input {
+  padding-left: 32px;
+  color: var(--foreground);
+}
+.file-table-tools [role='status'] {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.file-table-body {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  user-select: text;
+  border-radius: 8px;
+}
+.file-table-body table {
+  width: max-content;
+  min-width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  text-align: left;
+  font-size: 13px;
+}
+.file-table-body :is(th, td) {
+  min-width: 72px;
+  max-width: min(26rem, 67vw);
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.file-table-body th {
+  color: var(--muted-foreground);
+  font-weight: 500;
+  text-align: left;
+}
+.file-table-body thead th {
+  position: sticky;
+  top: 0;
+  background: var(--muted);
+}
+.file-table-body :is(th, td) > span {
+  display: block;
+  max-height: min(240px, 28dvh);
+  overflow: auto;
+}
+.file-table-body thead th > span {
+  max-height: min(96px, 12dvh);
+}
+.file-table-body tr > :first-child {
+  min-width: 0;
+  width: 1%;
+  white-space: nowrap;
+  text-align: right;
+  position: sticky;
+  left: 0;
+  background: var(--background);
+}
+.file-table-body thead tr > :first-child {
+  z-index: 1;
+  background: var(--muted);
+}
+.file-table-body tbody tr:hover {
+  background: var(--muted);
+}
+.file-table-body .muted {
+  text-align: center;
+  padding: 28px 0;
+}

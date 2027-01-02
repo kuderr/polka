@@ -3,7 +3,7 @@ import type { Item, Library } from './model'
 // A card can drop out of the three recent destinations while someone is
 // gathering references. Keep its place separately, with the same clear action.
 const limit = 32
-export type Page = { page: number; pages: number; zoom: number; offset?: number }
+export type Page = { page: number; pages: number; zoom: number; offset?: number; slide?: true }
 export type Playback = { seconds: number; duration: number }
 export type Position = Page | Playback
 export type Bookmark = { id: number; attachment: string; position: Position }
@@ -41,8 +41,10 @@ function valid(position: Position) {
       offset >= -0.5 &&
       offset < 1 &&
       [0.75, 1, 1.25, 1.5, 1.75].includes(zoom)
-    )
-      return offset ? { page, pages, zoom, offset } : { page, pages, zoom }
+    ) {
+      const location = offset ? { page, pages, zoom, offset } : { page, pages, zoom }
+      return position.slide === true ? { ...location, slide: true as const } : location
+    }
   } else {
     const { seconds, duration } = position
     if (

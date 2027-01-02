@@ -215,7 +215,8 @@ try {
     return order.every((id, i) => +rows[i]?.dataset.itemid === id)
   }, order)
   await page.waitForFunction(() => {
-    const covers = [...document.querySelectorAll('.material .preview img.remote')]
+    // Five saved covers. The text file now also has a generated thumbnail.
+    const covers = [...document.querySelectorAll('.material .preview img.remote:not([data-poster])')]
     return covers.length === 5 && covers.every((img) => img.naturalWidth)
   })
   requests.length = 0
@@ -314,6 +315,9 @@ try {
   await button('Сохранить файл').waitFor()
   assert.deepEqual(await thumbnails(), order.slice(-6))
   await thumb(file).and(page.locator('[aria-current=true]')).waitFor()
+  for (const area of [main, thumb(file)]) {
+    await area.locator('img[data-poster=text]').evaluate((img) => img.decode())
+  }
   assert.ok(await next.isDisabled())
   await key('ArrowRight')
   await current(title(5), 0)

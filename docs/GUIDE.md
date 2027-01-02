@@ -39,7 +39,7 @@ Drag one or more cards onto a folder in the sidebar to move them, or onto a stud
 
 ### Find words inside a saved image
 
-The [development build](SCREENSHOT_TEXT.md) offers local English and Russian text recognition on macOS 13 or later. Open a saved PNG or JPEG at full size, then press `⌘F` or choose **Find text**. Type a label like `Multiply`. Use `Enter` and `Shift+Enter` to move between matches and **Zoom in** to center the current one. Press `Escape` to close the search.
+On macOS 13 or later, the local Mac app can [find English and Russian text in screenshots](SCREENSHOT_TEXT.md). Open a saved PNG or JPEG at full size, then press `⌘F` or choose **Find text**. Type a label like `Multiply`. Use `Enter` and `Shift+Enter` to move between matches and **Zoom in** to center the current one. Press `Escape` to close the search.
 
 To include images in shelf results, turn on **Settings → Library → Search text in screenshots**. A result marked **In image** opens at the matching label. This checks up to 100 recent cards with images or uploaded covers. Switch it off or quit Polka to clear the in-memory index.
 

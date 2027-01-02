@@ -82,15 +82,23 @@ The macOS build asks Tauri for a universal app. The packaging script renders [th
 
 The script places native packages and server binaries in `build/packages/`. The desktop and standalone server builds use different Cargo features. `npm run server` builds the shared client first and passes `--no-default-features --features server` to Cargo.
 
+From Polka 1.7.0, `polka-server --version` prints the package version and exits before opening a library or listening on a port. Earlier binaries can start the server when given that flag. Check the archive and its checksum first. Use a disposable `POLKA_DATA` directory and a free loopback port in `POLKA_BIND` when testing older builds.
+
 To reproduce the assembly step, gather the staged files from all three platforms under `build/packages/` in a clean checkout of the same commit, then run `python scripts/package.py assemble`. The nine release files go to `build/release/`.
 
 ## Website and illustrations
 
-Run `npm run test:docs` to check links to local files and website sections across the repository. It verifies the language menus, localized screenshots, article links and download targets in all eight README files, plus both video formats for each of the 72 localized demos. The [download check](../scripts/check-downloads.mjs) compares those targets with the published assets when the release is available.
+Run `npm run test:docs` to check links to local files and website sections across the repository. It verifies the language menus, localized screenshots, article links and download targets in all eight README files, plus both video formats for each of the 128 localized demos. The [download check](../scripts/check-downloads.mjs) compares those targets with the published assets when the release is available.
 
 The static site works independently of the library server and requires no keys. The [home page](https://kuderr.github.io/polka/) checks for a saved language first, then the browser’s preferred language, and falls back to English. An explicit `?lang=ja` query takes priority for that visit. Without JavaScript, the home page shows English. For a stable language link, use a localized path such as [English](https://kuderr.github.io/polka/en.html) or [Russian](https://kuderr.github.io/polka/ru.html). Link directly to `#sync`, `#storage`, `#speed`, `#connect` or `#install` for a specific section.
 
 Edit the copy in [site-languages.mjs](../scripts/site-languages.mjs) and [site-guide.mjs](../scripts/site-guide.mjs). Edit the localized [Features](https://kuderr.github.io/polka/features-en.html) and [Run on a server](https://kuderr.github.io/polka/server-en.html) pages in [scripts/features/](../scripts/features) and [scripts/tutorial/](../scripts/tutorial). Each filename uses the lowercase language code. Keep the same section identifiers and list lengths across translations. The templates live in [site.mjs](../scripts/site.mjs), [site-panels.mjs](../scripts/site-panels.mjs), [site-articles.mjs](../scripts/site-articles.mjs) and [site-server.mjs](../scripts/site-server.mjs). Shared styles and behavior live in [style.css](../site/style.css) and [site.js](../site/site.js). [tours.js](../site/tours.js) controls video playback.
+
+The home page at `#shortcuts` shows quick capture and the reference window under **From any window**. **From the browser** lists the four Chrome and Edge extension commands. **All shortcuts** opens the same language on the Features page at `#shortcuts`. List each action beside its key combination and keep every row visible. Both pages use [the manifest](../extension/manifest.json) for the extension keys. Use `#browser-keys` to link to that group in the guide. Keep the existing links to `#keys-tabs`, `#keys-images` and `#keys-reference`. Group tab selection and view switching under `#desktop-keys`. In the desktop app, Ctrl+1 through Ctrl+8 select a tab by position and Ctrl+9 selects the last tab. The view shortcuts follow the toolbar order. Alt+1 opens Shelf, Alt+2 opens Gallery, Alt+3 opens List and Alt+4 opens Board. On a Mac the modifiers are ⌘ and ⌥. The web client leaves numbered tab shortcuts to the browser. The reference window example at `#reference` includes the settings screenshot and conflict instructions. Check Windows/Linux and Mac labels as well as static links and the Mac modifier legend when JavaScript is disabled.
+
+Keep each illustrated example beside its topic. The shelf includes `#selection`, the gallery includes `#card`, card details include `#passage`, the board section includes `#reference` and the study plan includes `#reader`. Keep release planning out of public copy and metadata. Publish these pages with a release that includes the workflows shown. The Pages version check verifies the release tag and downloads. It cannot verify that the application implements each documented action.
+
+Use the bundled sample library and a generated PDF for the seven localized screenshots per language in `site/media/preview/<language>/`. The reference picker, shortcut settings and floating window use the desktop bridge with synthetic registration. Capture `preview.webp` from the regular image card with thumbnails and a note below the image. Verify that `I` only toggles the details panel. Use the actual interface language for every screen and keep personal content out of the images. Review the rendered pages with and without JavaScript.
 
 Rebuild the entry pages and all eight translations of each page with `npm run site`. The generator adds a content hash to local script and stylesheet URLs, so a refreshed page loads the matching player and layout. Rebuild the pages after editing CSS or JavaScript as well. Local tests use the same `/polka/` prefix as GitHub Pages.
 
@@ -125,14 +133,26 @@ Use the median of five results for each operation and size. Times are in millise
 
 `--preview` writes review screenshots to `tests/results/`. `--social` updates the social sharing images in `site/media/`. For new app screenshots, use Chrome or set `CHROME_CHANNEL=chromium` for the Chromium build from Playwright. Run `npm run server` and then `npm run showcase`. The script creates an isolated demo library for each language and updates the 1440 × 900 screenshots. Use screenshots of the dark interface in the README and on the website. To preview one language without changing `site/`, set `POLKA_SHOWCASE_LOCALE` to a locale such as `en` and run `node tests/showcase.mjs`. The MCP view uses an example portable executable path. Commit only demo screenshots. Run `npm run site` and `npm run test:site` again after changing the galleries.
 
-Each [Features](https://kuderr.github.io/polka/features-en.html) page shows nine localized videos. The [recorder](../tests/tours/record.mjs) captures the demo library in Chromium at 1280 × 800 and 60 frames per second. FFmpeg encodes each recording as both MP4 (H.264) and WebM (VP9). Set `FFMPEG` if it is outside your search path. After building the server, preview a recording in `tests/results/tours/` or update all eight languages for a single topic.
+Each [Features](https://kuderr.github.io/polka/features-en.html) page shows 16 localized videos, one per topic and one per illustrated example. The [recorder](../tests/tours/record.mjs) captures the demo library in Chromium at 1280 × 800 and 60 frames per second. FFmpeg encodes each recording as both MP4 (H.264) and WebM (VP9). Set `FFMPEG` if it is outside your search path. After building the server, preview a recording in `tests/results/tours/` or update all eight languages for a single topic.
 
 ```sh
 node tests/showcase.mjs --tour board
 node tests/showcase.mjs --tour board --all --site
 ```
 
-The first command defaults to Russian. Clear `POLKA_SHOWCASE_LOCALE` before using `--all`. Replace `board` with `capture`, `shelf`, `gallery`, `detail`, `focus`, `study`, `storage` or `agents` for another topic. The second command writes `site/tours/<topic>-<language>.mp4` and `site/tours/<topic>-<language>.webm`. Use lowercase language codes, including `pt-br` and `zh-cn`. Check the codec, resolution and frame rate of both files. Review the actions and captions in each language. Confirm that the frames contain only demo data and no keys. Run `npm run site`, `npm run test:docs` and `npm run test:site` after updating the recordings.
+These commands cover the nine main topics. The first command defaults to Russian. Clear `POLKA_SHOWCASE_LOCALE` before using `--all`. Replace `board` with `capture`, `shelf`, `gallery`, `detail`, `focus`, `study`, `storage` or `agents` for another topic. The second command writes `site/tours/<topic>-<language>.mp4` and `site/tours/<topic>-<language>.webm`. Use lowercase language codes, including `pt-br` and `zh-cn`. Check the codec, resolution and frame rate of both files. Review the actions and captions in each language. Confirm that the frames contain only demo data and no keys. Run `npm run site`, `npm run test:docs` and `npm run test:site` after updating the recordings.
+
+For the seven examples, use the same local-only capture pipeline with the integrated app and the fixture that produced the corresponding poster. Verify the following transitions in every language before replacing the files.
+
+- `quick` opens Quick capture over a sample document, saves a note and returns to the line being edited.
+- `browser` saves a sample lesson with the extension and then updates the same card with a screenshot of the visible content.
+- `selection` opens a board in another tab, selects three search results and reveals the placed items.
+- `preview` follows thumbnails, expands a card with `Z` and toggles details with `I` while keeping the note below the picture.
+- `passage` moves between highlighted body text and a task, then returns to the same search.
+- `reference` opens a board above the local Polka site. Scroll and switch views underneath it, open pictures and adjust the opacity.
+- `reader` scrolls a sample PDF, picks a page, zooms and resumes reading.
+
+The desktop examples use a local stage with simulated window borders, key overlays and focus transitions. The reference picker and Quick capture run against an isolated server. The extension example dispatches commands to a clean Chromium profile and supplies a screenshot of the page viewport. Check card identity and the final cover before encoding. Verify system shortcuts and window layering separately in the desktop app.
 
 The 3D folder uses custom geometry and artwork from Polka’s demo. The rendered assets are already in the repository. To edit the scene, use [scripts/site_art.py](../scripts/site_art.py) in a separate Blender 5.3 background process.
 

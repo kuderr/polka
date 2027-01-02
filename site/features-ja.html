@@ -37,11 +37,11 @@
   <meta name="theme-color" content="#f8f8f4">
   <link rel="icon" type="image/svg+xml" href="mark.svg">
   <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="articles.css?v=f891b3e0c140"><script defer src="articles.js?v=b50e632aa783"></script>
-  <link rel="stylesheet" href="style.css?v=e3cec4a6727e">
+  <link rel="stylesheet" href="articles.css?v=7ab63ba27607"><script defer src="articles.js?v=b50e632aa783"></script>
+  <link rel="stylesheet" href="style.css?v=315e61312643">
   <noscript><style>.menu,.chooser,.prompts,.copy{display:none}.prompt-text p::before{display:none}.showcase noscript{display:block;text-align:center;padding:1em}.showcase noscript a{text-decoration:underline}</style></noscript>
-  <script src="site.js?v=481da2380962" defer></script>
-  <script src="tours.js?v=b7c65815a6db" defer></script>
+  <script src="site.js?v=3cdfcb306664" defer></script>
+  <script src="tours.js?v=a0e7673cacca" defer></script>
   <script src="disclosures.js?v=d49196553ca6" defer></script>
 </head>
 <body id="top" data-entry="features.html">
@@ -59,6 +59,7 @@
         <summary class="resources-toggle"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6C9 4 6 4 2.5 4.5v14C6 18 9 18 12 20c3-2 6-2 9.5-1.5v-14C18 4 15 4 12 6Zm0 0v14"/></svg><span>詳しく見る</span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
         <div class="resource-links" role="group" aria-label="詳しく見る">
           <a href="features-ja.html" aria-current="page"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3.5h6v6H4zM14 14h6v6h-6zM13 6.5h2a2 2 0 0 1 2 2v2.5M7 12.5V15a2 2 0 0 0 2 2h2"/></svg>機能</a>
+          <a href="#shortcuts"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM6 9h.1M10 9h.1M14 9h.1M18 9h.1M6 12h.1M10 12h.1M14 12h.1M18 12h.1M8 15h8"/></svg>ショートカット</a>
           <a href="server-ja.html"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18v6H3zM3 14h18v6H3zM6 7h1M6 17h1"/></svg>サーバーで起動</a>
         </div>
       </details>
@@ -88,10 +89,10 @@
      <a class="article-return" href="ja.html"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg> Polka</a>
      <h1>Polka でできること</h1>
      <p>Unreal Engine のライティングを学ぶプロジェクトを例に、集めたレッスンやスクリーンショット、メモを整理して学習プランを作る手順を見てみましょう。</p>
-     <p class="release-label">Polka 1.4.0 のデモ <a href="https://github.com/kuderr/polka/blob/main/CHANGELOG.md">更新履歴</a></p>
+     <p class="release-label"> <a href="https://github.com/kuderr/polka/blob/main/CHANGELOG.md">更新履歴</a></p>
    </div>
    <div class="reader">
-    <nav class="contents" aria-label="Polka でできること"><a href="#capture"><span>01</span>リンクの重複を防ぐ</a>
+    <nav class="contents" aria-label="Polka でできること"><a href="#capture"><span>01</span>ライブラリに追加する</a>
 <a href="#shelf"><span>02</span>本棚のカードとメモ</a>
 <a href="#gallery"><span>03</span>ギャラリーで画像全体を表示</a>
 <a href="#detail"><span>04</span>カードのタスクとリンク</a>
@@ -99,21 +100,22 @@
 <a href="#focus"><span>06</span>1 つのアイデアに集中</a>
 <a href="#study"><span>07</span>今日の学習プラン</a>
 <a href="#storage"><span>08</span>ファイルとバックアップ</a>
-<a href="#agents"><span>09</span>エージェントを接続</a></nav>
+<a href="#agents"><span>09</span>エージェントを接続</a>
+<a href="#shortcuts"><span>10</span>ショートカット</a></nav>
     <div class="topics">
     <section id="capture" class="topic" aria-labelledby="heading-capture">
-       <div class="topic-head"><span>01</span><h2 id="heading-capture">リンクの重複を防ぐ</h2></div>
+       <div class="topic-head"><span>01</span><h2 id="heading-capture">ライブラリに追加する</h2></div>
        <p>4 件のリンクのうち 1 件は重複しています。新しいカード 3 枚のカバーは Polka のサンプルプロジェクトのものです。</p>
        <div class="topic-content">
         <div>
          <ul><li>「追加」を押して、リンクを改行かスペースで区切って貼り付けます。</li>
-<li>Polka の起動中は、どのアプリでも <code>Ctrl+Shift+Space</code> で「クイック入力」を開けます。</li>
-<li>Chrome や Edge の拡張機能を使うと、YouTube で <code>Alt+Shift+L</code> を押して、現在の再生位置へのリンクを保存できます。</li></ul>
-         <a class="article-link" href="ja.html#shortcuts">ショートカット <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
+<li>「追加 → フォルダ」を選び、ツリーでコピーするファイルとサブフォルダにチェックを入れます。内容が同じファイルは重複してコピーされません。</li>
+<li>表紙を設定していないカードには、取得できる場合に PDF の最初のページや動画の一場面が表示されます。</li></ul>
+         <a class="article-link" href="#shortcuts">ショートカット <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
         </div>
         <div class="topic-media"><div class="tour" data-video="tours/capture-ja">
-    <a class="zoom shot-cards" href="media/ja/cards.png" aria-label="拡大 · リンクの重複を防ぐ">
-   <img width="1440" height="900" src="media/ja/cards.png" alt="リンクの重複を防ぐ" loading="lazy">
+    <a class="zoom shot-cards" href="media/ja/cards.png" aria-label="拡大 · ライブラリに追加する">
+   <img width="1440" height="900" src="media/ja/cards.png" alt="ライブラリに追加する" loading="lazy">
    <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
  </a>
     <div class="tour-buttons" hidden>
@@ -123,15 +125,54 @@
     <noscript><a href="tours/capture-ja.mp4">再生 · MP4</a></noscript>
  </div></div>
        </div>
+       <section class="topic-content topic-example" id="quick" aria-labelledby="heading-quick">
+    <div>
+      <h3 id="heading-quick">どのアプリからでもメモを残す</h3>
+      <ul><li>Polka の起動中は、どのアプリでも <code><span class="ctrl">Ctrl</span>+Shift+Space</code> で「クイック入力」を開けます。</li>
+<li>思いついたことを書いて <code><span class="ctrl">Ctrl</span>+Enter</code> を押すと、メモが受信箱に保存され、元の文章に戻れます。</li></ul>
+
+    </div>
+    <div class="topic-media"><div class="tour" data-video="tours/quick-ja">
+    <a class="zoom shot-quick" href="media/preview/ja/quick.webp" aria-label="拡大 · 森の光についての文章の上に表示されたクイック入力">
+   <img width="1440" height="900" src="media/preview/ja/quick.webp" alt="森の光についての文章の上に表示されたクイック入力" loading="lazy">
+   <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
+ </a>
+    <div class="tour-buttons" hidden>
+      <button type="button" class="tour-toggle" aria-pressed="false" aria-label="再生" data-play="再生" data-pause="一時停止"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
+      <button type="button" class="tour-replay" aria-label="もう一度見る"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
+    </div>
+    <noscript><a href="tours/quick-ja.mp4">再生 · MP4</a></noscript>
+ </div></div>
+  </section>
+       <section class="topic-content topic-example" id="browser" aria-labelledby="heading-browser">
+    <div>
+      <h3 id="heading-browser">ブラウザでページと画面を保存</h3>
+      <ul><li>Chrome または Edge に Polka 拡張機能を入れ、<code><span class="alt">Alt</span>+Shift+H</code> を押すとページを保存できます。</li>
+<li>同じページで気になる場面を見つけたら、<code><span class="alt">Alt</span>+Shift+K</code> でそのカードにスクリーンショットを追加できます。</li>
+<li>Chrome や Edge の拡張機能を使うと、YouTube で <code><span class="alt">Alt</span>+Shift+L</code> を押して、現在の再生位置へのリンクを保存できます。</li></ul>
+
+    </div>
+    <div class="topic-media"><div class="tour" data-video="tours/browser-ja">
+    <a class="zoom shot-browser" href="media/preview/ja/browser.webp" aria-label="拡大 · Polka 拡張機能を使ってブラウザで霧と光のレッスンを開いた画面">
+   <img width="1440" height="900" src="media/preview/ja/browser.webp" alt="Polka 拡張機能を使ってブラウザで霧と光のレッスンを開いた画面" loading="lazy">
+   <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
+ </a>
+    <div class="tour-buttons" hidden>
+      <button type="button" class="tour-toggle" aria-pressed="false" aria-label="再生" data-play="再生" data-pause="一時停止"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
+      <button type="button" class="tour-replay" aria-label="もう一度見る"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
+    </div>
+    <noscript><a href="tours/browser-ja.mp4">再生 · MP4</a></noscript>
+ </div></div>
+  </section>
      </section>
 <section id="shelf" class="topic" aria-labelledby="heading-shelf">
        <div class="topic-head"><span>02</span><h2 id="heading-shelf">本棚のカードとメモ</h2></div>
        <p>カード 3 枚を「参考資料」に移し、2 種類の照明を比較するメモを追加します。</p>
        <div class="topic-content">
         <div>
-         <ul><li>Ctrl キーを押しながらカードを選択し、サイドバーのフォルダにドラッグします。</li>
+         <ul><li><code><span class="ctrl">Ctrl</span></code> キーを押しながらカードを選択し、サイドバーのフォルダにドラッグします。</li>
 <li>フォルダ内で「追加」を押してタスクを書き込み、保存したカードを本棚から開きます。</li>
-<li><code>Ctrl+K</code> でライブラリ全体を検索でき、キーの組み合わせは「設定」で変更できます。</li></ul>
+<li><code><span class="ctrl">Ctrl</span>+K</code> でライブラリ全体を検索でき、キーの組み合わせは「設定」で変更できます。</li></ul>
 
         </div>
         <div class="topic-media"><div class="tour" data-video="tours/shelf-ja">
@@ -146,6 +187,26 @@
     <noscript><a href="tours/shelf-ja.mp4">再生 · MP4</a></noscript>
  </div></div>
        </div>
+       <section class="topic-content topic-example" id="selection" aria-labelledby="heading-selection">
+    <div>
+      <h3 id="heading-selection">検索結果からボードへ</h3>
+      <ul><li>検索範囲をフォルダ内、サブフォルダを含む範囲、ライブラリ全体から選びます。フォルダ、タグ、種類、日付を指定してコレクションを保存すると、条件に合う新しい資料が自動で加わります。</li>
+<li>メイン画面ではフォルダとボードを別々のタブで開けます。フォルダに戻っても検索条件と選択範囲が残ります。</li>
+<li>棚でスペースキーを押してカードを選び、「ボードに追加」を押します。追加済みのカードはスキップされます。</li></ul>
+
+    </div>
+    <div class="topic-media"><div class="tour" data-video="tours/selection-ja">
+    <a class="zoom shot-selection" href="media/preview/ja/selection.webp" aria-label="拡大 · 2 つのタブとボードに追加するために選択した 3 枚のカード">
+   <img width="1440" height="900" src="media/preview/ja/selection.webp" alt="2 つのタブとボードに追加するために選択した 3 枚のカード" loading="lazy">
+   <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
+ </a>
+    <div class="tour-buttons" hidden>
+      <button type="button" class="tour-toggle" aria-pressed="false" aria-label="再生" data-play="再生" data-pause="一時停止"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
+      <button type="button" class="tour-replay" aria-label="もう一度見る"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
+    </div>
+    <noscript><a href="tours/selection-ja.mp4">再生 · MP4</a></noscript>
+ </div></div>
+  </section>
      </section>
 <section id="gallery" class="topic" aria-labelledby="heading-gallery">
        <div class="topic-head"><span>03</span><h2 id="heading-gallery">ギャラリーで画像全体を表示</h2></div>
@@ -169,6 +230,26 @@
     <noscript><a href="tours/gallery-ja.mp4">再生 · MP4</a></noscript>
  </div></div>
        </div>
+       <section class="topic-content topic-example" id="card" aria-labelledby="heading-card">
+    <div>
+      <h3 id="heading-card">カードを見比べる</h3>
+      <ul><li>カードをクリックするか <code>Enter</code> で開きます。矢印キーで前後の資料に移動でき、下部のサムネイルからも選べます。写真をクリックすると拡大します。<code>Z</code> で全画面表示に切り替えます。<code>Esc</code> で元の表示に戻り、もう一度押すとカードが閉じます。</li>
+<li>どちらの表示でも <code>I</code> で詳細パネルの表示と非表示を切り替えられます。メモは写真の下に残ります。Polka はこの端末に表示設定を保存します。</li>
+<li>カードのメニューから「今日の予定」をすぐに選べます。コピー、書き出し、ファイル共有はひとつにまとめました。</li></ul>
+
+    </div>
+    <div class="topic-media"><div class="tour" data-video="tours/preview-ja">
+    <a class="zoom shot-preview" href="media/preview/ja/preview.webp" aria-label="拡大 · 写真とサムネイルのあるカード">
+   <img width="1440" height="900" src="media/preview/ja/preview.webp" alt="写真とサムネイルのあるカード" loading="lazy">
+   <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
+ </a>
+    <div class="tour-buttons" hidden>
+      <button type="button" class="tour-toggle" aria-pressed="false" aria-label="再生" data-play="再生" data-pause="一時停止"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
+      <button type="button" class="tour-replay" aria-label="もう一度見る"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
+    </div>
+    <noscript><a href="tours/preview-ja.mp4">再生 · MP4</a></noscript>
+ </div></div>
+  </section>
      </section>
 <section id="detail" class="topic" aria-labelledby="heading-detail">
        <div class="topic-head"><span>04</span><h2 id="heading-detail">カードのタスクとリンク</h2></div>
@@ -192,6 +273,25 @@
     <noscript><a href="tours/detail-ja.mp4">再生 · MP4</a></noscript>
  </div></div>
        </div>
+       <section class="topic-content topic-example" id="passage" aria-labelledby="heading-passage">
+    <div>
+      <h3 id="heading-passage">該当する箇所を開く</h3>
+      <ul><li>検索結果からメモを開きます。一致箇所のバーで <code>Enter</code> を押すと次へ、<code>Shift+Enter</code> で前へ移動します。<code>Esc</code> で検索結果に戻ります。</li>
+<li>macOS 13 以降では、端末内の文字認識を有効にして PNG と JPEG のスクリーンショット内の英語とロシア語を検索できます。</li></ul>
+
+    </div>
+    <div class="topic-media"><div class="tour" data-video="tours/passage-ja">
+    <a class="zoom shot-passage" href="media/preview/ja/passage.webp" aria-label="拡大 · 奥行きについてのメモで Lumen に一致した箇所">
+   <img width="1440" height="900" src="media/preview/ja/passage.webp" alt="奥行きについてのメモで Lumen に一致した箇所" loading="lazy">
+   <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
+ </a>
+    <div class="tour-buttons" hidden>
+      <button type="button" class="tour-toggle" aria-pressed="false" aria-label="再生" data-play="再生" data-pause="一時停止"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
+      <button type="button" class="tour-replay" aria-label="もう一度見る"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
+    </div>
+    <noscript><a href="tours/passage-ja.mp4">再生 · MP4</a></noscript>
+ </div></div>
+  </section>
      </section>
 <section id="board" class="topic" aria-labelledby="heading-board">
        <div class="topic-head"><span>05</span><h2 id="heading-board">ボードでつなげる</h2></div>
@@ -200,7 +300,8 @@
         <div>
          <ul><li>本棚でカードを選び、「ボードに追加」を押します。</li>
 <li>N キーで付箋を追加し、その端にある点から別のブロックまでドラッグして線を引きます。</li>
-<li>Polka はボードを自動保存します。画像として保存するには「PNG で保存」を選びます。</li></ul>
+<li>Polka はボードを自動保存します。画像として保存するには「PNG で保存」を選びます。</li>
+<li>空白部分からドラッグして、選択するブロックを枠で囲みます。キャンバスを移動するには、スペースキーを押しながらドラッグするか、マウスの中央ボタンでドラッグします。</li></ul>
 
         </div>
         <div class="topic-media"><div class="tour" data-video="tours/board-ja">
@@ -215,6 +316,27 @@
     <noscript><a href="tours/board-ja.mp4">再生 · MP4</a></noscript>
  </div></div>
        </div>
+       <section class="topic-content topic-example" id="reference" aria-labelledby="heading-reference">
+    <div>
+      <h3 id="heading-reference">ボードを手元に置く</h3>
+      <ul><li><code><span class="alt">Alt</span>+Shift+R</code> で他のアプリの手前にある参照ウィンドウの表示を切り替えます。ボードやカードを選び、不透明度を調整できます。</li>
+<li>「ボードのロックを解除」を選ぶと、カードを移動したり、パソコンから写真をドラッグして追加したりできます。変更はボードに保存されます。</li>
+<li>キーが使用中なら Polka メニューからウィンドウを開き、設定でキーを変更してください。ウィンドウ内では <code><span class="ctrl">Ctrl</span>+K</code> で検索できます。</li></ul>
+      <a class="article-link" data-screen href="media/preview/ja/picker.webp">ボードや資料を選ぶ <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></a>
+<a class="article-link" data-screen href="media/preview/ja/settings.webp">ショートカットの設定 <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></a>
+    </div>
+    <div class="topic-media"><div class="tour" data-video="tours/reference-ja">
+    <a class="zoom shot-reference" href="media/preview/ja/reference.webp" aria-label="拡大 · ブラウザで開いた Polka のサイトの手前にある、画像 3 枚とメモを載せたボード">
+   <img width="1440" height="900" src="media/preview/ja/reference.webp" alt="ブラウザで開いた Polka のサイトの手前にある、画像 3 枚とメモを載せたボード" loading="lazy">
+   <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
+ </a>
+    <div class="tour-buttons" hidden>
+      <button type="button" class="tour-toggle" aria-pressed="false" aria-label="再生" data-play="再生" data-pause="一時停止"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
+      <button type="button" class="tour-replay" aria-label="もう一度見る"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
+    </div>
+    <noscript><a href="tours/reference-ja.mp4">再生 · MP4</a></noscript>
+ </div></div>
+  </section>
      </section>
 <section id="focus" class="topic" aria-labelledby="heading-focus">
        <div class="topic-head"><span>06</span><h2 id="heading-focus">1 つのアイデアに集中</h2></div>
@@ -223,7 +345,7 @@
         <div>
          <ul><li>付箋を選んで「フォーカス」を押し、「直接つながっている項目」で「ほかを非表示」を選びます。</li>
 <li>「つながっているすべての項目」を選ぶと、その先のつながりもたどれます。</li>
-<li>Esc キーで、ブロックの配置を保ったまま元の表示に戻れます。</li></ul>
+<li><code>Esc</code> キーで、ブロックの配置を保ったまま元の表示に戻れます。</li></ul>
 
         </div>
         <div class="topic-media"><div class="tour" data-video="tours/focus-ja">
@@ -261,6 +383,27 @@
     <noscript><a href="tours/study-ja.mp4">再生 · MP4</a></noscript>
  </div></div>
        </div>
+       <section class="topic-content topic-example" id="reader" aria-labelledby="heading-reader">
+    <div>
+      <h3 id="heading-reader">続きから読む</h3>
+      <ul><li>PDF や PPTX では左のサムネイルを選ぶか、下部にページ番号やスライド番号を入力して移動できます。</li>
+<li>Polka は読んでいた位置と拡大率を記憶します。音声や動画は再生を押すと前回の続きから始まります。</li>
+<li>「読む」を押すと、CSV や TSV の行を検索したり、JSON のツリーを展開したり、書式付きの Markdown を読んだりできます。</li>
+<li>DOCX、XLSX、PPTX はレイアウトを簡略化して表示します。数式の再計算は行いません。</li></ul>
+
+    </div>
+    <div class="topic-media"><div class="tour" data-video="tours/reader-ja">
+    <a class="zoom shot-reader" href="media/preview/ja/reader.webp" aria-label="拡大 · 左側にサムネイルが並び現在のページが強調された PDF">
+   <img width="1440" height="900" src="media/preview/ja/reader.webp" alt="左側にサムネイルが並び現在のページが強調された PDF" loading="lazy">
+   <span class="expand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></span>
+ </a>
+    <div class="tour-buttons" hidden>
+      <button type="button" class="tour-toggle" aria-pressed="false" aria-label="再生" data-play="再生" data-pause="一時停止"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
+      <button type="button" class="tour-replay" aria-label="もう一度見る"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7.3M3 4v7h7"/></svg></button>
+    </div>
+    <noscript><a href="tours/reader-ja.mp4">再生 · MP4</a></noscript>
+ </div></div>
+  </section>
      </section>
 <section id="storage" class="topic" aria-labelledby="heading-storage">
        <div class="topic-head"><span>08</span><h2 id="heading-storage">ファイルとバックアップ</h2></div>
@@ -308,6 +451,47 @@
  </div></div>
        </div>
      </section>
+    <section class="topic key-guide" id="shortcuts" aria-labelledby="heading-shortcuts">
+    <div class="topic-head"><span>10</span><h2 id="heading-shortcuts">ショートカット</h2></div>
+    <noscript><p>macOS · Ctrl → ⌘ · Alt → ⌥ · Shift → ⇧</p></noscript>
+    <div class="key-columns">
+      <div>
+        <section aria-labelledby="edit-keys">
+          <h3 id="edit-keys">保存と編集</h3>
+          <dl><div id="keys-capture"><dt>どのアプリからでもクイック入力</dt><dd aria-label="Ctrl Shift Space"><kbd class="ctrl">Ctrl</kbd><kbd class="shift">Shift</kbd><kbd>Space</kbd></dd></div>
+<div id="keys-paste"><dt>複数のリンクをまとめて貼り付け</dt><dd aria-label="Ctrl V"><kbd class="ctrl">Ctrl</kbd><kbd>V</kbd></dd></div>
+<div id="keys-copy"><dt>選択項目を Markdown でコピー</dt><dd aria-label="Shift M"><kbd class="shift">Shift</kbd><kbd>M</kbd></dd></div>
+<div id="keys-save"><dt>カードの変更を保存</dt><dd aria-label="Ctrl Enter"><kbd class="ctrl">Ctrl</kbd><kbd>Enter</kbd></dd></div></dl>
+        </section>
+        <section aria-labelledby="browse-keys">
+          <h3 id="browse-keys">検索と表示</h3>
+          <dl><div id="keys-search"><dt>ライブラリを検索</dt><dd aria-label="Ctrl K"><kbd class="ctrl">Ctrl</kbd><kbd>K</kbd></dd></div>
+<div id="keys-sidebar"><dt>プロジェクトツリーを表示・非表示</dt><dd aria-label="Ctrl B"><kbd class="ctrl">Ctrl</kbd><kbd>B</kbd></dd></div>
+<div id="keys-images"><dt>カードの詳細を表示・非表示</dt><dd aria-label="I"><kbd>I</kbd></dd></div>
+<div id="keys-fullscreen"><dt>カードを全画面で表示</dt><dd aria-label="Z"><kbd>Z</kbd></dd></div>
+<div id="keys-reference"><dt>参照ウィンドウを表示・非表示</dt><dd aria-label="Alt Shift R"><kbd class="alt">Alt</kbd><kbd class="shift">Shift</kbd><kbd>R</kbd></dd></div></dl>
+        </section>
+      </div>
+      <div>
+        <section id="browser-keys" aria-labelledby="extension-keys">
+          <h3 id="extension-keys">Chrome と Edge の拡張機能</h3>
+          <dl><div id="keys-page"><dt>ページまたは選択したタブを保存</dt><dd aria-label="Alt Shift H"><kbd class="alt">Alt</kbd><kbd class="shift">Shift</kbd><kbd>H</kbd></dd></div>
+<div id="keys-tags"><dt>タブにタグを付けて保存</dt><dd aria-label="Alt Shift J"><kbd class="alt">Alt</kbd><kbd class="shift">Shift</kbd><kbd>J</kbd></dd></div>
+<div id="keys-screenshot"><dt>スクリーンショット付きでページを保存</dt><dd aria-label="Alt Shift K"><kbd class="alt">Alt</kbd><kbd class="shift">Shift</kbd><kbd>K</kbd></dd></div>
+<div id="keys-video"><dt>再生位置を含めて動画を保存</dt><dd aria-label="Alt Shift L"><kbd class="alt">Alt</kbd><kbd class="shift">Shift</kbd><kbd>L</kbd></dd></div></dl>
+        </section>
+        <section aria-labelledby="desktop-keys">
+          <h3 id="desktop-keys">デスクトップ版のタブと表示</h3>
+          <dl><div id="keys-tabs"><dt>タブを開く</dt><dd aria-label="Ctrl T"><kbd class="ctrl">Ctrl</kbd><kbd>T</kbd></dd></div>
+<div id="keys-tabNumber"><dt>番号でタブを選択</dt><dd aria-label="Ctrl 1–8"><kbd class="ctrl">Ctrl</kbd><kbd>1–8</kbd></dd></div>
+<div id="keys-lastTab"><dt>最後のタブに移動</dt><dd aria-label="Ctrl 9"><kbd class="ctrl">Ctrl</kbd><kbd>9</kbd></dd></div>
+<div id="keys-closeTab"><dt>タブを閉じる</dt><dd aria-label="Ctrl W"><kbd class="ctrl">Ctrl</kbd><kbd>W</kbd></dd></div>
+<div id="keys-reopenTab"><dt>閉じたタブを再度開く</dt><dd aria-label="Ctrl Shift T"><kbd class="ctrl">Ctrl</kbd><kbd class="shift">Shift</kbd><kbd>T</kbd></dd></div>
+<div id="keys-view"><dt>本棚・ギャラリー・リスト・ボードを切り替え</dt><dd aria-label="Alt 1–4"><kbd class="alt">Alt</kbd><kbd>1–4</kbd></dd></div></dl>
+        </section>
+      </div>
+    </div>
+  </section>
     <div class="article-end"><a class="primary" href="ja.html#downloads"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-4"/></svg>Polka をダウンロード</a><a href="#top" class="article-link">ページの先頭へ ↑</a></div>
     </div>
    </div>

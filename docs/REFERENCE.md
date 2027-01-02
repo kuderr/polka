@@ -15,9 +15,25 @@ Click a card on the board or use **Browse** to open the first available card. Th
 
 Click an image to inspect it at 100% and again to fit it. The fitted image stays visible while the original loads. Click again or press `Space` on the focused image to cancel the zoom.
 
+Click a supported file’s preview or custom cover to open it in the reference window. You can also focus the cover and press `Enter`. Audio and video start paused. In a PDF or slide deck, the arrow keys change pages or slides. Markdown links appear as selectable text.
+
+Press `Esc` or choose **Back to card** to return to the same material. Hiding the window closes the file. Reading here leaves the main window’s reading history and the saved board unchanged.
+
 With the window focused, `Esc` backs out one level at a time. It cancels the search, returns from a card to its board, then hides the window. Closing the window also hides it. Changing folders in the main window leaves it alone.
 
-The overview fits the saved positions, drawings, labels and connections into the window. It loads up to 24 distinct stored covers and uses text for the remaining cards. You can still open those cards. Looking at the board never saves a scene or changes a progress mark. The window requests no external link previews.
+Boards start locked. Pan by scrolling, dragging the background, using the middle mouse button or holding `Space` while dragging. Use `Ctrl` and the wheel or pinch to zoom at the pointer. Choose **Fit board** to see everything again. The board shortcuts for zoom and fit work here too. These controls affect only this window.
+
+The overview shows the saved positions, drawings, labels and connections. It shows up to 24 distinct covers, giving newly placed images and saved covers priority. For the remaining slots, Polka loads file previews in groups of four with a shared 32 MiB budget for uncached files per draw. Other cards have text previews and can still be opened. Looking at the board never saves a scene or changes a progress mark. The window requests no external link previews.
+
+## Arrange a board in the reference window
+
+Choose **Unlock board** to drag a card to a new position. Press `Esc` during a drag to cancel. Release it to save one move to the open board. Changes appear in the main window as the library updates. Lock the board again for viewing. Hiding the panel or choosing a different reference locks it automatically.
+
+- Use **Add from shelf** to search the library and choose an existing card.
+- Use **Add image** or drop image files onto the board. Paste an image with `⌘V` or `Ctrl+V` while the panel has focus. Polka accepts PNG, JPEG, WebP, GIF and BMP files. A link or HTML fragment alone does not supply an image.
+- Use **Undo** or the board undo and redo shortcuts. A batch counts as one placement. Undo removes just that placement and keeps imported files in the library.
+
+Polka uploads new images to the board’s folder first, using Inbox for boards without a folder. A duplicate uses the existing shelf card. If placement fails after an upload, use **Add from shelf** to place the saved image. Each save checks the library generation and board version. If another window changes the board, inspect the current layout before trying again. Stale undo entries are discarded. Resolve any pending board draft in the main window first.
 
 ## Set a system shortcut
 
@@ -35,6 +51,8 @@ A pinned reference can stay above a full-screen editor on another Space. The pic
 
 ## Data and agent access
 
-The panel is a read-only view over the active desktop library connection. It uses the same library credentials as Polka. Its client requests the catalog, change notices, saved board, matching text, card body and media only. Hiding discards loaded content. Polka remembers the selected IDs and library generation in memory and checks them again on reveal. Losing access, switching libraries or removing the target clears that reference. A temporary connection failure allows retry.
+The panel uses the active desktop library credentials. Its viewing client requests only the catalog, change notices, saved board, matching text, card body, media and local Office previews. An unlocked board action uses a separate client scoped to the current board for image upload, placement and scene updates. The panel only receives pasted files from an explicit paste event. It has no clipboard reader. Hiding discards loaded content. Polka remembers the selected IDs and library generation in memory and checks them again on reveal. Losing access, switching libraries or removing the target clears that reference. A temporary connection failure allows retry.
 
 An authorized [MCP client](MCP.md#tool-reference) with **read** access can find the same references using `library_overview` and `search_materials`. Use `read_material` for one card and `read_board` with `full: true` for saved positions and order. Follow the returned continuation for larger scenes. [Render a bounded board image](MCP.md#check-a-board-visually) with `render_board` for a visual check. These tools inspect saved content. The panel, global shortcuts, focus, window placement, screen contents and arbitrary filesystem paths stay outside MCP.
+
+With **read_write**, use [`patch_board`](MCP.md#patch-a-board) with `move_node` or `add_node` at the version from `read_board`. Preview the change first. For an authorized undo, move the block back or remove only the newly added blocks at the resulting version. An image must already be in the library. Selecting files and pasting from another app remain user actions on the device.

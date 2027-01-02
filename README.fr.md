@@ -28,7 +28,7 @@
 <img src="site/media/fr/board.png" alt="Tableau sur l’éclairage dans Unreal Engine avec les sources d’origine, des notes et des exercices.">
 
 <p align="center">
-  <a href="https://kuderr.github.io/polka/features-fr.html"><b>Fonctions</b></a> · 9 vidéos à 60 images/s avec l’interface en français<br>
+  <a href="https://kuderr.github.io/polka/features-fr.html"><b>Fonctions</b></a> · Vidéos avec l’interface en français<br>
   <a href="https://kuderr.github.io/polka/server-fr.html"><b>Lancer sur un serveur</b></a> · Linux, systemd et tunnel SSH
 </p>
 
@@ -40,6 +40,8 @@ L’application, l’extension de navigateur et le [site web](https://kuderr.git
 2. Collez plusieurs liens à la fois. Polka repère les doublons et récupère en arrière-plan les titres et les aperçus disponibles.
 3. Sélectionnez des fiches et cliquez sur **Au tableau**. Appuyez sur `N` pour ajouter un pense-bête, sur `C` pour relier deux blocs et sur `Shift+1` pour afficher tout le tableau.
 4. Revenez à l’étagère et faites glisser une fiche sur **Aujourd’hui** dans le volet des projets. À la prochaine ouverture de la liste, vous reprendrez à la première étape encore à faire.
+
+Pour copier un dossier de cours, choisissez [**Ajouter → Dossier**](docs/FOLDER_IMPORT.md). Cochez les fichiers dans l’arborescence et vérifiez la sélection dans **Carte**. Ouvrez **Fichiers ignorés** pour voir les doublons et les autres motifs d’exclusion.
 
 Faites un clic droit sur un dossier, une sélection de fiches, une étape ou un élément du tableau pour voir les actions disponibles. Vous pouvez aussi atteindre l’élément au clavier et appuyer sur `Shift+F10`. Un clic droit dans un espace vide permet de coller un lien sur l’étagère ou de placer un pense-bête sur le tableau.
 
@@ -73,9 +75,12 @@ Dans l’application de bureau, choisissez **Réglages → Bibliothèque → Ouv
 
 Choisissez pour chaque dossier si les ressources des sous-dossiers doivent apparaître. La **Galerie** affiche les images sans les recadrer. Prévisualisez vos notes Markdown avec leurs tâches et leurs liens. Sélectionnez une fiche sur le tableau et choisissez **Mode concentration → Tous les éléments reliés** pour voir toute la chaîne. Suivez votre progression sur le tableau ou dans une liste d’étude.
 
+- Cliquez sur **+** à côté de [**Collections dynamiques**](docs/GUIDE.md#smart-collections) dans la barre latérale. Filtrez par dossier, étiquette, type ou date. Les nouvelles ressources correspondantes apparaissent automatiquement.
+- Cliquez sur l’[aperçu du document](docs/PREVIEW.md#document-thumbnails) dans la fiche pour ouvrir le lecteur. Appuyez sur `Z` pour passer en plein écran. Dans la fiche, `I` affiche ou masque le panneau d’informations.
 - Dans le menu d’une fiche, choisissez **Utilisé dans** pour accéder à son dossier, à une étape du plan ou à son emplacement sur un tableau.
 - Dans le menu d’un dossier ou d’une liste, choisissez **Copier au format Markdown** pour copier les titres et les liens. Les listes d’étude conservent leurs cases à cocher et leur état. Pour les notes et les fichiers, seul le titre est copié. Appuyez sur `Shift+M` pour copier les fiches sélectionnées.
 - Lorsque Polka est en cours d’exécution, `Ctrl+Shift+Space` ouvre la **Saisie rapide** depuis n’importe quelle application. Lancez une session de collecte de cinq minutes pour récupérer plusieurs liens depuis le presse-papiers, puis vérifiez-les avant de les enregistrer.
+- Choisissez [**Fenêtre de référence**](docs/REFERENCE.md) dans le menu de l’application de bureau pour garder le tableau au premier plan. Si le raccourci est disponible, affichez ou masquez la fenêtre avec `⌥⇧R` sur Mac ou `Alt+Shift+R` sous Windows et Linux. Choisissez **Déverrouiller le tableau** pour déplacer les fiches et y déposer des images.
 - Ouvrez la **Recherche** avec `Ctrl+K`. `Ctrl+B` affiche ou masque le volet latéral. Dans l’application de bureau, utilisez les raccourcis de `Ctrl+1` à `Ctrl+8` pour sélectionner un onglet par sa position et `Ctrl+9` pour rejoindre le dernier. Appuyez sur `Alt+1` pour ouvrir l’étagère, `Alt+2` pour la galerie, `Alt+3` pour la liste et `Alt+4` pour le tableau. Sous macOS, `⌘` remplace `Ctrl` et `⌥` remplace `Alt`. Personnalisez les raccourcis des vues dans **Réglages → Raccourcis clavier**.
 - Dans **Réglages → Général → Thème**, choisissez **Clair** ou **Sombre**. Avec **Système**, Polka suit les réglages de votre appareil.
 
@@ -98,7 +103,7 @@ Une fois la connexion établie, essayez de demander un plan d’étude à votre 
 
 > Trouve dans ma bibliothèque trois sources sur l’éclairage dans Unreal Engine. Propose un exercice pratique pour chaque source. Montre-moi le plan avant de l’enregistrer.
 
-Par défaut, les agents peuvent lire et ajouter des éléments. MCP ne permet pas de les supprimer. Les clients compatibles proposent les prompts `today`, `sources`, `study` et `board`. Consultez [l’écran de connexion](site/media/fr/preferences.png) ou les [exemples pour Codex, Claude Code, Cursor et d’autres clients](docs/MCP.md).
+Par défaut, les agents peuvent lire et ajouter des éléments. Seul le niveau **Accès complet** permet de déplacer des fiches dans la corbeille. MCP ne permet pas de la vider. Les clients compatibles proposent les prompts `today`, `sources`, `study` et `board`. Consultez [l’écran de connexion](site/media/fr/preferences.png) ou les [exemples pour Codex, Claude Code, Cursor et d’autres clients](docs/MCP.md).
 
 ### Serveur MCP autonome (facultatif)
 

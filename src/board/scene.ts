@@ -174,7 +174,8 @@ export function makeCards(
   scene: Scene,
   ids: number[],
   point: Point,
-  sizes?: ReadonlyMap<number, { w: number; h: number }>
+  sizes?: ReadonlyMap<number, { w: number; h: number }>,
+  layout: 'right' | 'nearby' = 'right'
 ): Block[] {
   const existing = new Set(scene.nodes.filter((n) => n.kind === 'card').map((n) => n.item))
   const missing = [...new Set(ids)].filter((id) => !existing.has(id))
@@ -199,21 +200,37 @@ export function makeCards(
     })
     return { centers, end }
   }
-  const x = axis(widths, 100),
-    y = axis(heights, 77)
+  const nearby = layout === 'nearby'
+  const x = axis(widths, nearby ? 24 : 100),
+    y = axis(heights, nearby ? 24 : 77)
   const pack = { x: point.x - x.end / 2, y: point.y - y.end / 2, w: x.end, h: y.end }
-  // Find the nearest free area to the right of the visible centre.
+  const hits = (p: Point, n: Block) =>
+    (nearby || n.kind !== 'ink') &&
+    p.x + pack.w > n.x - 20 &&
+    p.x < n.x + n.w + 20 &&
+    p.y + pack.h > n.y - 20 &&
+    p.y < n.y + n.h + 20
+  // In a small window a long row quickly shrinks to a strip. Keep an
+  // unobstructed drop exact, otherwise try nearby aligned rows and columns.
+  if (nearby && scene.nodes.some((n) => hits(pack, n))) {
+    const distance = (p: Point) => (p.x - pack.x) ** 2 + (p.y - pack.y) ** 2
+    const candidates = scene.nodes.flatMap((n) => [
+      { x: n.x, y: n.y + n.h + 24 },
+      { x: n.x + n.w + 24, y: n.y },
+      { x: n.x, y: n.y - pack.h - 24 },
+      { x: n.x - pack.w - 24, y: n.y },
+    ])
+    const free = candidates
+      .sort((a, b) => distance(a) - distance(b))
+      .slice(0, 64)
+      .find((p) => Math.abs(p.x) < 1e6 && Math.abs(p.y) < 1e6 && !scene.nodes.some((n) => hits(p, n)))
+    if (free) Object.assign(pack, free)
+  }
+  // Also the fallback for a densely occupied neighborhood.
   for (let turn = 0; turn < scene.nodes.length + 1; turn++) {
-    const hits = scene.nodes.filter(
-      (n) =>
-        n.kind !== 'ink' &&
-        pack.x + pack.w > n.x - 20 &&
-        pack.x < n.x + n.w + 20 &&
-        pack.y + pack.h > n.y - 20 &&
-        pack.y < n.y + n.h + 20
-    )
-    if (!hits.length) break
-    pack.x = Math.max(...hits.map((n) => n.x + n.w)) + 100
+    const occupied = scene.nodes.filter((n) => hits(pack, n))
+    if (!occupied.length) break
+    pack.x = Math.max(...occupied.map((n) => n.x + n.w)) + 100
   }
   return cells.map(({ item, w, h, col, row }) => ({
     id: uid(),

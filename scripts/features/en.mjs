@@ -3,12 +3,12 @@ export default {
   lead: 'Follow a project on lighting in Unreal Engine as a collection of lessons, screenshots and notes becomes a study plan.',
   subjects: {
     capture: [
-      'Skip duplicate links',
+      'Adding to your library',
       'One of the four links is a duplicate. The three new cards use covers from Polka’s sample project.',
       [
         'Click Add and paste the links on separate lines or with spaces between them.',
-        'While Polka is running, press Ctrl+Shift+Space in any app to open Quick capture.',
-        'With the Chrome or Edge extension, press Alt+Shift+L on YouTube to save a link to the current second.',
+        'Choose Add → Folder. In the folder tree, check the files and subfolders to copy. Polka skips files with identical contents.',
+        'If a card has no cover, Polka shows the first page of a PDF or a frame from a video when available.',
       ],
     ],
     shelf: [
@@ -45,6 +45,7 @@ export default {
         'Select cards on the shelf and click Add to board.',
         'Press N for a sticky note and drag from a dot on its edge to another block.',
         'Polka saves edits automatically, and you can choose Save as PNG to share a picture of the board.',
+        'Drag from an empty spot to select blocks with a box. To pan, hold Space and drag or drag with the middle mouse button.',
       ],
     ],
     focus: [
@@ -81,6 +82,74 @@ export default {
         'The client starts Polka locally with --mcp and communicates with it over stdio.',
         'Polka fills in the path to the app, so you don’t need an HTTP URL or a database path.',
         'Send the prompt to an agent you trust, as it may share text from your library with its model provider.',
+      ],
+    ],
+  },
+  screens: {
+    settings: 'Shortcut settings',
+    picker: 'Pick a board or item',
+  },
+  examples: {
+    quick: [
+      'A note from any app',
+      'Quick capture over an article about forest lighting',
+      [
+        'While Polka is running, press Ctrl+Shift+Space in any app to open Quick capture.',
+        'Type an idea and press Ctrl+Enter. Polka saves the note to your Inbox and returns you to your document.',
+      ],
+    ],
+    browser: [
+      'A page and a screenshot from your browser',
+      'A lesson on light in fog open in a browser with the Polka extension',
+      [
+        'With the Polka extension in Chrome or Edge, press Alt+Shift+H to save the page.',
+        'Found a frame you like on the same page? Alt+Shift+K adds a screenshot to the existing card.',
+        'With the Chrome or Edge extension, press Alt+Shift+L on YouTube to save a link to the current second.',
+      ],
+    ],
+    reference: [
+      'Keep your board in sight',
+      'A board with three pictures and a note floating over the Polka website',
+      [
+        'Press Alt+Shift+R to show or hide a window above other apps. Choose a board or card and adjust the opacity.',
+        'Choose Unlock board to move cards or drag in photos from your computer. Polka saves the changes to the board.',
+        'If the shortcut is taken, open the window from the Polka menu and change the shortcut in Settings. Press Ctrl+K to search in the window.',
+      ],
+    ],
+    selection: [
+      'From search to board',
+      'Two tabs and three selected cards ready to add to a board',
+      [
+        'Search one folder, include its subfolders or search the whole library. Save a collection by folder, tags, type and date. New matches appear automatically.',
+        'In the main window, open a folder and a board in adjacent tabs. Switch back to the folder to pick up the same search and selection.',
+        'On the shelf, press Space to select cards and choose Add to board. Polka skips cards already on the board.',
+      ],
+    ],
+    preview: [
+      'Browse nearby cards',
+      'Photo card with thumbnails',
+      [
+        'Click a card or press Enter to open it. Browse with the arrow keys or the thumbnails below. Click the photo to zoom in. Press Z for full screen. Press Esc to leave full screen and again to close the card.',
+        'In either view, press I to show or hide the details panel. The note stays below the photo. Polka remembers the panel setting on this device.',
+        'The card menu keeps Today within reach and groups copying, exporting and sharing a file together.',
+      ],
+    ],
+    passage: [
+      'Jump to a passage',
+      'Matches for Lumen in a note about depth in a scene',
+      [
+        'Open a note from search results. In the match bar, press Enter for the next match or Shift+Enter for the previous one. Esc returns to results.',
+        'On macOS 13 or later, you can turn on local text recognition to search PNG and JPEG screenshots in English and Russian.',
+      ],
+    ],
+    reader: [
+      'Pick up where you left off',
+      'A scrolling PDF with page thumbnails on the left and the current page highlighted',
+      [
+        'In a PDF or PPTX, pick a thumbnail on the left or enter the page or slide number at the bottom.',
+        'Polka remembers your reading position and zoom level. Audio and video resume where you left off when you press play.',
+        'Choose Read to search rows in CSV and TSV files, expand JSON branches or read formatted Markdown.',
+        'DOCX, XLSX and PPTX previews simplify the layout. Polka shows saved formula results without recalculating them.',
       ],
     ],
   },

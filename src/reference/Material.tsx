@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react'
 import { LoaderCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { filePoster } from '../posters'
-import { FilePoster } from '../FilePoster'
+import { FilePoster, type OpenFile } from '../FilePoster'
+import { CardScreen } from '../CardScreen'
+import { Reader, readerType } from '../Reader'
 import { loadImage } from '../ImageViewer'
 import { original } from '../board/detail'
 import { imageBackground } from '../board/images'
@@ -11,8 +13,36 @@ import { tr } from '../i18n'
 import { source, type Item } from '../model'
 import type { Api } from '../api'
 import { useFullItem } from '../useFullItem'
+import '../card.css'
+import '../cardScreen.css'
 
-type Props = { item: Item; api: Api; block?: Block }
+type Props = { item: Item; api: Api; block?: Block; open?: OpenFile }
+
+export function Material({ photo, ...props }: Props & { photo: boolean }) {
+  const { item, api } = props
+  const [reading, read] = useState(false)
+  const open: OpenFile | undefined =
+    item.state !== 'missing' && readerType(item)
+      ? {
+          label: tr('Открыть ·') + ' ' + item.title,
+          onClick: (event) => {
+            event.currentTarget.focus({ preventScroll: true })
+            read(true)
+          },
+        }
+      : undefined
+  return (
+    <>
+      {photo ? <Photo {...props} open={open} /> : <Text {...props} open={open} />}
+      {open && reading && (
+        <CardScreen>
+          {/* A reference must not update the main window's reading history. */}
+          <Reader files="" item={item} api={api} close={() => read(false)} />
+        </CardScreen>
+      )}
+    </>
+  )
+}
 
 function usePhoto(api: Api, hash?: string) {
   const [asset, show] = useState<{ hash: string; src: string }>()
@@ -47,7 +77,7 @@ function usePhoto(api: Api, hash?: string) {
   }
 }
 
-export function Photo({ item, api, block }: Props) {
+function Photo({ item, api, block, open }: Props) {
   const [actual, zoom] = useState(false)
   // Keep the fitted cover and its focused button until the original has
   // decoded. Returning to fit cancels the request without fetching again.
@@ -75,10 +105,10 @@ export function Photo({ item, api, block }: Props) {
       ) : (
         <button
           type="button"
-          className={actual && target.src ? 'actual' : undefined}
+          className={open ? 'reference-file' : actual && target.src ? 'actual' : undefined}
           aria-busy={!target.src || undefined}
-          aria-label={actual ? tr('Вписать в окно') : tr('Увеличить до 100%')}
-          onClick={() => zoom((v) => !v)}
+          aria-label={open?.label ?? (actual ? tr('Вписать в окно') : tr('Увеличить до 100%'))}
+          onClick={open?.onClick ?? (() => zoom((v) => !v))}
         >
           <img
             key={visible.src}
@@ -97,7 +127,7 @@ export function Photo({ item, api, block }: Props) {
   )
 }
 
-export function Text({ item: row, api }: Props) {
+function Text({ item: row, api, open }: Props) {
   const { item, error, retry } = useFullItem(api, row)
   if (error)
     return (
@@ -109,12 +139,12 @@ export function Text({ item: row, api }: Props) {
       </div>
     )
   if (!item) return <LoaderCircle className="m-auto animate-spin text-muted-foreground" />
-  const poster = filePoster(item)
+  const poster = filePoster(item, 'card')
   return (
     <article className="reference-text" tabIndex={0} aria-label={item.title}>
       <small>{source(item)}</small>
       <h1>{item.title}</h1>
-      {poster && <FilePoster file={poster} api={api} />}
+      {poster && <FilePoster file={poster} api={api} open={open} />}
       {item.body && <p>{item.body}</p>}
       {item.description && item.description !== item.body && <p>{item.description}</p>}
       {item.filename && item.filename !== item.title && <p>{item.filename}</p>}

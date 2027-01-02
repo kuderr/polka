@@ -252,6 +252,79 @@ try {
       ).data
     return r < 60 && g > 125
   })
+  // Drag the PDF clear of its old position. The moving crop must show its
+  // decoded first page, and Escape must restore it without saving a change.
+  await panel.getByRole('button', { name: 'Разблокировать доску' }).click()
+  const origin = await panel.locator('.reference-scene svg').evaluate((surface) => {
+    const { x, y } = new DOMPoint(150, 75).matrixTransform(surface.getScreenCTM())
+    return { x, y }
+  })
+  const green = (position) =>
+    panel.waitForFunction(({ x, y }) => {
+      const canvas = document.querySelector('.reference-scene canvas')
+      if (!canvas) return false
+      const rect = canvas.getBoundingClientRect()
+      if (x < rect.left || y < rect.top || x >= rect.right || y >= rect.bottom) return false
+      const [r, g, b] = canvas
+        .getContext('2d')
+        .getImageData(
+          ((x - rect.left) / rect.width) * canvas.width,
+          ((y - rect.top) / rect.height) * canvas.height,
+          1,
+          1
+        ).data
+      return r < 60 && g > 125 && b > 75
+    }, position)
+  await green(origin)
+  await panel.mouse.move(origin.x, origin.y)
+  await panel.mouse.down()
+  const moved = { x: origin.x, y: origin.y + 215 }
+  await panel.mouse.move(moved.x, moved.y, { steps: 4 })
+  await green(moved)
+  await panel.keyboard.press('Escape')
+  await panel.mouse.up()
+  await green(origin)
+  // The reader owns its keys while the reference board remains mounted.
+  await panel.setViewportSize({ width: 320, height: 236 })
+  await panel.getByRole('button', { name: 'Листать · 3' }).click()
+  const cover = panel.locator('.reference-text .file-poster button')
+  const reader = panel.locator('.card-media')
+  await cover.click()
+  await reader.locator('.pdf-page canvas[data-current][aria-busy=false]').first().waitFor()
+  assert.ok(await reader.locator('.pdf-view').evaluate((view) => view.clientHeight > 100))
+  assert.equal(await reader.getByRole('button', { name: 'Сохранить файл' }).count(), 0)
+  await panel.keyboard.press('ControlOrMeta+k')
+  await panel.keyboard.press('ArrowRight')
+  await reader.getByText('2 / 2', { exact: true }).waitFor()
+  await panel.keyboard.press('Escape')
+  await panel.locator('.reference-text .file-poster button:focus').waitFor()
+  assert.equal(await panel.locator('.reference-title strong').innerText(), 'Свет.PDF')
+  await panel.setViewportSize({ width: 360, height: 450 })
+  await panel.keyboard.press('ArrowRight')
+  await panel.locator('.reference-text img[data-poster=video]').waitFor()
+  await cover.press('Enter')
+  const movie = reader.locator('video')
+  await panel.waitForFunction(() => document.querySelector('.card-media video')?.duration > 0)
+  assert.ok(await movie.evaluate((v) => v.preload === 'metadata' && v.paused && v.currentTime === 0))
+  await movie.evaluate((v) => (v.currentTime = v.duration / 2))
+  await panel.waitForFunction(() => {
+    const v = document.querySelector('.card-media video')
+    return v && !v.seeking && v.currentTime > 0 && v.readyState >= 2 && v.paused
+  })
+  await panel.evaluate(() => window.updateReference({ visible: false }))
+  await reader.waitFor({ state: 'detached' })
+  await panel.evaluate(() => window.updateReference({ visible: true }))
+  await cover.waitFor()
+  assert.equal(await reader.count(), 0)
+  assert.equal(
+    await panel.evaluate(() => Object.keys(localStorage).some((key) => key.startsWith('polka.reading.'))),
+    false
+  )
+  await panel.keyboard.press('ArrowRight')
+  await panel.locator('.reference-photo button').click()
+  await reader.locator('.pdf-reader').waitFor()
+  await panel.keyboard.press('Escape')
+  await panel.locator('.reference-photo button:focus').waitFor()
   await panel.evaluate((pin) => window.updateReference({ pin }), { kind: 'item', id: film, generation })
   await panel.locator('.reference-text img[data-poster=video]').waitFor()
   await panel.locator('.reference-title').click()

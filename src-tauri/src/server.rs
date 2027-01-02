@@ -4,10 +4,16 @@ use polka_core::{
 };
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
-    if std::env::args_os().nth(1).is_some_and(|s| s == "--mcp") {
+    let command = std::env::args_os().nth(1);
+    let command = command.as_deref().and_then(std::ffi::OsStr::to_str);
+    if command == Some("--version") {
+        println!("polka-server {}", env!("CARGO_PKG_VERSION"));
+        return Ok(());
+    }
+    if command == Some("--mcp") {
         return polka_core::agents::serve_stdio().await;
     }
-    if std::env::args_os().nth(1).is_some_and(|s| s == "--device") {
+    if command == Some("--device") {
         #[cfg(target_os = "linux")]
         return polka_core::devices::command(
             &default_dir(),
