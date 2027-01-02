@@ -1,0 +1,565 @@
+.places {
+  display: grid;
+  grid-template-columns: clamp(225px, 21%, 310px) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+.placestree,
+.placebody,
+.placepanel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  flex: 1;
+}
+.placestree {
+  background: var(--faint);
+  border-right: 1px solid var(--line);
+}
+.placestree .brand {
+  height: 60px;
+  padding: 0 23px;
+  flex-shrink: 0;
+}
+.placesnav {
+  padding: 0 11px 18px;
+}
+.placesnav h3 {
+  font-size: 12px;
+  color: var(--muted);
+  padding: 13px 10px 6px;
+  font-weight: 550;
+}
+.placerow {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  border-radius: 8px;
+  padding-inline: 10px 4px;
+  margin-block: 2px;
+}
+.placerow button:first-child {
+  min-width: 0;
+  flex: 1;
+  gap: 10px;
+  height: 38px;
+  justify-content: flex-start;
+  text-align: left;
+}
+.placerow button:first-child svg,
+.placetab button:first-child svg {
+  color: var(--muted);
+}
+.placerow .icon {
+  color: var(--light);
+}
+@media (hover: hover) and (pointer: fine) and (min-width: 761px) {
+  .placerow:not(:hover):not(:focus-within) .icon {
+    opacity: 0;
+  }
+}
+.placerow .icon:hover {
+  color: var(--accent);
+  background: var(--wash);
+}
+.placerow button:first-child:focus-visible {
+  border-radius: 6px;
+  outline-offset: 0;
+}
+.placerow:not(.current):hover {
+  background: var(--soft);
+}
+.placerow.current {
+  background: var(--hover);
+}
+.placerow small {
+  width: 32px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.placetab span,
+.placerow span,
+.placename h1 {
+  display: block;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tabrail,
+.tabtools {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+.tabrail {
+  padding-right: 24px;
+  background: var(--faint);
+  border-bottom: 1px solid var(--line);
+}
+.tabtools {
+  margin-left: auto;
+  gap: 2px;
+}
+.placetabs {
+  display: flex;
+  align-items: center;
+  overflow-x: auto;
+  min-width: 0;
+  padding: 7px 10px;
+  gap: 6px;
+  scrollbar-width: thin;
+  scroll-padding: 10px;
+}
+.placetab {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  border-radius: 8px;
+  padding: 2px 3px 2px 11px;
+  gap: 5px;
+  color: var(--muted);
+}
+.placetab.active {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow:
+    0 1px 3px #0001,
+    0 0 0 1px var(--line);
+}
+.placetab:not(.active):hover {
+  background: var(--soft);
+}
+.placetab [role='tab'] {
+  height: 29px;
+  max-width: 180px;
+  justify-content: flex-start;
+  font-size: 12.5px;
+}
+.placetab [role='tab']:focus-visible {
+  border-radius: 6px;
+  outline-offset: 0;
+}
+.placetab.active [role='tab'] svg {
+  color: var(--accent);
+}
+.placetab .icon {
+  width: 25px;
+  height: 25px;
+  border-radius: 6px;
+}
+.placetab .icon svg {
+  width: 14px;
+  height: 14px;
+}
+.placemenu {
+  display: none;
+}
+.placebar {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  padding: 18px 24px;
+  border-bottom: 1px solid var(--line);
+  gap: 12px;
+}
+.placename {
+  flex: 1;
+  min-width: 0;
+}
+.placename h1 {
+  font-size: 21px;
+}
+.placename > span {
+  color: var(--muted);
+  font-size: 12px;
+  display: block;
+  margin-top: 3px;
+}
+.placebar .inputline {
+  width: clamp(170px, 35%, 320px);
+  gap: 7px;
+  padding: 0 4px 0 10px;
+}
+.placebar .inputline input {
+  font-size: 13px;
+}
+.placegrid {
+  padding: 22px 24px;
+  display: grid;
+  align-content: start;
+  grid-template-columns: repeat(auto-fill, minmax(min(224px, 100%), 1fr));
+  gap: 24px 18px;
+  flex: 1;
+}
+.placegrid .empty {
+  grid-column: 1/-1;
+}
+.placegrid button:not(.button) {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  text-align: left;
+  gap: 6px;
+  border-radius: 10px;
+}
+.placegrid button > div {
+  position: relative;
+  border-radius: 10px;
+  margin-bottom: 4px;
+}
+.placegrid button img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1.55;
+  object-fit: cover;
+  border-radius: inherit;
+}
+.placegrid button[aria-pressed='true'] > div {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.placegrid button span {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  right: 9px;
+  top: 9px;
+  width: 23px;
+  height: 23px;
+  border-radius: 50%;
+  color: var(--surface);
+  background: var(--accent);
+}
+.placegrid strong {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  text-wrap: pretty;
+}
+.placegrid small {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 420;
+}
+.placecanvas {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+  background: radial-gradient(var(--strong) 0.9px, transparent 1px) var(--faint) 0 0/19px 19px;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+.placecanvas:active {
+  cursor: grabbing;
+}
+.placecanvas:focus-visible {
+  outline-offset: -3px;
+}
+.placecamera {
+  display: flex;
+  gap: clamp(14px, 4vw, 48px);
+  flex-wrap: wrap;
+  align-content: center;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: 0 3% 30px;
+  pointer-events: none;
+}
+.placecamera button {
+  width: min(41%, 272px);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  text-align: left;
+  gap: 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--app-shadow);
+  pointer-events: auto;
+}
+.placecamera button[aria-pressed='true'] {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.placecamera img {
+  width: 100%;
+  aspect-ratio: 1.35;
+  object-fit: cover;
+  border-radius: 11px 11px 0 0;
+}
+.placecamera strong {
+  padding: 12px 14px;
+  font-size: 14px;
+  letter-spacing: -0.015em;
+}
+.placecanvas .zoomset {
+  position: absolute;
+  bottom: 15px;
+  right: 15px;
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--app-shadow);
+  background: var(--surface);
+  cursor: default;
+}
+.placecanvas .zoomset .icon:hover {
+  background: var(--soft);
+}
+@media (max-width: 1260px) {
+  .labtabs button {
+    padding-inline: 9px;
+  }
+  .labtools {
+    gap: 6px;
+  }
+  .demomark {
+    min-width: auto;
+  }
+}
+@media (max-width: 1160px) {
+  .labtabs button svg {
+    display: none;
+  }
+  .labhead {
+    gap: 8px;
+  }
+  .labtabs {
+    gap: 0;
+  }
+}
+@media (max-width: 980px) {
+  .labtabs button {
+    padding-inline: 7px;
+  }
+  .demomark {
+    display: none;
+  }
+  .placegrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  .places {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .placestree {
+    display: none;
+  }
+  .tabrail {
+    padding-right: 11px;
+  }
+  .placemenu {
+    display: flex;
+  }
+  .placedrawer .placesnav {
+    max-height: calc(100dvh - 125px);
+  }
+  .placerow button:first-child {
+    height: 44px;
+  }
+  .placerow .icon,
+  .placebar > .icon,
+  .tabtools .icon,
+  .placecanvas .zoomset .icon {
+    width: 40px;
+    height: 40px;
+  }
+  .placebar {
+    padding: 10px 11px;
+    gap: 6px;
+  }
+  .placebar .inputline {
+    width: 40%;
+    height: 42px;
+    padding-left: 8px;
+    gap: 4px;
+  }
+  .placebar .inputline input {
+    font-size: 16px;
+  }
+  .placebar .inputline .icon {
+    width: 28px;
+    height: 36px;
+  }
+  .placename h1 {
+    font-size: 16px;
+  }
+  .placename > span {
+    font-size: 11px;
+  }
+  .placetab [role='tab'] {
+    height: 38px;
+    max-width: 44vw;
+  }
+  .placetab .icon {
+    width: 36px;
+    height: 38px;
+  }
+  .placegrid {
+    padding: 15px;
+    gap: 20px 12px;
+  }
+  .placegrid strong,
+  .placecamera strong {
+    font-size: 13px;
+  }
+  .placegrid small {
+    font-size: 11px;
+  }
+  .placecamera strong {
+    padding: 9px;
+  }
+  .placecamera img {
+    aspect-ratio: 0.96;
+  }
+  .placecamera button {
+    width: 44%;
+  }
+  .placegrid img {
+    aspect-ratio: 1.18;
+  }
+}
+@media (max-width: 520px) {
+  .labtools {
+    gap: 3px;
+  }
+  .placebar:has(.inputline) {
+    flex-wrap: wrap;
+  }
+  .placebar .inputline {
+    order: 4;
+    flex: 1 0 100%;
+    margin-top: 5px;
+  }
+  .placegrid button img {
+    aspect-ratio: 1.28;
+  }
+  .placetab [role='tab'] {
+    max-width: 38vw;
+  }
+  .placetabs {
+    padding: 5px 8px;
+    gap: 3px;
+  }
+  .placecamera strong {
+    font-size: 12px;
+  }
+}
+
+.placepicker[open] {
+  display: flex;
+  flex-direction: column;
+  width: min(464px, calc(100% - 24px));
+  /* Keep the same search field under the pointer as the result count changes. */
+  margin-block: clamp(17px, 50dvh - 284px, 21dvh) 0;
+  max-height: min(568px, calc(100dvh - 34px));
+}
+.placepicker > header {
+  border-bottom: 0;
+  padding-bottom: 0;
+  flex-shrink: 0;
+}
+.placefilter {
+  padding: 12px 17px 6px;
+  flex-shrink: 0;
+}
+.placefilter .inputline {
+  padding-right: 4px;
+}
+.placefilter .reftabs {
+  margin-top: 11px;
+}
+.placechoices {
+  min-height: 0;
+  padding: 0 10px 10px;
+  scroll-padding: 6px;
+}
+.placechoice,
+.placeundo {
+  width: 100%;
+  justify-content: flex-start;
+  padding-inline: 13px;
+  gap: 11px;
+  height: 41px;
+}
+.placechoice {
+  border-radius: 8px;
+  font-size: 14px;
+}
+.placechoice span,
+.placeundo span {
+  min-width: 0;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.placechoice small,
+.placeundo kbd {
+  margin-left: auto;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.placechoice small,
+.placechoice svg,
+.placeundo kbd {
+  color: var(--muted);
+}
+.placechoice[aria-selected='true'] {
+  background: var(--wash);
+  color: var(--accent);
+}
+.placechoice[aria-selected='false'] svg:last-child {
+  visibility: hidden;
+}
+@media (pointer: coarse) {
+  .placechoice svg:last-child {
+    display: none;
+  }
+}
+.placechoice[aria-selected='true'] svg {
+  color: inherit;
+}
+.placechoice:hover,
+.placeundo:hover {
+  background: var(--soft);
+}
+.placechoice:focus-visible,
+.placeundo:focus-visible {
+  outline-offset: -2px;
+}
+.placeundo {
+  flex-shrink: 0;
+  height: 48px;
+  border-top: 1px solid var(--line);
+  padding-inline: 23px;
+  color: var(--accent);
+}
+.placepicker .empty {
+  min-height: 110px;
+  padding: 8px 18px 26px;
+}
+@media (max-width: 760px), (pointer: coarse) {
+  .placefilter .inputline {
+    height: 44px;
+  }
+  .placefilter .inputline input {
+    font-size: 16px;
+  }
+  .placechoice {
+    height: 45px;
+    padding-inline: 10px;
+    gap: 8px;
+  }
+  .placefilter .reftabs button {
+    height: 36px;
+    font-size: 13px;
+  }
+}
