@@ -8,6 +8,7 @@ pub mod extension;
 pub mod folder_sync;
 mod managed_dir;
 pub mod metadata;
+mod office;
 #[cfg(any(feature = "desktop", test))]
 pub mod pairing;
 pub mod recovery;
@@ -125,6 +126,7 @@ fn router(lib: Shared) -> Router {
             "/api/media/{name}",
             get(media).layer(Extension(shelf_images::ShelfImages::new())),
         )
+        .route("/api/media/{name}/office", get(office::read))
         .route("/api/backup", get(archive))
         .merge(transfer_pack::routes())
         .route(
