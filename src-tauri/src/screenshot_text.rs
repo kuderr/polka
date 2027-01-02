@@ -4,7 +4,7 @@ use crate::{
     managed_dir::Dir,
     store::{check_generation, entity_version, hash, valid_hash, Library, MB},
 };
-use anyhow::{ensure, Result};
+use anyhow::{bail, ensure, Result};
 use serde::{Deserialize, Serialize};
 
 #[derive(Deserialize, Serialize)]
@@ -63,7 +63,7 @@ fn with_original<T>(
     generation: &str,
     id: i64,
     original: &str,
-    read: impl FnOnce(&[u8]) -> Result<T>,
+    read: impl Fn(&[u8]) -> Result<T>,
 ) -> Result<T> {
     ensure!(
         !generation.is_empty() && id > 0 && valid_hash(original),
@@ -85,19 +85,25 @@ fn with_original<T>(
         );
         entity_version(&db, "material", id)
     };
-    let before = version()?;
-    let data = {
-        let _guard = library.media_gate.read().unwrap_or_else(|e| e.into_inner());
-        Dir::open(&library.root.canonicalize()?)?
-            .child("files", false)?
-            .bytes(original, 16 * MB as u64)?
-    };
-    ensure!(hash(&data) == original, "damaged");
-    // No DB or media lock spans decoding or recognition. A replacement,
-    // removal or trash/restore cycle invalidates even a late successful read.
-    let result = read(&data)?;
-    ensure!(version()? == before, "stale");
-    Ok(result)
+    // A title or tag edit bumps the material version too. Discard the late
+    // result and try once more if the exact same original is still eligible.
+    // A new library, replacement or removal fails the version check outright.
+    for _ in 0..2 {
+        let before = version()?;
+        let data = {
+            let _guard = library.media_gate.read().unwrap_or_else(|e| e.into_inner());
+            Dir::open(&library.root.canonicalize()?)?
+                .child("files", false)?
+                .bytes(original, 16 * MB as u64)?
+        };
+        ensure!(hash(&data) == original, "damaged");
+        // No DB or media lock spans decoding or recognition.
+        let result = read(&data)?;
+        if version()? == before {
+            return Ok(result);
+        }
+    }
+    bail!("stale")
 }
 
 #[cfg(test)]

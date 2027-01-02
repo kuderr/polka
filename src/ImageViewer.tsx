@@ -108,6 +108,7 @@ export function ImageViewer({
       title={item.title}
       close={close}
       width="grid-cols-1 sm:max-w-[min(1220px,96vw)]"
+      onKeyDownCapture={find.onKeyDownCapture}
       onEscapeKeyDown={(event) => {
         if (!find.active) return
         event.preventDefault()
@@ -164,11 +165,9 @@ export function ImageViewer({
             ) : (
               <>
                 <ZoomIn />
-                {find.current ? (
-                  <span className="sr-only min-[480px]:not-sr-only">{tr('Увеличить')}</span>
-                ) : (
-                  '100%'
-                )}
+                <span className={find.active ? 'sr-only min-[480px]:not-sr-only' : undefined}>
+                  {find.current ? tr('Увеличить') : '100%'}
+                </span>
               </>
             )}
           </Button>

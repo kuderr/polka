@@ -54,7 +54,7 @@ async function desktop(page, replies) {
           if (name === 'recognize_image') {
             window.scans.push(args)
             if (window.hold) await new Promise((resolve) => (window.release = resolve))
-            if (window.fail) throw Error('private diagnostic')
+            if (window.fail || window.skip === args.id) throw Error('private diagnostic')
             return replies[args.original] ?? []
           }
           throw Error('Unexpected native call ' + name)
@@ -130,6 +130,29 @@ try {
   const search = page.locator('.image-find input')
   const query = page.locator('.quick-search input')
   const find = button('Найти текст на снимке')
+  const findKey = () => page.keyboard.press('ControlOrMeta+f')
+  const nativeFindAllowed = (composing = false) =>
+    viewer.evaluate((el, isComposing) => {
+      const apple = /Mac|iPhone|iPad/.test(navigator.platform)
+      return el.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'f',
+          code: 'KeyF',
+          metaKey: apple,
+          ctrlKey: !apple,
+          isComposing,
+          bubbles: true,
+          cancelable: true,
+        })
+      )
+    }, composing)
+  const bindFind = (code) =>
+    page.evaluate((code) => {
+      const key = 'polka.shortcuts'
+      const newValue = JSON.stringify({ boardFind: code })
+      localStorage.setItem(key, newValue)
+      dispatchEvent(new StorageEvent('storage', { key, newValue }))
+    }, code)
   const settings = page.getByRole('switch', { name: 'Искать текст на снимках' })
   const openSettings = async () => {
     await page.locator('.page-label').click()
@@ -141,6 +164,13 @@ try {
   const close = async () => {
     await escape()
     await page.getByRole('dialog').waitFor({ state: 'hidden' })
+  }
+  const checkFindLabel = async (label) => {
+    await page.locator('.page-label').click()
+    await page.keyboard.press('ControlOrMeta+,')
+    await button('Горячие клавиши').click()
+    await page.locator('[data-shortcut="boardFind"]').getByText(label, { exact: true }).waitFor()
+    await close()
   }
   const aligned = async (target) => {
     await page.waitForFunction(({ x, y, width, height }) => {
@@ -167,18 +197,51 @@ try {
   }
   for (const mode of ['web', 'unsupported', 'remote']) {
     await page.goto(mode === 'web' ? db.url.replace('/#', '/?mode=web#') : db.base + '/?mode=' + mode)
+    await checkFindLabel('Поиск по доске')
     await openViewer()
     assert.equal(await find.count(), 0)
+    assert.ok(await nativeFindAllowed(), mode + ' must keep system Find')
+    assert.equal(await search.count(), 0)
   }
 
   await page.goto(db.base)
+  await checkFindLabel('Поиск по доске или снимку')
   await openViewer()
+  assert.ok(await nativeFindAllowed(true))
   assert.deepEqual(await page.evaluate(() => window.scans), [])
+  // The text finder uses the existing in-view shortcut. Closing the finder
+  // retires a delayed one-off result, even if it completes after closure.
+  await page.evaluate(() => (window.hold = true))
+  await find.focus()
+  await findKey()
+  await page.waitForFunction(() => typeof window.release === 'function')
+  await search.fill('Multiply')
+  await escape()
+  await page.evaluate(() => {
+    window.hold = false
+    window.release()
+    delete window.release
+  })
+  await find.waitFor()
+  assert.equal(await viewer.locator('rect').count(), 0)
+  await bindFind('')
+  assert.ok(await nativeFindAllowed())
+  assert.equal(await search.count(), 0)
+  await bindFind('KeyY')
+  await page.keyboard.press('y')
+  await search.pressSequentially('yy')
+  assert.equal(await search.inputValue(), 'yy')
+  await escape()
+  await bindFind('Mod+KeyF')
+  await page.evaluate(() => (window.scans = []))
   await find.focus()
   await page.keyboard.press('Enter')
   await search.fill('Multiply')
   await aligned(words[0])
   assert.deepEqual(await page.evaluate(() => window.scans), [{ generation, id, original: hash }])
+  await findKey()
+  assert.ok(await search.evaluate((el) => el.selectionStart === 0 && el.selectionEnd === el.value.length))
+  assert.equal(await page.evaluate(() => window.scans.length), 1)
   await search.evaluate((node) =>
     node.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', isComposing: true, bubbles: true }))
   )
@@ -200,17 +263,24 @@ try {
   assert.ok(await page.getByRole('dialog').evaluate((el) => el.scrollWidth <= el.clientWidth + 1))
   await search.fill('желтый')
   await aligned(words[1])
+  await page.setViewportSize({ width: 320, height: 720 })
+  const fieldFits = async () => {
+    assert.ok(await search.evaluate((el) => el.clientWidth >= 64))
+    assert.ok(await page.locator('.image-find').evaluate((el) => el.scrollWidth <= el.clientWidth + 1))
+  }
   await search.fill('пусто')
   await page.locator('.image-find').getByText('Совпадений нет').waitFor()
+  await fieldFits()
   await escape()
   await page.waitForFunction(
     () => document.activeElement?.getAttribute('aria-label') === 'Найти текст на снимке'
   )
   assert.equal(await viewer.locator('rect').count(), 0)
-  await page.setViewportSize({ width: 1280, height: 820 })
   await page.evaluate(() => (window.fail = true))
   await find.click()
   await button('Повторить').click({ trial: true })
+  await fieldFits()
+  await page.setViewportSize({ width: 1280, height: 820 })
   assert.ok(!(await page.locator('body').innerText()).includes('private diagnostic'))
   await page.evaluate(() => (window.fail = false))
   await button('Повторить').click()
@@ -303,6 +373,73 @@ try {
   await page.reload()
   await card(id).waitFor()
   assert.deepEqual(await page.evaluate(() => window.scans), [])
+  // Trashing an open image must cancel its one-off search. Restoring it
+  // must not silently initiate a second pass without another explicit Find.
+  await openViewer()
+  await find.click()
+  await search.fill('желтый')
+  await aligned(words[1])
+  await db.rpc('trash', { ids: [id], trashed: true })
+  await search.waitFor({ state: 'hidden' })
+  await db.rpc('trash', { ids: [id], trashed: false })
+  await find.waitFor()
+  assert.equal(await page.evaluate(() => window.scans.length), 1)
+  await page.reload()
+  await card(id).waitFor()
+  // Two originals in the fixture plus 99 tiny covers exercise the actual
+  // scheduling boundary. The oldest card still supports one-off recognition.
+  const screenshot = new Resvg('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="24"/>')
+    .render()
+    .asPng()
+    .toString('base64')
+  const { ids: recent } = await db.rpc('add', {
+    items: Array.from({ length: 99 }, (_, n) => ({ body: 'Сцена ' + n, screenshot })),
+  })
+  assert.equal(recent.length, 99)
+  await card(recent.at(-1)).waitFor()
+  await page.evaluate((id) => (window.skip = id), recent.at(-1))
+  await openSettings()
+  const visibility = (hidden) =>
+    page.evaluate((hidden) => {
+      if (hidden) Object.defineProperty(document, 'hidden', { value: true, configurable: true })
+      else delete document.hidden
+      document.dispatchEvent(new Event('visibilitychange'))
+    }, hidden)
+  await visibility(true)
+  await settings.click()
+  await page.getByText('Обработано 0 из 100').waitFor()
+  await page.waitForTimeout(200)
+  assert.deepEqual(await page.evaluate(() => window.scans), [])
+  await visibility(false)
+  await page.getByText('Обработано 100 из 100').waitFor({ timeout: 30000 })
+  await page.getByText('Пропущено 1').waitFor()
+  assert.deepEqual(
+    await page.evaluate(() => window.scans.map((s) => s.id)),
+    [...recent].reverse().concat(note)
+  )
+  await close()
+  await page.keyboard.press('ControlOrMeta+k')
+  await query.fill('Соседняя карточка')
+  await openViewer()
+  await find.click()
+  await search.fill('желтый')
+  await aligned(words[1])
+  await button('К карточке').click()
+  await close()
+  await query.fill('желтый')
+  await card(note).waitFor()
+  assert.equal(await card(id).count(), 0)
+  assert.equal(await page.evaluate(() => window.scans.length), 101)
+  // A new free slot admits the old card without leaking the one-off result.
+  await db.rpc('trash', { ids: [recent.at(-1)], trashed: true })
+  await card(id).waitFor()
+  assert.equal(await page.evaluate(() => window.scans.length), 102)
+  await openSettings()
+  await settings.click()
+  await close()
+  await db.rpc('trash', { ids: recent.slice(0, -1), trashed: true })
+  await page.reload()
+  await card(id).waitFor()
   // Keep the same numeric card and original while replacing the generation
   // under a delayed recognition reply. The fresh library must opt in again.
   await page.evaluate(() => (window.hold = true))
@@ -322,9 +459,34 @@ try {
   await openSettings()
   assert.equal(await settings.getAttribute('aria-checked'), 'false')
   assert.equal(await page.evaluate(() => window.scans.length), 1)
+  await page.unroute(db.base + '/api/rpc')
+  const { id: board } = await db.rpc('saveBoard', {
+    name: 'Разбор',
+    generation,
+    scope: 0,
+    scene: { nodes: [{ id: 'a', kind: 'card', item: id, x: 0, y: 0, w: 230, h: 190 }], edges: [] },
+  })
+  const readBoard = () => db.rpc('board', { id: board })
+  const saved = await readBoard()
+  await page.reload()
+  await button('Доска').click()
+  const node = page.locator('.node-card')
+  await node.dblclick()
+  await button('Увеличить изображение').click()
+  await find.waitFor()
+  await findKey()
+  await search.fill('желтый')
+  await aligned(words[1])
+  assert.equal(await page.locator('.board-find').count(), 0)
+  await button('К карточке').click()
+  await close()
+  await findKey()
+  await page.locator('.board-find input').waitFor()
+  assert.equal(await search.count(), 0)
+  assert.deepEqual(await readBoard(), saved)
   assert.deepEqual(errors, [])
   console.log(
-    'SCREENSHOT TEXT PASS · explicit viewer, session index, resize, zoom, IME, replacement, clear and MCP isolation'
+    'SCREENSHOT TEXT PASS · Find routing, one-off cancellation, 100-card limit, resize, zoom, IME, stale reads, pause, clear and MCP isolation'
   )
 } finally {
   await closeMcpClients()

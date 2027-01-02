@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ChevronDown, ChevronUp, LoaderCircle, ScanText, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { tr } from '../i18n'
+import { resolveShortcut, withShortcut } from '../shortcuts'
 import { IconButton } from '../ui'
 import { regions, scan, type Recognize, type Scan, type Word } from './regions'
 import './imageText.css'
@@ -19,7 +20,8 @@ export function useImageFind(
   const [query, type] = useState(initial ?? '')
   const [step, select] = useState(0)
   const trigger = useRef<HTMLButtonElement>(null)
-  const previous = useRef(open)
+  const field = useRef<HTMLInputElement>(null)
+  const previous = useRef(false)
   const active = available && open
   const result =
     indexed?.words && indexed.original === original
@@ -44,9 +46,14 @@ export function useImageFind(
   }, [active, result, recognize, id, original])
 
   useLayoutEffect(() => {
-    if (previous.current && !active) trigger.current?.focus({ preventScroll: true })
+    if (previous.current && !active) {
+      // Another client can move the open picture to Trash. A later restore
+      // must not reopen the finder and start a new one-off read on its own.
+      if (open) close()
+      trigger.current?.focus({ preventScroll: true })
+    }
     previous.current = active
-  }, [active])
+  }, [active, open])
 
   const hits = useMemo(
     () => (active && result?.words ? regions(result.words, query) : []),
@@ -79,13 +86,28 @@ export function useImageFind(
     hits,
     current: hits[index],
     close,
+    // Share Find in view with the board. Only a loaded local picture can
+    // handle it. Respect remaps, text composition and a nested menu's focus.
+    onKeyDownCapture(event: React.KeyboardEvent<HTMLDivElement>) {
+      if (
+        !available ||
+        !event.currentTarget.contains(event.target as Node) ||
+        resolveShortcut(event.nativeEvent, 'boardSearch') !== 'boardFind'
+      )
+        return
+      event.preventDefault()
+      if (active) {
+        field.current?.focus()
+        field.current?.select()
+      } else show(true)
+    },
     trigger: available && !active && (
       <Button
         ref={trigger}
         size="sm"
         variant="ghost"
         aria-label={label}
-        title={label}
+        title={withShortcut(label, 'boardFind')}
         onClick={() => show(true)}
       >
         <ScanText />
@@ -96,6 +118,7 @@ export function useImageFind(
       <div className="image-find" role="search" aria-label={label}>
         <ScanText className="size-4 shrink-0 text-muted-foreground" aria-hidden />
         <input
+          ref={field}
           autoFocus
           aria-label={label}
           placeholder={tr('Найти на снимке')}

@@ -87,3 +87,18 @@
     height: min(64dvh, calc(92dvh - 211px));
   }
 }
+@media (max-width: 479px) {
+  .image-find {
+    flex-wrap: wrap;
+  }
+  .image-find-status {
+    order: 1;
+    flex-basis: 100%;
+    max-width: none;
+    min-height: 16px;
+    justify-content: center;
+  }
+  .image-viewer:has(+ .image-controls .image-find) {
+    height: min(64dvh, calc(92dvh - 238px));
+  }
+}

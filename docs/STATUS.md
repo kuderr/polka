@@ -2,9 +2,13 @@
 
 ## Screenshot search in development
 
-The local macOS arm64 desktop and server builds, 196 core tests, two native image tests, 12 desktop tests and Clippy passed. Apple Vision located all 56 generated English and Russian [word regions](SCREENSHOT_TEXT.md#measurements) and returned no words for the empty graph.
+The local macOS arm64 desktop and server builds, 196 core tests, four native image tests, 12 desktop tests and Clippy passed. Apple Vision located all 56 generated English and Russian [word regions](SCREENSHOT_TEXT.md#measurements) and returned no words for the empty graph. Native tests also covered oversized originals, WebP, a concurrent edit and replacement during a read.
 
-Chromium, Firefox and WebKit used an isolated server and a test bridge for image search. Checks covered repeated words, zoom and resize, a delayed read during edits, replacing a cover, trash and restore, switching libraries and clearing the index. The exported ZIP stayed byte-for-byte identical. The desktop executable in MCP mode returned the same search results and counts with recognition on or off, and denied access after revocation. These checks did not launch the packaged desktop UI or test other operating systems.
+A hidden Tauri test window ran the built interface and the native recognition command in WKWebView. A one-off search located a Russian label in an EXIF-rotated JPEG. Shelf recognition stayed off until enabled and waited for simulated foreground visibility. Three PNGs and the JPEG exercised repeated matches, zoom, cross-folder search and clearing the index. The catalog and exported ZIP were unchanged after restart.
+
+Chromium, Firefox and WebKit used an isolated server and a test bridge to check the shared Find shortcut from a board, cancellation, the 100-card limit, resize, trash and restore, switching libraries and clearing the index. A layout check across eight languages and 16 widths from 320 to 1,280 px covered matches, no matches and a failed read. The field and controls fit in all three engines.
+
+The desktop executable in MCP mode returned the same search results and counts with recognition on or off, and denied access after revocation. These checks used scripted keys and did not launch the packaged desktop UI or test other operating systems.
 
 ## Polka 1.6.0
 

@@ -37,7 +37,7 @@ Drag one or more cards onto a folder in the sidebar to move them, or onto a stud
 
 ### Find words inside a saved image
 
-The [development build](SCREENSHOT_TEXT.md) offers local English and Russian text recognition on macOS 13 or later. Open a saved PNG or JPEG at full size and choose **Find text**. Type a label like `Multiply`. Use `Enter` and `Shift+Enter` to move between matches and **Zoom in** to center the current one. Press `Escape` to close the search.
+The [development build](SCREENSHOT_TEXT.md) offers local English and Russian text recognition on macOS 13 or later. Open a saved PNG or JPEG at full size, then press `⌘F` or choose **Find text**. Type a label like `Multiply`. Use `Enter` and `Shift+Enter` to move between matches and **Zoom in** to center the current one. Press `Escape` to close the search.
 
 To include images in shelf results, turn on **Settings → Library → Search text in screenshots**. A result marked **In image** opens at the matching label. This checks up to 100 recent cards with images or uploaded covers. Switch it off or quit Polka to clear the in-memory index.
 
@@ -117,6 +117,7 @@ Browsers usually reserve `Ctrl+N` and `Ctrl+number`. The following defaults work
 | Open or close Settings | `Ctrl+,` |
 | Show or hide the project sidebar | `Ctrl+B` outside a text field |
 | Search the library | `Ctrl+K` outside a text field |
+| Search the open board | `Ctrl+F` on the board. In the local Mac app, `⌘F` also searches a [supported image](#find-words-inside-a-saved-image) while it is open at full size. |
 | Open the first search result or its source | `Enter` for the card or `Ctrl+Enter` for its URL while searching |
 | Paste directly onto the shelf | `Ctrl+V` outside a text field |
 | Save a form, edits or the checked items in a batch | `Ctrl+Enter` |

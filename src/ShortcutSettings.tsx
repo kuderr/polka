@@ -53,7 +53,7 @@ export function ShortcutSettings({ s }: { s: Store }) {
     shelfToday: tr('На сегодня'),
     editCard: tr('Изменить материал'),
     markDone: tr('Отметить готовность в плане или на доске'),
-    boardFind: tr('Поиск по доске'),
+    boardFind: s.imageText ? tr('Поиск по доске или снимку') : tr('Поиск по доске'),
     boardFocus: tr('Фокус'),
     boardFocusToggle: tr('Скрыть остальные'),
     previousNeighbor: tr('Предыдущий блок по связи'),

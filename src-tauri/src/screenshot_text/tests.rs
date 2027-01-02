@@ -72,6 +72,62 @@ fn saved_original_only_and_no_writes() -> Result<()> {
 }
 
 #[test]
+fn reject_unsupported_formats_and_oversized_originals() -> Result<()> {
+    if available() {
+        let mut bytes = Cursor::new(Vec::new());
+        DynamicImage::new_rgb8(120, 80).write_to(&mut bytes, ImageFormat::WebP)?;
+        assert!(vision(bytes.get_ref()).is_err());
+        // Both edges are legal individually, but the pixel count is not.
+        let mut bytes = Cursor::new(Vec::new());
+        DynamicImage::new_luma8(4000, 4001).write_to(&mut bytes, ImageFormat::Png)?;
+        assert!(vision(bytes.get_ref()).is_err());
+    }
+    let dir = tempfile::tempdir()?;
+    let library = Library::open(dir.path().into())?;
+    let current = generation(&*library.conn()?)?;
+    let mut large = bitmap(400);
+    large.resize(16 * MB + 1, 0);
+    let id = library.upload(0, "large.png", 0, &large, 0)?["ids"][0]
+        .as_i64()
+        .unwrap();
+    assert!(
+        with_original(&library, &current, id, &hash(&large), |_| -> Result<()> {
+            panic!("oversized file reached the decoder")
+        })
+        .is_err()
+    );
+    Ok(())
+}
+
+#[test]
+fn retry_an_edit_without_using_the_stale_result() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let library = Library::open(dir.path().into())?;
+    let current = generation(&*library.conn()?)?;
+    let data = bitmap(400);
+    let id = library.upload(0, "a.png", 0, &data, 0)?["ids"][0]
+        .as_i64()
+        .unwrap();
+    let attempts = std::cell::Cell::new(0);
+    let read = |continuous: bool| {
+        with_original(&library, &current, id, &hash(&data), |bytes| {
+            assert_eq!(bytes, data);
+            attempts.set(attempts.get() + 1);
+            if continuous || attempts.get() == 1 {
+                library.execute(serde_json::from_value(json!({
+                    "op":"edit","id":id,"title":format!("Edit {}", attempts.get()),"body":""
+                }))?)?;
+            }
+            Ok(attempts.get())
+        })
+    };
+    assert_eq!(read(false)?, 2);
+    assert!(read(true).is_err());
+    assert_eq!(attempts.get(), 4);
+    Ok(())
+}
+
+#[test]
 fn ignore_replaced_removed_restored_and_other_library() -> Result<()> {
     let dir = tempfile::tempdir()?;
     let library = Library::open(dir.path().into())?;
