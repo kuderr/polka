@@ -95,7 +95,9 @@ try {
   await db.rpc('add', { items: [{ body: 'Учебные материалы' }] })
   await page.goto(db.url)
   await choose()
-  assert.equal(await dialog.getByRole('checkbox').count(), 11)
+  assert.equal(await dialog.getByRole('checkbox').count(), 13)
+  assert.ok(await check('Черновики').isChecked())
+  assert.equal(await check('Копия.jpg').getAttribute('aria-description'), 'Повтор в папке')
   assert.ok(await check('Свет и глубина').isChecked())
   await button('1 / 2').click()
   const number = dialog.getByRole('textbox', { name: 'Номер страницы' })
@@ -117,6 +119,15 @@ try {
   await button('Карта').click()
   assert.equal(await dialog.locator('.import-leaf').count(), 7)
   await shot('map')
+  // Only the first selected path goes onto the map, even with both checked.
+  const leaves = dialog.locator('.import-leaf')
+  await check('Контровой свет.jpg').click()
+  assert.equal(await leaves.count(), 7)
+  assert.equal(await leaves.filter({ hasText: 'Копия.jpg' }).count(), 1)
+  assert.equal(await check('Копия.jpg').getAttribute('aria-description'), null)
+  await button('Пропущено файлов · 2').waitFor()
+  await check('Контровой свет.jpg').click()
+  assert.equal(await leaves.filter({ hasText: 'Копия.jpg' }).count(), 0)
   await check('Практика').click()
   assert.equal(await dialog.locator('.import-leaf').count(), 5)
   assert.equal(await check('Свет и глубина').getAttribute('aria-checked'), 'mixed')
@@ -223,6 +234,30 @@ try {
   assert.equal((await state()).items.filter((it) => it.attachment).length, 8)
   await page.keyboard.press('Escape')
   await dialog.waitFor({ state: 'hidden' })
+
+  // Deselecting the first branch keeps its duplicate in the second branch.
+  await file('A/notes.txt', 'Одинаковый текст')
+  await file('B/notes.txt', 'Одинаковый текст')
+  await choose()
+  const previous = posted.length
+  await check('A').click()
+  assert.ok(await check('B').isChecked())
+  await button('Карта').click()
+  assert.equal(await leaves.count(), 1)
+  assert.ok(await leaves.getByText('notes.txt').isVisible())
+  assert.equal(posted.length, previous)
+  await button('Добавить в Polka').click()
+  await button('Показать').click()
+  await dialog.waitFor({ state: 'hidden' })
+  const after = await state()
+  const folder = after.folders.find((f) => f.parent === root.id && f.name === 'B')
+  assert.ok(folder)
+  assert.ok(!after.folders.some((f) => f.name === 'A'))
+  assert.deepEqual(
+    after.items.filter((it) => it.filename === 'notes.txt').map((it) => it.folder),
+    [folder.id]
+  )
+  assert.equal(posted.length, previous + 1)
 
   // A cancelled folder pick must restore ordinary multi-file selection.
   await page.setViewportSize({ width: 320, height: 568 })

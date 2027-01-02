@@ -1,7 +1,15 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { test } from 'node:test'
-import { approve, inspect, maxBytes, maxFiles, nameProblem, treeFor } from '../src/folderImport/plan.ts'
+import {
+  approve,
+  inspect,
+  maxBytes,
+  maxFiles,
+  nameProblem,
+  selectedPaths,
+  treeFor,
+} from '../src/folderImport/plan.ts'
 
 const digest = (data) => createHash('sha256').update(data).digest('hex')
 function entry(relative, data, name = relative.split('/').at(-1)) {
@@ -62,7 +70,7 @@ test('folder import filters metadata before opening any body, including a comple
   await assert.rejects(scan(Array(maxFiles + 1).fill({})), RangeError)
 })
 
-test('folder import checks file content locally and keeps only one deterministic path per digest', async () => {
+test('folder import checks file content locally and keeps alternate paths until selection', async () => {
   const files = [
     entry('Course/2. Examples/copy.txt', 'same'),
     entry('Course/1. Lesson/first.txt', 'same'),
@@ -81,10 +89,9 @@ test('folder import checks file content locally and keeps only one deterministic
   assert.equal(plan.flat, false)
   assert.deepEqual(
     plan.items.map((it) => it.file.name),
-    ['first.txt', 'new.txt']
+    ['first.txt', 'copy.txt', 'new.txt']
   )
   assert.deepEqual(plan.skipped.map((s) => s.reason).sort(), [
-    'duplicate',
     'private',
     'private',
     'private',
@@ -97,7 +104,35 @@ test('folder import checks file content locally and keeps only one deterministic
   assert.deepEqual([...tree.children.keys()], ['1. Lesson', '2. Examples'])
   assert.deepEqual(tree.children.get('1. Lesson').files, [plan.items[0]])
   assert.equal(tree.children.get('3. Practice'), undefined)
-  assert.equal(treeFor(plan.root, [plan.items[1]]).children.size, 1)
+  const { selected, skipped } = selectedPaths(plan, new Set(plan.items))
+  assert.deepEqual(selected, [plan.items[0], plan.items[2]])
+  assert.deepEqual(skipped, [...plan.skipped, { name: 'Course/2. Examples/copy.txt', reason: 'duplicate' }])
+})
+
+test('the first checked path wins across branches without rereading any files', async () => {
+  const files = ['B/copy.txt', 'B/notes.txt', 'A/notes.txt'].map((path) => entry('Course/' + path, 'same'))
+  const plan = await scan(files)
+  for (const file of files) file.arrayBuffer = () => assert.fail('files were already checked')
+  const [a, b, c] = plan.items
+  const checked = new Set([c, b, a])
+  const pick = () => selectedPaths(plan, checked)
+  assert.deepEqual(pick().selected, [a])
+  assert.deepEqual(
+    pick().skipped.map((s) => s.name),
+    ['Course/B/copy.txt', 'Course/B/notes.txt']
+  )
+  checked.delete(a)
+  assert.deepEqual(pick().selected, [b])
+  assert.deepEqual(pick().skipped, [{ name: 'Course/B/notes.txt', reason: 'duplicate' }])
+  checked.delete(b)
+  assert.deepEqual(pick().selected, [c])
+  assert.deepEqual(pick().skipped, [])
+  checked.add(a)
+  assert.deepEqual(pick().selected, [a])
+  checked.clear()
+  assert.deepEqual(pick().selected, [])
+  assert.deepEqual(pick().skipped, [])
+  assert.deepEqual(plan.skipped, [])
 })
 
 test('flat picker asks for a root, cancellation stops before the next read', async () => {
