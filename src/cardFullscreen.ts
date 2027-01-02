@@ -37,14 +37,14 @@ async function desktop(session: Session) {
   const window = getCurrentWindow()
   if (window.label !== 'main' || !session.notify) return
 
-  // On macOS Tao may report the requested state before the Space animation
-  // even starts. Wait for a native resize too, with a bound for missing events.
+  // macOS resizes as a Space transition begins. Tao emits another resize
+  // when AppKit finishes. Reversing at the first event can lose key focus.
   const mac = /Mac/.test(globalThis.navigator?.platform)
   let changing = true
-  let resized = false
+  let resizes = 0
   async function change(target: boolean) {
     changing = true
-    resized = false
+    resizes = 0
     await window.setFullscreen(target)
     let reached = false
     let observed: boolean | undefined
@@ -52,7 +52,7 @@ async function desktop(session: Session) {
       if (delay) await new Promise((resolve) => setTimeout(resolve, delay))
       observed = await window.isFullscreen().catch(() => undefined)
       if (observed === target) reached = true
-      if (reached && (!mac || resized)) return true
+      if (reached && (!mac || resizes >= 2)) return true
     }
     // A lost IPC reply must not orphan fullscreen after a successful command.
     return reached || observed === undefined
@@ -60,7 +60,7 @@ async function desktop(session: Session) {
 
   function check() {
     if (changing) {
-      resized = true
+      resizes++
       return
     }
     void window
