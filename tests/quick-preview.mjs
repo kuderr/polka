@@ -333,10 +333,21 @@ try {
   await page.reload()
   await page.locator('.mat-gallery[data-windowed]').waitFor()
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight / 2))
-  await page.waitForFunction(
-    () => document.querySelector('.mat-gallery .material')?.getBoundingClientRect().top < 0
-  )
-  await wait(250)
+  // The gallery adjusts scrollY to hold the top row in place as cover ratios
+  // arrive. Wait for the new window and its layout, not just the image bytes.
+  await page.waitForFunction(() => {
+    const pictures = [...document.querySelectorAll('.mat-gallery .preview img')]
+    if (!pictures.length || pictures[0].getBoundingClientRect().top >= 0) return false
+    if (pictures.at(-1).getBoundingClientRect().bottom < innerHeight) return false
+    return pictures.every((img) => {
+      const { top, bottom, width } = img.getBoundingClientRect()
+      // RemoteImage only requests covers within 320 px of the viewport.
+      if (!img.src && (bottom < -320 || top > innerHeight + 320)) return true
+      // galleryLayout reserves 48 px per note for the caption in this fixture.
+      const height = img.closest('article').getBoundingClientRect().height - 48
+      return img.naturalWidth && Math.abs(width - (height * img.naturalWidth) / img.naturalHeight) < 3
+    })
+  })
   const [a, b] = await page.locator('.material').evaluateAll((rows) =>
     rows
       .filter((r) => {
@@ -347,7 +358,11 @@ try {
   )
   assert.equal(originalRequests().length, 0)
   await card(a.id).focus()
-  const before = await page.evaluate(() => ({ y: scrollY, memory: window.imageMemory() }))
+  const before = await card(a.id).evaluate((el) => ({
+    y: scrollY,
+    top: el.getBoundingClientRect().top,
+    memory: window.imageMemory(),
+  }))
   for (let i = 0; i < 4; i++) {
     await key('q')
     await current(a.title, 160)
@@ -365,6 +380,7 @@ try {
     await page.waitForFunction((count) => window.imageMemory().count === count, before.memory.count)
     assert.deepEqual(await page.evaluate(() => window.imageMemory()), before.memory)
     assert.equal(await page.evaluate(() => scrollY), before.y)
+    assert.equal(await card(a.id).evaluate((el) => el.getBoundingClientRect().top), before.top)
   }
   assert.equal(originalRequests().length, 12)
   // A focused card can be partly behind the sticky header after a wheel
