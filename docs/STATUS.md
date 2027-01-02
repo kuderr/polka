@@ -2,7 +2,7 @@
 
 ## Website shortcut guide in development
 
-Local Chromium, Firefox and WebKit runs of `npm run test:site` passed for all eight languages at 19 widths. The checks cover Mac and PC key labels, the seven app commands and four browser commands, the development examples, image zoom, focus return, links, keyboard controls and the static fallback. The Chromium screenshot pass also ran with `node tests/site.mjs --preview`.
+Local Chromium, Firefox and WebKit runs of `npm run test:site` passed for all eight languages at 19 widths. The home page shows three released shortcuts and a reference window marked **In development**. The checks cover two rows on desktop, four on phones and the link to the localized guide. The Features page checks cover seven app commands, four extension commands and three development shortcuts. The runs also checked Mac and PC key labels, image zoom, focus return, keyboard navigation, the older extension bookmark and the static fallback. The Chromium screenshot pass also ran with `node tests/site.mjs --preview`.
 
 The 56 new WebP images show generated examples in the combined development client. Desktop screens use a simulated native bridge. Release links, measurements and the original recordings keep their published versions. This check covers the local static site.
 

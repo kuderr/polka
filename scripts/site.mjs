@@ -4,14 +4,13 @@ import { readdir, readFile, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
 import { strict as assert } from 'node:assert'
-import { article, teaser, articlePath, previewGuide, tour, tourCaption } from './site-articles.mjs'
+import { article, teaser, articlePath, keySummary, tour, tourCaption } from './site-articles.mjs'
 import { guide } from './site-guide.mjs'
 import { copyButton, panels } from './site-panels.mjs'
 import { copy, header, locales, pagePath, picturePath } from './site-languages.mjs'
 
 const site = fileURLToPath(new URL('../site/', import.meta.url))
 const { version } = JSON.parse(await readFile(join(site, '../package.json'), 'utf8'))
-const { commands } = JSON.parse(await readFile(join(site, '../extension/manifest.json'), 'utf8'))
 const repo = 'https://github.com/kuderr/polka'
 const homepage = 'https://kuderr.github.io/polka/'
 const releases = repo + '/releases'
@@ -151,27 +150,6 @@ function page(lang, entry = false, kind = '', content = null) {
     ],
   ]
   const [first, rest, emphasis] = hero.lines
-  const bindings = [
-    ['Ctrl', 'Shift', 'Space'],
-    ['Ctrl', 'V'],
-    ['Ctrl', 'K'],
-    ['Ctrl', 'B'],
-    ['Ctrl', '1–4'],
-    ['Shift', 'M'],
-    ['Ctrl', 'Enter'],
-  ]
-  const extension = Object.values(commands).map((cmd) => cmd.suggested_key.default.split('+'))
-  assert.equal(bindings.length, shortcuts.commands.length)
-  assert.equal(extension.length, shortcuts.browser.length)
-  const keycaps = (keys) =>
-    keys
-      .map(
-        (name) =>
-          `<kbd${['Ctrl', 'Alt'].includes(name) ? ` class="${name.toLowerCase()}"` : ''}>${name}</kbd>`
-      )
-      .join('')
-  const rows = (labels, shortcuts) =>
-    `<dl>${shortcuts.map((keys, i) => `<div><dt>${labels[i]}</dt><dd aria-label="${keys.join(' ')}">${keycaps(keys)}</dd></div>`).join('\n')}</dl>`
   return `<!doctype html>
 <html lang="${lang}">
 <head>
@@ -223,7 +201,7 @@ function page(lang, entry = false, kind = '', content = null) {
         <summary class="resources-toggle">${icon('book', 17)}<span>${header[lang]}</span>${icon('chevron', 14)}</summary>
         <div class="resource-links" role="group" aria-label="${header[lang]}">
           <a href="${articlePath('features', lang)}"${kind === 'features' ? ' aria-current="page"' : ''}>${icon('board', 18)}${pages.features}</a>
-          <a href="${home}#shortcuts">${icon('keyboard', 18)}${shortcuts.label}</a>
+          <a href="${kind === 'features' ? '' : home}#shortcuts">${icon('keyboard', 18)}${shortcuts.label}</a>
           <a href="${articlePath('server', lang)}"${kind === 'server' ? ' aria-current="page"' : ''}>${icon('server', 18)}${pages.server}</a>
         </div>
       </details>
@@ -285,20 +263,7 @@ function page(lang, entry = false, kind = '', content = null) {
     </section>
     <section class="keys wrap" aria-labelledby="quick-title">
       ${teaser(lang, icon)}
-      <div class="key-guide" id="shortcuts" tabindex="-1">
-        <h2 id="quick-title">${shortcuts.label}</h2>
-        <div class="key-columns">
-          <section aria-labelledby="released-keys">
-            <h3 id="released-keys">Polka ${version}</h3>
-            ${rows(shortcuts.commands, bindings)}
-            <details class="explain" id="browser-keys">
-              <summary>${shortcuts.extension}${icon('chevron', 17)}</summary>
-              <div>${rows(shortcuts.browser, extension)}</div>
-            </details>
-          </section>
-          ${previewGuide(lang, icon, keycaps)}
-        </div>
-      </div>
+      ${keySummary(lang, icon)}
     </section>
     ${sections.storage}
     <section class="agents wrap" id="agents" aria-labelledby="agents-title">

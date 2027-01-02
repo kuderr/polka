@@ -2324,13 +2324,21 @@ kbd {
 .explain dd + dt {
   margin-top: 16px;
 }
-.key-guide {
-  grid-column: 1 / -1;
-}
-.key-columns {
+.key-columns,
+.key-summary {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 32px min(6vw, 72px);
+  gap: 0 min(5vw, 64px);
+}
+.key-columns {
+  margin-top: 24px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 32px min(3vw, 42px);
+}
+.key-guide noscript p {
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--mid);
 }
 .key-guide h3 {
   font-size: 16px;
@@ -2373,7 +2381,7 @@ kbd {
   box-shadow: inset 0 -2px 0 #e4e7e2;
 }
 @media (max-width: 920px) {
-  .key-columns {
+  .key-summary {
     grid-template-columns: minmax(0, 1fr);
   }
   .key-guide dl > div {
@@ -2598,17 +2606,20 @@ kbd {
 
 .highlight-heading,
 .highlights,
-.key-guide {
+.keys .key-guide {
   grid-column: 1/-1;
 }
 .highlight-heading,
+.key-heading,
+.key-more,
 .features-link,
 .highlights h3 a,
 .server-help {
   display: flex;
   align-items: center;
 }
-.highlight-heading {
+.highlight-heading,
+.key-heading {
   justify-content: space-between;
   gap: 14px;
   flex-wrap: wrap;
@@ -2619,6 +2630,7 @@ kbd {
   line-height: 1.04;
 }
 .features-link,
+.key-more,
 .server-help {
   color: var(--green);
   font-size: 15px;
@@ -2628,6 +2640,7 @@ kbd {
   min-height: 36px;
 }
 .features-link:hover,
+.key-more:hover,
 .server-help:hover,
 .highlights h3 a:hover {
   text-decoration: underline;
@@ -2670,12 +2683,34 @@ kbd {
   padding-block: clamp(48px, 5.6vw, 80px);
   gap: 26px;
 }
-.key-guide {
+.keys .key-guide {
   padding-top: 10px;
 }
-.keys .key-guide h2 {
-  font-size: 23px;
-  margin: 0 0 24px;
+.key-heading {
+  gap: 0 10px;
+  margin-bottom: 12px;
+}
+.keys .key-heading h2 {
+  margin: 0;
+  font-size: clamp(19px, 5.85vw, 23px);
+}
+.key-more {
+  font-size: clamp(13px, 3.9vw, 15px);
+}
+.key-summary dt {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 9px;
+  text-wrap: balance;
+}
+.key-summary small {
+  color: var(--green);
+  background: #e4ede3;
+  font-size: 12px;
+  letter-spacing: -0.01em;
+  border-radius: 6px;
+  padding: 2px 6px;
 }
 .key-guide .explain summary {
   font-size: 14px;
@@ -2690,7 +2725,7 @@ kbd {
 .key-guide .explain > div {
   padding: 0 0 15px;
 }
-.keys .explain p {
+.key-guide .explain p {
   font-size: 14px;
   max-width: 56ch;
 }
@@ -2704,7 +2739,7 @@ kbd {
 #shortcuts {
   scroll-margin-top: 24px;
 }
-#preview-keys > .text-link {
+.key-columns #preview-keys > .text-link {
   border-top: 1px solid var(--rule);
   padding-top: 15px;
   margin-top: 0;

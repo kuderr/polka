@@ -51,6 +51,13 @@ export const copy = {
     tour: { play: 'Воспроизвести', pause: 'Пауза', replay: 'Повторить' },
     shortcuts: {
       label: 'Горячие клавиши',
+      more: 'Ещё сочетания',
+      summary: {
+        capture: 'Быстрый ввод',
+        search: 'Поиск по библиотеке',
+        view: 'Сменить вид',
+        reference: 'Референс поверх окон',
+      },
       commands: [
         'Быстрый ввод поверх любого окна',
         'Вставить сразу несколько ссылок',
@@ -179,6 +186,13 @@ export const copy = {
     tour: { play: 'Play', pause: 'Pause', replay: 'Replay' },
     shortcuts: {
       label: 'Shortcuts',
+      more: 'More shortcuts',
+      summary: {
+        capture: 'Quick capture',
+        search: 'Search the library',
+        view: 'Switch views',
+        reference: 'Keep a reference on top',
+      },
       commands: [
         'Quick capture over any app',
         'Paste several links at once',
@@ -307,6 +321,13 @@ export const copy = {
     tour: { play: 'Reproducir', pause: 'Pausar', replay: 'Repetir' },
     shortcuts: {
       label: 'Atajos de teclado',
+      more: 'Más atajos',
+      summary: {
+        capture: 'Captura rápida',
+        search: 'Buscar en la biblioteca',
+        view: 'Cambiar de vista',
+        reference: 'Referencia en primer plano',
+      },
       commands: [
         'Captura rápida sobre cualquier ventana',
         'Pegar varios enlaces a la vez',
@@ -435,6 +456,13 @@ export const copy = {
     tour: { play: 'Reproduzir', pause: 'Pausar', replay: 'Repetir' },
     shortcuts: {
       label: 'Atalhos de teclado',
+      more: 'Mais atalhos',
+      summary: {
+        capture: 'Captura rápida',
+        search: 'Buscar na biblioteca',
+        view: 'Mudar de visualização',
+        reference: 'Referência em primeiro plano',
+      },
       commands: [
         'Captura rápida sobre qualquer janela',
         'Colar vários links de uma vez',
@@ -563,8 +591,15 @@ export const copy = {
     tour: { play: 'Abspielen', pause: 'Pausieren', replay: 'Wiederholen' },
     shortcuts: {
       label: 'Tastenkürzel',
+      more: 'Weitere Kürzel',
+      summary: {
+        capture: 'Schnelleingabe',
+        search: 'Bibliothek durchsuchen',
+        view: 'Ansicht wechseln',
+        reference: 'Referenz im Vordergrund',
+      },
       commands: [
-        'Schnellerfassung über jedem Fenster',
+        'Schnelleingabe über jedem Fenster',
         'Mehrere Links auf einmal einfügen',
         'Bibliothek durchsuchen',
         'Projektbaum ein- oder ausblenden',
@@ -691,6 +726,13 @@ export const copy = {
     tour: { play: 'Lire', pause: 'Pause', replay: 'Revoir' },
     shortcuts: {
       label: 'Raccourcis clavier',
+      more: 'Autres raccourcis',
+      summary: {
+        capture: 'Saisie rapide',
+        search: 'Chercher dans la bibliothèque',
+        view: 'Changer de vue',
+        reference: 'Référence au premier plan',
+      },
       commands: [
         'Saisie rapide dans toute application',
         'Coller plusieurs liens à la fois',
@@ -819,6 +861,13 @@ export const copy = {
     tour: { play: '再生', pause: '一時停止', replay: 'もう一度見る' },
     shortcuts: {
       label: 'ショートカット',
+      more: 'その他のキー操作',
+      summary: {
+        capture: 'クイック入力',
+        search: 'ライブラリを検索',
+        view: '表示を切り替える',
+        reference: '参照ウィンドウを最前面に表示',
+      },
       commands: [
         'どのアプリからでもクイック入力',
         '複数のリンクをまとめて貼り付け',
@@ -947,6 +996,13 @@ export const copy = {
     tour: { play: '播放', pause: '暂停', replay: '重新播放' },
     shortcuts: {
       label: '快捷键',
+      more: '更多快捷键',
+      summary: {
+        capture: '快速输入',
+        search: '搜索资料库',
+        view: '切换视图',
+        reference: '将参考窗口置顶',
+      },
       commands: [
         '在任意应用中打开快速输入',
         '批量粘贴链接',

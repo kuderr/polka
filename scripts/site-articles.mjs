@@ -1,3 +1,5 @@
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
 import { copy, locales, pagePath, picturePath } from './site-languages.mjs'
 import { serverVisual } from './site-server.mjs'
 
@@ -36,13 +38,76 @@ const mark = (s) =>
 
 // Keep screenshots from the development build separate from the versioned tours.
 const screen = (lang, name) => `media/preview/${lang.toLowerCase()}/${name}.webp`
+const { commands } = JSON.parse(
+  await readFile(new URL('../extension/manifest.json', import.meta.url), 'utf8')
+)
+const extension = Object.values(commands).map((cmd) => cmd.suggested_key.default.split('+'))
+const bindings = {
+  capture: ['Ctrl', 'Shift', 'Space'],
+  paste: ['Ctrl', 'V'],
+  search: ['Ctrl', 'K'],
+  sidebar: ['Ctrl', 'B'],
+  view: ['Ctrl', '1–4'],
+  copy: ['Shift', 'M'],
+  save: ['Ctrl', 'Enter'],
+}
 const previewKeys = {
   reference: ['Alt', 'Shift', 'R'],
   tabs: ['Ctrl', 'T'],
   images: ['Q'],
 }
 
-export function previewGuide(lang, icon, keycaps) {
+const keycaps = (keys) =>
+  keys
+    .map(
+      (name) => `<kbd${['Ctrl', 'Alt'].includes(name) ? ` class="${name.toLowerCase()}"` : ''}>${name}</kbd>`
+    )
+    .join('')
+const keyRow = (label, keys, status = '') =>
+  `<div${status ? ' id="preview-keys"' : ''}><dt>${label}${status ? ` <small>${status}</small>` : ''}</dt><dd aria-label="${keys.join(' ')}">${keycaps(keys)}</dd></div>`
+const macKeys = '<noscript><p>macOS · Ctrl → ⌘ · Alt → ⌥</p></noscript>'
+
+export function keySummary(lang, icon) {
+  const { label, more, summary } = copy[lang].shortcuts
+  return `<div class="key-guide" id="shortcuts" tabindex="-1">
+    <div class="key-heading">
+      <h2 id="quick-title">${label}</h2>
+      <a class="key-more" href="${articlePath('features', lang)}#shortcuts">${more} ${icon('arrow', 17)}</a>
+    </div>
+    <dl class="key-summary">
+      ${keyRow(summary.capture, bindings.capture)}
+      ${keyRow(summary.search, bindings.search)}
+      ${keyRow(summary.view, bindings.view)}
+      ${keyRow(summary.reference, previewKeys.reference, features[lang].preview.title)}
+    </dl>
+    ${macKeys}
+  </div>`
+}
+
+function shortcutArticle(lang, icon, number, version) {
+  const { shortcuts } = copy[lang]
+  const rows = (labels, keys) => {
+    assert.equal(labels.length, keys.length)
+    return `<dl>${labels.map((label, i) => keyRow(label, keys[i])).join('\n')}</dl>`
+  }
+  return `<section class="topic key-guide" id="shortcuts" aria-labelledby="heading-shortcuts">
+    <div class="topic-head"><span>${number}</span><h2 id="heading-shortcuts">${shortcuts.label}</h2></div>
+    ${macKeys}
+    <div class="key-columns">
+      <section aria-labelledby="released-keys">
+        <h3 id="released-keys">Polka ${version}</h3>
+        ${rows(shortcuts.commands, Object.values(bindings))}
+        <details class="explain" id="browser-keys">
+          <summary>${shortcuts.extension}${icon('chevron', 17)}</summary>
+          <div>${rows(shortcuts.browser, extension)}</div>
+        </details>
+      </section>
+      ${previewGuide(lang, icon)}
+    </div>
+  </section>`
+}
+
+function previewGuide(lang, icon) {
   const { preview } = features[lang]
   return `<section id="preview-keys" aria-labelledby="preview-keys-title">
     <h3 id="preview-keys-title">${preview.title}</h3>
@@ -50,7 +115,7 @@ export function previewGuide(lang, icon, keycaps) {
       .map(([id, keys]) => {
         const [title, help] = preview.shortcuts[id]
         const reference = id === 'reference'
-        return `<details class="explain" id="keys-${id}"${reference ? ' open' : ''}>
+        return `<details class="explain" id="keys-${id}">
           <summary><span>${title}</span><span class="key-chord" role="group" aria-label="${keys.join(' ')}">${keycaps(keys)}</span>${icon('chevron', 17)}</summary>
           <div><p>${mark(help)}</p>
             ${reference ? `<a class="text-link" data-screen href="${screen(lang, 'settings')}">${preview.settings} ${icon('expand', 15)}</a>` : ''}
@@ -58,7 +123,7 @@ export function previewGuide(lang, icon, keycaps) {
         </details>`
       })
       .join('\n')}
-    <a class="text-link" href="${articlePath('features', lang)}#preview">${preview.explore} ${icon('arrow', 16)}</a>
+    <a class="text-link" href="#preview">${preview.explore} ${icon('arrow', 16)}</a>
   </section>`
 }
 
@@ -66,7 +131,7 @@ function previewArticle(lang, icon, number, version) {
   const { preview } = features[lang]
   return `<section id="preview" class="topic" aria-labelledby="heading-preview">
     <div class="topic-head"><span>${number}</span><h2 id="heading-preview">${preview.title}</h2></div>
-    <p>${preview.notice.replace('{version}', version)} <a class="article-link" href="${pagePath(lang)}#preview-keys">${copy[lang].shortcuts.label} ${icon('arrow', 16)}</a></p>
+    <p>${preview.notice.replace('{version}', version)} <a class="article-link" href="#preview-keys">${copy[lang].shortcuts.label} ${icon('arrow', 16)}</a></p>
     ${Object.entries(preview.examples)
       .map(([id, [title, alt, list]]) => {
         const extra = { reference: 'picker', selection: 'preview' }[id]
@@ -104,9 +169,9 @@ export function article(kind, lang, data, icon, version, changelog) {
   const tourVersion = '1.4.0'
   const entries = Object.entries(server ? data.sections : data.subjects)
   const contents = entries.map(([id, [title]]) => [id, title])
-  if (!server) contents.push(['preview', data.preview.title])
+  if (!server) contents.push(['shortcuts', copy[lang].shortcuts.label], ['preview', data.preview.title])
   const links = {
-    capture: [home + '#shortcuts', copy[lang].shortcuts.label],
+    capture: ['#shortcuts', copy[lang].shortcuts.label],
     storage: [articlePath('server', lang), pages.server],
     agents: [home + '#agents', copy[lang].agents.title],
     trouble: [home + '#guide', copy[lang].footer.guide],
@@ -140,7 +205,8 @@ export function article(kind, lang, data, icon, version, changelog) {
      </section>`
       })
       .join('\n')}
-    ${server ? '' : previewArticle(lang, icon, number(entries.length), version)}
+    ${server ? '' : shortcutArticle(lang, icon, number(entries.length), version)}
+    ${server ? '' : previewArticle(lang, icon, number(entries.length + 1), version)}
     <div class="article-end"><a class="primary" href="${home}#downloads">${icon('download', 20)}${downloads.title}</a><a href="#top" class="article-link">${nav.top} ↑</a></div>
     </div>
    </div>
