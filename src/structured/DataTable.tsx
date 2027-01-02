@@ -58,6 +58,13 @@ export function DataTable({ rows, heading = true }: Props) {
             placeholder={search}
             spellCheck={false}
             value={query}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape' && query && !e.nativeEvent.isComposing) {
+                e.preventDefault()
+                setQuery('')
+                turn(0)
+              }
+            }}
             onChange={(e) => {
               setQuery(e.target.value)
               turn(0)
