@@ -189,19 +189,32 @@ function PassageBar({
     const options = { capture: true, signal: stop.signal }
     const mark = shell.querySelector<HTMLElement>('.detail-columns mark[data-active]')
     if (mark) {
-      const reveal = () => mark.scrollIntoView({ behavior: 'instant', block: 'center', inline: 'nearest' })
+      // A scrollbar, accessibility command or script can scroll the reader
+      // without a pointer event here. A resize can beat the next scroll event.
+      // Only follow the match while the pane is still where we left it.
+      const panes = Array.from(shell.querySelectorAll('[data-slot=scroll-area-viewport]')).filter((pane) =>
+        pane.contains(mark)
+      )
+      let offsets: number[] = []
+      const follow = (block: 'center' | 'nearest') => {
+        if (stop.signal.aborted) return
+        if (offsets.some((top, index) => panes[index].scrollTop !== top)) {
+          stop.abort()
+          return
+        }
+        shell.querySelector<HTMLElement>('.detail-columns mark[data-active]')?.scrollIntoView({
+          block,
+          inline: 'nearest',
+          behavior: 'instant',
+        })
+        offsets = panes.map((pane) => pane.scrollTop)
+      }
+      const reveal = () => follow('center')
       reveal()
       shell.addEventListener('load', reveal, options)
       // A width change can grow the cover enough to move the active line
       // below the fold. Preserve it until the reader chooses another spot.
-      const fit = new ResizeObserver(() => {
-        if (stop.signal.aborted) return
-        shell.querySelector<HTMLElement>('.detail-columns mark[data-active]')?.scrollIntoView({
-          block: 'nearest',
-          inline: 'nearest',
-          behavior: 'instant',
-        })
-      })
+      const fit = new ResizeObserver(() => follow('nearest'))
       for (const element of shell.querySelectorAll('.detail-main, .detail-columns')) fit.observe(element)
       stop.signal.addEventListener('abort', () => fit.disconnect())
     }
