@@ -1,5 +1,6 @@
 import { tr } from './i18n.ts'
 import { filePoster } from './posters'
+import { mediaType } from './mediaType'
 import { FilePoster } from './FilePoster'
 import { rememberRatio } from './imageMetrics'
 import React, { useEffect, useRef, useState } from 'react'
@@ -643,8 +644,9 @@ export function RemoteImage({
 }
 function TypeFile({ i }: { i: Item }) {
   const ext = i.filename.toLowerCase().split('.').at(-1) ?? ''
-  if (['mp3', 'wav', 'ogg', 'm4a'].includes(ext)) return <FileAudio />
-  if (['mp4', 'mkv', 'mov', 'webm'].includes(ext)) return <FileVideo />
+  const media = mediaType(ext)
+  if (media.startsWith('audio/')) return <FileAudio />
+  if (media.startsWith('video/') || ext === 'mkv') return <FileVideo />
   return i.kind === 'image' ? <FileImage /> : ext === 'pdf' || ext === 'txt' ? <FileText /> : <File />
 }
 // A line clamp still asks the browser to lay out the entire note. Keep the

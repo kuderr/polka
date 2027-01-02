@@ -1,4 +1,5 @@
 import { pausePosters } from './posters'
+import { mediaType } from './mediaType'
 import { ScreenButton, useCardScreen } from './CardScreen'
 import { tr } from './i18n.ts'
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
@@ -12,26 +13,13 @@ import { decodeText, maxText, structuredFormat, textFormat } from './structured/
 const StructuredText = lazy(() => import('./structured/StructuredText'))
 const Pdf = lazy(() => import('./Pdf'))
 const Office = lazy(() => import('./office/Office'))
-const media: Record<string, string> = {
-  mp3: 'audio/mpeg',
-  wav: 'audio/wav',
-  m4a: 'audio/mp4',
-  ogg: 'audio/ogg',
-  flac: 'audio/flac',
-  aac: 'audio/aac',
-  mp4: 'video/mp4',
-  mov: 'video/quicktime',
-  webm: 'video/webm',
-  m4v: 'video/mp4',
-  ogv: 'video/ogg',
-}
 export function readerType(i: Item) {
   if (i.kind !== 'file' || !i.attachment) return ''
   const ext = i.filename.toLowerCase().split('.').pop() || ''
   if (ext === 'pdf') return 'pdf'
   if (['pptx', 'docx', 'xlsx'].includes(ext)) return 'office'
   if (i.size <= maxText && textFormat(i.filename)) return 'text'
-  return Object.hasOwn(media, ext) ? media[ext] : ''
+  return mediaType(ext)
 }
 
 function elapsed(seconds: number) {

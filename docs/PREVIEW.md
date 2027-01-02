@@ -20,6 +20,12 @@ The shelf, gallery, list, board and card strip show a sample of each supported f
 - [CSV, TSV, JSON and Markdown](STRUCTURED_FILES.md) show a small table, some fields or the opening paragraphs. Plain text, subtitles and code show the first lines. A large text file needs only its first 64 KiB for the thumbnail.
 - Unavailable files, unsupported formats and unreadable samples retain a file icon. Open the card to see available actions.
 
+### Audio thumbnails
+
+Short recordings can show a waveform. Click the waveform, a custom cover or the play icon in the card to open the player. Playback stays paused until you start it.
+
+Polka skips automatic audio downloads over 4 MiB. For smaller files it checks the duration and only decodes recordings up to 90 seconds. Waveforms use the actual peaks across all channels. Silent or unsupported recordings keep the file icon. This local preview uses no microphone or external service and does not change the attachment, playback position or data returned by [MCP](MCP.md#ask-about-one-card).
+
 ### PDF and video thumbnails
 
 The shelf, gallery, list and board show the first page of a PDF or a still frame from a video. Existing attachments work without another import. A cover you chose takes precedence. Open a card and click the preview to open the reader. Making a thumbnail never starts playback or changes your reading position.
