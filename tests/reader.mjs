@@ -1,15 +1,35 @@
 import assert from 'node:assert/strict'
 import { wait, result } from './fixture.mjs'
 import path from 'node:path'
+export async function uploadFile(db, name, body, folder = 0) {
+  const query = new URLSearchParams({ name, folder })
+  const response = await fetch(db.base + '/api/file?' + query, {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + db.key, 'Content-Type': 'application/octet-stream' },
+    body,
+  })
+  assert.ok(response.ok)
+  return (await response.json()).ids[0]
+}
+
 export function twoPages() {
+  return pdfPages(2)
+}
+
+export function pdfPages(count, size = () => '400 300') {
+  const pages = Array.from({ length: count }, (_, i) => i + 1)
   const objects = [
     '<< /Type /Catalog /Pages 2 0 R >>',
-    '<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>',
-    ...[5, 6].map(
+    '<< /Type /Pages /Kids [' + pages.map((n) => n + 2 + ' 0 R').join(' ') + '] /Count ' + count + ' >>',
+    ...pages.map(
       (n) =>
-        '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 400 300] /Resources << >> /Contents ' + n + ' 0 R >>'
+        '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' +
+        size(n) +
+        '] /Resources << >> /Contents ' +
+        (3 + count + (n % 2)) +
+        ' 0 R >>'
     ),
-    ...['0.12 0.6 0.4 rg 50 50 300 200 re f', '0.9 0.4 0.2 rg 50 50 300 200 re f'].map(
+    ...['0.9 0.4 0.2 rg 50 50 300 200 re f', '0.12 0.6 0.4 rg 50 50 300 200 re f'].map(
       (v) => '<< /Length ' + v.length + ' >>\nstream\n' + v + '\nendstream'
     ),
   ]
@@ -39,7 +59,7 @@ export async function inspectFiles(page, name) {
   await b('Открыть PDF').click()
   const color = () =>
     page
-      .locator('.pdf-page canvas')
+      .locator('.pdf-page canvas[data-current]')
       .evaluate((c) =>
         Array.from(c.getContext('2d').getImageData((c.width / 2) | 0, (c.height / 2) | 0, 1, 1).data)
       )
@@ -58,6 +78,18 @@ export async function inspectFiles(page, name) {
   await painted()
   await page.screenshot({ path: path.join(result, name + '-pdf.png') })
   await b('К карточке').click()
+  await diag.getByText('Стр. 2 из 2 · 125%', { exact: true }).waitFor()
+  assert.ok(await b('Открыть PDF').evaluate((el) => el === document.activeElement))
+  await page.keyboard.press('Escape')
+  await b('Полка.pdf').press('Enter')
+  await b('Открыть PDF').press('Enter')
+  await painted()
+  await diag.getByText('2 / 2', { exact: true }).waitFor()
+  await diag.getByText('125%').waitFor()
+  ;[r, g] = await color()
+  assert.ok(r > g)
+  await page.keyboard.press('Escape')
+  await b('Открыть PDF').waitFor()
   await page.keyboard.press('Escape')
   await b('Задача.txt').click()
   await b('Читать').click()
@@ -68,5 +100,5 @@ export async function inspectFiles(page, name) {
   await b('Читать').waitFor()
   await page.keyboard.press('Escape')
   await diag.waitFor({ state: 'hidden' })
-  console.log('READER PASS', name, '· original bytes, two PDF pages, zoom, Cyrillic text as inert content')
+  console.log('READER PASS', name, '· two PDF pages, restored page, zoom, focus and inert Cyrillic text')
 }

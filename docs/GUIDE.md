@@ -37,6 +37,14 @@ Choose **Shelf** for a grid, **Gallery** for uncropped previews in their origina
 
 Drag one or more cards onto a folder in the sidebar to move them, or onto a study list to add steps. To arrange cards by hand, clear the search and type filter. Your first move switches the sort order to **Custom order**. Rearranging the cards in **Folders and items** keeps nested cards in their existing positions.
 
+## Reading a PDF
+
+Open the card and choose **Open PDF**. Scroll through the document or select a thumbnail on the left. The strip scrolls independently, so you can look ahead without leaving the current page. **Page thumbnails** hides or reveals the strip. On narrow screens, open it with the same button and tap a page to return to reading.
+
+Click the page counter, enter a page number and press `Enter`. Press `Escape` to cancel. Use `←` and `→` to switch pages, `Home` or `End` for the first or last page, and `Page Up` or `Page Down` to scroll through a tall page. With focus in the thumbnail strip, `↑` and `↓` select adjacent pages.
+
+**Resume** reopens the file at your reading position and zoom. This device keeps up to 32 file positions per library, including playback times for local recordings. **Recent items → Clear history** removes those positions. Reading a file leaves your study plan unchanged.
+
 ## Notes, tasks and links
 
 Open a card to visit its source, view a cover at full size or read a PDF or text file. Audio and video playback depends on your device’s codecs.

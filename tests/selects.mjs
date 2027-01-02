@@ -87,8 +87,12 @@ try {
   await option(name).waitFor()
   await press('Escape')
   await popup.waitFor(hidden)
+  // The closing popover restores focus after its options have disappeared.
+  // Wait for that handoff before sending the clear action to the textarea.
+  await page.locator('.folder-select:focus').waitFor()
   assert.equal(await draft.inputValue(), 'Draft')
   await draft.fill('')
+  assert.equal(await draft.inputValue(), '')
   await page.getByRole('button', { name: 'Пакетный ввод', exact: true }).click()
   const batch = page.getByLabel('Подборка ссылок')
   await batch.fill('https://example.test/one')
