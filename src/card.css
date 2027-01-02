@@ -750,6 +750,8 @@
 @media (max-width: 755px) {
   .card-dialog[data-slot='dialog-content'] {
     --pad: 18px;
+    /* Use the same viewport for the center and width, even with a reserved gutter. */
+    left: 50vw;
     width: 100vw;
     height: 100dvh;
     border: 0;
