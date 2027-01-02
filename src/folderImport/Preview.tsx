@@ -15,14 +15,14 @@ import type { Candidate } from './plan'
 const Pdf = lazy(() => import('../Pdf'))
 const ignorePosition = () => {}
 const snippet = 64 * 1024
-const plain = /\.(md|markdown|txt|csv|tsv|srt|vtt|log|json|jsonl|yaml|yml|xml)$/i
+const plain = /\.(md|markdown|txt|csv|tsv|srt|vtt|log|json|jsonl|ndjson|yaml|yml|xml)$/i
 
 export function FileIcon({ item }: { item: Candidate }) {
   const name = item.file.name
   if (item.image) return <FileImage />
   if (/\.(pptx?|odp|key)$/i.test(name)) return <Presentation />
   if (/\.(csv|tsv|xlsx?|ods)$/i.test(name)) return <FileSpreadsheet />
-  if (/\.(json|jsonl|xml)$/i.test(name)) return <FileJson />
+  if (/\.(json|jsonl|ndjson|xml)$/i.test(name)) return <FileJson />
   if (/\.(pdf|docx?|odt)$/i.test(name) || plain.test(name)) return <FileText />
   return <File />
 }
@@ -46,6 +46,7 @@ export function Photo({ item, small = false }: { item: Candidate; small?: boolea
 
 export function Preview({ item }: { item: Candidate }) {
   const { file } = item
+  const [navigation, setNavigation] = useState<HTMLDivElement | null>(null)
   const [text, show] = useState<string>()
   const [error, fail] = useState('')
   useEffect(() => {
@@ -74,8 +75,9 @@ export function Preview({ item }: { item: Candidate }) {
     return (
       <div className="import-pdf">
         <Suspense fallback={<LoaderCircle className="animate-spin" />}>
-          <Pdf file={file} save={ignorePosition} error={fail} />
+          <Pdf file={file} navigation={navigation} save={ignorePosition} error={fail} />
         </Suspense>
+        <div ref={setNavigation} className="reader-navigation" />
       </div>
     )
   if (text !== undefined)

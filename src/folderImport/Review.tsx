@@ -185,6 +185,10 @@ export function Review({
     <Modal
       title={tr('Добавить папку')}
       hideTitle
+      onEscapeKeyDown={(event) => {
+        if (event.target instanceof HTMLInputElement && event.target.classList.contains('pdf-number'))
+          event.preventDefault()
+      }}
       showCloseButton={false}
       close={close}
       width="folder-import p-0 sm:p-0 gap-0 overflow-hidden"

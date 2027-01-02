@@ -184,6 +184,7 @@
   background: var(--muted);
 }
 .import-stage {
+  position: relative;
   background: var(--import-paper);
 }
 .import-stage-title {
@@ -244,15 +245,24 @@
   border-radius: 8px;
   background: var(--background);
 }
+.import-stage:has(.pdf-toggle) .import-stage-title {
+  padding-left: 52px;
+}
 .import-pdf {
-  padding: 12px;
+  display: flex;
+  flex-direction: column;
   flex: 1;
   min-height: 190px;
+  gap: 8px;
+  padding: 12px 12px 6px;
 }
 .import-pdf .pdf-reader {
-  display: flex;
-  height: 100%;
-  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.import-pdf .pdf-toggle {
+  left: 8px;
+  top: 7px;
 }
 .import-pdf .pdf-view {
   flex: 1;
@@ -379,6 +389,9 @@
   }
 }
 @media (max-height: 560px) {
+  .import-pdf .pdf-toggle {
+    top: 2px;
+  }
   .import-header {
     padding-block: 4px;
   }
