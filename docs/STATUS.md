@@ -115,6 +115,12 @@ The production frontend and server builds passed with disposable test libraries.
 
 The library tests checked transactional placement, board history and stale versions. MCP tests covered permissions, previews, repeated requests and targeted undo with the library open and closed. A live browser and an authorized MCP client verified each other’s edits. This run used the web client. Native desktop builds and releases were outside its scope.
 
+## Editable reference board · local prototype
+
+The production frontend and embedded Rust server were built locally on macOS arm64. All 236 core tests passed. Chromium, Firefox and WebKit passed the [viewing checks](../tests/reference.mjs) and [board editing checks](../tests/reference-board.mjs) against disposable libraries with the desktop bridge simulated. They covered locked viewing, pointer zoom and pan, dragging, cancellation, undo and redo, existing items, file selection, synthetic drop and paste, duplicate handling, empty boards, an active main window, a conflicting MCP edit, a library switch during upload and narrow controls in eight languages.
+
+The same browsers passed board gesture, image, placement and synchronization tests. One parallel WebKit placement run failed the card text scroll assertion. The isolated rerun passed. This prototype did not exercise native drag and drop, the operating system clipboard or an installed desktop build. The native checks below predate editable reference boards.
+
 ## Reference window in development
 
 The [desktop reference window](REFERENCE.md) passed the production frontend, server and desktop builds on macOS arm64. An isolated Tauri probe used a real WKWebView with activation disabled and no visible pixels. The same native window survived an early hide and reveal, a resize and move, switching from an item to a board, browsing a member, native close and reopening. The probe checked the floating window level, frame and native alpha value while ordered out. Shutting down the panel left a separate capture placeholder open.
