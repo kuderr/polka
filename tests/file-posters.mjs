@@ -98,14 +98,17 @@ try {
     await frame.evaluate((img) => img.decode())
   }
   await shelf()
-  const sample = await frame.evaluate(async (img) => {
-    await img.decode()
-    const ctx = document.createElement('canvas').getContext('2d')
-    ctx.drawImage(img, 0, 0, 100, 50)
-    const red = ctx.getImageData(0, 0, 100, 50).data.filter((_, i) => i % 4 === 0)
-    return Math.max(...red) - Math.min(...red)
-  })
-  assert.ok(sample > 60, 'Video frame red channel range ' + sample)
+  const checkFrame = async () => {
+    const sample = await frame.evaluate(async (img) => {
+      await img.decode()
+      const ctx = document.createElement('canvas').getContext('2d')
+      ctx.drawImage(img, 0, 0, 100, 50)
+      const red = ctx.getImageData(0, 0, 100, 50).data.filter((_, i) => i % 4 === 0)
+      return Math.max(...red) - Math.min(...red)
+    })
+    assert.ok(sample > 60, 'Video frame red channel range ' + sample)
+  }
+  await checkFrame()
   const state = await db.rpc('state')
   const generation = state.generation ?? state.identity
   const hash = (id) => state.items.find((i) => i.id === id).attachment
@@ -190,6 +193,37 @@ try {
   await page.locator('.pdf-page canvas[data-current][aria-busy=false]').first().waitFor()
   await press('Escape')
   await press('Escape')
+
+  // A paused decoder can report seeked before a frame can be drawn. Leave
+  // the canvas black after a seek or untouched for an unindexed recording.
+  await page.addInitScript(() => {
+    const draw = CanvasRenderingContext2D.prototype.drawImage
+    let time, until
+    window.delayedFrames = 0
+    CanvasRenderingContext2D.prototype.drawImage = function (source, ...args) {
+      if (source instanceof HTMLVideoElement) {
+        if (time !== source.currentTime) {
+          time = source.currentTime
+          until = performance.now() + 50
+        }
+        if (performance.now() < until) {
+          window.delayedFrames++
+          if (time) this.fillRect(0, 0, this.canvas.width, this.canvas.height)
+          return
+        }
+      }
+      return draw.call(this, source, ...args)
+    }
+  })
+  for (const unindexed of [false, true]) {
+    if (unindexed)
+      await page.addInitScript(() =>
+        Object.defineProperty(HTMLVideoElement.prototype, 'duration', { value: Infinity })
+      )
+    await page.reload()
+    await checkFrame()
+    assert.ok(await page.evaluate(() => window.delayedFrames > 0 && window.played === 0))
+  }
 
   const context = await browser.newContext({ locale: 'ru-RU', reducedMotion: 'reduce' })
   await referenceBridge(context, db, {
