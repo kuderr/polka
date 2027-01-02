@@ -203,6 +203,17 @@ fn transform([x, y, w, h]: Bounds, [dx, dy, sx, sy]: Bounds) -> Bounds {
 impl Canvas<'_> {
     fn draw(&mut self, tree: &Node, group: Bounds, package: &mut Package) -> Result<()> {
         for node in &tree.children {
+            if package.poster
+                && node.children.iter().any(|props| {
+                    props.name.starts_with("nv")
+                        && matches!(
+                            props.child("cNvPr").and_then(|n| n.attr("hidden")),
+                            Some("1" | "true" | "on")
+                        )
+                })
+            {
+                continue;
+            }
             match node.name.as_str() {
                 "grpSp" => {
                     let mut next = group;
@@ -353,6 +364,11 @@ pub(super) fn read(package: &mut Package) -> Result<Deck> {
             "slide limit"
         );
         let sld = package.xml(path)?;
+        // Never replace a hidden title slide with a later slide on the shelf.
+        ensure!(
+            !package.poster || !matches!(sld.attr("show"), Some("0" | "false" | "off")),
+            "hidden first slide"
+        );
         let content = sld.child("cSld").context("slide content")?;
         let links = package.links(path)?;
         let template = if let Some(part) = links.first("slideLayout") {
@@ -389,6 +405,9 @@ pub(super) fn read(package: &mut Package) -> Result<Deck> {
             image,
             shapes: canvas.shapes,
         });
+        if package.poster {
+            break;
+        }
     }
     ensure!(!slides.is_empty(), "no slides");
     Ok(Deck {

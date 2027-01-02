@@ -41,7 +41,7 @@ function guessSeparator(text: string) {
   return candidates[best]
 }
 
-export function readTable(text: string, tsv = false): string[][] | 'limit' | 'invalid' {
+export function readTable(text: string, tsv = false, sample?: number): string[][] | 'limit' | 'invalid' {
   text = text.replace(/^\uFEFF/, '')
   const directive = !tsv && /^sep=([,;\t])(?:\r\n|\r|\n)/i.exec(text)
   const separator = tsv ? '\t' : directive ? directive[1] : guessSeparator(text)
@@ -81,6 +81,7 @@ export function readTable(text: string, tsv = false): string[][] | 'limit' | 'in
       i++
     }
     rows.push(row)
+    if (sample && rows.length === sample) break
     if (text[i] === '\r') i++
     if (text[i] === '\n') i++
   }

@@ -1,6 +1,6 @@
 # Reading data files in Polka
 
-Open a file card and choose **Read**. The code icon shows the source text. The eye returns to the same table filter or expanded JSON branches. Press `Z` outside a text field for [full screen](PREVIEW.md#work-on-one-card-in-full-screen). **Back to card** returns focus to the reader action. **Save file** always downloads the original bytes.
+Click the preview in a file card or choose **Read**. The code icon shows the source text. The eye returns to the same table filter or expanded JSON branches. Press `Z` outside a text field for [full screen](PREVIEW.md#work-on-one-card-in-full-screen). **Back to card** returns focus to the reader action. **Save file** always downloads the original bytes.
 
 ## Tables
 
@@ -24,4 +24,4 @@ The reader accepts files up to 4 MiB. Use UTF-8 or mark UTF-16 files with a byte
 | JSON and JSON Lines | 25,000 values, depth 48, 65,536 UTF-16 code units per literal. JSON Lines also limits input to 25,000 lines. |
 | Markdown | 120,000 UTF-16 code units. The note parser can fall back to text when the time or token budget is exhausted. |
 
-The client reads an attachment on demand. Filtering, expanding branches and switching views stay in memory. They do not update a card, import rows as materials or add data to the library index. [MCP](MCP.md) keeps its existing permissions. This reader does not expose file contents to an agent.
+A visible card can request up to 64 KiB for a thumbnail. The reader loads the full attachment when opened. Filtering, expanding branches and switching views stay in memory. They do not update a card, import rows as materials or add data to the library index. [MCP](MCP.md) keeps its existing permissions. This reader does not expose file contents to an agent.

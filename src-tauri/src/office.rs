@@ -22,12 +22,26 @@ use axum::{
 };
 use package::Package;
 use serde::{Deserialize, Serialize};
-use tokio::{sync::Semaphore, task::spawn_blocking};
+use tokio::{
+    sync::{Semaphore, SemaphorePermit},
+    task::spawn_blocking,
+};
+
+const POSTER_ROWS: usize = 8;
+
+fn excerpt(value: &str, chars: usize) -> &str {
+    value
+        .char_indices()
+        .nth(chars)
+        .map_or(value, |(end, _)| &value[..end])
+}
 
 #[derive(Deserialize)]
 pub(super) struct Source {
     id: i64,
     generation: String,
+    #[serde(default)]
+    poster: bool,
 }
 
 #[derive(Serialize)]
@@ -45,8 +59,8 @@ enum Content {
     Workbook { sheets: Vec<workbook::Sheet> },
 }
 
-fn parse(data: &[u8], extension: &str) -> Result<Preview> {
-    let mut package = Package::open(data)?;
+fn parse(data: &[u8], extension: &str, poster: bool) -> Result<Preview> {
+    let mut package = Package::open(data, poster)?;
     let root = package.links("")?;
     // Only the expected Office main part is eligible. Embedded packages,
     // scripts, external objects and macro parts are never opened.
@@ -98,12 +112,25 @@ fn preview(lib: &Shared, name: &str, source: Source) -> Result<Vec<u8>> {
             .bytes(name, package::MAX_ARCHIVE as u64)?
     };
     ensure!(hash(&data) == name, "damaged attachment");
-    let file = parse(&data, &ext)?;
+    let file = parse(&data, &ext, source.poster)?;
     drop(data);
     ensure!(current()? == ext, "stale");
     let bytes = serde_json::to_vec(&file)?;
-    ensure!(bytes.len() <= 24 * MB, "preview budget");
+    let max = if source.poster { 6 * MB } else { 24 * MB };
+    ensure!(bytes.len() <= max, "preview budget");
     Ok(bytes)
+}
+
+// Keep shelf requests out of both interactive reader slots. A cancelled
+// request drops out of the wait queue before reading the attachment.
+async fn slot(poster: bool) -> Option<SemaphorePermit<'static>> {
+    static READERS: Semaphore = Semaphore::const_new(2);
+    static POSTERS: Semaphore = Semaphore::const_new(1);
+    if poster {
+        POSTERS.acquire().await.ok()
+    } else {
+        READERS.try_acquire().ok()
+    }
 }
 
 pub(super) async fn read(
@@ -112,11 +139,12 @@ pub(super) async fn read(
     Query(source): Query<Source>,
     Extension(login): Extension<Login>,
 ) -> Response {
-    // Limit simultaneous decodes even after a client navigates away.
-    static SLOTS: Semaphore = Semaphore::const_new(2);
-    let Ok(slot) = SLOTS.try_acquire() else {
+    let Some(slot) = slot(source.poster).await else {
         return StatusCode::TOO_MANY_REQUESTS.into_response();
     };
+    if source.poster && !login.active(&lib).await {
+        return crate::unauthorized();
+    }
     let library = lib.clone();
     let result = spawn_blocking(move || {
         let _slot = slot;

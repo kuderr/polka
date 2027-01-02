@@ -5,33 +5,7 @@ import { tr } from '../i18n'
 import type { Position } from '../readingPosition'
 import { Hint } from '../ui'
 import { PageReader } from '../PageReader'
-
-type Line = {
-  text: string
-  size: number
-  bold: boolean
-  italic: boolean
-  serif: boolean
-  color: string | null
-  align: 'left' | 'center' | 'right'
-}
-type Shape = {
-  bounds: [number, number, number, number]
-  inset: number[]
-  angle: number
-  fill: string | null
-  image: number | null
-  oval: boolean
-  anchor: 'start' | 'center' | 'end'
-  lines: Line[]
-}
-type Slide = { background: string | null; image: number | null; shapes: Shape[] }
-export type Deck = { kind: 'slides'; width: number; height: number; slides: Slide[]; images: string[] }
-
-function contrast(hex: string) {
-  const channel = (offset: number) => parseInt(hex.slice(offset, offset + 2), 16)
-  return channel(1) * 0.299 + channel(3) * 0.587 + channel(5) * 0.114 < 137 ? '#fff' : '#171717'
-}
+import { contrast, type Deck, type Slide } from './content'
 
 const Canvas = memo(function Canvas({ deck, slide }: { deck: Deck; slide: Slide }) {
   const { width, height, images } = deck

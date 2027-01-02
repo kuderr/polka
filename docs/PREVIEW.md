@@ -12,9 +12,17 @@ The shelf loads shorter excerpts from long notes. Search still checks the entire
 
 Grid and list views can load smaller covers for compact cards. Polka takes display density into account and requests the full cover when a tile grows. Originals and backups stay unchanged. A remote server can also compress the initial catalog. See [measurements with covers and normal motion](PERFORMANCE.md).
 
+### Document thumbnails
+
+The shelf, gallery, list, board and card strip show a sample of each supported file. In a card, click the large preview to open the file. The same action works with a custom cover. To enlarge the cover itself, use its context menu. A thumbnail never replaces a chosen cover or changes a reading position.
+
+- [PowerPoint, Word and Excel](OFFICE.md) show the first slide, the beginning of a document or a few rows of the first visible sheet with data.
+- [CSV, TSV, JSON and Markdown](STRUCTURED_FILES.md) show a small table, some fields or the opening paragraphs. Plain text, subtitles and code show the first lines. A large text file needs only its first 64 KiB for the thumbnail.
+- Unavailable files, unsupported formats and unreadable samples retain a file icon. Open the card to see available actions.
+
 ### PDF and video thumbnails
 
-The shelf, gallery, list and board show the first page of a PDF or a still frame from a video. Existing attachments work without another import. A cover you chose takes precedence. Open a card and click its generated thumbnail to open the reader. Making a thumbnail never starts playback or changes your reading position.
+The shelf, gallery, list and board show the first page of a PDF or a still frame from a video. Existing attachments work without another import. A cover you chose takes precedence. Open a card and click the preview to open the reader. Making a thumbnail never starts playback or changes your reading position.
 
 Polka reads visible attachments from the connected library and keeps thumbnails in memory. For files over 32 MiB it requests [parts of the original](SERVER.md) one file at a time. A PDF preview can read up to 32 MiB. A large video preview uses the first 8 MiB and last 2 MiB. Opening a file explicitly still loads the original.
 

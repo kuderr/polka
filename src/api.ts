@@ -406,9 +406,10 @@ function makeClient(conn: Connection, generation?: string, edit?: BoardWrite) {
       if (!/^[a-f0-9]{64}$/.test(hash)) throw Error(tr('Нет файла'))
       return request('/api/media/' + hash + (tile ? '?tile=1' : ''), { signal }, 'blob')
     },
-    async office(hash: string, id: number, signal: AbortSignal) {
+    async office(hash: string, id: number, signal: AbortSignal, poster = false) {
       if (!generation || !/^[a-f0-9]{64}$/.test(hash)) throw Error(tr('Нет файла'))
       const query = new URLSearchParams({ id: String(id), generation })
+      if (poster) query.set('poster', 'true')
       return request('/api/media/' + hash + '/office?' + query, { signal }, 'blob')
     },
     async mediaRange(hash: string, range: MediaRange, signal: AbortSignal) {

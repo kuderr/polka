@@ -28,6 +28,44 @@ test('only bounded, attached, uncovered documents and videos are candidates', ()
     assert.equal(filePoster({ ...row, ...change }), undefined)
 })
 
+test('document thumbnails follow the reader limits and stay bound to the current card', () => {
+  const match = (filename, size = 1, props = {}) => filePoster({ ...row, id: 8, filename, size, ...props })
+  const mib = 1024 * 1024
+  for (const ext of ['pptx', 'docx', 'xlsx']) {
+    assert.deepEqual(match('Test.' + ext.toUpperCase(), 64 * mib), {
+      hash: row.attachment,
+      id: 8,
+      type: ext,
+      size: 64 * mib,
+    })
+    assert.equal(match('Test.' + ext, 64 * mib + 1), undefined)
+  }
+  for (const [ext, kind] of [
+    ['md', 'markdown'],
+    ['csv', 'csv'],
+    ['ndjson', 'jsonl'],
+    ['vtt', 'text'],
+  ]) {
+    assert.equal(match('Test.' + ext, 4 * mib).type, kind)
+    assert.equal(match('Test.' + ext, 4 * mib + 1), undefined)
+  }
+  for (const props of [{ id: 0 }, { trashed: 1 }, { cover: 'chosen' }, { state: 'missing' }])
+    assert.equal(match('Test.pptx', 30, props), undefined)
+})
+
+test('the same Office bytes on another card cannot reuse the first card’s authorization', async () => {
+  const ids = []
+  const queue = new PosterQueue(async ({ id }) => {
+    ids.push(id)
+    return image
+  })
+  const doc = { ...one, type: 'docx', id: 73 }
+  await queue.request(doc, request().signal)
+  assert.equal(queue.cached({ ...doc, id: 84 }), undefined)
+  await queue.request({ ...doc, id: 84 }, request().signal)
+  assert.deepEqual(ids, [73, 84])
+})
+
 test('poster work deduplicates by attachment, stops on last owner and prioritizes a visible card', async () => {
   const calls = []
   const queue = new PosterQueue(
