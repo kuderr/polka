@@ -57,6 +57,14 @@ export function defaults(desktop: boolean) {
 }
 
 export type Bindings = ReturnType<typeof defaults>
+// Legacy profiles may already use I to navigate, edit or select in a card.
+// Keep the help and the card's key handler in sync with those bindings.
+export function cardInfoKey(keys: Bindings, canSelect = true) {
+  return [keys.editCard, keys.previousItem, keys.nextItem, canSelect && keys.shelfSelect].includes('KeyI')
+    ? undefined
+    : 'I'
+}
+
 export type Shortcut = keyof Bindings
 export type BindingId = Shortcut | 'quick'
 export type BindingIssue = 'unsupported' | 'modifier' | 'global' | 'reserved' | 'conflict'

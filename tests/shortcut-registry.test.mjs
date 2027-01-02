@@ -3,6 +3,7 @@ import test from 'node:test'
 import {
   actions,
   bindingIssue,
+  cardInfoKey,
   codeFor,
   decodeBindings,
   defaults,
@@ -135,4 +136,12 @@ test('New commands use physical codes and only J/K navigation repeats', () => {
     ])
       assert.equal(resolveShortcut({ ...event, ...flags }), undefined)
   }
+})
+
+test('The fixed details hint respects earlier card commands assigned to I', () => {
+  const keys = { ...defaults(false), openItem: 'KeyL' }
+  assert.equal(cardInfoKey(keys), 'I')
+  for (const action of ['editCard', 'previousItem', 'nextItem', 'shelfSelect'])
+    assert.equal(cardInfoKey({ ...keys, [action]: 'KeyI' }), undefined)
+  assert.equal(cardInfoKey({ ...keys, shelfSelect: 'KeyI' }, false), 'I')
 })

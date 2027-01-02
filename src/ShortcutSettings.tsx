@@ -11,6 +11,7 @@ import {
   actions,
   bindingIssue,
   codeFor,
+  cardInfoKey,
   displayKeys,
   extensionCommands,
   fromGlobal,
@@ -27,6 +28,7 @@ import './shortcuts.css'
 
 export function ShortcutSettings({ s }: { s: Store }) {
   const keys = useShortcuts()
+  const infoKey = cardInfoKey(keys)
   const [quick, setQuick] = useState(() => (native ? fromGlobal(savedKey()) : ''))
   const [listening, record] = useState<BindingId>()
   const [message, report] = useState<{ id: BindingId; text: string }>()
@@ -300,7 +302,7 @@ export function ShortcutSettings({ s }: { s: Store }) {
             [tr('Выбрать несколько карточек'), cmdKey() + ' ' + tr('+ клик')],
             [tr('Выделить диапазон'), tr('Shift + клик')],
             [tr('Переместить карточку'), 'Alt + ← → ↑ ↓'],
-            [tr('Сведения в карточке'), 'I'],
+            ...(infoKey ? [[tr('Сведения в карточке'), infoKey]] : []),
             [tr('Выделить рамкой'), tr('Shift + мышь')],
             [tr('Панорама'), tr('Пробел + мышь')],
             [tr('Вернуться'), 'Esc'],

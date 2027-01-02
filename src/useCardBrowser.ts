@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { isEditable } from './model'
-import { resolveShortcut, useShortcuts } from './shortcuts'
+import { cardInfoKey, resolveShortcut, useShortcuts } from './shortcuts'
 import type { CardTarget, Show } from './ui'
 import type { Store } from './useLibrary'
 import type { Shelf } from './useShelf'
@@ -110,13 +110,8 @@ export function useCardBrowser({
   const active = enabled && index >= 0
   const mark = active && !board ? () => shelf.mark(id) : undefined
 
-  // A previously assigned I can already navigate, select or edit this card.
-  // Show the details hint only when the card would actually handle that key.
   const keys = useShortcuts()
-  const infoKey =
-    enabled && ![keys.editCard, keys.previousItem, keys.nextItem, mark && keys.shelfSelect].includes('KeyI')
-      ? 'I'
-      : undefined
+  const infoKey = enabled ? cardInfoKey(keys, !!mark) : undefined
 
   // Keep the original board focus, even if the destination block belongs
   // to a different folder. Copy and export must use the destination node.
