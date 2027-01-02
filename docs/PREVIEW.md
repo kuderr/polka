@@ -82,6 +82,30 @@ Save or discard an editor draft before saving or copying the complete document. 
 
 A copied ID grants no access. Give it only to a trusted, connected agent. [`read_material`](MCP.md#ask-about-one-card) checks the library identity and can return the chosen occurrence’s immediate connections. Ask separately before saving changes. MCP has separate read, add, edit and full-access limits; plain `--mcp` remains capped at reading and adding. See the [tool and permission reference](MCP.md#access-and-privacy).
 
+## Compare images on the shelf
+
+Open any item in Shelf, Gallery or List with a click, Enter or **Open card**. The image, text and note stay together. Click the image to inspect the original and press Escape to return. The pencil edits the note. Use **Save file** to download the attachment.
+
+Click the panel icon beside Close or press `I` in the open card. Folder, tags, tasks, links and file details move out of the way. The choice carries over to the next card on this device. On a narrow screen, showing details brings the section below the note into view. Closing the panel takes you back to the text.
+
+Left and Right, the thumbnail strip and a horizontal swipe move through the current results in order. Notes, links, images and files use the same path. The default previous and next bindings are `K` and `J`. Home, End and vertical arrows remain available for reading. While a field or an editor is active, typing and cursor movement stay there.
+
+Press Space or `X` on a shelf item or use **Select** in the open strip. Earlier picks remain selected. When a button has focus, Space and Enter activate it. Escape returns to the last item you viewed, keeping the query and the selection. Only the image viewer requests original image bytes.
+
+### Work on one card in full screen
+
+Press `Z` in an open card, image or file reader. You can also use the expand icon next to the window controls. With a keyboard and mouse, moving to the bottom edge or tabbing to the strip shows the neighboring cards. Touch devices keep the controls within reach. Use `I` in the card to show or hide details. The note stays with the picture. The choice of details carries over to the next card. Full screen ends when you leave this card session.
+
+While writing, use the icons to change the view without losing your draft or selection. Letters go into the field. Command or Ctrl with Z keeps undoing edits and with I formats the selection in italics. Press Escape to return to the previous size before leaving the card. The system may handle this first. A menu, a file search or a page number field may also handle Escape locally.
+
+An existing full-screen window stays full screen. If the browser or desktop refuses the request, the card fills the available window. In **Settings → Shortcuts**, you can change or disable the full-screen key. A previous assignment of `Z` keeps priority. Display choices are local. Agents can use `read_material` and, with write access, `update_material` for the same note.
+
+### Compare pictures on a board
+
+Open a card with Enter, a double-click or **Open card** in the menu. Move through the visible branch, including cards from other folders. Select two or more cards and open one of them to compare just those items. Repeated references appear once, in board order. Unavailable cards drop out of the strip.
+
+Escape returns to the original block, preserving the camera and selection. The ID copied for an agent always identifies the displayed material and its own block. The board keeps its Space gestures for panning and following a dimmed block in Focus.
+
 ## Recover removed objects and keep keyboard control
 
 Delete a board from its menu after confirmation; recover it under **Trash → Boards**. Removed folders and custom study lists appear under **Trash → Folders and lists**. Folder removal moves its direct contents up one level. List removal preserves its steps and progress for recovery. **Today** cannot be deleted. Restoration may choose an available name or location. Permanent removal is a separate confirmed action. Board edit history is local to this library and stays out of ZIPs and folder transfers.

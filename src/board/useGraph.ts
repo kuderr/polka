@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom'
 import { toast } from 'sonner'
 import type { NodeChangeset, EdgeChangeset } from '@xyflow/react'
 import type { BoardDocument } from './document'
+import type { BoardUndo } from './linkTypes'
 import { retainPins } from './directions/projection'
 import { watchLanguage } from '../i18n.ts'
 import { knownRatio } from '../imageMetrics'
@@ -23,12 +24,19 @@ import {
 export function useGraph(
   doc: BoardDocument,
   items: ReadonlyMap<number, Item>,
-  initialSelection?: Set<string>
+  initialSelection?: Set<string>,
+  undo?: BoardUndo
 ) {
   const [graph, render] = useState(() => fromScene(doc.file.scene, initialSelection))
   const current = useRef(graph)
-  const past = useRef<Scene[]>([]),
-    future = useRef<Scene[]>([])
+  // Never apply an inactive tab's edits over a newer scene from another client.
+  const resume = undo && !doc.dirty && undo.board === doc.file.id && undo.version === doc.file.version
+  const past = useRef<Scene[]>(resume ? undo.past : []),
+    future = useRef<Scene[]>(resume ? undo.future : [])
+  function captureUndo(): BoardUndo | undefined {
+    if (!past.current.length && !future.current.length) return
+    return { board: doc.file.id, version: doc.file.version, past: past.current, future: future.current }
+  }
   const [editing, edit] = useState('')
   const writing = useRef('')
   const [version, advance] = useState(0)
@@ -226,6 +234,7 @@ export function useGraph(
     finish,
     write,
     history,
+    captureUndo,
     canUndo: !!past.current.length,
     canRedo: !!future.current.length,
     add,

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
 import { launchBrowser, pressTab } from './browser.mjs'
 import { fresh, start } from './fixture.mjs'
 
@@ -18,6 +19,8 @@ page.on('request', (request) => {
 })
 await page.addInitScript(() => {
   window.writes = []
+  window.visits = []
+  window.open = (url) => window.visits.push(url)
   Object.defineProperty(navigator, 'clipboard', {
     value: { writeText: async (text) => window.writes.push(text) },
   })
@@ -90,7 +93,12 @@ try {
   const { ids } = await db.rpc('add', {
     items: [
       { title: 'Пролог', body: 'Открытие' },
-      { title: 'Сцена', body: 'Вечер' },
+      {
+        title: 'Сцена',
+        body: 'Вечер',
+        screenshot:
+          'data:image/jpeg;base64,' + (await readFile('public/examples/forest.jpg')).toString('base64'),
+      },
       { title: 'Планы', body: 'Рабочая запись' },
       { title: 'Свет', url: 'https://example.test/light', body: 'Личные пометки' },
     ],
@@ -110,6 +118,8 @@ try {
   await page.locator('.mat-grid').waitFor()
   // Unhandled Backspace can navigate away from the entire app in WebKit.
   await card(c).press('Backspace')
+  await card(b).press('q')
+  assert.equal(await dialog.count(), 0, 'Q has no separate image action')
   await card(c).press('Space')
   await selected(c)
   assert.equal(await page.evaluate(() => window.copySelection()), true)
@@ -120,6 +130,10 @@ try {
   await action('Открыть карточку').click()
   await button('Изменить', dialog).click()
   const title = dialog.getByLabel('Название', { exact: true })
+  await title.selectText()
+  await title.press('i')
+  assert.equal(await title.inputValue(), 'i')
+  await title.fill('Планы')
   await title.selectText()
   assert.equal(await page.evaluate(() => window.copySelection()), false)
   // Collapse the selected title to its end. On macOS End can scroll the
@@ -136,6 +150,28 @@ try {
   await button('Закрыть поиск').click()
   await checkTrash()
 
+  // Plain Enter and Down open the same result. Modified Enter still follows a
+  // source. Neither IME confirmation nor a second Escape should lose context.
+  await press('ControlOrMeta+k')
+  const search = page.locator('.quick-search input')
+  await search.fill('свет')
+  for (const key of ['Enter', 'ArrowDown']) {
+    await search.dispatchEvent('keydown', { key, code: key, isComposing: true })
+    await search.dispatchEvent('keydown', { key, code: key, keyCode: 229 })
+    assert.ok(await search.evaluate((el) => el === document.activeElement))
+    assert.equal(await dialog.count(), 0)
+  }
+  await search.press('ControlOrMeta+Enter')
+  assert.deepEqual(await page.evaluate(() => window.visits), ['https://example.test/light'])
+  await search.press('ArrowDown')
+  await card(d).and(page.locator(':focus')).waitFor()
+  await press('Enter')
+  await dialog.locator('.detail-title mark[data-active]').waitFor()
+  await press('Escape')
+  await card(d).and(page.locator(':focus')).waitFor()
+  assert.equal(await search.inputValue(), 'свет')
+  await press('Escape')
+  await search.waitFor({ state: 'hidden' })
   await card(d).press('Space')
   await card(d).press('Shift+ArrowRight')
   await selected(d, c)
@@ -236,6 +272,8 @@ try {
   const right = page.locator('.node-card[data-id="right"]')
   // An empty search keeps the board visible but suspends its shortcuts.
   await left.click()
+  await press('q')
+  assert.equal(await dialog.count(), 0, 'No shelf preview on the board')
   await press('ControlOrMeta+k')
   await page.locator('.quick-search input').waitFor()
   await pressTab(page)
@@ -267,6 +305,35 @@ try {
   await press('Alt+u')
   await card(a).waitFor()
   await checkTrash()
+  await page.evaluate(() =>
+    localStorage.setItem(
+      'polka.shortcuts',
+      JSON.stringify({
+        search: 'KeyQ',
+        quickPreview: 'Shift+KeyY',
+        shelfSelect: 'KeyL',
+      })
+    )
+  )
+  await page.reload()
+  await card(b).press('q')
+  await page.locator('.quick-search input').waitFor()
+  await press('Escape')
+  await card(b).press('Shift+y')
+  assert.equal(await dialog.count(), 0, 'Retired shortcuts stay inactive after reload')
+  await card(b).press('x')
+  assert.equal(await bar.count(), 0)
+  await card(b).press('l')
+  await selected(b)
+  await card(b).press('i')
+  const choice = dialog.locator('.card-strip-pick')
+  await choice.waitFor()
+  assert.equal(await choice.getAttribute('aria-pressed'), 'true')
+  await press('Space')
+  await dialog.locator('.card-strip-pick[aria-pressed=false]').waitFor()
+  await press('Escape')
+  await dialog.waitFor({ state: 'detached' })
+  await bar.waitFor({ state: 'hidden' })
   assert.deepEqual(errors, [])
   console.log('KEYBOARD PASS · selection, Markdown, trash, undo, editing, board and custom bindings')
 } finally {

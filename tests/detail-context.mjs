@@ -87,7 +87,7 @@ try {
   // Both secondary commands must return to the same mounted card. In
   // particular, closing Where it's used must not restart reading at the top.
   const actions = button('Ещё', dialog)
-  const scroll = dialog.locator('.detail-combined > [data-slot=scroll-area-viewport]')
+  const scroll = dialog.locator('.detail-pane:has(.detail-main) > [data-slot=scroll-area-viewport]')
   await scroll.evaluate((el) => {
     el.scrollTop = 500
   })

@@ -2,6 +2,7 @@ use crate::metadata;
 use anyhow::{anyhow, bail, ensure, Context, Result};
 use rusqlite::{params, Connection, OptionalExtension, Transaction};
 mod long_notes;
+pub(crate) mod material_filter;
 mod versions;
 pub(crate) use long_notes::alias as search_alias;
 use serde::{Deserialize, Serialize};
@@ -313,6 +314,9 @@ pub struct Request {
     #[serde(rename = "bodyPreview")]
     pub body_preview: u8,
     pub terms: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) filter: Option<material_filter::MaterialFilter>,
+    pub count_only: bool,
     pub board_format: u8,
     #[serde(skip_serializing_if = "String::is_empty")]
     pub history_token: String,
@@ -783,6 +787,13 @@ impl Library {
         Ok(r)
     }
     pub fn execute(&self, req: Request) -> Result<Value> {
+        if req.op == "filterMaterials" {
+            return self.filter_materials(
+                &req.generation,
+                req.filter.context("Укажите фильтр")?,
+                req.count_only,
+            );
+        }
         if req.op == "bodySearch" {
             return self.search_long_notes(&req.generation, &req.terms, &req.ids);
         }
@@ -924,6 +935,7 @@ fn apply(tx: &Transaction<'_>, req: Request, screenshots: &[(String, String)]) -
             out = crate::tags::change(tx, &req)?;
         }
         "saveBoardPoint" | "applyBoardPoint" => out = crate::board::apply_history(tx, &req)?,
+        "placeBoardCards" => out = crate::board::place_cards(tx, req)?,
         "arrange" | "saveBoard" | "renameBoard" | "moveBoard" | "deleteBoard" | "trashBoard"
         | "restoreBoard" | "purgeBoard" => out = crate::board::change(tx, &req)?,
         "add" => {

@@ -113,6 +113,7 @@ try {
         if (name === 'plugin:opener|open_url') return mock.links.push(args.url)
         if (name === 'plugin:event|listen') mock.events[args.event] = args.handler
         if (name === 'sync_folder') return { state: 'off' }
+        if (name === 'reference_shortcut') return 'available'
         if (name === 'set_language' || name.startsWith('plugin:')) return 1
         throw Error('Unexpected native call ' + name)
       },

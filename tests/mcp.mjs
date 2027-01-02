@@ -7,6 +7,51 @@ import { fresh, start, dir } from './fixture.mjs'
 const root = await fresh()
 let db = await start(root)
 let ui
+const prefix =
+  'Тёплый закат 🌤\nПодобрать параметры\n\n' +
+  '## Цвет неба\n\nСравнить свет и тень.\n\n'.repeat(175) +
+  '🧭 **'
+const passage = 'Сумерки'
+const longNote = prefix + passage + '** у Cafe\u0301.'
+
+async function readPassage(call, id) {
+  const { library_id } = await call('library_overview')
+  const result = await call('search_materials', { query: passage.toUpperCase(), library_id })
+  assert.deepEqual(
+    result.items.map((row) => row.id),
+    [id]
+  )
+  const [row] = result.items
+  assert.ok(!row.excerpt.includes(passage))
+  const target = { library_id, id, expected_version: row.version }
+  const first = await call('read_material', target)
+  assert.equal(first.next_offset, 6000)
+  const next = await call('read_material', { ...target, offset: first.next_offset })
+  const markdown = first.body + next.body
+  assert.equal(markdown, longNote)
+  // Re-read exactly the original Unicode scalars, not a page number or UTF-16
+  // index. The emoji before the match and combining accent after it survive.
+  const offset = [...markdown.slice(0, markdown.indexOf(passage))].length
+  assert.notEqual(offset, markdown.indexOf(passage))
+  const range = { ...target, offset, limit: [...passage].length }
+  const slice = await call('read_material', range)
+  assert.equal(slice.body, passage)
+  assert.equal(slice.next_offset, offset + [...passage].length)
+  assert.equal(slice.version, row.version)
+  assert.equal((await call('read_material', range)).body, passage)
+  const accent = 'Cafe\u0301'
+  const original = await call('read_material', {
+    ...target,
+    offset: [...markdown.slice(0, markdown.indexOf(accent))].length,
+    limit: [...accent].length,
+  })
+  assert.equal(original.body, accent)
+  assert.equal(original.body.normalize(), 'Café')
+  assert.notEqual(original.body, original.body.normalize())
+  await call('read_material', { ...range, expected_version: row.version + 1 }, true)
+  await call('read_material', { ...range, library_id: 'another-library' }, true)
+  return slice.body
+}
 async function watchUI() {
   const { launchBrowser } = await import('./browser.mjs')
   const browser = await launchBrowser()
@@ -29,9 +74,23 @@ async function watchUI() {
   }
   return {
     close: () => browser.close(),
-    async check(call) {
+    async check(call, hit) {
       // Start on an empty library and wait for the actual update. No forced reload.
       await B('Свет', drawer).click()
+      await page.keyboard.press('ControlOrMeta+k')
+      const search = page.locator('.quick-search input')
+      await search.fill(passage.toUpperCase())
+      await page.locator(`[data-itemid="${hit}"]`).waitFor()
+      await search.press('Enter')
+      const active = page.locator('.card-dialog mark[data-active]')
+      await active.waitFor()
+      const before = (await db.rpc('state')).rev
+      assert.equal(await active.textContent(), await readPassage(call, hit))
+      await page.keyboard.press('Escape')
+      await search.and(page.locator(':focus')).waitFor()
+      await page.keyboard.press('Escape')
+      await search.waitFor({ state: 'hidden' })
+      assert.equal((await db.rpc('state')).rev, before)
       await B('Атмосфера', drawer).click()
       await B('План света', drawer).click()
       await page.locator('.node-card').nth(1).waitFor()
@@ -149,7 +208,7 @@ try {
     folder: sub,
     items: [
       { title: 'Освещение с Lumen', url: 'https://example.org/lumen', body: 'Сначала проверить мягкий свет' },
-      { body: 'Тёплый закат 🌤\nПодобрать параметры' },
+      { body: longNote },
       { title: 'Документация', url: 'https://example.org/doc' },
     ],
   })
@@ -204,7 +263,7 @@ try {
   assert.equal(overview.boards.length, 1)
   assert.equal((await db.rpc('state')).items.length, 3)
   if (ui) {
-    await ui.check(call)
+    await ui.check(call, ids[1])
     await ui.close()
     ui = null
   }
@@ -249,12 +308,16 @@ try {
   assert.equal((await call('library_overview')).access, 'read')
   await db.rpc('agentAccess', { id: 0 })
   await call('library_overview', {}, true)
+  await call('read_material', { id: ids[1] }, true)
   await assert.rejects(send('prompts/get', { name: 'today' }), /доступ/)
   await db.rpc('agentAccess', { id: 2 })
   const readonly = await connect({ readonly: true, current: true })
   await readonly.call('create_folder', { name: 'Отключено' }, true)
   assert.equal((await readonly.call('library_overview')).materials, 2)
   assert.equal((await readonly.call('library_overview')).access, 'read')
+  const readRevision = (await db.rpc('state')).rev
+  await readPassage(readonly.call, ids[1])
+  assert.equal((await db.rpc('state')).rev, readRevision)
   const ticket = JSON.parse(await fs.readFile(path.join(root, 'polka-mcp.session'), 'utf8'))
   for (const [route, token] of [
     ['agent', db.key],
@@ -279,6 +342,7 @@ try {
   assert.equal(backup.status, 200)
   const bytes = Buffer.from(await backup.arrayBuffer())
   await db.stop()
+  await readPassage(readonly.call, ids[1])
   assert.equal((await call('library_overview')).materials, 2)
   await call('add_materials', { items: [{ title: 'Когда окно закрыто' }] })
   db = await start(root)

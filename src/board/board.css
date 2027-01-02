@@ -11,6 +11,7 @@
   margin: 2px 24px;
 }
 .board-frame,
+.reference-scene,
 .history-sketch {
   --board-dots: #d6dbd9;
   --canvas: #f8f9f8;
@@ -45,6 +46,7 @@
   animation: mark-in 0.16s ease;
 }
 .dark .board-frame,
+.dark .reference-scene,
 .dark .history-sketch {
   --board-dots: #333739;
   --canvas: #151719;

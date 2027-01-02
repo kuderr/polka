@@ -13,6 +13,8 @@ The preview shows the old layout and a summary of changes since then. Click a bl
 - **Restore board** asks for confirmation, saves the current layout in history and restores the selected graph, including drawings, captions, directions, links and board completion marks. The board keeps its ID, name and current location. Other boards and study lists keep their own state.
 - The usual **Undo** and **Redo** still work in the live editor. Opening or closing a preview leaves the document, camera and Focus unchanged. Choosing **Show on board** explicitly navigates to the selected block.
 
+An [addition from search](GUIDE.md#boards) saves all new card blocks in a single board version. **Undo** from the result removes those exact blocks and saves the change in history. Existing references, positions, connections and completion marks stay intact. A newly created board stays in its folder. If another window changed the board, inspect the current layout and history before making another edit.
+
 ## Variants and shared cards
 
 **Create variant** starts a separate board from the current or a previous version. **Create copy → Choose a version from history** also opens this workflow. The new board has its own layout, connections and completion marks. Check **Start without completion marks** to use an existing board as a lesson template. Both boards still reference the same library cards.

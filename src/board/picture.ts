@@ -60,6 +60,7 @@ function words(
     ctx.fillText(lines[k], x, top + (k + 0.78) * line, width)
   }
 }
+type ReferenceCovers = Map<string, HTMLImageElement | null>
 type Rendered = { hash: string; thumb: HTMLImageElement; detail: HTMLImageElement | null }
 function renderedImages(frame: HTMLElement) {
   const ready = new Map<string, Rendered>()
@@ -83,7 +84,9 @@ async function preview(
   n: Block,
   colors: ReturnType<typeof snapshotColors>,
   scale: number,
-  live?: Rendered
+  live?: Rendered,
+  signal?: AbortSignal,
+  references?: ReferenceCovers
 ) {
   const caption = boardCaption(it)
   const w = n.w,
@@ -97,21 +100,23 @@ async function preview(
     ctx.fillRect(0, 0, w, h)
   }
   let painted = false
-  if (it.cover)
+  if (it.cover && references?.get(it.cover) !== null)
     try {
       // Reuse already decoded thumbnails. Offscreen covers and larger originals
       // are read one at a time to keep memory bounded on large boards.
       const current = live?.hash === it.cover ? live : undefined
-      let thumb = current?.thumb
+      let thumb = current?.thumb ?? references?.get(it.cover)
       let src = ''
       try {
         if (!thumb?.naturalWidth) {
+          references?.set(it.cover, null)
           thumb = new Image()
-          thumb.src = src = URL.createObjectURL(await api.media(it.cover))
+          thumb.src = src = URL.createObjectURL(await api.media(it.cover, signal))
           await thumb.decode()
+          references?.set(it.cover, thumb)
         }
         let image = thumb
-        if (needsDetail(w * scale, h * scale, thumb))
+        if (!references && needsDetail(w * scale, h * scale, thumb))
           image = current?.detail || (await detailedImage(api, it, thumb, true)) || thumb
         const fit = fitImage(w, h, image.naturalWidth / image.naturalHeight)
         const x = (w - fit.w) / 2,
@@ -131,6 +136,22 @@ async function preview(
     } catch {
       /* A text preview is still useful if an attachment is unavailable. */
     }
+  if (!painted && caption.photo && references) {
+    ctx.fillStyle = colors['--muted']
+    ctx.fillRect(0, 0, w, h)
+    ctx.fillStyle = colors['--muted-foreground']
+    ctx.font = '14px sans-serif'
+    words(
+      ctx,
+      caption.title ? tr('Не удалось показать изображение') : it.title,
+      w / 2,
+      h / 2,
+      w - 15,
+      18,
+      2,
+      true
+    )
+  }
   if (!painted && !caption.photo) {
     ctx.fillStyle = colors[it.kind === 'note' ? '--pencil' : '--foreground']
     ctx.font = '500 14px "Inter Variable", sans-serif'
@@ -191,14 +212,17 @@ export async function pictureBlob(
 ) {
   const canvas = document.createElement('canvas')
   try {
-    return await renderPicture(canvas, file, items, api, frame, tags, boards, signal, progress)
+    await renderPicture(canvas, file, items, api, frame, tags, boards, signal, progress)
+    return await new Promise<Blob>((resolve, reject) =>
+      canvas.toBlob((b) => (b ? resolve(b) : reject(Error(tr('Не удалось создать PNG')))), 'image/png')
+    )
   } finally {
     // Drop the backing store before saving, including after a failed encode.
     canvas.width = canvas.height = 0
   }
 }
 
-async function renderPicture(
+export async function renderPicture(
   canvas: HTMLCanvasElement,
   file: BoardFile,
   items: Item[],
@@ -207,17 +231,23 @@ async function renderPicture(
   tags?: Tag[],
   boards?: BoardInfo[],
   signal?: AbortSignal,
-  progress = false
+  progress = false,
+  mode: 'export' | 'reference' = 'export'
 ) {
   const { nodes, edges } = file.scene
   if (!nodes.length) throw Error(tr('На доске пока ничего нет'))
   const colors = snapshotColors(frame)
   const images = renderedImages(frame)
   const library = boardItems(nodes, items)
-  const content = bounds(nodes, 72)
+  const reference = mode === 'reference'
+  // Share identical covers for one bounded render. A failed read consumes
+  // a slot too, so a broken library cannot trigger unbounded retries.
+  const covers: ReferenceCovers | undefined = reference ? new Map() : undefined
+  const content = bounds(nodes, reference ? 28 : 72)
   const ctx = canvas.getContext('2d')
   if (!ctx) throw Error(tr('Не удалось подготовить изображение'))
   await document.fonts.ready
+  signal?.throwIfAborted()
   const legend = directionLegend(
     content,
     buildDirections(file.scene, library, tags),
@@ -283,7 +313,13 @@ async function renderPicture(
       ink = colors[paintVariable(n.kind, n.tone)]
     ctx.fillStyle = ink
     if (n.kind === 'card') {
-      const it = library.get(n.item!)
+      const row = library.get(n.item!)
+      // Keep every placement interactive. Large reference scenes replace
+      // excess thumbnails with text and never download originals in bulk.
+      const it =
+        covers && row?.cover && !row.trashed && covers.size >= 24 && !covers.has(row.cover)
+          ? { ...row, cover: '' }
+          : row
       if (!it || it.trashed || it.kind !== 'image' || !it.cover) {
         rounded(ctx, 0, 0, w, h, it?.cover && !it.trashed ? 0 : 12)
         ctx.fillStyle = colors['--board-card']
@@ -296,7 +332,7 @@ async function renderPicture(
         ctx.stroke()
         ctx.clip()
       }
-      if (it && !it.trashed) await preview(ctx, it, api, n, colors, scale, images.get(n.id))
+      if (it && !it.trashed) await preview(ctx, it, api, n, colors, scale, images.get(n.id), signal, covers)
       else {
         ctx.fillStyle = colors['--muted-foreground']
         ctx.font = '14px sans-serif'
@@ -363,7 +399,6 @@ async function renderPicture(
         legend.mark(ctx, n.id, n.x, n.y + n.h + 16, n.w, n.common)
     }
   }
-  return new Promise<Blob>((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject(Error(tr('Не удалось создать PNG')))), 'image/png')
-  )
+  signal?.throwIfAborted()
+  return box
 }

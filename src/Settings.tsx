@@ -32,6 +32,7 @@ import { ModalVisible, IconButton } from './ui'
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { AgentConnection } from './AgentConnection'
 import { FolderSettings } from './FolderSettings'
+import { ImageTextSettings } from './imageText/ImageTextSettings'
 import { LanguageSelect } from './Language'
 import './settings.css'
 import { ShortcutSettings, ExtensionShortcuts } from './ShortcutSettings'
@@ -123,7 +124,7 @@ export function SignIn({ error }: { error: string }) {
     </main>
   )
 }
-export function Settings({ s, close }: { s: Store; close: () => void }) {
+export function Settings({ s, close, initial }: { s: Store; close: () => void; initial?: 'shortcuts' }) {
   const [busy, setBusy] = useState(''),
     [server, setServer] = useState(''),
     [pass, setPass] = useState('')
@@ -180,7 +181,7 @@ export function Settings({ s, close }: { s: Store; close: () => void }) {
   }
 
   const visible = useContext(ModalVisible)
-  const [section, go] = useState('general')
+  const [section, go] = useState<string>(initial ?? 'general')
   const [compact, shrink] = useState(() => matchMedia('(max-width:680px)').matches)
   const [less, reduce] = useState(localStorage.getItem('polka.reduce') === '1')
   const bodyRef = useRef<HTMLDivElement>(null)
@@ -397,6 +398,7 @@ export function Settings({ s, close }: { s: Store; close: () => void }) {
                 <>
                   <TagSettings s={s} key={lib.generation ?? lib.identity} />
                   {localLibrary?.root && <FolderSettings />}
+                  {localLibrary && s.imageText && <ImageTextSettings index={s.imageText} />}
                   <section>
                     <h3>
                       {remote ? tr('Общий сервер') : native ? tr('На этом компьютере') : tr('Веб-версия')}

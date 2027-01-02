@@ -1,11 +1,12 @@
 import { chromium, firefox, webkit } from 'playwright-core'
 
-export function launchBrowser() {
+export function launchBrowser({ classicScrollbars = false } = {}) {
   const name = process.env.POLKA_TEST_BROWSER || 'chromium'
   const engine = [chromium, firefox, webkit].find((browser) => browser.name() === name)
   if (!engine) throw Error('Unsupported POLKA_TEST_BROWSER ' + name)
   return engine.launch({
     ...(engine === chromium ? { channel: process.env.CHROME_CHANNEL || 'chrome' } : {}),
+    ...(engine === chromium && classicScrollbars ? { args: ['--disable-features=OverlayScrollbar'] } : {}),
     headless: true,
   })
 }

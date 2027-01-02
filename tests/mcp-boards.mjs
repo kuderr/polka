@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { fresh, start } from './fixture.mjs'
-import { closeMcpClients, connectToMcp } from './mcp-client.mjs'
+import { closeMcpClients, connectToMcp, inspectTools } from './mcp-client.mjs'
 
 // A complete read returns a receipt only on the last page. Keep the scene
 // independent of display metadata and reconstruct both arrays in their order.
@@ -320,10 +320,80 @@ async function exercise(open) {
     assert.deepEqual(refreshed.scene.nodes[3].tagIds, [first, second])
     assert.deepEqual(refreshed.scene.edges[1].tagIds, [first, second])
     assert.equal((await history()).versions.length, 3)
+    await placeResults(db, generation, !open)
   } finally {
     await closeMcpClients()
     await db.stop()
   }
+}
+
+// Add search hits to an existing board at the minimum editing role. The
+// compact read must reach the last page before deciding what is missing.
+async function placeResults(db, generation, current) {
+  const [reader, creator, writer] = await Promise.all(
+    ['read', 'read_add', 'read_write'].map((access) => connectToMcp(db, { access, current }))
+  )
+  for (const [index, client] of [reader, creator, writer].entries())
+    await inspectTools(client.send, index + 1)
+  const { ordered } = await creator.call('add_materials', {
+    generation,
+    items: ['One', 'Two', 'Three'].map((name) => ({ body: 'Landscape ' + name })),
+  })
+  const { id } = await creator.call('create_board', {
+    generation,
+    name: 'Landscape studies',
+    blocks: [
+      { id: 'label', text: 'Keep both' },
+      { id: 'copy', text: 'Keep both' },
+      { id: 'first', item: ordered[1] },
+    ],
+  })
+  const { call } = writer
+  const info = (await call('library_overview')).boards.find((b) => b.id === id)
+  const matches = (await call('search_materials', { query: 'landscape' })).items.map((i) => i.id)
+  const base = { id, generation, expected_version: info.version }
+  const blocks = []
+  for (let offset = 0; offset != null;) {
+    const page = await call('read_board', { ...base, limit: 1, offset })
+    blocks.push(...page.blocks)
+    offset = page.next_offset
+  }
+  const missing = (nodes) => matches.filter((item) => !nodes.some((n) => n.item === item))
+  const pending = missing(blocks)
+  assert.deepEqual(pending, [ordered[2], ordered[0]])
+  const operations = pending.map((item, index) => ({
+    op: 'add_node',
+    node: { id: 'result' + item, kind: 'card', item, x: 1300 + index * 350, y: 0, w: 236, h: 202 },
+  }))
+  const patch = { ...base, operations }
+  for (const client of [reader, creator])
+    assert.equal((await client.call('patch_board', patch, true)).code, 'access_denied')
+  const preview = await call('patch_board', { ...patch, dry_run: true, validate: true })
+  assert.deepEqual((await call('read_board', base)).blocks, blocks)
+  const saved = await call('patch_board', patch)
+  assert.deepEqual(saved.diff, preview.diff)
+  assert.equal((await call('patch_board', patch, true)).code, 'conflict')
+  const applied = await call('read_board', { id, generation, expected_version: saved.version })
+  assert.deepEqual(applied.blocks.slice(0, 3), blocks)
+  assert.deepEqual(
+    applied.blocks.slice(3).map((n) => n.item),
+    pending
+  )
+  assert.deepEqual(missing(applied.blocks), [])
+  const undo = {
+    id,
+    generation,
+    expected_version: saved.version,
+    operations: saved.diff.nodes.added.map((id) => ({ op: 'remove_node', id })),
+  }
+  const inverse = await call('patch_board', { ...undo, dry_run: true })
+  assert.deepEqual(inverse.diff.nodes.removed, saved.diff.nodes.added)
+  const undone = await call('patch_board', undo)
+  assert.deepEqual(
+    (await call('read_board', { id, generation, expected_version: undone.version })).blocks,
+    blocks
+  )
+  assert.equal((await call('patch_board', undo, true)).code, 'conflict')
 }
 
 // Exercise the transport beyond the legacy 2 MiB limit. A full board still

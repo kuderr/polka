@@ -1,4 +1,5 @@
-import { imageOnly } from '../imageMetrics.ts'
+import type { Api } from '../api'
+import { coverRatio, imageOnly } from '../imageMetrics.ts'
 import { source, type Item } from '../model.ts'
 import { round, type Block, type Scene } from './scene.ts'
 
@@ -67,6 +68,29 @@ export function boardCaption(item: Item) {
 export function imageSize(ratio: number, caption: number) {
   const w = Math.min(340, 340 * ratio, 248 * Math.sqrt(ratio))
   return { w: Math.max(1, round(w)), h: Math.max(1, round(w / ratio)) + caption }
+}
+
+// Canvas insertions and placements from search share the same bounded
+// thumbnail queue, aspect ratios and caption height.
+export async function cardSizes(
+  api: Api,
+  covers: number[],
+  current: (id: number) => Item | undefined,
+  active: () => boolean
+) {
+  const sizes = new Map<number, ReturnType<typeof imageSize>>()
+  let index = 0
+  async function measure() {
+    while (active() && index < covers.length) {
+      const id = covers[index++]
+      const item = current(id)
+      if (!item || item.trashed) continue
+      const ratio = await coverRatio(api, item.cover)
+      if (ratio) sizes.set(id, imageSize(ratio, boardCaption(item).height))
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(4, covers.length) }, measure))
+  return sizes
 }
 
 export function fitImage(w: number, h: number, ratio: number) {

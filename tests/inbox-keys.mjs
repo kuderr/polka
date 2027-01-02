@@ -73,13 +73,25 @@ try {
   await press('Shift+ArrowRight')
   await focused(399)
   assert.deepEqual(await selected(), [400, 399])
-  await press('Enter')
-  await dialog.getByText('Текст 399', { exact: true }).waitFor()
-  await press('j')
-  await press('Shift+t')
-  await close()
-  await focused(399)
-  assert.deepEqual(await selected(), [400, 399])
+  // Browsing can leave the selected range. Escape returns to the last
+  // viewed card, while shelf commands must not act through the dialog.
+  for (const [from, key, to] of [
+    [399, null, 399],
+    [399, 'j', 398],
+    [398, 'k', 399],
+  ]) {
+    await press('Enter')
+    await dialog.getByText('Текст ' + from, { exact: true }).waitFor()
+    if (key) {
+      await press(key)
+      await dialog.getByText('Текст ' + to, { exact: true }).waitFor()
+    }
+    await press('Shift+t')
+    await close()
+    await focused(to)
+    assert.deepEqual(await selected(), [400, 399])
+    assert.deepEqual(await plan(), [[397, 1]])
+  }
   await press('m')
   await button('Практика', dialog).waitFor()
   await close()

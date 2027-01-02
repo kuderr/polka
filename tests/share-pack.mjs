@@ -72,6 +72,7 @@ async function launch(db, board, desktop = false) {
           invoke: async (name, data) => {
             if (name === 'bootstrap') return { base, key, root: '/synthetic-test-library' }
             if (name === 'sync_folder') return { state: 'off' }
+            if (name === 'reference_shortcut') return 'available'
             if (name === 'set_language' || name.startsWith('plugin:')) return 1
             if (!name.startsWith('share_')) throw Error('Unexpected native call')
             window.commands.push({ name, data })

@@ -47,6 +47,7 @@ try {
         invoke: async (name) => {
           if (name === 'bootstrap') return { base, key, root: mode === 'other' ? '/other' : '/local' }
           if (name === 'sync_folder') return { state: mode === 'sync' ? 'ready' : 'off' }
+          if (name === 'reference_shortcut') return 'available'
           if (name === 'set_language' || name.startsWith('plugin:')) return 1
           throw Error('Unexpected native call')
         },
@@ -65,7 +66,7 @@ try {
     await dialog.waitFor()
   }
   const edit = async () => {
-    await dialog.locator('.detail-foot button:not(:disabled)').filter({ hasText: 'Изменить' }).waitFor()
+    await dialog.locator('.card-actions button:not(:disabled)').filter({ hasText: 'Изменить' }).waitFor()
     await page.keyboard.press('Shift+e')
     await field('Заметка').waitFor()
   }
