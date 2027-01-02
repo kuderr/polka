@@ -36,9 +36,12 @@ export function useSearchResult(panel: Panel, active: Panel, s: Store, shelf: Sh
   // the dialog stack, even if the user browsed to it from another image.
   // Nested actions and linked cards must keep that original return point.
   const enteredCard = useRef(false)
+  const selectionAtClose = useRef(s.selected)
   useLayoutEffect(() => {
-    if (!panel) enteredCard.current = false
-    else if (!enteredCard.current && panel.type === 'detail') {
+    if (!panel) {
+      enteredCard.current = false
+      selectionAtClose.current = s.selected
+    } else if (!enteredCard.current && panel.type === 'detail') {
       enteredCard.current = true
       save(capture(panel, s, shelf))
     }
@@ -57,6 +60,9 @@ export function useSearchResult(panel: Panel, active: Panel, s: Store, shelf: Sh
     }
     if (active || shelf.searchPending || (saved.seeking && s.targetItem)) return
     save(undefined)
+    // Focus can reach the shelf before the outgoing dialog releases its
+    // portal. A new selection (including Escape) supersedes this return.
+    if (!saved.seeking && s.selected !== selectionAtClose.current) return
     if (shelf.searchError || document.querySelector('[role=dialog][data-state=open]')) return
     const focused = document.activeElement
     const remains = shelf.ids.includes(saved.id)

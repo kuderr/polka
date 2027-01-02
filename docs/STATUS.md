@@ -4,6 +4,8 @@
 
 Passage navigation was rechecked with a disposable server in Chromium, Firefox and WebKit after changing when Polka records the return point in a stack of dialogs.
 
+A second Escape on the first frame back could clear a selection, only for the departing dialog to restore it. A regression dispatches the second key as soon as the result receives focus. It failed in all three engines before the fix and passed afterward. The selection stays cleared, the query is still open and the same result keeps its scroll position.
+
 The production web build and standalone server passed on macOS arm64 with disposable libraries. Chromium, Firefox and WebKit covered a passage after 90 Markdown sections, keyboard and touch navigation at 1,280 and 360 px, reduced and ordinary motion, retry, and returning to a selection and scroll position among 210 results. Delayed responses could not move a newer card, revision or restored library. Copy and export preserved the original Markdown, including a 1 MiB export. These checks used browser clients and simulated desktop dialogs. They did not exercise an installed desktop build.
 
 In a local Chromium comparison on the same 10,000 cards, both builds returned a 1,905,572-byte initial catalog with 100 partial notes. Each search returned 2,466 bytes of body matches and fetched no complete notes. Median time from input to visible results was 109 ms across seven runs per build. At 1,280 × 835, the word moved from 6,440 px below the viewport origin without a highlight to 419 px with a highlight. In all three engines, selecting and deselecting a result fetched no complete notes. Opening one by keyboard, mouse or touch fetched its body once.

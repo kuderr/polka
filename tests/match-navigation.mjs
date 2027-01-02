@@ -174,8 +174,26 @@ export async function verifyPassages(browser, db) {
   assert.deepEqual(await anchor(), original)
 
   await holdBody(id)
+  // The dialog returns focus before its deferred cleanup finishes. Press
+  // Escape again in that gap, as soon as the shelf receives the next key.
+  await card(id).evaluate((el) => {
+    el.addEventListener(
+      'focus',
+      () => {
+        el.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true })
+        )
+      },
+      { once: true }
+    )
+  })
   await press('Escape')
   await focus(card(id))
+  await settle()
+  assert.deepEqual(await anchor(), [original[0], original[1], false], 'Keep the newer shelf selection')
+  assert.equal(await search.inputValue(), query)
+  await card(id).press('Space')
+  await settle()
   assert.deepEqual(await anchor(), original)
   fail = true
   await card(id).press('Enter')
