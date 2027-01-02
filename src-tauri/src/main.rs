@@ -513,6 +513,14 @@ fn main() {
                     .await;
             });
             if let Some(w) = app.get_webview_window("main") {
+                #[cfg(target_os = "macos")]
+                {
+                    unsafe extern "C" {
+                        fn polka_watch_main_fullscreen(handle: *mut std::ffi::c_void);
+                    }
+                    // SAFETY: setup runs on AppKit's main thread with the live main window.
+                    unsafe { polka_watch_main_fullscreen(w.ns_window()?) };
+                }
                 if tray.is_ok() {
                     let win = w.clone();
                     w.on_window_event(move |event| {

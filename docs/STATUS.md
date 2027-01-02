@@ -46,6 +46,8 @@ Chromium with a reserved scrollbar gutter reproduced a 5.5 CSS pixel offset on m
 
 The isolated macOS arm64 desktop build passed 299 library and 18 desktop tests, with two library and one desktop test ignored. An isolated macOS build also received Z and Escape in a focused native window. AppKit reported both full-screen transitions. The same card stayed open and the window dimensions and focus returned.
 
+A second check on Apple silicon covered a rapid series of Z toggles, Escape, an already full-screen window, the system exit control, closing the card and the floating reference panel. In six scenarios the app completed seven native exits. The WebView regained keyboard input after each exit without a click. This was an isolated AppKit and Tauri test build with a disposable library. It did not use the installed app. [The adapter tests](../tests/card-fullscreen.test.mjs) also cover a resize arriving before the system finishes moving a window to a new Space.
+
 ## One-time folder import
 
 The [folder import](FOLDER_IMPORT.md) checks used disposable libraries and the production web client embedded in the standalone server on macOS arm64. Chromium, Firefox and WebKit passed the [picker and upload scenario](../tests/folder-import.mjs). It covers choosing a directory, reviewing the map and files, excluding a branch, cancellation, stopping and resuming, a concurrent rename, a lost response after commit, repeat import and a simulated flat picker. The server also rejected a capture credential, unexpected fields, oversized metadata, a stale generation and changed file contents.
