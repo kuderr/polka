@@ -74,6 +74,7 @@ async function desktop(language, width) {
             return saved
           }
           if (command === 'can_switch') return true
+          if (command === 'reference_shortcut') return 'available'
           if (command === 'set_language' || command.startsWith('plugin:')) return 1
           throw Error('Unexpected native call ' + command)
         },

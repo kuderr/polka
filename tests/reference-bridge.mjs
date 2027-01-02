@@ -44,8 +44,18 @@ export async function referenceBridge(context, db, initial = { sequence: 1, visi
             }
             if (name === 'reference_hide')
               return window.updateReference({ visible: false, pin: args.reset ? null : state.pin })
-          } else if (['reference', 'plugin:global-shortcut|unregister_all', 'set_language'].includes(name))
-            return
+          } else {
+            if (name === 'reference_shortcut') return 'available'
+            if (
+              [
+                'reference',
+                'plugin:global-shortcut|unregister_all',
+                'plugin:global-shortcut|register',
+                'set_language',
+              ].includes(name)
+            )
+              return
+          }
           throw Error('Unexpected native call ' + name)
         },
       }

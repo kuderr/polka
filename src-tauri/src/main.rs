@@ -358,6 +358,8 @@ fn main() {
             updates::windows::install_update,
             quick,
             reference::reference,
+            #[cfg(target_os = "macos")]
+            reference::shortcut::reference_shortcut,
             reference::reference_state,
             reference::reference_select,
             reference::reference_present,

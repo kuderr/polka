@@ -51,6 +51,7 @@ import { SettingsIcon, UpdateProvider, useUpdateSchedule } from './Updates'
 import { startTheme, watchTheme, isDark } from './theme'
 import { Grid, Study, FolderBar } from './views'
 import { useLibrary, dest, type DropPoint } from './useLibrary'
+import { globalWarning } from './globalKeys'
 import { useFolderSync } from './folderSync'
 import type { Startup } from './prefetch'
 import { explain, native, quickMode, readClipboard, openLink } from './api'
@@ -125,6 +126,7 @@ function App({ initial }: { initial?: Startup }) {
     (ids) => show({ type: 'tags', ids })
   )
   const { lib, place: p, go, selected, select, query, search, session } = s
+  const keyError = s.globalKeys.quick?.error ?? s.globalKeys.reference?.error
   const hasUpdate = useUpdateSchedule(s.activity)
   useDismissContextMenu(lib.generation ?? lib.identity)
   const shelf = useShelf(s)
@@ -703,9 +705,10 @@ function App({ initial }: { initial?: Startup }) {
               </button>
             </div>
           )}
-          {(s.hotkeyError || s.referenceError) && (
-            <button className="warning" onClick={() => show({ type: 'settings' })}>
-              {s.hotkeyError || tr('Окно референса') + ' · ' + s.referenceError}
+          {keyError && (
+            <button className="warning" onClick={() => show({ type: 'settings', section: 'shortcuts' })}>
+              {s.globalKeys.quick?.error ? tr('Быстрый ввод') : tr('Окно референса')} ·{' '}
+              {globalWarning(keyError)} <span className="underline">{tr('Горячие клавиши')}</span>
             </button>
           )}
           {s.uploading && (

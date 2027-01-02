@@ -102,7 +102,7 @@ On a Mac, use `⌘` in place of `Ctrl` and `Option` in place of `Alt`. Polka use
 | List | `Ctrl+2` | `Shift+L` |
 | Board | `Ctrl+3` | `Shift+B` |
 | Gallery | `Ctrl+4` | `Shift+I` |
-| Show or hide the [Reference window](REFERENCE.md) | Assign a shortcut under **Settings → Shortcuts → From any app** | Desktop only |
+| Show or hide the [Reference window](REFERENCE.md) | `Alt+Shift+R` if available while Polka is running | Desktop only |
 | Open **Quick capture** from another app | `Ctrl+Shift+Space` while Polka is running | Desktop only |
 
 Browsers usually reserve `Ctrl+N` and `Ctrl+number`. The following defaults work in both versions.

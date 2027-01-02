@@ -123,7 +123,7 @@ export function SignIn({ error }: { error: string }) {
     </main>
   )
 }
-export function Settings({ s, close }: { s: Store; close: () => void }) {
+export function Settings({ s, close, initial }: { s: Store; close: () => void; initial?: 'shortcuts' }) {
   const [busy, setBusy] = useState(''),
     [server, setServer] = useState(''),
     [pass, setPass] = useState('')
@@ -180,7 +180,7 @@ export function Settings({ s, close }: { s: Store; close: () => void }) {
   }
 
   const visible = useContext(ModalVisible)
-  const [section, go] = useState('general')
+  const [section, go] = useState<string>(initial ?? 'general')
   const [compact, shrink] = useState(() => matchMedia('(max-width:680px)').matches)
   const [less, reduce] = useState(localStorage.getItem('polka.reduce') === '1')
   const bodyRef = useRef<HTMLDivElement>(null)

@@ -98,7 +98,7 @@ function Panels({ s, show, panel: p, shelf }: Props) {
   if (p.type === 'collect') return <CollectPanel s={s} close={close} initialTags={p.tags} />
   if (p.type === 'tags')
     return <TagDialog key={lib.generation ?? lib.identity} s={s} ids={p.ids} close={close} />
-  if (p.type === 'settings') return <Settings s={s} close={close} />
+  if (p.type === 'settings') return <Settings s={s} close={close} initial={p.section} />
   if (p.type === 'trashBoard')
     return <TrashBoard key={p.board.id} s={s} shelf={shelf} target={p} close={close} />
   if (p.type === 'pickItems') return <PickItems s={s} close={close} />

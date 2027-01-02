@@ -12,68 +12,83 @@ import { useFullItem } from '../useFullItem'
 
 type Props = { item: Item; api: Api; block?: Block }
 
-export function Photo({ item, api, block }: Props) {
-  const [actual, zoom] = useState(false)
-  const [src, show] = useState('')
-  const [failed, fail] = useState(false)
+function usePhoto(api: Api, hash?: string) {
+  const [asset, show] = useState<{ hash: string; src: string }>()
   const [attempt, retry] = useState(0)
-  const hash = (actual && original(item)) || item.cover
   useEffect(() => {
+    show(undefined)
+    if (!hash) return
     const controller = new AbortController()
     const { signal } = controller
     let url = ''
-    show('')
-    fail(false)
     void loadImage(api, hash, signal)
-      .then(({ blob }) => {
+      .then(async ({ blob }) => {
         if (signal.aborted) return
         url = URL.createObjectURL(blob)
-        show(url)
+        const image = new Image()
+        image.src = url
+        await image.decode()
+        if (!signal.aborted) show({ hash, src: url })
       })
       .catch(() => {
-        if (!signal.aborted) fail(true)
+        if (!signal.aborted) show({ hash, src: '' })
       })
     return () => {
       controller.abort()
       if (url) URL.revokeObjectURL(url)
     }
   }, [api, hash, attempt])
+  return {
+    src: asset && asset.hash === hash ? asset.src : undefined,
+    fail: () => hash && show({ hash, src: '' }),
+    retry: () => retry((n) => n + 1),
+  }
+}
+
+export function Photo({ item, api, block }: Props) {
+  const [actual, zoom] = useState(false)
+  // Keep the fitted cover and its focused button until the original has
+  // decoded. Returning to fit cancels the request without fetching again.
+  const cover = usePhoto(api, item.cover)
+  const hash = actual ? original(item) : undefined
+  const detail = usePhoto(api, hash)
+  const target = hash ? detail : cover
+  const visible = target.src ? target : cover
   return (
     <div className="reference-photo">
-      {failed ? (
+      {target.src === '' ? (
         <div className="reference-empty" role="alert">
           {tr('Не удалось показать изображение')}
-          <Button variant="outline" onClick={() => retry((n) => n + 1)}>
+          <Button variant="outline" onClick={target.retry}>
             {tr('Повторить')}
           </Button>
-          {actual && (
-            <Button
-              variant="ghost"
-              onClick={() => {
-                zoom(false)
-                retry((n) => n + 1)
-              }}
-            >
+          {hash && (
+            <Button variant="ghost" onClick={() => zoom(false)}>
               {tr('Вписать в окно')}
             </Button>
           )}
         </div>
-      ) : !src ? (
+      ) : !visible.src ? (
         <LoaderCircle className="m-auto animate-spin text-muted-foreground" />
       ) : (
         <button
           type="button"
-          className={actual ? 'actual' : undefined}
+          className={actual && target.src ? 'actual' : undefined}
+          aria-busy={!target.src || undefined}
           aria-label={actual ? tr('Вписать в окно') : tr('Увеличить до 100%')}
           onClick={() => zoom((v) => !v)}
         >
           <img
+            key={visible.src}
             alt={item.title}
-            src={src}
+            src={visible.src}
             draggable={false}
-            onError={() => fail(true)}
+            onError={visible.fail}
             style={{ background: block ? imageBackground(block) : undefined }}
           />
+          {!target.src && (
+            <LoaderCircle aria-hidden className="absolute animate-spin rounded-full bg-background/80 p-1" />
+          )}
         </button>
       )}
     </div>

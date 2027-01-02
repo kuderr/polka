@@ -78,6 +78,7 @@ try {
   await button('Проверка', page).waitFor()
   await settings()
   await fits()
+  assert.equal(await row('reference').count(), 0)
   await shot('desktop')
   // Recording the toggle must not dismiss its own editor. Remapping it
   // replaces both directions, including after focus moves to a control.
@@ -265,6 +266,13 @@ try {
     ({ base, key }) => {
       localStorage.setItem('polka.language', 'ru')
       window.isTauri = true
+      const params = new URLSearchParams(location.search)
+      if (params.has('platform'))
+        Object.defineProperty(navigator, 'platform', { value: params.get('platform') })
+      window.checks = 0
+      window.availability = params.get('availability') || 'available'
+      window.attempts = []
+      window.blocked = params.get('blocked')
       const bindings = new Set()
       const callbacks = new Map()
       window.quickCount = 0
@@ -278,6 +286,11 @@ try {
           if (command === 'set_language') return
           if (command === 'quick') return ++window.quickCount
           if (command === 'reference') return ++window.referenceCount
+          if (command === 'reference_shortcut') {
+            ++window.checks
+            if (window.availability === 'error') throw Error('Could not inspect keys')
+            return window.availability
+          }
           if (command === 'plugin:event|listen') return 1
           if (command === 'plugin:global-shortcut|unregister_all') return bindings.clear()
           if (command === 'plugin:global-shortcut|unregister') {
@@ -286,7 +299,9 @@ try {
           }
           if (command === 'plugin:global-shortcut|register') {
             const name = args.shortcuts[0]
-            if (name === 'Alt+Shift+X' || bindings.has(name)) throw Error('OS conflict')
+            window.attempts.push(name)
+            if (name === window.blocked || name === 'Alt+Shift+X' || bindings.has(name))
+              throw Error('OS conflict')
             bindings.add(name)
             callbacks.set(name, args.handler)
             return
@@ -301,6 +316,14 @@ try {
   await button('Проверка', host).waitFor()
   await host.keyboard.press('ControlOrMeta+,')
   await button('Горячие клавиши', host).click()
+  const standard = 'CommandOrControl+Shift+Space'
+  const reference = 'Alt+Shift+R'
+  await host.waitForFunction(() => window.registered().length === 2)
+  assert.deepEqual(await host.evaluate(() => window.registered()), [standard, reference])
+  assert.equal(await host.evaluate(() => localStorage.getItem('polka.referenceKey')), null)
+  assert.match(await row('reference', host).locator('kbd').textContent(), /Shift \+ R/)
+  assert.equal(await button('Сбросить все', host).count(), 0)
+  await set('reference', 'Backspace', host)
   await host.waitForFunction(() => window.registered().length === 1)
   await set('quick', 'Alt+Shift+s', host)
   await host.waitForFunction(() => localStorage.getItem('polka.shortcut') === 'Alt+Shift+S')
@@ -359,7 +382,6 @@ try {
   await host.waitForFunction(() => window.registered().length === 0)
   await host.locator('.key-presets button').first().click()
   await host.waitForFunction(() => window.registered()[0] === 'CommandOrControl+Shift+Space')
-  const standard = 'CommandOrControl+Shift+Space'
   assert.equal(await row('reference', host).locator('kbd').textContent(), 'Не назначено')
   await record('reference', host)
   await host.keyboard.press('Shift+q')
@@ -421,7 +443,7 @@ try {
   await host.evaluate(() => {
     const setItem = Storage.prototype.setItem
     Storage.prototype.setItem = function (key, value) {
-      if (key === 'polka.referenceKey' && value === '') {
+      if (key === 'polka.referenceKey' && value === 'Alt+Shift+R') {
         Storage.prototype.setItem = setItem
         throw new DOMException('Storage full', 'QuotaExceededError')
       }
@@ -445,9 +467,134 @@ try {
   assert.deepEqual(await host.evaluate(() => [window.quickCount, window.referenceCount]), [0, 1])
   await button('Сбросить все', host).click()
   await button('Сбросить', host).click()
-  await host.waitForFunction(() => localStorage.getItem('polka.referenceKey') === '')
+  await host.waitForFunction(() => localStorage.getItem('polka.referenceKey') === 'Alt+Shift+R')
+  assert.deepEqual(await host.evaluate(() => window.registered()), [standard, reference])
   await host.evaluate((key) => window.trigger(key), standard)
   assert.deepEqual(await host.evaluate(() => [window.quickCount, window.referenceCount]), [1, 1])
+  // An old profile has no reference preference. A native check must run
+  // before requesting the macOS binding, never overriding existing choices.
+  const startDesktop = async (options = {}, saved = {}) => {
+    await host.evaluate((saved) => {
+      for (const name of ['polka.referenceKey', 'polka.shortcut', 'polka.shortcuts'])
+        localStorage.removeItem(name)
+      for (const [name, value] of Object.entries(saved)) localStorage.setItem(name, value)
+    }, saved)
+    await host.goto(db.base + '/?' + new URLSearchParams({ platform: 'MacIntel', ...options }))
+    await button('Проверка', host).waitFor()
+  }
+  const command = host.getByRole('menuitem', { name: 'Окно референса', exact: true })
+  const conflict = async (reason) => {
+    const warning = host.locator('.warning').filter({ hasText: reason })
+    await warning.waitFor()
+    await button('Главное меню', host).click()
+    assert.equal((await command.textContent()).includes('Shift'), false)
+    await host.keyboard.press('Escape')
+    await warning.click()
+    const line = row('reference', host)
+    await line.getByRole('alert').getByText(reason).waitFor()
+    assert.equal(await line.locator('kbd').textContent(), 'Не назначено')
+  }
+  for (const [availability, reason] of [
+    ['system', /занято в настройках macOS/],
+    ['occupied', /занято другой программой/],
+    ['error', /Не удалось проверить/],
+    ['unknown', /Не удалось проверить/],
+  ]) {
+    await startDesktop({ availability })
+    await conflict(reason)
+    assert.deepEqual(await host.evaluate(() => [window.checks, window.attempts]), [1, [standard]])
+    assert.equal(await host.evaluate(() => localStorage.getItem('polka.referenceKey')), null)
+    await host.evaluate((key) => window.trigger(key), standard)
+    assert.equal(await host.evaluate(() => window.quickCount), 1)
+  }
+  await host.evaluate(() => {
+    window.availability = 'system'
+  })
+  await row('reference', host).locator('.shortcut-reset').click()
+  await host
+    .locator('.warning')
+    .filter({ hasText: /занято в настройках macOS/ })
+    .waitFor()
+  await host.keyboard.press('Escape')
+  await conflict(/занято в настройках macOS/)
+  await host.evaluate(() => {
+    window.availability = 'available'
+  })
+  await row('reference', host).locator('.shortcut-reset').click()
+  await host.waitForFunction(() => window.registered().length === 2)
+  await row('reference', host).getByRole('alert').waitFor({ state: 'hidden' })
+  assert.equal(await row('reference', host).locator('kbd').textContent(), '⌥ + Shift + R')
+  await host.keyboard.press('Escape')
+  await button('Главное меню', host).click()
+  assert.match(await command.textContent(), /⌥ \+ Shift \+ R/)
+  await startDesktop({}, { 'polka.shortcuts': JSON.stringify({ search: 'Alt+Shift+KeyR' }) })
+  await conflict(/уже используется в Polka/)
+  assert.match(await row('reference', host).getByRole('alert').textContent(), /Найти/)
+  assert.deepEqual(await host.evaluate(() => [window.checks, window.attempts]), [0, [standard]])
+  await startDesktop({}, { 'polka.shortcut': reference })
+  await conflict(/уже используется в Polka/)
+  assert.match(await row('reference', host).getByRole('alert').textContent(), /Быстрый ввод/)
+  assert.deepEqual(await host.evaluate(() => [window.checks, window.attempts]), [0, [reference]])
+  await startDesktop({ blocked: reference })
+  await conflict(/Система не разрешила/)
+  assert.deepEqual(await host.evaluate(() => [window.checks, window.attempts]), [1, [standard, reference]])
+  await set('reference', 'Alt+Shift+u', host)
+  await host.waitForFunction(() => window.registered().includes('Alt+Shift+U'))
+  await row('reference', host).getByRole('alert').waitFor({ state: 'hidden' })
+  await host.evaluate(() => {
+    window.availability = 'occupied'
+  })
+  await button('Сбросить все', host).click()
+  await button('Сбросить', host).click()
+  await row('reference', host)
+    .getByRole('alert')
+    .getByText(/занято другой программой/)
+    .waitFor()
+  assert.equal(await row('reference', host).locator('kbd').textContent(), '⌥ + Shift + U')
+  assert.deepEqual(await host.evaluate(() => window.registered()), [standard, 'Alt+Shift+U'])
+  await startDesktop({ blocked: 'Alt+Shift+U' }, { 'polka.referenceKey': 'Alt+Shift+U' })
+  await conflict(/Система не разрешила/)
+  assert.equal(await host.evaluate(() => localStorage.getItem('polka.referenceKey')), 'Alt+Shift+U')
+  await set('reference', 'Backspace', host)
+  await host.waitForFunction(() => localStorage.getItem('polka.referenceKey') === '')
+  await host.reload()
+  await button('Проверка', host).waitFor()
+  await host.keyboard.press('Meta+,')
+  await button('Горячие клавиши', host).click()
+  await row('reference', host).locator('button:not(:disabled)').first().waitFor()
+  assert.deepEqual(await host.evaluate(() => [window.checks, window.attempts]), [0, [standard]])
+  assert.equal(await row('reference', host).getByRole('alert').count(), 0)
+  await startDesktop({ platform: 'Win32', availability: 'error' })
+  await host.waitForFunction(() => window.registered().length === 2)
+  assert.deepEqual(await host.evaluate(() => [window.checks, window.registered()]), [
+    0,
+    [standard, reference],
+  ])
+  // The OS can refuse a rollback if the previous key was taken while
+  // preferences were being written. Never advertise that shortcut again.
+  await host.keyboard.press('Control+,')
+  await button('Горячие клавиши', host).click()
+  await host.evaluate(() => {
+    const setItem = Storage.prototype.setItem
+    Storage.prototype.setItem = function (key, value) {
+      if (key === 'polka.referenceKey') {
+        Storage.prototype.setItem = setItem
+        window.blocked = 'Alt+Shift+R'
+        throw new DOMException('Storage full', 'QuotaExceededError')
+      }
+      return setItem.call(this, key, value)
+    }
+  })
+  await set('reference', 'Alt+Shift+u', host)
+  await row('reference', host)
+    .getByRole('alert')
+    .getByText(/Не удалось сохранить/)
+    .waitFor()
+  assert.equal(await row('reference', host).locator('kbd').textContent(), 'Не назначено')
+  await set('quick', 'Alt+Shift+s', host)
+  await host.waitForFunction(() => localStorage.getItem('polka.shortcut') === 'Alt+Shift+S')
+  assert.deepEqual(await host.evaluate(() => window.registered()), ['Alt+Shift+S'])
+  assert.equal(await row('reference', host).locator('kbd').textContent(), 'Не назначено')
   await host.close()
   assert.deepEqual(errors, [])
   console.log(

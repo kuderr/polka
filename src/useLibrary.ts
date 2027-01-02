@@ -10,7 +10,6 @@ import {
   native,
   quickMode,
   readClipboard,
-  registerKeys,
 } from './api'
 import {
   empty,
@@ -24,7 +23,8 @@ import {
   type Entry,
   type Outcome,
 } from './model'
-import { bindingIssue, fromGlobal, useShortcuts } from './shortcuts'
+import { useShortcuts } from './shortcuts'
+import { useGlobalKeys } from './globalKeys'
 import { Collector, initialSession, type Draft, isFile } from './collect'
 import { resumeOrder } from './shelfOrder'
 import { LibraryActivity, watchLibrary } from './watchLibrary'
@@ -32,9 +32,6 @@ import type { Startup } from './prefetch'
 import type { ShareTarget } from './share/actions'
 import type { BoardDocument } from './board/document'
 
-export const HOTKEY = 'CommandOrControl+Shift+Space'
-export const savedKey = () => localStorage.getItem('polka.shortcut') ?? HOTKEY
-export const savedReferenceKey = () => localStorage.getItem('polka.referenceKey') ?? ''
 export const loadPlace = (): Place => {
   if (quickMode) {
     const id = Number(localStorage.getItem('polka.quick'))
@@ -81,9 +78,7 @@ export function useLibrary(
   const [query, search] = useState('')
   const [session, setSession] = useState(initialSession)
   const [collector] = useState(() => new Collector(readClipboard, setSession))
-  const keys = useShortcuts()
-  const [referenceError, setReferenceError] = useState('')
-  const [hotkeyError, setHotkeyError] = useState('')
+  const globalKeys = useGlobalKeys(useShortcuts())
   const [uploading, setUploading] = useState('')
   const current = useRef(empty)
   const activeBoardDocument = useRef<BoardDocument | null>(null)
@@ -202,15 +197,6 @@ export function useLibrary(
   }, [api, queued, !!lib.rev, lib.instance, refresh, paused, openingDemo, activity])
   useEffect(() => {
     if (!native || quickMode) return
-    const quick = savedKey()
-    const reference = savedReferenceKey()
-    const unavailable = 'Сочетание занято. Выбери другое в настройках.'
-    void registerKeys({ quick }).catch(() => setHotkeyError(unavailable))
-    if (reference) {
-      if (bindingIssue('reference', fromGlobal(reference), keys, fromGlobal(quick)))
-        setReferenceError(unavailable)
-      else void registerKeys({ reference }).catch(() => setReferenceError(unavailable))
-    }
     const listeners = import('@tauri-apps/api/event').then(({ listen }) =>
       Promise.all([
         listen('polka-pause', () => {
@@ -503,10 +489,7 @@ export function useLibrary(
     search,
     session,
     collector,
-    referenceError: translatedError(referenceError),
-    setReferenceError,
-    hotkeyError: translatedError(hotkeyError),
-    setHotkeyError,
+    globalKeys,
     uploading,
     refresh,
     rpc,

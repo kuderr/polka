@@ -11,7 +11,9 @@ Use the desktop app to keep a saved board, image or note visible while you work 
 
 ## Inspect a board
 
-Click a card on the board or use **Browse** to open the first available card. The arrows at the bottom and the left and right arrow keys follow the saved order, skipping missing and trashed materials. Click an image to inspect it at 100% and again to fit it. Use the card button to read the accompanying text. A long note loads in full when opened.
+Click a card on the board or use **Browse** to open the first available card. The arrows at the bottom and the left and right arrow keys follow the saved order, skipping missing and trashed materials. Use the card button to read the accompanying text. A long note loads in full when opened.
+
+Click an image to inspect it at 100% and again to fit it. The fitted image stays visible while the original loads. Click again or press `Space` on the focused image to cancel the zoom.
 
 With the window focused, `Esc` backs out one level at a time. It cancels the search, returns from a card to its board, then hides the window. Closing the window also hides it. Changing folders in the main window leaves it alone.
 
@@ -19,7 +21,11 @@ The overview fits the saved positions, drawings, labels and connections into the
 
 ## Set a system shortcut
 
-The shortcut starts **unassigned**. In **Settings → Shortcuts → From any app**, select **Reference window** and press a free combination, such as `Ctrl+Shift+F9` on Windows. The same key shows and hides the panel while Polka is running. Use `Backspace` during recording to disable it. The command uses the same conflict checks as Quick capture. If the system rejects the new binding, the working one stays active. The pointer commands also work without a shortcut.
+While Polka is running, press `⌥⇧R` on a Mac or `Alt+Shift+R` on Windows or Linux to show or hide the window. Polka tries this default at startup if you have never chosen a shortcut. It respects a custom key or an explicit choice to turn the shortcut off.
+
+If assignment fails, the shortcut stays **Unassigned**. Click the warning to open **Settings → Shortcuts → From any app**. The **Reference window** row shows why assignment failed. Use the circular arrow to retry, or select the row and press another combination. Press `Backspace` while recording to disable the shortcut. If a replacement is rejected, the working key stays active. The main menu and tray still work without a shortcut.
+
+Polka checks for conflicts with its own commands, including Quick capture. On macOS, before trying `⌥⇧R`, it checks enabled system shortcuts and briefly requests an exclusive Carbon registration. It releases that registration immediately, before asking for the regular shortcut. This can detect an existing Carbon registration, but cannot detect every app’s private key handlers or prevent a later conflict. Other combinations and platforms rely on the system registration result. Only confirmed shortcuts appear as active.
 
 ## Data and agent access
 

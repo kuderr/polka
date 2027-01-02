@@ -1,6 +1,8 @@
 //! A single, session-only reference panel. No library data or paths enter
 //! the native window protocol. The panel verifies each pin on its connection.
 mod platform;
+#[cfg(target_os = "macos")]
+pub mod shortcut;
 
 use serde::{Deserialize, Serialize};
 use std::sync::Mutex;

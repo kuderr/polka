@@ -1,6 +1,6 @@
 import { tr, translatedError } from './i18n.ts'
 import { invoke, isTauri } from '@tauri-apps/api/core'
-import type { GlobalId } from './shortcuts'
+import { standardReference, toGlobal, type GlobalId } from './shortcuts'
 import type { Destination, Item, Library, Outcome } from './model'
 import { webURL } from './model'
 import { shareApi, shareError } from './share/api'
@@ -382,9 +382,22 @@ export function explain(err: unknown) {
   return translatedError(err instanceof Error ? err.message : String(err))
 }
 type GlobalKeys = Record<GlobalId, string>
+type Reservation = 'system' | 'occupied' | 'unchecked' | 'unavailable'
+export class RegistrationError extends Error {
+  readonly action: GlobalId
+  readonly reason: Reservation
+  constructor(action: GlobalId, reason: Reservation) {
+    super(reason)
+    this.action = action
+    this.reason = reason
+  }
+}
 let registered: GlobalKeys | undefined
 const active = new Map<string, symbol>()
 let registration = Promise.resolve()
+export function registeredKey(id: GlobalId) {
+  return registered?.[id] ?? ''
+}
 export function registerKeys(changes: Partial<GlobalKeys>, save?: () => void) {
   if (!native || quickMode || referenceMode) return Promise.resolve()
   // The main WebView owns both registrations. Reserve replacements before
@@ -398,27 +411,39 @@ export function registerKeys(changes: Partial<GlobalKeys>, save?: () => void) {
     const next = { ...registered, ...changes }
     if (next.quick && next.quick === next.reference) throw Error(tr('Сочетание уже используется'))
     const wanted = new Set(Object.values(next).filter(Boolean))
-    async function add(key: string) {
+    async function add(key: string, owner: GlobalKeys) {
+      const action = owner.reference === key ? 'reference' : 'quick'
+      // The macOS plugin accepts shared hotkeys. Check the suggested chord
+      // before registration. isRegistered() only reports Polka's own keys.
+      if (action === 'reference' && key === toGlobal(standardReference) && /Mac/.test(navigator.platform)) {
+        const status = await invoke('reference_shortcut').catch(() => undefined)
+        if (status === 'system' || status === 'occupied') throw new RegistrationError(action, status)
+        if (status !== 'available') throw new RegistrationError(action, 'unchecked')
+      }
       const token = Symbol()
       let pressed = false
-      await g.register(key, (e) => {
-        if (active.get(key) !== token) return
-        const action =
-          registered?.quick === key ? 'quick' : registered?.reference === key ? 'reference' : undefined
-        if (!action) return
-        if (e.state === 'Released') {
-          pressed = false
-          return
-        }
-        if (e.state !== 'Pressed' || (pressed && action === 'reference')) return
-        pressed = true
-        if (
-          document.hasFocus() &&
-          !window.dispatchEvent(new Event('polka-' + action + '-key', { cancelable: true }))
-        )
-          return
-        void invoke(action)
-      })
+      await g
+        .register(key, (e) => {
+          if (active.get(key) !== token) return
+          const action =
+            registered?.quick === key ? 'quick' : registered?.reference === key ? 'reference' : undefined
+          if (!action) return
+          if (e.state === 'Released') {
+            pressed = false
+            return
+          }
+          if (e.state !== 'Pressed' || (pressed && action === 'reference')) return
+          pressed = true
+          if (
+            document.hasFocus() &&
+            !window.dispatchEvent(new Event('polka-' + action + '-key', { cancelable: true }))
+          )
+            return
+          void invoke(action)
+        })
+        .catch(() => {
+          throw new RegistrationError(action, 'unavailable')
+        })
       active.set(key, token)
     }
     async function remove(key: string) {
@@ -427,14 +452,24 @@ export function registerKeys(changes: Partial<GlobalKeys>, save?: () => void) {
     }
     const previous = new Set(active.keys())
     try {
-      for (const key of wanted) if (!active.has(key)) await add(key)
+      for (const key of wanted) if (!active.has(key)) await add(key, next)
       for (const key of previous) if (!wanted.has(key)) await remove(key)
       // A settings write can fail after a successful OS registration.
       // Roll back the actual active keys, even after a startup conflict.
       save?.()
     } catch (error) {
       for (const key of active.keys()) if (!previous.has(key)) await remove(key).catch(() => {})
-      for (const key of previous) if (!active.has(key)) await add(key).catch(() => {})
+      // Another app can take a released key during rollback. Never show
+      // that key as active or retry it while editing the other shortcut.
+      for (const key of previous) {
+        if (active.has(key)) continue
+        try {
+          await add(key, registered)
+        } catch {
+          if (registered.quick === key) registered.quick = ''
+          if (registered.reference === key) registered.reference = ''
+        }
+      }
       throw error
     }
     registered = next

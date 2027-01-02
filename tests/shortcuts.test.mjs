@@ -11,6 +11,7 @@ import {
   matchesShortcut,
   resolveShortcut,
   standardQuick,
+  standardReference,
   toGlobal,
 } from '../src/shortcuts.ts'
 
@@ -36,6 +37,9 @@ test('Physical bindings are stable across layouts, modifiers and global shortcut
     assert.equal(toGlobal(fromGlobal(shortcut)), shortcut)
   }
   assert.equal(toGlobal(standardQuick), 'CommandOrControl+Shift+Space')
+  assert.equal(toGlobal(standardReference), 'Alt+Shift+R')
+  assert.equal(displayKeys(standardReference, true), '⌥ + Shift + R')
+  assert.equal(displayKeys(standardReference, false), 'Alt + Shift + R')
 })
 
 test('Browser window and tab shortcuts stay with the browser', () => {
@@ -148,9 +152,9 @@ test('Composing, auto-repeat, prevented events and extra modifiers never run a d
   assert(matchesShortcut(key('Minus', { repeat: true }), 'zoomOut'))
 })
 
-test('The optional reference chord shares global guards and conflicts with both key maps', () => {
+test('The reference default shares global guards and conflicts with both key maps', () => {
   const keys = defaults(true)
-  const ref = 'Alt+Shift+KeyR'
+  const ref = standardReference
   assert.equal(bindingIssue('reference', 'Shift+KeyQ', keys, standardQuick, true).issue, 'global')
   assert.equal(bindingIssue('reference', standardQuick, keys, standardQuick, true).other, 'quick')
   assert.equal(bindingIssue('quick', ref, keys, standardQuick, true, ref).other, 'reference')

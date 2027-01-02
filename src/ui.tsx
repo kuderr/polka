@@ -63,7 +63,8 @@ export type Action = {
 export type Actions = (Action | false | null | 'line')[]
 export type CardTarget = { type: 'detail'; id: number; anchor?: CardAnchor }
 export type Panel =
-  | { type: 'add' | 'settings' | 'pickItems' }
+  | { type: 'add' | 'pickItems' }
+  | { type: 'settings'; section?: 'shortcuts' }
   | { type: 'collect'; tags?: import('./model').TagAssignment }
   | { type: 'folder'; folder?: FolderT; parent: number; focusOrigin?: Element | null }
   | { type: 'plan'; plan?: { name: string; id: number } }

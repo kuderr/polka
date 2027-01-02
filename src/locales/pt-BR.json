@@ -1,4 +1,9 @@
 {
+  "{shortcut} уже используется в Polka.": "O Polka já usa {shortcut}.",
+  "Сочетание {shortcut} занято в настройках macOS.": "O macOS reserva {shortcut} nos Ajustes do Sistema.",
+  "Сочетание {shortcut} уже занято другой программой.": "Outro aplicativo já usa {shortcut}.",
+  "Не удалось проверить доступность {shortcut} в macOS.": "Não foi possível verificar se {shortcut} está disponível no macOS.",
+  "Система не разрешила назначить {shortcut}.": "O sistema não permitiu atribuir {shortcut}.",
   "Скопировать команду": "Copiar comando",
   "Скопировать JSON": "Copiar JSON",
   "Скопировать TOML": "Copiar TOML",

@@ -159,14 +159,52 @@ try {
   await picture.waitFor()
   assert.equal(await title.locator('strong').textContent(), 'Forest.jpg')
   assert.equal(await panel.locator('.reference-pager span').textContent(), '2 / 2')
-  await button('Увеличить до 100%').click()
+  // A slow full-size image must not stretch the thumbnail to 100%, drop
+  // keyboard focus or require a second thumbnail request to cancel zoom.
+  const source = initial.items.find((row) => row.id === photo)
+  const originalPath = '**/api/media/' + (source.originalCover || source.attachment)
+  const fit = button('Увеличить до 100%')
+  const thumb = await picture.getAttribute('src')
+  let releasePhoto
+  const pendingPhoto = new Promise((resolve) => {
+    releasePhoto = resolve
+  })
+  await panel.route(originalPath, async (route) => {
+    await pendingPhoto
+    await route.continue().catch(() => {})
+  })
+  await fit.focus()
+  const requestedPhoto = panel.waitForRequest(originalPath)
+  await press('Enter')
+  await requestedPhoto
+  await panel.locator('.reference-photo button[aria-busy=true]:focus').waitFor()
+  assert.equal(await picture.getAttribute('src'), thumb)
+  assert.equal(await panel.locator('.reference-photo .actual').count(), 0)
+  await press('Space')
+  await fit.waitFor()
+  await panel.unroute(originalPath)
+  releasePhoto()
+  assert.equal(await picture.getAttribute('src'), thumb)
+  await press('Enter')
   await panel.waitForFunction(() => document.querySelector('.reference-photo .actual img')?.naturalWidth > 0)
   assert.ok(
     await picture.evaluate(
       (img) => img.width === img.naturalWidth && img.width > img.closest('.reference-photo').clientWidth
     )
   )
+  assert.equal(await panel.locator('.reference-photo .actual:focus').count(), 1)
+  assert.notEqual(await picture.getAttribute('src'), thumb)
   await button('Вписать в окно').click()
+  assert.equal(await picture.getAttribute('src'), thumb)
+  // A damaged original must still let the reader return to the cached cover.
+  await panel.route(originalPath, (route) =>
+    route.fulfill({ contentType: 'image/jpeg', body: 'invalid image' })
+  )
+  await fit.click()
+  await panel.getByRole('alert').filter({ hasText: 'Не удалось показать изображение' }).waitFor()
+  await button('Вписать в окно').click()
+  assert.equal(await picture.getAttribute('src'), thumb)
+  await panel.unroute(originalPath)
   await press('ArrowLeft')
   await full.getByText('За дальним лесом').waitFor()
   await press('ControlOrMeta+k')

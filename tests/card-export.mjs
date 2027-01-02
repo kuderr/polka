@@ -121,6 +121,7 @@ async function launch(desktop = false) {
               return window.outcome === 'success'
             }
             if (name.startsWith('plugin:clipboard')) window.clipboardCalls++
+            if (name === 'reference_shortcut') return 'available'
             if (name === 'set_language' || name.startsWith('plugin:')) return 1
             throw Error('Unexpected native call')
           },

@@ -398,6 +398,7 @@ try {
               window.saveFinished++
             }
           }
+          if (name === 'reference_shortcut') return 'available'
           if (name === 'set_language' || name.startsWith('plugin:')) return 1
           throw Error('Unexpected native call')
         },

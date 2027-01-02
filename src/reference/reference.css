@@ -110,6 +110,7 @@
   background: var(--muted);
 }
 .reference-photo > button {
+  position: relative;
   margin: auto;
   width: 100%;
   height: 100%;
@@ -118,6 +119,9 @@
   cursor: zoom-in;
   outline-offset: -3px;
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
+.reference-photo > button[aria-busy] {
+  cursor: progress;
 }
 .reference-photo img {
   max-height: 100%;

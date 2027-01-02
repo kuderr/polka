@@ -101,6 +101,7 @@ export const shortcutGroups = {
 } as const satisfies Record<string, readonly Shortcut[]>
 export const shortcutStorage = 'polka.shortcuts'
 export const standardQuick = 'Mod+Shift+Space'
+export const standardReference = 'Alt+Shift+KeyR'
 
 export function fromGlobal(value: string) {
   return value.replace(/^CommandOrControl\+/, 'Mod+').replace(/\+([A-Z])$/, '+Key$1')
