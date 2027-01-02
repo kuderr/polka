@@ -240,6 +240,7 @@ export function Reader({
             ref={playback}
             aria-label={item.title}
             className="w-full"
+            preload="metadata"
             src={state.url}
             controls
             onError={failed}
