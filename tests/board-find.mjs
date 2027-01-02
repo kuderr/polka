@@ -160,6 +160,16 @@ try {
   await key('Shift+1')
   await checkLayout()
   await node('a').click()
+  // XYFlow debounces onMoveEnd with panOnScroll, even for an instant fit.
+  // Snapshot the persisted board position before entering temporary Focus.
+  await page.waitForFunction(
+    (key) => {
+      const saved = JSON.parse(localStorage.getItem(key))
+      const camera = document.querySelector('.react-flow__renderer')?.__zoom
+      return saved && camera && saved.x === camera.x && saved.y === camera.y && saved.zoom === camera.k
+    },
+    'polka.camera.' + lib.identity + '.' + id
+  )
   const original = await camera()
   const stored = await savedCamera()
   await key('f')
