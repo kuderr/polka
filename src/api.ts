@@ -96,10 +96,12 @@ export function canReplaceLibrary() {
   )
 }
 export type LinkPreview = { title: string; description: string; image: string }
+type MediaRange = { start: number; end: number; size: number }
 export function client(conn: Connection, generation?: string) {
+  let ranges = true
   function request(path: string, options?: RequestInit): Promise<Response>
-  function request(path: string, options: RequestInit, read: 'blob'): Promise<Blob>
-  async function request(path: string, options: RequestInit = {}, read?: 'blob') {
+  function request(path: string, options: RequestInit, read: 'blob' | MediaRange): Promise<Blob>
+  async function request(path: string, options: RequestInit = {}, read?: 'blob' | MediaRange) {
     if (referenceMode && !(path === '/api/rpc' || (!options.method && path.startsWith('/api/media/'))))
       throw Error(tr('Материал недоступен'))
     const write = options.method === 'POST' && path !== '/api/rpc' && path !== '/api/link-preview'
@@ -133,9 +135,23 @@ export function client(conn: Connection, generation?: string) {
           j.error || (r.status === 413 ? tr('Слишком большой файл') : tr('Ошибка сервера') + ' ' + r.status)
         )
       }
+      if (typeof read === 'object') {
+        // A previous server may ignore Range and send the whole attachment.
+        // Reject it before reading the body and skip further range probes.
+        if (r.status === 200) ranges = false
+        const { start, end, size } = read
+        if (
+          r.status !== 206 ||
+          r.headers.get('Content-Range') !== 'bytes ' + start + '-' + (end - 1) + '/' + size ||
+          Number(r.headers.get('Content-Length')) !== end - start
+        ) {
+          void r.body?.cancel().catch(() => {})
+          throw Error(tr('Материал недоступен'))
+        }
+      }
       // Keep cancellation connected through the response body. Switching
       // images can happen after headers arrive but before a large file does.
-      return read === 'blob' ? await r.blob() : r
+      return read ? await r.blob() : r
     } catch (e) {
       if (e instanceof TypeError || controller.signal.aborted)
         throw Error(tr('Не удалось связаться с Polka. Проверь подключение.'))
@@ -338,6 +354,23 @@ export function client(conn: Connection, generation?: string) {
     async media(hash: string, signal?: AbortSignal, tile = false) {
       if (!/^[a-f0-9]{64}$/.test(hash)) throw Error(tr('Нет файла'))
       return request('/api/media/' + hash + (tile ? '?tile=1' : ''), { signal }, 'blob')
+    },
+    async mediaRange(hash: string, range: MediaRange, signal: AbortSignal) {
+      const { start, end, size } = range
+      if (
+        !ranges ||
+        !/^[a-f0-9]{64}$/.test(hash) ||
+        ![start, end, size].every(Number.isSafeInteger) ||
+        start < 0 ||
+        end <= start ||
+        end > size
+      )
+        throw Error(tr('Нет файла'))
+      return request(
+        '/api/media/' + hash,
+        { signal, headers: { Range: 'bytes=' + start + '-' + (end - 1) } },
+        range
+      )
     },
     async download(hash: string, name: string) {
       if (native && conn.root) return invoke<boolean>('export_local', { hash, name })
