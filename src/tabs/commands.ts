@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { native, quickMode } from '../api'
-import { tabCommand } from '../shortcuts'
+import { isEditable } from '../model'
+import { tabCommand, tabIndex } from '../shortcuts'
 import type { PlaceTabs } from './usePlaceTabs'
 
 type Command = 'new' | 'close' | 'restore'
@@ -41,6 +42,23 @@ export function useTabCommands(tabs: PlaceTabs, blocked: boolean) {
       if (composing) return
       const action = tabCommand(event)
       if (!action || document.querySelector('[data-listening]')) return
+      if (typeof action === 'number') {
+        const { tabs: model, blocked } = latest.current
+        if (blocked || !model.allowed || !model.multiple || document.querySelector(overlays)) return
+        // A shelf query travels with the tab. Do not steal a number chord
+        // from an editor, where switching away can also commit a draft.
+        if (
+          isEditable(event.target) &&
+          !(event.target instanceof Element && event.target.closest('.quick-search'))
+        )
+          return
+        const open = model.tabs.open
+        const tab = open[tabIndex(action, open.length)]
+        if (!tab) return
+        event.preventDefault()
+        model.open(tab.to)
+        return
+      }
       event.preventDefault()
       run(action)
     }

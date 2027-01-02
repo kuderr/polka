@@ -76,7 +76,7 @@ Puedes elegir en cada carpeta si quieres ver los elementos de sus subcarpetas. L
 - Abre **Dónde se usa** en el menú de una tarjeta para ir a su carpeta, al paso correspondiente de la lista o a su posición en un tablero.
 - **Copiar como Markdown** en el menú de una carpeta o lista copia los títulos y enlaces. Las listas de estudio incluyen casillas que indican el progreso. De las notas y los archivos solo se copia el título. Pulsa `Shift+M` para copiar las tarjetas seleccionadas.
 - Abre **Captura rápida** con `Ctrl+Shift+Space` desde cualquier aplicación mientras Polka esté en marcha. Para reunir varios enlaces, activa la captura del portapapeles durante cinco minutos. Revisa los enlaces antes de guardarlos.
-- Abre la **Búsqueda** con `Ctrl+K`. Usa `Ctrl+B` para mostrar u ocultar el panel lateral. En la aplicación de escritorio, pulsa `Ctrl+1` para abrir el estante, `Ctrl+2` para la lista, `Ctrl+3` para el tablero y `Ctrl+4` para la galería. En macOS, usa `⌘` en lugar de `Ctrl`. Personaliza los atajos en **Ajustes → Atajos de teclado**.
+- Abre la **Búsqueda** con `Ctrl+K`. Usa `Ctrl+B` para mostrar u ocultar el panel lateral. En la aplicación de escritorio, usa de `Ctrl+1` a `Ctrl+8` para ir a una pestaña por su posición y `Ctrl+9` para ir a la última. Pulsa `Alt+1` para abrir el estante, `Alt+2` para la galería, `Alt+3` para la lista y `Alt+4` para el tablero. En macOS, usa `⌘` en lugar de `Ctrl` y `⌥` en lugar de `Alt`. Personaliza los atajos de las vistas en **Ajustes → Atajos de teclado**.
 - En **Ajustes → General → Tema**, elige **Claro** u **Oscuro**. Con **Del sistema**, Polka se adapta a la apariencia del dispositivo.
 
 ### Chrome y Edge

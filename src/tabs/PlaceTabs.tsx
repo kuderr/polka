@@ -21,7 +21,7 @@ import { tr } from '../i18n'
 import { native } from '../api'
 import { alias } from '../model'
 import { Hint } from '../ui'
-import { displayKeys, withShortcut } from '../shortcuts'
+import { displayKeys, tabIndex, tabModifier, tabNumbers, useShortcuts, withShortcut } from '../shortcuts'
 import { keyOf, type Entry, type Location } from './places'
 import type { PlaceTabs } from './usePlaceTabs'
 import './places.css'
@@ -84,6 +84,8 @@ export function TabActions({ model }: { model: PlaceTabs }) {
 
 export function TabStrip({ model }: { model: PlaceTabs }) {
   const { tabs, active, open, close } = model
+  const keys = useShortcuts()
+  const numbers = native ? tabNumbers(keys) : []
   const strip = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     strip.current
@@ -129,6 +131,7 @@ export function TabStrip({ model }: { model: PlaceTabs }) {
           const sameName = entries.some((other) => other !== entry && other.name === entry.name)
           const label = sameName ? title(entry) : entry.name
           const dismiss = tr('Закрыть вкладку') + ' · ' + label
+          const digits = numbers.filter((n) => tabIndex(n, entries.length) === index)
           return (
             <div
               className="place-tab"
@@ -148,8 +151,9 @@ export function TabStrip({ model }: { model: PlaceTabs }) {
                 aria-selected={selected}
                 aria-controls="place-view"
                 aria-description={sameName ? undefined : entry.parent}
+                aria-keyshortcuts={digits.map((n) => tabModifier + '+' + n).join(' ') || undefined}
                 tabIndex={selected ? 0 : -1}
-                title={title(entry)}
+                title={title(entry) + (digits.length ? ' · ' + displayKeys('Mod+Digit' + digits[0]) : '')}
                 onClick={() => open(entry.to)}
                 onKeyDown={(e) => key(e, index)}
               >

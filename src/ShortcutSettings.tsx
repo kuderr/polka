@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { native } from './api'
 import { globalWarning } from './globalKeys'
 import { cmdKey, prettyKey } from './model'
+import { viewNames } from './shelf'
 import type { Store } from './useLibrary'
 import {
   actions,
@@ -20,6 +21,7 @@ import {
   standardQuick,
   standardReference,
   storeBindings,
+  tabNumbers,
   useShortcuts,
   type BindingId,
   type BindingIssue,
@@ -29,6 +31,8 @@ import './shortcuts.css'
 export function ShortcutSettings({ s }: { s: Store }) {
   const keys = useShortcuts()
   const infoKey = cardInfoKey(keys)
+  const numbers = native ? tabNumbers(keys) : []
+  const positions = numbers.filter((n) => n !== 9)
   const quick = s.globalKeys.quick?.key ?? ''
   const reference = s.globalKeys.reference?.key ?? ''
   const [listening, record] = useState<BindingId>()
@@ -51,10 +55,7 @@ export function ShortcutSettings({ s }: { s: Store }) {
     search: tr('Найти'),
     sidebar: tr('Панель проектов'),
     settings: tr('Настройки'),
-    grid: tr('Полка'),
-    list: tr('Список'),
-    board: tr('Доска'),
-    gallery: tr('Галерея'),
+    ...viewNames,
     inbox: tr('Входящие'),
     nextItem: tr('Следующий материал'),
     previousItem: tr('Предыдущий материал'),
@@ -106,6 +107,15 @@ export function ShortcutSettings({ s }: { s: Store }) {
   const fixed: Partial<Record<keyof typeof shortcutGroups, string[][]>> = {
     navigation: [
       [tr('Вернуться'), 'Esc'],
+      ...(positions.length
+        ? [
+            [
+              tr('Перейти к вкладке по номеру'),
+              displayKeys('Mod+' + (positions.length === 8 ? '1–8' : positions.join(', '))),
+            ],
+          ]
+        : []),
+      ...(numbers.includes(9) ? [[tr('Перейти к последней вкладке'), displayKeys('Mod+Digit9')]] : []),
       ...(native
         ? [
             [tr('Закрыть вкладку'), displayKeys('Mod+KeyW')],
@@ -128,6 +138,7 @@ export function ShortcutSettings({ s }: { s: Store }) {
   const errors: Record<BindingIssue, string> = {
     unsupported: tr('Выбери другую клавишу'),
     reserved: tr('Сочетание занято браузером или системой'),
+    tab: tr('Сочетание используется для переключения вкладок'),
     modifier: tr('Добавь Ctrl или ⌘'),
     global: tr('Удерживай два модификатора, например Ctrl и Shift'),
     conflict: tr('Сочетание уже используется'),

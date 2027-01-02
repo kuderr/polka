@@ -9,16 +9,20 @@ Actions in notifications use the tabs open when you click. For example, restore 
 | Action | macOS app | Windows and Linux apps | Any client |
 | --- | --- | --- | --- |
 | Find a place | ⌘T | Ctrl+T | **+** |
+| Select a tab by position | ⌘1 to ⌘8 | Ctrl+1 to Ctrl+8 | Select the tab |
+| Select the last tab | ⌘9 | Ctrl+9 | Select the last tab |
 | Close a tab | ⌘W | Ctrl+W | ×, middle-click or Delete on a focused tab |
 | Reopen the last closed tab | ⇧⌘T | Ctrl+Shift+T | History beside **+** |
 
 Use ← and → to move between tab buttons and Enter to activate one. Closing the active tab returns to the most recently used place. The desktop close command dismisses an open dialog first and follows the usual window or tray behavior at the last tab. The browser keeps its tab shortcuts. An existing assignment for ⌘T or Ctrl+T takes precedence. Change **New tab** in **Settings → Shortcuts**.
 
+Count tabs from the left. With three tabs, ⌘3 and ⌘9 both open the third tab and ⌘4 does nothing. Hover over a tab to see its shortcut. The view shortcuts follow the buttons from left to right. On Mac, ⌥1 selects Shelf, ⌥2 Gallery, ⌥3 List and ⌥4 Board. Use Alt on Windows and Linux. If an earlier custom shortcut already uses a number, you can keep it or reassign it in **Settings → Shortcuts**.
+
 ## What comes back
 
 The shelf restores its query, type and tag filters, view, selection and scroll position. A board restores its camera, selection, Focus and linked-board navigation. Only the current canvas runs. Switching waits for pending board edits to save. A failed save keeps the editor open for recovery. Undo and redo belong to the same board version.
 
-Desktop tab shortcuts also work while searching a board or editing a sticky note. Polka waits for the text to save before closing the tab. While composing text with an input method or recording a shortcut in Settings, the keys stay with that control.
+You can switch tabs by number from the shelf search box. While searching a board or editing a sticky note, the number keys stay with that field. New, close and reopen still work there. Polka waits for the text to save before closing the tab. While composing text with an input method or recording a shortcut in Settings, the keys stay with that control.
 
 If deleting a folder takes you back to an open **All items** tab, its search and selection come back too. If deleting a board returns you to another open board, Polka restores its camera and Focus. With multiple tabs open, you can restore the active board from its tab if another window sends it to Trash.
 

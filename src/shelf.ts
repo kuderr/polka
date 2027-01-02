@@ -28,7 +28,23 @@ export const sortNames = {
   },
 }
 export type Sort = keyof typeof sortNames
-export type ShelfView = 'grid' | 'gallery' | 'list' | 'board'
+// The toolbar, shortcut list and desktop number keys share this order.
+export const viewNames = {
+  get grid() {
+    return tr('Полка')
+  },
+  get gallery() {
+    return tr('Галерея')
+  },
+  get list() {
+    return tr('Список')
+  },
+  get board() {
+    return tr('Доска')
+  },
+}
+export type ShelfView = keyof typeof viewNames
+export const shelfViews = Object.keys(viewNames) as ShelfView[]
 export const scopeOf = (p: Place) => (p.type === 'folder' ? p.id : p.type === 'inbox' ? -1 : 0)
 let activeLocale = language()
 let collator = new Intl.Collator(activeLocale, { numeric: true, sensitivity: 'base' })

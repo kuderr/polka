@@ -76,7 +76,7 @@ You can choose whether each folder shows items from its subfolders. **Gallery** 
 - Open **Where it’s used** in a card’s menu to jump to its folder, a study step or its position on a board.
 - **Copy as Markdown** in the folder or list menu copies titles and links. Study lists include progress checkboxes. Notes and files contribute only their titles. Press `Shift+M` to copy selected cards.
 - **Quick capture** opens from any app with `Ctrl+Shift+Space` while Polka is running. Start a five-minute clipboard session to collect several links, then review them before saving.
-- **Search** with `Ctrl+K`. Toggle the sidebar with `Ctrl+B`. In the desktop app, use `Ctrl+1` for Shelf, `Ctrl+2` for List, `Ctrl+3` for Board and `Ctrl+4` for Gallery. Use `⌘` instead of `Ctrl` on macOS. Reassign keys in **Settings → Shortcuts**.
+- **Search** with `Ctrl+K`. Toggle the sidebar with `Ctrl+B`. In the desktop app, `Ctrl+1` through `Ctrl+8` select tabs by position and `Ctrl+9` selects the last tab. Use `Alt+1` for Shelf, `Alt+2` for Gallery, `Alt+3` for List and `Alt+4` for Board. On macOS, use `⌘` for `Ctrl` and `⌥` for `Alt`. Reassign view shortcuts in **Settings → Shortcuts**.
 - Choose **Light** or **Dark** in **Settings → General → Theme**. **System** follows your device’s appearance.
 
 ### Chrome and Edge
