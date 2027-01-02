@@ -8,6 +8,8 @@ Chromium with a reserved scrollbar gutter reproduced a 5.5 CSS pixel offset on m
 
 The isolated macOS arm64 desktop build passed 299 library and 18 desktop tests, with two library and one desktop test ignored. An isolated macOS build also received Z and Escape in a focused native window. AppKit reported both full-screen transitions. The same card stayed open and the window dimensions and focus returned.
 
+A second check on Apple silicon covered a rapid series of Z toggles, Escape, an already full-screen window, the system exit control, closing the card and the floating reference panel. In six scenarios the app completed seven native exits. The WebView regained keyboard input after each exit without a click. This was an isolated AppKit and Tauri test build with a disposable library. It did not use the installed app. [The adapter tests](../tests/card-fullscreen.test.mjs) also cover a resize arriving before the system finishes moving a window to a new Space.
+
 ## Combined workflow
 
 The development entries below describe individual branches. The [combined review](WORKING_SET.md) covers the ten library changes, [shortcut settings](https://github.com/kuderr/polka/pull/30) and [full-screen cards](https://github.com/kuderr/polka/pull/32). It includes a disposable demo, the cross-feature tests, integration decisions and remaining checks. The [website](https://github.com/kuderr/polka/pull/31) uses the combined UI for its examples. The release history starts at 1.6.0 below.
