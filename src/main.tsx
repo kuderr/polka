@@ -147,14 +147,6 @@ function App({ initial }: { initial?: Startup }) {
   }
   useEffect(() => setMobile(false), [wide])
   const searchField = useRef<HTMLInputElement>(null)
-  // Escape on the returned result exits search. A fresh selection still
-  // dismisses just the selection, so collecting several groups stays easy.
-  const resultOrigin = useRef<{ id: number; query: string; place: typeof p }>(undefined)
-  useEffect(() => {
-    if (panel) {
-      resultOrigin.current = panel.type === 'detail' && query ? { id: panel.id, query, place: p } : undefined
-    }
-  }, [panel, query, p])
   type SearchAction = 'focus' | 'open' | 'link'
   const queuedSearch = useRef<{ query: string; action: SearchAction; api: typeof s.api }>(undefined)
   function actOnResult(action: SearchAction) {
@@ -281,15 +273,8 @@ function App({ initial }: { initial?: Startup }) {
         return
       }
       if ((!wide && mobile) || document.querySelector('[role=dialog][data-state=open]')) return
-      const origin = resultOrigin.current
-      resultOrigin.current = undefined
       if (e.key === 'Escape') {
-        const returned =
-          origin?.place === p &&
-          origin.query === query &&
-          e.target instanceof Element &&
-          e.target.closest('[data-itemid]')?.getAttribute('data-itemid') === String(origin.id)
-        if (selected.size && !returned) select(new Set())
+        if (selected.size) select(new Set())
         else if (searching) clear()
         return
       }

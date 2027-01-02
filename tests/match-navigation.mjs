@@ -237,6 +237,9 @@ export async function verifyPassages(browser, db) {
   await settle()
   assert.deepEqual(await anchor(), original)
   await press('Escape')
+  await page.locator('.shelf-selection').waitFor(hidden)
+  assert.equal(await search.inputValue(), query)
+  await press('Escape')
   await search.waitFor(hidden)
 
   await press('ControlOrMeta+k')

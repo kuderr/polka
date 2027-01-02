@@ -53,7 +53,7 @@ In search, press `Enter` to open the first result or `↓` to focus it. Use `Ctr
 
 The bar in the card shows the current field and counts matches within this card. Use its arrows, or press `Enter` and `Shift+Enter` with the bar focused to step forward and back. The count includes non-overlapping matches in the note, tasks, links, title, description, filename and URL. Tag filters and folder names do not add to the count. Copying, editing and exporting use the original Markdown.
 
-Press `Esc` to return to the same place in the results with your query and selection intact. Press `Esc` again to close search.
+Press `Esc` to return to the same place in the results with your query and selection intact. On the shelf, `Esc` clears the selection first. When nothing is selected, it closes search.
 
 ## Boards
 
