@@ -41,7 +41,7 @@ export default {
         'Select cards on the shelf and click Add to board.',
         'Press N for a sticky note and drag from a dot on its edge to another block.',
         'Polka saves edits automatically, and you can choose Save as PNG to share a picture of the board.',
-        'To pan, hold Space and drag the canvas.',
+        'Drag from an empty spot to select blocks with a box. To pan, hold Space and drag or drag with the middle mouse button.',
       ],
     ],
     focus: [

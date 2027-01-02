@@ -41,7 +41,7 @@ export default {
         'Wähle Karten im Regal aus und klicke auf „Aufs Board“.',
         'Drücke N für eine neue Haftnotiz. Ziehe eine Linie von einem Punkt am Rand der Notiz zu einem anderen Block.',
         'Polka speichert das Board automatisch. Über „Als PNG speichern“ kannst du ein Bild davon teilen.',
-        'Halte die Leertaste gedrückt und ziehe die Arbeitsfläche, um sie zu verschieben.',
+        'Ziehe von einer freien Stelle aus einen Rahmen um die gewünschten Blöcke. Zum Verschieben der Arbeitsfläche ziehst du mit gedrückter Leertaste oder mit der mittleren Maustaste.',
       ],
     ],
     focus: [

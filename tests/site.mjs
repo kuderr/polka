@@ -622,16 +622,22 @@ async function checkKeyGuide(page, lang, mac = false) {
   const { shortcuts } = copy[lang]
   const primary = mac ? '⌘' : 'Ctrl'
   const shift = mac ? '⇧' : 'Shift'
+  const alt = mac ? '⌥' : 'Alt'
   const guide = page.locator('#shortcuts')
   assert.equal(await guide.locator('h2').innerText(), shortcuts.label)
   assert.equal(await guide.locator('details, a, button, p:not(noscript p)').count(), 0)
-  assert.equal(await guide.locator('dt:visible').count(), 17)
+  assert.equal(await guide.locator('dt:visible').count(), 19)
   assert.equal(await guide.locator('#keys-images + #keys-fullscreen').count(), 1)
   assert.deepEqual(await guide.locator('h3').allTextContents(), [
     shortcuts.edit,
-    shortcuts.extension,
     shortcuts.browse,
+    shortcuts.extension,
+    shortcuts.desktop,
   ])
+  assert.deepEqual(
+    await guide.locator('#desktop-keys + dl > div').evaluateAll((rows) => rows.map((row) => row.id)),
+    ['keys-tabs', 'keys-tabNumber', 'keys-lastTab', 'keys-closeTab', 'keys-reopenTab', 'keys-view']
+  )
   await checkBrowserKeys(guide.locator('#browser-keys'), shortcuts.browser, mac)
   const expected = {
     capture: [primary, shift, 'Space'],
@@ -640,20 +646,21 @@ async function checkKeyGuide(page, lang, mac = false) {
     save: [primary, 'Enter'],
     search: [primary, 'K'],
     sidebar: [primary, 'B'],
-    view: [primary, '1–4'],
+    view: [alt, '1–4'],
     tabs: [primary, 'T'],
+    tabNumber: [primary, '1–8'],
+    lastTab: [primary, '9'],
     closeTab: [primary, 'W'],
     reopenTab: [primary, shift, 'T'],
     images: ['I'],
     fullscreen: ['Z'],
-    reference: [mac ? '⌥' : 'Alt', shift, 'R'],
+    reference: [alt, shift, 'R'],
   }
   for (const [id, keys] of Object.entries(expected)) {
     const row = guide.locator('#keys-' + id)
     assert.equal(await row.locator('dt').textContent(), shortcuts.commands[id])
     await checkChord(row.locator('dd'), keys)
   }
-  const alt = mac ? '⌥' : 'Alt'
   assert.deepEqual(await page.locator('#reference code').allTextContents(), [
     alt + '+Shift+R',
     primary + '+K',
@@ -987,6 +994,9 @@ try {
         await page.locator('#' + id + ' summary').click()
         await page.locator('#' + id + '[open] > div').waitFor()
       }
+      const instructions = await page.locator('#begin p').innerText()
+      assert.equal(instructions, guide[lang].guide.begin)
+      assert.ok(instructions.includes('⋯') && instructions.includes('+'))
       await page.locator('#where-2:checked').waitFor({ state: 'attached' })
       await page.locator('.storage .server-stack').waitFor()
       assert.equal(await page.locator('.storage .server-stack i').count(), 3)

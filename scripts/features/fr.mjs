@@ -43,7 +43,7 @@ export default {
         'Sélectionnez des fiches sur l’étagère et cliquez sur « Au tableau ».',
         'Appuyez sur N pour créer un pense-bête. Tracez une ligne depuis un point sur son bord jusqu’à un autre bloc.',
         'Polka enregistre le tableau automatiquement. Choisissez « Enregistrer en PNG » pour en partager une image.',
-        'Pour déplacer la toile, maintiens la barre d’espace et fais-la glisser.',
+        'Fais glisser la souris depuis une zone vide pour encadrer les blocs à sélectionner. Pour déplacer la toile, fais-la glisser en maintenant la barre d’espace ou le bouton central de la souris enfoncé.',
       ],
     ],
     focus: [

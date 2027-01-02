@@ -52,11 +52,13 @@ const bindings = {
   paste: ['Ctrl', 'V'],
   search: ['Ctrl', 'K'],
   sidebar: ['Ctrl', 'B'],
-  view: ['Ctrl', '1–4'],
+  view: ['Alt', '1–4'],
   copy: ['Shift', 'M'],
   save: ['Ctrl', 'Enter'],
   reference: ['Alt', 'Shift', 'R'],
   tabs: ['Ctrl', 'T'],
+  tabNumber: ['Ctrl', '1–8'],
+  lastTab: ['Ctrl', '9'],
   closeTab: ['Ctrl', 'W'],
   reopenTab: ['Ctrl', 'Shift', 'T'],
   images: ['I'],
@@ -122,15 +124,21 @@ function shortcutArticle(lang, icon, number) {
           <h3 id="edit-keys">${shortcuts.edit}</h3>
           ${rows('capture', 'paste', 'copy', 'save')}
         </section>
+        <section aria-labelledby="browse-keys">
+          <h3 id="browse-keys">${shortcuts.browse}</h3>
+          ${rows('search', 'sidebar', 'images', 'fullscreen', 'reference')}
+        </section>
+      </div>
+      <div>
         <section id="browser-keys" aria-labelledby="extension-keys">
           <h3 id="extension-keys">${shortcuts.extension}</h3>
           ${browserRows(shortcuts.browser)}
         </section>
+        <section aria-labelledby="desktop-keys">
+          <h3 id="desktop-keys">${shortcuts.desktop}</h3>
+          ${rows('tabs', 'tabNumber', 'lastTab', 'closeTab', 'reopenTab', 'view')}
+        </section>
       </div>
-      <section aria-labelledby="browse-keys">
-        <h3 id="browse-keys">${shortcuts.browse}</h3>
-        ${rows('search', 'sidebar', 'view', 'tabs', 'closeTab', 'reopenTab', 'images', 'fullscreen', 'reference')}
-      </section>
     </div>
   </section>`
 }

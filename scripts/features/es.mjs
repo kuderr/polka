@@ -41,7 +41,7 @@ export default {
         'Selecciona las tarjetas en el estante y pulsa «Al tablero».',
         'Pulsa N para crear una nota adhesiva y arrastra el puntero desde un punto del borde hasta otro bloque.',
         'Polka guarda el tablero automáticamente. Elige «Guardar como PNG» para compartir una imagen del tablero.',
-        'Para mover el lienzo, mantén pulsada la barra espaciadora y arrastra.',
+        'Arrastra desde un espacio vacío para seleccionar bloques con un recuadro. Para mover el lienzo, arrastra con la barra espaciadora pulsada o con el botón central del ratón.',
       ],
     ],
     focus: [

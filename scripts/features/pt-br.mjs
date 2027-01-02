@@ -41,7 +41,7 @@ export default {
         'Selecione os cartões na estante e clique em “Para o quadro”.',
         'Pressione N para criar uma nota adesiva e arraste o ponteiro de um ponto na borda da nota até outro bloco.',
         'O Polka salva o quadro automaticamente. Escolha “Salvar como PNG” para compartilhar uma imagem do quadro.',
-        'Para mover a tela, segure a barra de espaço e arraste.',
+        'Arraste a partir de uma área vazia para selecionar blocos com um retângulo. Para mover a tela, arraste com a barra de espaço pressionada ou com o botão do meio do mouse.',
       ],
     ],
     focus: [
