@@ -10,7 +10,9 @@ Selection and the camera stay local. An agent can choose block IDs from [`read_b
 
 The production frontend and standalone server built on macOS arm64. [The browser scenario](../tests/file-posters.mjs) passed in Chromium, Firefox and WebKit using disposable libraries. It checked the color of the first PDF page, a nonblank MP4 frame, an existing PDF, a live upload, a custom cover, malformed files and no playback. Switching between the shelf, gallery, list, board and card strip reused the same thumbnail. The panel test used a simulated desktop bridge. Opening a full-screen card and the reader preserved the catalog revision and the read-only MCP response.
 
-[Queue tests](../tests/file-posters.test.mjs) covered the two-job limit, deduplication, cancellation, pausing during reading, failure throttling and cache eviction. The JavaScript suite passed 239 tests. These checks cover browser decoding on this Mac. Codec availability in a native webview depends on the platform.
+[Large attachment checks](../tests/large-posters.mjs) passed in the same three browsers. Page one used 1,049,356 of 50,332,428 bytes and the video still used 10,485,760 of 67,618,081 bytes, each in two authenticated requests. Switching folders canceled an active request. Simulating a server that ignores ranges left the icon in place and the reader could still open the original. A separate local recording with 52,109,098 bytes also yielded a frame in each engine from 10 MiB of data.
+
+[Queue tests](../tests/file-posters.test.mjs) covered the two-job limit, exclusive processing of large files, deduplication, cancellation, pausing during reading, failure throttling and cache eviction. The JavaScript suite passed 240 tests. The standalone Rust library passed 296 tests and its optional Git test passed separately. The [server checks](../tests/server.mjs) verified authorization and byte ranges. These checks cover browser decoding on this Mac. Codec availability in a native webview depends on the platform.
 
 ## Structured text attachments
 

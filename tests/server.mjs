@@ -98,6 +98,30 @@ try {
     body: file,
   })
   assert.equal(r.status, 200)
+  const region = (Range, key = 'key') =>
+    send(key, 'media/' + sha, undefined, { Range, Origin: 'http://tauri.localhost' })
+  for (const key of ['bad', 'clip']) assert.equal((await region('bytes=4-9', key)).status, 401)
+  const piece = await region('bytes=4-9')
+  assert.equal(piece.status, 206)
+  assert.equal(piece.headers.get('content-range'), 'bytes 4-9/' + file.length)
+  assert.equal(piece.headers.get('content-length'), '6')
+  assert.equal(piece.headers.get('cache-control'), 'no-store')
+  assert.match(piece.headers.get('access-control-expose-headers'), /content-range/i)
+  assert.deepEqual(Buffer.from(await piece.arrayBuffer()), file.subarray(4, 10))
+  assert.deepEqual(Buffer.from(await (await region('bytes=-3')).arrayBuffer()), file.subarray(-3))
+  const invalid = await region('bytes=' + file.length + '-')
+  assert.equal(invalid.status, 416)
+  assert.equal(invalid.headers.get('content-range'), 'bytes */' + file.length)
+  assert.equal((await region('bytes=1-3,5-7')).status, 416)
+  const preflight = await fetch(app.base + '/api/media/' + sha, {
+    method: 'OPTIONS',
+    headers: {
+      Origin: 'http://tauri.localhost',
+      'Access-Control-Request-Method': 'GET',
+      'Access-Control-Request-Headers': 'authorization,range',
+    },
+  })
+  assert.match(preflight.headers.get('access-control-allow-headers'), /range/i)
   const archive = Buffer.from(await (await send('key', 'backup')).arrayBuffer())
   assert.ok(!archive.includes(Buffer.from(app.key)) && !archive.includes(Buffer.from(app.clip)))
   const before = await app.rpc('state')

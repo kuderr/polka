@@ -8,7 +8,7 @@ import {
   type MouseEvent,
 } from 'react'
 import { explain, type Api } from '../api'
-import { cachedPoster, filePoster, requestPoster } from '../posters'
+import { cachedPoster, filePoster, posterBudget, requestPoster } from '../posters'
 import type { ReferenceCovers } from '../board/picture'
 import { anchorAt } from '../board/anchorPreview'
 import type { BoardFile } from '../board/document'
@@ -35,7 +35,7 @@ type PaintProps = {
 // runs. Share the existing 24-cover budget, reserving saved images first.
 async function addPosters(api: Api, cards: Item[], covers: ReferenceCovers, signal: AbortSignal) {
   const pending: Promise<void>[] = []
-  let bytes = 32 * 1024 * 1024
+  let bytes = posterBudget
   let added = false
   for (const card of cards) {
     if (pending.length >= 4 || covers.size >= 24) break
@@ -44,8 +44,9 @@ async function addPosters(api: Api, cards: Item[], covers: ReferenceCovers, sign
     const key = 'file:' + file.hash
     if (covers.has(key)) continue
     if (!cachedPoster(api, file)) {
-      if (card.size > bytes) continue
-      bytes -= card.size
+      const cost = Math.min(file.size, posterBudget)
+      if (cost > bytes) continue
+      bytes -= cost
     }
     covers.set(key, null)
     pending.push(
