@@ -8,6 +8,7 @@ import {
   defaults,
   resolveShortcut,
   shortcutGroups,
+  tabCommand,
 } from '../src/shortcuts.ts'
 
 const additions = {
@@ -118,5 +119,38 @@ test('New commands use physical codes and only J/K navigation repeats', () => {
       { getModifierState: () => true },
     ])
       assert.equal(resolveShortcut({ ...event, ...flags }), undefined)
+  }
+})
+
+test('Window tab commands respect IME, existing native bindings and browser reservations', () => {
+  const keys = defaults(true)
+  assert.equal(keys.newTab, 'Mod+KeyT')
+  assert.equal(defaults(false).newTab, '')
+  const search = decodeBindings(JSON.stringify({ search: keys.newTab }), true)
+  assert.equal(search.search, 'Mod+KeyT')
+  assert.equal(search.newTab, '')
+  assert.equal(decodeBindings(JSON.stringify({ newTab: 'Shift+KeyY' }), true).newTab, 'Shift+KeyY')
+  assert.equal(bindingIssue('newTab', 'Mod+KeyT', defaults(false), '', false).issue, 'reserved')
+  for (const apple of [true, false]) {
+    const mod = apple ? { metaKey: true } : { ctrlKey: true }
+    for (const [command, code, shiftKey] of [
+      ['close', 'KeyW', false],
+      ['restore', 'KeyT', true],
+    ]) {
+      const press = { ...mod, code, shiftKey, key: 'е' }
+      const key = codeFor(press, apple)
+      assert.equal(bindingIssue('newTab', key, keys, '', true).issue, 'reserved')
+      assert.equal(tabCommand(press, true, apple), command)
+      assert.equal(tabCommand(press, false, apple), undefined)
+      for (const flags of [
+        { repeat: true },
+        { isComposing: true },
+        { keyCode: 229 },
+        { key: 'Dead' },
+        { defaultPrevented: true },
+        { getModifierState: () => true },
+      ])
+        assert.equal(tabCommand({ ...press, ...flags }, true, apple), undefined)
+    }
   }
 })

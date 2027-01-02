@@ -17,6 +17,7 @@ type Connection = {
   profile?: string
 }
 export type Api = ReturnType<typeof client>
+export class AccessDenied extends Error {}
 const keyName = 'polka.key.1'
 export function readRemote(): Connection | null {
   if (!native) return null
@@ -116,6 +117,8 @@ export function client(conn: Connection, generation?: string) {
           throw Error(tr('Обновите сервер Polka, чтобы обмениваться материалами'))
         const j = await r.json().catch(() => ({}))
         if (j.code && path.startsWith('/api/share/')) throw Error(shareError(j))
+        if (r.status === 401 || r.status === 403)
+          throw new AccessDenied(j.error || tr('Ошибка сервера') + ' ' + r.status)
         throw Error(
           j.error || (r.status === 413 ? tr('Слишком большой файл') : tr('Ошибка сервера') + ' ' + r.status)
         )

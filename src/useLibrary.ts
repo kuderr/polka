@@ -3,6 +3,7 @@ import { language, tr, translatedError } from './i18n.ts'
 import { toast } from 'sonner'
 import {
   type Api,
+  AccessDenied,
   canReplaceLibrary,
   client,
   connect,
@@ -59,6 +60,7 @@ export function useLibrary(
   const [connection, setApi] = useState<Api>()
   const [activity] = useState(() => new LibraryActivity())
   const [paused, pause] = useState(false)
+  const [denied, deny] = useState(false)
   const [error, setError] = useState('')
   const [offline, setOffline] = useState('')
   const [lib, setLib] = useState<Library>(empty)
@@ -112,13 +114,17 @@ export function useLibrary(
             ? next.rev >= current.current.rev
             : current.current === ticket)
         ) {
-          if (current.current.rev && next.generation !== current.current.generation) {
+          if (
+            current.current.rev &&
+            (next.generation ?? next.identity) !== (current.current.generation ?? current.current.identity)
+          ) {
             if (!canReplaceLibrary()) {
               setOffline(tr('Библиотека изменилась. Скопируй ввод и открой окно заново.'))
               pause(true)
               return
             }
             select(new Set())
+            search('')
             target(0)
             toast.dismiss()
           }
@@ -139,9 +145,14 @@ export function useLibrary(
               ? all
               : p
           )
+        } else if (!full && next.rev === current.current.rev) {
+          // A revision-only reply confirms continued access to this snapshot.
+          onLoaded?.(current.current)
         }
+        deny(false)
         setOffline('')
       } catch (e) {
+        if (e instanceof AccessDenied) deny(true)
         if (!current.current.rev) setError(explain(e))
         else setOffline(explain(e))
       }
@@ -480,6 +491,7 @@ export function useLibrary(
     activity,
     error: translatedError(error),
     offline,
+    accessLost: paused || denied,
     lib: view,
     place,
     go,

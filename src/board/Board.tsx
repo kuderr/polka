@@ -83,8 +83,13 @@ export default function Board(props: BoardProps) {
       request === loaded.current &&
       last.file.id === id &&
       (last.file.version >= newest || last.dirty)
-    )
+    ) {
+      // A quick return to the last document cancels the intervening read.
+      setError('')
+      wait(false)
       return
+    }
+    const controller = new AbortController()
     let disposed = false
     async function read() {
       if (last?.dirty) last.leave()
@@ -96,7 +101,7 @@ export default function Board(props: BoardProps) {
           cached && cached.id === id && cached.version >= newest
             ? cached
             : id
-              ? await s.api.rpc<BoardFile>('board', { id })
+              ? await s.api.rpc<BoardFile>('board', { id }, controller.signal)
               : freshBoard(scope)
         if (disposed) return
         if (file.id !== id || file.scope !== scope) throw Error(tr('Доска изменилась в другом окне'))
@@ -121,6 +126,7 @@ export default function Board(props: BoardProps) {
     void read()
     return () => {
       disposed = true
+      controller.abort()
     }
   }, [id, newest, scope, request, s.api, moved])
   if (error || (trail && !newest && !doc?.dirty))

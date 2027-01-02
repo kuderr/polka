@@ -5,7 +5,8 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { explain } from './api'
 import { type Place, type BoardInfo } from './model'
-import type { BoardTrail } from './board/linkTypes'
+import type { BoardTrail, LinkCanvas } from './board/linkTypes'
+import { captureScroll, type ShelfPosition } from './tabs/position'
 import { filteringTags, matchTags, noTagFilter, tagIndex, type TagFilter } from './tags'
 import { scopeOf, ordered, sortNames, rearrange, range, type Sort, type ShelfView } from './shelf'
 import {
@@ -25,6 +26,8 @@ const readSort = (v: string | null): Sort | undefined =>
 export type TrashTab = 'materials' | 'boards' | 'groups'
 export function useShelf(s: Store) {
   const boardTrail = useRef<BoardTrail | undefined>(undefined)
+  const boardCanvas = useRef<LinkCanvas | null>(null)
+  const [arrival, resume] = useState<{ place: Place; generation?: string; state: ShelfPosition }>()
   const { lib, place: p, query, select } = s
   const scope = scopeOf(p)
   const isTrash = p.type === 'trash'
@@ -111,9 +114,10 @@ export function useShelf(s: Store) {
   const inFlight = useRef(false)
   const boardSelection = active?.key === boardKey ? active.id : Number(localStorage.getItem(boardKey) ?? -1)
   const supported = !!lib.boards && !!lib.identity
-  const canBoard = supported && !isTrash && p.type !== 'plan' && !query
+  const boardPlace = supported && !isTrash && p.type !== 'plan'
+  const canBoard = boardPlace && !query
   const trail = boardTrail.current
-  const expired = !!trail?.steps.length && trail.generation !== generation
+  const expired = !!trail && trail.generation !== generation
   const onBoard = canBoard && boardSelection >= 0 && !expired
   const mode: ShelfView = onBoard ? 'board' : view
   const boards = useMemo(() => lib.boards?.filter((b) => b.scope === scope) ?? [], [lib.boards, scope])
@@ -127,16 +131,22 @@ export function useShelf(s: Store) {
       }
       setActive({ key: boardKey, id: -1 })
     }
-    if (!onBoard || boardTrail.current?.generation !== generation) boardTrail.current = undefined
-  }, [onBoard, generation, expired])
-  const activeBoard = onBoard
-    ? boards.find((b) => b.id === boardSelection)?.id ||
-      (trail?.target === boardSelection && trail.generation === generation
-        ? boardSelection
-        : boards[0]?.id || 0)
-    : 0
-  const lastBoard = () =>
-    activeBoard || Number(localStorage.getItem(boardKey + '.last')) || boards[0]?.id || 0
+    if ((!onBoard && !query) || boardTrail.current?.generation !== generation) boardTrail.current = undefined
+  }, [onBoard, generation, expired, !!query])
+  // A library search temporarily replaces the canvas. Its tab is still
+  // distinct from another tab showing the board's parent shelf.
+  const tabBoard =
+    boardPlace && boardSelection >= 0 && !expired
+      ? boards.find((b) => b.id === boardSelection)?.id ||
+        (trail?.target === boardSelection && trail.generation === generation
+          ? boardSelection
+          : boards[0]?.id || 0)
+      : undefined
+  const activeBoard = onBoard ? tabBoard! : 0
+  function lastBoard() {
+    const remembered = activeBoard || Number(localStorage.getItem(boardKey + '.last'))
+    return boards.some((b) => b.id === remembered) ? remembered : (boards[0]?.id ?? 0)
+  }
   // File uploads can finish after the user has switched to another board in
   // the same folder. Bind each batch (and its cursor position) to its target.
   const insertionKey = (id: number) => [lib.generation ?? lib.identity, scope, id].join(':')
@@ -268,20 +278,74 @@ export function useShelf(s: Store) {
       return valid.size === prev.size ? prev : valid
     })
   }, [ids, select])
+  const savedShelf = arrival?.place === p && arrival.generation === generation ? arrival.state : undefined
+  // A new interaction during a delayed lookup supersedes the pending view.
+  const returning =
+    savedShelf &&
+    savedShelf.query === query &&
+    savedShelf.kind === kind &&
+    savedShelf.filter === tagSelection?.filter &&
+    savedShelf.view === view &&
+    !s.selected.size
+      ? savedShelf
+      : undefined
   useEffect(() => {
-    pick('')
-    setTags(undefined)
+    if (!savedShelf) {
+      pick('')
+      setTags(undefined)
+    }
   }, [p, generation])
+  // Body matches can arrive after the initial excerpt. Only reinstall a
+  // selection once the complete, current result is known.
+  const settled = !bodyQuery.pending && !bodyQuery.error
+  useLayoutEffect(() => {
+    if (!arrival) return
+    if (returning) {
+      if (!settled) return
+      const next = new Set(ids.filter((id) => returning.selected.has(id)))
+      select(next.size === returning.selected.size ? returning.selected : next)
+    }
+    resume(undefined)
+  }, [arrival, returning, ids, settled, select])
+  function captureShelf(): ShelfPosition {
+    if (returning) return returning
+    const saved = tagSelection?.selected
+    return {
+      query,
+      kind,
+      filter: tagFilter,
+      selected: s.selected,
+      view,
+      hidden: saved?.visible === s.selected ? saved.all : undefined,
+      scroll: captureScroll(),
+    }
+  }
+  function restoreShelf(place: Place, state: ShelfPosition) {
+    resume({ place, generation, state })
+    pick(state.kind)
+    setTags({
+      place,
+      generation,
+      filter: state.filter,
+      selected: state.hidden ? { all: state.hidden, visible: state.selected } : undefined,
+    })
+    setView(state.view)
+    localStorage.setItem('polka.view', state.view)
+    s.search(state.query)
+  }
   function chooseSort(v: Sort) {
+    resume(undefined)
     setSort({ key: sortKey, sort: v })
     localStorage.setItem(sortKey, v)
   }
   function changeDensity(v: string) {
+    resume(undefined)
     localStorage.setItem('polka.density', v)
     setDensity(v)
   }
   function changeFolderMode(next: FolderMode) {
     if (!canGroupFolders || next === folderMode) return
+    resume(undefined)
     setFolderPref({ key: context, mode: next })
     if (folderKey) localStorage.setItem(folderKey, next)
     select(new Set())
@@ -317,20 +381,20 @@ export function useShelf(s: Store) {
     }
     s.go(destination, focus)
   }
-  function visit(b: BoardInfo, focus = 0, trail?: BoardTrail) {
+  function visit(b: BoardInfo, focus = 0, trail?: BoardTrail, searching?: ShelfPosition) {
     boardTrail.current = trail
     setTags(undefined)
     const key = 'polka.board.' + lib.identity + '.' + b.scope
     boardMode(b.id, key)
     localStorage.setItem(key + '.last', String(b.id))
-    s.go(
+    const place: Place =
       b.scope === -1
         ? { type: 'inbox', id: 0 }
         : b.scope
           ? { type: 'folder', id: b.scope }
-          : { type: 'all', id: 0 },
-      focus
-    )
+          : { type: 'all', id: 0 }
+    s.go(place, focus)
+    if (searching && !focus) restoreShelf(place, searching)
   }
   function chooseBoard(id: number) {
     boardTrail.current = undefined
@@ -342,8 +406,7 @@ export function useShelf(s: Store) {
     placeOnBoard((prev) => [...prev, { target: destination, ids: Array.from(new Set(targets)), point }])
   }
   function toBoard(targets: number[]) {
-    const remembered = lastBoard()
-    enqueue(targets, undefined, boards.some((b) => b.id === remembered) ? remembered : (boards[0]?.id ?? 0))
+    enqueue(targets, undefined, lastBoard())
     changeView('board')
   }
   const fits = useMemo(
@@ -400,6 +463,11 @@ export function useShelf(s: Store) {
     hasTagFilter,
     filterTags,
     boardTrail,
+    boardCanvas,
+    captureShelf,
+    restoreShelf,
+    scroll: settled ? returning?.scroll : undefined,
+    lastBoard,
     ids,
     mark,
     focusCard,
@@ -430,6 +498,7 @@ export function useShelf(s: Store) {
     onBoard,
     boards,
     activeBoard,
+    tabBoard,
     chooseBoard,
     savedBoard,
     mode,

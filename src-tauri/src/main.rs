@@ -4,6 +4,8 @@ mod capture_focus;
 mod folder_commands;
 mod share_commands;
 mod snapshot_commands;
+#[cfg(target_os = "macos")]
+mod tab_menu;
 mod updates;
 #[cfg(any(windows, test))]
 mod windows_instance;
@@ -52,7 +54,14 @@ fn set_language(
     app: tauri::AppHandle,
     labels: tauri::State<'_, TrayLabels>,
     locale: String,
+    tabs: Option<(bool, [String; 3])>,
 ) -> Result<(), String> {
+    #[cfg(target_os = "macos")]
+    if let Some((shortcut, names)) = tabs {
+        tab_menu::update(&app, shortcut, names).map_err(|e| e.to_string())?;
+    }
+    #[cfg(not(target_os = "macos"))]
+    let _ = tabs;
     let [open, add, quit, capture] = match locale.as_str() {
         "ru" => [
             "Открыть Polka",
@@ -311,7 +320,10 @@ fn main() {
     if !windows_instance::allow_launch(&context.config().identifier) {
         return;
     }
-    let result = tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    #[cfg(target_os = "macos")]
+    let builder = builder.menu(tab_menu::create);
+    let result = builder
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             reveal(app)
         }))

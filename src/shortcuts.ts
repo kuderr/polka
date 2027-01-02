@@ -53,6 +53,7 @@ export function defaults(desktop: boolean) {
     boardDirections: '',
     boardBack: '',
     tags: '',
+    newTab: desktop ? 'Mod+KeyT' : '',
   }
 }
 
@@ -67,7 +68,7 @@ const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator
 export const standard = defaults(desktop)
 export const actions = Object.keys(standard) as Shortcut[]
 export const shortcutGroups = {
-  navigation: ['add', 'search', 'sidebar', 'settings', 'inbox', 'grid', 'list', 'gallery', 'board'],
+  navigation: ['add', 'newTab', 'search', 'sidebar', 'settings', 'inbox', 'grid', 'list', 'gallery', 'board'],
   browsing: ['nextItem', 'previousItem', 'openItem'],
   shelf: ['shelfSelect', 'shelfMove', 'shelfToday'],
   card: ['editCard', 'save'],
@@ -293,8 +294,8 @@ export function storeBindings(next: Bindings) {
   else localStorage.removeItem(shortcutStorage)
   replace(next)
 }
-export function resolveShortcut(e: KeyboardEvent, context?: 'boardSearch' | 'settings') {
-  if (
+function ignoreKey(e: KeyboardEvent) {
+  return (
     e.isComposing ||
     e.keyCode === 229 ||
     e.key === 'Process' ||
@@ -302,7 +303,9 @@ export function resolveShortcut(e: KeyboardEvent, context?: 'boardSearch' | 'set
     e.defaultPrevented ||
     e.getModifierState?.('AltGraph')
   )
-    return
+}
+export function resolveShortcut(e: KeyboardEvent, context?: 'boardSearch' | 'settings') {
+  if (ignoreKey(e)) return
   // Some compact keyboards report the forward-delete key as NumpadDecimal.
   const key = e.key === 'Delete' || e.key === 'Backspace' ? e.key : e.code
   const id = byCode.get(
@@ -317,11 +320,23 @@ export function resolveShortcut(e: KeyboardEvent, context?: 'boardSearch' | 'set
     // Let a panel handle its own modified shortcut without swallowing plain typing.
     const scoped =
       (context === 'boardSearch' && (id === 'search' || id === 'boardFind')) ||
-      (context === 'settings' && id === 'settings')
+      (context === 'settings' && id === 'settings') ||
+      id === 'newTab'
     if (!scoped || !(e.ctrlKey || e.metaKey)) return
   }
   if (e.repeat && id !== 'zoomIn' && id !== 'zoomOut' && id !== 'nextItem' && id !== 'previousItem') return
   return id
+}
+// The native window owns close/reopen. Keep both chords reserved even
+// while recording. A pre-existing Mod+T assignment overrides New Tab.
+export function tabCommand(e: KeyboardEvent, native = desktop, apple = mac) {
+  if (e.repeat || ignoreKey(e)) return
+  if (native) {
+    const key = codeFor(e, apple)
+    if (key === 'Mod+KeyW') return 'close'
+    if (key === 'Mod+Shift+KeyT') return 'restore'
+  }
+  if (resolveShortcut(e) === 'newTab') return 'new'
 }
 export function matchesShortcut(e: KeyboardEvent, id: Shortcut) {
   return resolveShortcut(e) === id

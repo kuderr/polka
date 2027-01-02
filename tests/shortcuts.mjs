@@ -265,18 +265,34 @@ try {
     ({ base, key }) => {
       localStorage.setItem('polka.language', 'ru')
       window.isTauri = true
+      const platform = sessionStorage.getItem('test-platform')
+      if (platform) Object.defineProperty(navigator, 'platform', { value: platform })
       const bindings = new Set()
       const callbacks = new Map()
       window.quickCount = 0
       window.trigger = (key, state = 'Pressed') => callbacks.get(key).onmessage({ state })
       window.registered = () => Array.from(bindings)
+      const handlers = []
+      window.closedWindows = 0
       window.__TAURI_INTERNALS__ = {
-        transformCallback: () => 1,
+        metadata: { currentWindow: { label: 'main' } },
+        transformCallback: (handler) => handlers.push(handler) - 1,
         invoke: async (command, args) => {
           if (command === 'bootstrap') return { base, key }
-          if (command === 'set_language') return
+          if (command === 'set_language') {
+            window.tabKeys = args.tabs
+            return
+          }
+          if (command === 'plugin:window|close') {
+            window.closedWindows++
+            return
+          }
           if (command === 'quick') return ++window.quickCount
-          if (command === 'plugin:event|listen') return 1
+          if (command === 'plugin:event|listen') {
+            if (args.event === 'polka-tab-command')
+              window.tabMenu = (payload) => handlers[args.handler]({ payload })
+            return 1
+          }
           if (command === 'plugin:global-shortcut|unregister_all') return bindings.clear()
           if (command === 'plugin:global-shortcut|unregister') {
             if (window.failRemoval && args.shortcuts[0] === 'Alt+Shift+S') throw Error('OS unregister failed')
@@ -297,6 +313,89 @@ try {
   )
   await host.goto(db.base)
   await button('Проверка', host).waitFor()
+  // Exercise physical webview keys and the native menu bridge separately.
+  // Synthetic DOM key events cannot close a real browser tab.
+  const key = (code, flags = {}) =>
+    host.evaluate(
+      ({ code, flags }) =>
+        document.activeElement.dispatchEvent(
+          new KeyboardEvent('keydown', {
+            code,
+            key: code === 'KeyT' ? 'е' : 'ц',
+            bubbles: true,
+            cancelable: true,
+            [/Mac/.test(navigator.platform) ? 'metaKey' : 'ctrlKey']: true,
+            ...flags,
+          })
+        ),
+      { code, flags }
+    )
+  const menu = (command) => host.evaluate((name) => window.tabMenu(name), command)
+  const picker = host.getByRole('dialog', { name: 'Новая вкладка' })
+  const shelfTabs = host.locator('.place-tabs')
+  await host.waitForFunction(() => window.tabKeys?.[0] && window.tabMenu)
+  assert.ok(await key('KeyT', { isComposing: true }))
+  assert.ok(await key('KeyT', { repeat: true }))
+  assert.equal(await picker.count(), 0)
+  assert.ok(!(await key('KeyT')))
+  await picker.waitFor()
+  await key('KeyW')
+  await picker.waitFor({ state: 'hidden' })
+  await host.keyboard.press('ControlOrMeta+k')
+  const activeSearch = host.locator('.quick-search input')
+  await activeSearch.fill('Проверка')
+  await key('KeyT')
+  await picker.waitFor()
+  await host.keyboard.press('Escape')
+  await picker.waitFor({ state: 'hidden' })
+  await host.locator('.quick-search input:focus').waitFor()
+  assert.equal(await activeSearch.inputValue(), 'Проверка')
+  await host.keyboard.press('Escape')
+  await activeSearch.waitFor({ state: 'hidden' })
+  await menu('new')
+  await picker.getByRole('option', { name: 'Входящие', exact: true }).click()
+  await shelfTabs.waitFor()
+  await key('KeyW', { repeat: true })
+  await host.evaluate(() =>
+    document.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }))
+  )
+  await menu('close')
+  await host.evaluate(() => document.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true })))
+  await button('Проверка', host).click()
+  await button('Изменить', host).click()
+  const draft = host.getByRole('dialog').locator('textarea')
+  await draft.fill('Сохранить мою правку')
+  await menu('close')
+  await host.getByText('Отменить правки?').waitFor()
+  assert.equal(await draft.inputValue(), 'Сохранить мою правку')
+  await button('Да, закрыть', host).click()
+  await shelfTabs.waitFor()
+  await key('KeyW')
+  await shelfTabs.waitFor({ state: 'hidden' })
+  await key('KeyT', { shiftKey: true })
+  await shelfTabs.waitFor()
+  await menu('close')
+  await shelfTabs.waitFor({ state: 'hidden' })
+  await menu('restore')
+  await shelfTabs.waitFor()
+  assert.equal(await host.evaluate(() => window.closedWindows), 0)
+  await menu('close')
+  await shelfTabs.waitFor({ state: 'hidden' })
+  await key('KeyW')
+  await host.waitForFunction(() => window.closedWindows === 1)
+  await host.evaluate(() =>
+    localStorage.setItem('polka.shortcuts', JSON.stringify({ search: 'Mod+KeyT', newTab: 'Shift+KeyY' }))
+  )
+  await host.reload()
+  await button('Проверка', host).waitFor()
+  await host.waitForFunction(() => window.tabKeys?.[0] === false)
+  await key('KeyT')
+  await host.locator('.quick-search input').waitFor()
+  await host.keyboard.press('Escape')
+  await host.keyboard.press('Shift+y')
+  await picker.waitFor()
+  await menu('close')
+  await picker.waitFor({ state: 'hidden' })
   await host.keyboard.press('ControlOrMeta+,')
   await button('Горячие клавиши', host).click()
   await host.waitForFunction(() => window.registered().length === 1)
@@ -357,6 +456,37 @@ try {
   await host.waitForFunction(() => window.registered().length === 0)
   await host.locator('.key-presets button').first().click()
   await host.waitForFunction(() => window.registered()[0] === 'CommandOrControl+Shift+Space')
+  await host.keyboard.press('Escape')
+  await host.getByRole('dialog').waitFor({ state: 'hidden' })
+  // Simulate the modifier mapping without touching system shortcuts.
+  for (const platform of ['Win32', 'Linux x86_64']) {
+    await host.evaluate((platform) => {
+      sessionStorage.setItem('test-platform', platform)
+      localStorage.removeItem('polka.shortcuts')
+    }, platform)
+    await host.reload()
+    await button('Проверка', host).waitFor()
+    await host.waitForFunction(() => window.tabKeys?.[0] && window.tabMenu)
+    await key('KeyT')
+    await picker.getByRole('option', { name: 'Входящие', exact: true }).click()
+    await shelfTabs.waitFor()
+    await key('KeyW')
+    await shelfTabs.waitFor({ state: 'hidden' })
+    await key('KeyT', { shiftKey: true })
+    await shelfTabs.waitFor()
+    await key('KeyW')
+    await shelfTabs.waitFor({ state: 'hidden' })
+    assert.equal(await host.evaluate(() => window.closedWindows), 0)
+  }
+  await host.route('**/api/rpc', (route) =>
+    route.request().postDataJSON().op === 'state'
+      ? route.fulfill({ status: 403, json: { error: 'No access' } })
+      : route.continue()
+  )
+  await host.evaluate(() => window.dispatchEvent(new Event('focus')))
+  await host.locator('.place-new').waitFor({ state: 'hidden' })
+  await menu('close')
+  await host.waitForFunction(() => window.closedWindows === 1)
   await host.close()
   assert.deepEqual(errors, [])
   console.log(

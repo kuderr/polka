@@ -52,7 +52,7 @@ test('All default shortcuts have a single owner on desktop and web', () => {
     const assigned = Object.values(keys).filter(Boolean)
     assert.deepEqual(
       actions.filter((id) => !keys[id]),
-      ['boardDirections', 'boardBack', 'tags']
+      ['boardDirections', 'boardBack', 'tags', ...(native ? [] : ['newTab'])]
     )
     assert.equal(new Set(assigned).size, assigned.length)
     for (const id of actions) {

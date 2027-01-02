@@ -37,6 +37,7 @@ export function ShortcutSettings({ s }: { s: Store }) {
   const names: Record<BindingId, string> = {
     quick: tr('Быстрый ввод'),
     add: tr('Добавить'),
+    newTab: tr('Новая вкладка'),
     search: tr('Найти'),
     sidebar: tr('Панель проектов'),
     settings: tr('Настройки'),
@@ -303,6 +304,12 @@ export function ShortcutSettings({ s }: { s: Store }) {
             [tr('Выделить рамкой'), tr('Shift + мышь')],
             [tr('Панорама'), tr('Пробел + мышь')],
             [tr('Вернуться'), 'Esc'],
+            ...(native
+              ? [
+                  [tr('Закрыть вкладку'), displayKeys('Mod+KeyW')],
+                  [tr('Открыть закрытую вкладку'), displayKeys('Mod+Shift+KeyT')],
+                ]
+              : []),
           ].map(([label, hint]) => (
             <div key={label}>
               <dt>{label}</dt>

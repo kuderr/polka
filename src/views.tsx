@@ -686,7 +686,8 @@ export function Grid({ s, show, shelf, layout }: Props & { shelf: Shelf; layout:
     s.targetItem,
     s.target,
     shelf.mode === 'gallery' ? items : undefined,
-    shelf.density
+    shelf.density,
+    shelf.scroll
   )
   const visible = useMemo(() => (viewport ? items.slice(start, end) : items), [items, start, end, !!viewport])
   const empty = !items.length

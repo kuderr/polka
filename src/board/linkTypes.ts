@@ -21,7 +21,14 @@ export type BoardPosition = {
 
 export type BoardStep = { board: number; position: BoardPosition }
 export type BoardArrivalFocus = { closed: Promise<void>; current: () => boolean }
-export type BoardArrival = { position?: BoardPosition; node?: string; focus?: BoardArrivalFocus }
+export type BoardUndo = { board: number; version: number; past: Scene[]; future: Scene[] }
+export type BoardArrival = {
+  position?: BoardPosition
+  node?: string
+  focus?: BoardArrivalFocus
+  tab?: boolean
+  undo?: BoardUndo
+}
 
 // Kept in memory only. The prefetched scene is released as soon as the
 // destination editor mounts. Older steps never retain scenes or card data.
@@ -35,6 +42,7 @@ export type BoardTrail = {
 
 export type LinkCanvas = {
   capture: () => BoardPosition
+  undo: () => BoardUndo | undefined
   visible: () => Scene
   insert: (block: Block, at?: Point) => void
   finish: () => Promise<void>

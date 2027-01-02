@@ -14,6 +14,7 @@ import {
   Plus,
   Presentation,
   Search,
+  SquarePlus,
   Trash2,
   X,
 } from 'lucide-react'
@@ -44,6 +45,8 @@ import { boardTarget, moveBoardAction, moveInTree, treeDestination, type TreeSou
 import type { Store } from './useLibrary'
 import type { Draft } from './collect'
 import { ResumeRow, type Resume } from './resume'
+import { boardLocation, type Location } from './tabs/places'
+import type { PlaceTabs } from './tabs/usePlaceTabs'
 import { SettingsIcon } from './Updates'
 import { trashBoardAction } from './TrashBoard'
 
@@ -60,6 +63,7 @@ export function useWide() {
 }
 type Props = {
   resume: Resume
+  openTab?: PlaceTabs['open']
   s: Store
   show: Show
   wide: boolean
@@ -168,6 +172,7 @@ function SidebarBody({
   activeBoard,
   stopDrag,
   resume,
+  openTab,
 }: Props) {
   const { lib, place } = s
   const key = 'polka.expanded.' + lib.identity
@@ -374,6 +379,32 @@ function SidebarBody({
       },
     }
   }
+  function tabAction(to: Location) {
+    return (
+      !!openTab && {
+        name: tr('Открыть в новой вкладке'),
+        icon: <SquarePlus />,
+        on: () => {
+          done()
+          openTab(to)
+        },
+      }
+    )
+  }
+  function target(to: Location, navigate: () => void) {
+    return {
+      onClick: (e: React.MouseEvent) => {
+        if (openTab && (e.metaKey || e.ctrlKey)) openTab(to, 'background')
+        else navigate()
+      },
+      onMouseDown: (e: React.MouseEvent) => {
+        if (openTab && e.button === 1) e.preventDefault()
+      },
+      onAuxClick: (e: React.MouseEvent) => {
+        if (openTab && e.button === 1) openTab(to, 'background')
+      },
+    }
+  }
   function boardRows(scope: number, depth: number) {
     return boardsByScope
       .get(scope)
@@ -387,6 +418,7 @@ function SidebarBody({
           scope === -1 ? { type: 'inbox', id: 0 } : scope ? { type: 'folder', id: scope } : all
         const options: Actions = [
           { name: tr('Открыть'), icon: <Presentation />, on: open },
+          tabAction(boardLocation(b)),
           { name: tr('Открыть полку'), icon: <Library />, on: () => navigate(shelf) },
           moveBoardAction(s, b, activeBoard === b.id, panel),
           'line',
@@ -406,7 +438,7 @@ function SidebarBody({
                 onDragStart={(e) =>
                   dragRow(e, { type: 'moveBoard', ...boardTarget(s, b, activeBoard === b.id) })
                 }
-                onClick={open}
+                {...target(boardLocation(b), open)}
                 aria-current={activeBoard === b.id ? 'page' : undefined}
               >
                 <Presentation />
@@ -440,6 +472,7 @@ function SidebarBody({
     }
     const options: Actions = folder
       ? [
+          tabAction(p),
           {
             name: tr('Создать подпапку'),
             icon: <FolderPlus />,
@@ -471,7 +504,7 @@ function SidebarBody({
               on: () => panel({ type: 'deletePlan', id: p.id }),
             },
           ]
-        : [copy]
+        : [(p.type === 'all' || p.type === 'inbox') && tabAction(p), copy]
     const context: Actions = [
       { name: tr('Открыть'), icon, on: () => navigate(p) },
       has &&
@@ -524,7 +557,7 @@ function SidebarBody({
             }
             aria-current={active ? 'page' : undefined}
             title={name}
-            onClick={() => navigate(p)}
+            {...(list || p.type === 'trash' ? { onClick: () => navigate(p) } : target(p, () => navigate(p)))}
             onKeyDown={(e) => {
               if (!folder) return
               if (e.key === 'ArrowRight' && has) {

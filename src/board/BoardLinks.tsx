@@ -117,7 +117,7 @@ export function useLinkedBoards(s: Store, shelf: Shelf, doc: BoardDocument) {
     return destination?.node && !hasAnchor(doc.file.scene, destination.node, s.lib) ? undefined : destination
   })
   const previous = previousBoard(s.lib, trail)
-  const canvas = useRef<LinkCanvas | null>(null)
+  const canvas = shelf.boardCanvas
   const [dialog, show] = useState<Dialog | undefined>(() =>
     trail?.arrival?.node && !arrival
       ? { type: 'missing', request: { link: { board: id } }, board: doc.file }

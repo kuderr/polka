@@ -1,0 +1,247 @@
+.place-actions,
+.place-strip,
+.place-tabs,
+.place-tab,
+.place-tab button,
+.place-types,
+.place-types button,
+.place-open,
+.place-options [role='option'] {
+  display: flex;
+  align-items: center;
+}
+.place-actions {
+  flex: none;
+  gap: 2px;
+  color: var(--muted-foreground);
+}
+.top-inner > .place-actions {
+  margin-left: auto;
+  margin-right: -6px;
+}
+.place-actions button {
+  width: 32px;
+  height: 32px;
+}
+.app-shell.with-tabs {
+  --place-height: 43px;
+}
+.place-strip {
+  height: var(--place-height);
+  padding: 0 14px 6px;
+  gap: 4px;
+}
+.place-tabs {
+  flex: 0 1 auto;
+  gap: 3px;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  padding: 2px;
+}
+.place-tab {
+  flex: none;
+  color: var(--muted-foreground);
+  border-radius: 9px;
+  height: 32px;
+  padding-right: 3px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.place-tab[data-active] {
+  background: var(--muted);
+  color: var(--foreground);
+}
+.place-tab [role='tab'] {
+  height: 100%;
+  max-width: min(212px, 42vw);
+  gap: 7px;
+  padding-inline: 10px 6px;
+  border-radius: inherit;
+}
+.place-tab [role='tab'] span,
+.place-options [role='option'] > span:first-of-type > * {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.place-tab svg,
+.place-picker svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.place-tab .place-close {
+  width: 26px;
+  height: 26px;
+  justify-content: center;
+  color: var(--muted-foreground);
+  border-radius: 7px;
+}
+.place-close svg {
+  width: 13px;
+  height: 13px;
+}
+.place-strip button:focus-visible,
+.place-types button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+@media (hover: hover) {
+  .place-tab:not([data-active]):hover,
+  .place-types button:hover {
+    color: var(--foreground);
+    background: color-mix(in srgb, var(--muted) 65%, transparent);
+  }
+  .place-tab .place-close:hover {
+    color: var(--foreground);
+    background: color-mix(in srgb, var(--foreground) 9%, transparent);
+  }
+}
+.place-picker[data-slot='dialog-content'] {
+  width: min(510px, calc(100vw - 24px));
+  max-width: none;
+  max-height: 92dvh;
+  overflow: hidden;
+  grid-template-rows: auto auto auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  padding: 19px 12px 12px;
+  gap: 12px;
+  border-radius: 17px;
+}
+.place-picker [data-slot='dialog-title'] {
+  margin-inline: 8px 36px;
+  font-size: 16px;
+  letter-spacing: -0.02em;
+}
+.place-field {
+  position: relative;
+  margin-inline: 6px;
+}
+.place-field > svg {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  translate: 0 -50%;
+  color: var(--muted-foreground);
+}
+.place-field input {
+  height: 38px;
+  padding-left: 35px;
+  font-size: 14px;
+}
+.place-types {
+  flex-wrap: wrap;
+  gap: 3px;
+  padding-inline: 6px;
+}
+.place-types button {
+  height: 29px;
+  padding-inline: 9px;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted-foreground);
+  border-radius: 8px;
+}
+.place-types button[aria-pressed='true'] {
+  color: var(--foreground);
+  background: var(--muted);
+}
+.place-types svg,
+.place-open svg {
+  width: 14px;
+  height: 14px;
+}
+.place-options {
+  height: min(340px, 51dvh);
+  min-height: 0;
+  max-height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.place-options [role='option'] {
+  width: 100%;
+  min-height: 45px;
+  gap: 12px;
+  padding: 7px 12px;
+  text-align: left;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.place-options [role='option'][aria-selected='true'] {
+  background: var(--accent);
+}
+.place-options [role='option'] > span:first-of-type {
+  min-width: 0;
+}
+.place-options [role='option'] > svg,
+.place-options small,
+.place-open {
+  color: var(--muted-foreground);
+}
+.place-options small,
+.place-open {
+  font-size: 12px;
+  font-weight: 400;
+}
+.place-open {
+  flex: none;
+  margin-left: auto;
+  gap: 4px;
+}
+@media (pointer: coarse), (max-width: 620px) {
+  .app-shell.with-tabs {
+    --place-height: 47px;
+  }
+  .place-strip {
+    padding-inline: 8px;
+  }
+  .place-tab {
+    height: 37px;
+  }
+  .place-tab .place-close {
+    width: 32px;
+    height: 32px;
+  }
+  .place-actions button {
+    width: 33px;
+    height: 35px;
+  }
+  .place-types button {
+    height: 34px;
+  }
+  .place-field input {
+    font-size: 16px;
+  }
+}
+@media (max-width: 480px) {
+  .place-open {
+    font-size: 0;
+    gap: 0;
+  }
+}
+
+/* Keep the text line usable beside the picker on narrow phones. The
+   secondary drawer control returns when the search closes. */
+@media (max-width: 390px) {
+  .app-header .top-inner:has(.quick-search + .place-actions) {
+    padding-inline: 8px 14px;
+    gap: 5px;
+  }
+  .app-header .quick-search button[data-size='icon'] {
+    width: 28px;
+  }
+  .app-header .top-inner:has(.quick-search + .place-actions) .drawer-toggle {
+    width: 30px;
+  }
+}
+@media (max-width: 360px) {
+  .top-inner:has(.quick-search + .place-actions button + button) .drawer-toggle {
+    display: none;
+  }
+}

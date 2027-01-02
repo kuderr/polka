@@ -89,7 +89,7 @@ export function Canvas({ s, shelf, doc, show, blocked, snap, findLibrary, shareS
   latest.current = s.lib.items
   const links = useBoardLinks()
   const returning = !s.targetItem ? links.arrival?.position : undefined
-  const g = useGraph(doc, items, returning?.selection)
+  const g = useGraph(doc, items, returning?.selection, links.arrival?.undo)
   const placing = useRef(Promise.resolve())
   const flow = useReactFlow<CardNode, LinkEdge>()
   const surface = useRef<HTMLDivElement>(null)
@@ -435,6 +435,7 @@ export function Canvas({ s, shelf, doc, show, blocked, snap, findLibrary, shareS
   useLayoutEffect(() => {
     links.canvas.current = {
       capture: () => find.origin.current ?? view.snapshot(),
+      undo: g.captureUndo,
       visible: view.visible,
       insert: (block, at) => {
         const point = at ?? center()
@@ -467,6 +468,8 @@ export function Canvas({ s, shelf, doc, show, blocked, snap, findLibrary, shareS
       fit(target ? [target] : nodes, true)
       id = target ? target.id : undefined
     }
+    // A tab switch keeps focus in the strip for repeated keyboard navigation.
+    if (arrival.tab) return
     // Pin after restore/fit: they begin their own camera request. A newer
     // command or focus change must also invalidate this deferred arrival.
     const request = requests.begin()

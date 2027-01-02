@@ -5,6 +5,7 @@ import type { MotionGrid } from './Motion'
 import { galleryLayout, galleryMetrics, type Gallery } from './gallery'
 import { watchRatios } from './imageMetrics'
 import type { Item } from './model'
+import type { ScrollPosition } from './tabs/position'
 
 type Layout = ReturnType<typeof cardWindow> & { gap: number }
 type Anchor = {
@@ -108,7 +109,8 @@ export function useCardWindow(
   target: number,
   clear: (id: number) => void,
   galleryItems?: Item[],
-  density = 'normal'
+  density = 'normal',
+  restore?: ScrollPosition
 ) {
   const grid = useRef<MotionGrid>(null)
   const [span, set] = useState<Span & { jump?: number }>(initialSpan)
@@ -122,6 +124,11 @@ export function useCardWindow(
   const start = windowed ? view.start : 0
   const end = windowed ? view.end : count
   const previousPlace = useRef(location)
+  const restored = useRef<{ location: string; scroll: ScrollPosition } | undefined>(undefined)
+  useLayoutEffect(() => {
+    if (restore) restored.current = { location, scroll: restore }
+    else if (restored.current?.location !== location) restored.current = undefined
+  }, [restore, location])
   const gallery = useGallery(grid, galleryItems, density, location, start, end)
 
   // A new view may be taller than the old scroll area. Move only once its
@@ -195,6 +202,15 @@ export function useCardWindow(
       size = gallery ?? measure(root, count, list)
       if (!size) return
       inset = headerBottom()
+      const saved = restored.current?.scroll
+      if (saved) {
+        restored.current = undefined
+        const index = saved.item === undefined ? -1 : ids.indexOf(saved.item)
+        const offset = inset + (saved.offset ?? 0)
+        if (index >= 0)
+          return update(false, natural ? cardTop(root, index) - offset : size.positionFor(index, offset))
+        if (saved.top) return update(false, saved.top - window.scrollY - root.getBoundingClientRect().top)
+      }
       const a = anchor.current
       const reflow =
         a &&
@@ -227,7 +243,7 @@ export function useCardWindow(
       window.removeEventListener('resize', resize)
       window.removeEventListener('scroll', scroll)
     }
-  }, [count, windowed, list, layout, location, gallery, galleryItems])
+  }, [count, windowed, list, layout, location, gallery, galleryItems, restore])
   useLayoutEffect(() => {
     if (!target || (galleryItems && !gallery)) return
     // A reference can open a folder while its Radix dialog still locks the

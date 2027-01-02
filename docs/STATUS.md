@@ -1,5 +1,22 @@
 # Polka verification
 
+## Folder and board tabs · development build
+
+The [tab workflow](TABS.md) was checked on macOS arm64 with disposable profiles. Chromium, Firefox and WebKit passed the picker, keyboard, touch, search, selection, scroll, camera, Focus, board links, undo, delayed requests, save failure, stale targets and access changes. An MCP client at `read` alternated between a folder search and a board without changing the library revision or window focus. The client also checked a removed board and revoked access.
+
+The production frontend, server and desktop builds passed, along with 199 core tests, 12 desktop tests and desktop Clippy. One installer test was excluded. Chromium also passed the shortcut, context menu, shelf, board, scroll, sidebar layout and Resume scenarios.
+
+A separate AppKit test sent synthetic key equivalents to the actual menu and verified one new, close and reopen command each. A hidden Tauri WKWebView exercised menu events, synthetic keyboard events and the final native close request with a simulated tray handler. The browser tests simulated Windows and Linux modifier mappings. Physical shortcuts in a foreground app, a live tray and native Windows and Linux behavior remain unverified.
+
+### Switching two large boards
+
+A local Chromium run alternated between two boards with 1,000 sticky notes each. After four warm-up switches, each path ran 20 times at 1,280 × 820 with reduced motion. Timing started at activation and ended on the second animation frame with a measurable destination node. The figures cover one machine and a local server. Heap measurements after garbage collection exclude native and GPU memory.
+
+| Path | Median | 95th percentile | Warm JS heap | Final JS heap |
+| --- | ---: | ---: | ---: | ---: |
+| Project tree | 141.4 ms | 154.9 ms | 31.65 MiB | 35.34 MiB |
+| Tab strip | 151.8 ms | 174.8 ms | 31.79 MiB | 35.65 MiB |
+
 ## Polka 1.6.0
 
 The macOS arm64 checks used disposable libraries and test profiles. The production frontend, server and desktop builds passed. The test run covered 194 JavaScript tests, 290 Rust library tests, 12 desktop tests, and a separate Git round trip for unpacked exports. Both Clippy targets passed. The desktop suite leaves the public installer download check to release verification.

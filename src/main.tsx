@@ -37,6 +37,9 @@ import { PanelStack } from './Panels'
 import { Sidebar, useWide } from './Sidebar'
 import { RemovedObjects, TrashSwitch } from './BoardTrash'
 import { useResume } from './resume'
+import { usePlaceTabs } from './tabs/usePlaceTabs'
+import { TabActions, TabPicker, TabStrip } from './tabs/PlaceTabs'
+import { useTabCommands } from './tabs/commands'
 import { useShelf } from './useShelf'
 import { focusedCard, useShelfKeys } from './useShelfKeys'
 import { type ShelfView } from './shelf'
@@ -107,14 +110,21 @@ startTheme()
 document.documentElement.classList.toggle('reduce', localStorage.getItem('polka.reduce') === '1')
 function App({ initial }: { initial?: Startup }) {
   const languageKey = useSyncExternalStore(watchLanguage, languageState)
+  const keys = useShortcuts()
   useEffect(() => {
-    if (native && !quickMode) void invoke('set_language', { locale: language() }).catch(() => {})
-  }, [languageKey])
-  useShortcuts()
+    if (native && !quickMode)
+      void invoke('set_language', {
+        locale: language(),
+        tabs: [
+          keys.newTab === 'Mod+KeyT',
+          [tr('Новая вкладка'), tr('Закрыть вкладку'), tr('Открыть закрытую вкладку')],
+        ],
+      }).catch(() => {})
+  }, [languageKey, keys.newTab])
   const [panel, show] = useState<Panel>(null),
     [drag, setDrag] = useState(false),
     [searching, setSearch] = useState(false)
-  const s = useLibrary(
+  const store = useLibrary(
     (id) => show({ type: 'detail', id }),
     (ids) => show({ type: 'move', ids }),
     (ids, d, point) => {
@@ -123,10 +133,11 @@ function App({ initial }: { initial?: Startup }) {
     initial,
     (ids) => show({ type: 'tags', ids })
   )
+  const tabs = usePlaceTabs(store, useShelf(store))
+  const { s, shelf } = tabs
   const { lib, place: p, go, selected, select, query, search, session } = s
   const hasUpdate = useUpdateSchedule(s.activity)
   useDismissContextMenu(lib.generation ?? lib.identity)
-  const shelf = useShelf(s)
   const resume = useResume(s, shelf, panel, show)
   useFolderSync(s, !!(drag || shelf.arranging || shelf.queued || (panel && panel.type !== 'settings')))
   const { kind, pick, grid, isTrash, folder, onBoard } = shelf
@@ -135,6 +146,7 @@ function App({ initial }: { initial?: Startup }) {
     localStorage.getItem('polka.sidebar') === null ? undefined : localStorage.getItem('polka.sidebar') === '1'
   )
   const [mobile, setMobile] = useState(false)
+  useTabCommands(tabs, !!panel || !!s.sharing || mobile)
   const pinned = wide && (sidebar ?? (lib.folders.length > 0 && innerWidth >= 1120))
   const opened = wide ? pinned : mobile
   const toggleSidebar = (next = !opened) => {
@@ -218,7 +230,7 @@ function App({ initial }: { initial?: Startup }) {
     select(new Set())
   }
   useEffect(() => {
-    setSearch(false)
+    setSearch(!!query)
     setDrag(false)
   }, [p])
   useEffect(() => {
@@ -461,6 +473,7 @@ function App({ initial }: { initial?: Startup }) {
     <div
       className={[
         'app-shell',
+        tabs.multiple && 'with-tabs',
         pinned && 'sidebar-space',
         onBoard && 'board-space',
         'density-' + shelf.density,
@@ -550,7 +563,7 @@ function App({ initial }: { initial?: Startup }) {
                   search(e.target.value)
                   select(new Set())
                 }}
-                autoFocus
+                autoFocus={!query}
               />
               <TagSuggestions query={query} tags={lib.tags} onSelect={search} input={searchField} />
               <IconButton label={tr('Закрыть поиск')} onClick={clear}>
@@ -560,6 +573,7 @@ function App({ initial }: { initial?: Startup }) {
           ) : (
             <Navigator s={s} show={show} />
           )}
+          {!tabs.multiple && <TabActions model={tabs} />}
           <div className="top-actions">
             {!searching && (
               <Hint label={withShortcut(tr('Поиск'), 'search')}>
@@ -612,9 +626,12 @@ function App({ initial }: { initial?: Startup }) {
             />
           </div>
         </div>
+        {tabs.multiple && <TabStrip model={tabs} />}
       </header>
+      {tabs.picker && tabs.allowed && <TabPicker model={tabs} />}
       <Sidebar
         resume={resume}
+        openTab={tabs.allowed ? tabs.open : undefined}
         wide={wide}
         open={opened}
         close={() => toggleSidebar(false)}
@@ -627,6 +644,9 @@ function App({ initial }: { initial?: Startup }) {
         stopDrag={() => setDrag(false)}
       />
       <div
+        id="place-view"
+        role={tabs.multiple ? 'tabpanel' : undefined}
+        aria-labelledby={tabs.multiple ? 'place-active' : undefined}
         className="main-region"
         onContextMenu={(e) => {
           if (onBoard || shelf.nonCardTrash || panel) return

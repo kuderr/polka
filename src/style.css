@@ -210,7 +210,7 @@
   align-items: center;
 }
 .top-inner {
-  height: calc(var(--bar-height) - 1px);
+  height: calc(var(--toolbar-height) - 1px);
   padding-inline: 20px;
   gap: 10px;
   justify-content: space-between;
@@ -344,7 +344,7 @@
   color: var(--foreground);
   background: color-mix(in srgb, var(--foreground) 7%, transparent);
 }
-.quick-search + .top-actions {
+.quick-search ~ .top-actions {
   margin-left: auto;
 }
 .material[data-context-open] .material-surface,
@@ -1466,7 +1466,7 @@
     gap: 8px;
     padding-left: 10px;
   }
-  .quick-search + .top-actions {
+  .quick-search ~ .top-actions {
     display: none;
   }
   .folder-select {
