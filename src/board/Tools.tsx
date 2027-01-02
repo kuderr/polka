@@ -111,6 +111,7 @@ export const toolNames: Record<Tool, string> = {
 }
 function ToolButton({
   name,
+  tool,
   shortcut,
   active,
   click,
@@ -118,6 +119,7 @@ function ToolButton({
   disabled,
 }: {
   name: string
+  tool?: Tool
   shortcut?: string
   active?: boolean
   click: () => void
@@ -128,6 +130,7 @@ function ToolButton({
     <Hint label={name + (shortcut ? ' · ' + shortcut : '')}>
       <button
         className="board-action"
+        data-tool={tool}
         aria-label={name}
         aria-pressed={active}
         disabled={disabled}
@@ -272,6 +275,7 @@ export function Tools({
   const toolButton = (v: Tool) => (
     <ToolButton
       key={v}
+      tool={v}
       name={toolNames[v]}
       shortcut={shortcutLabel(v)}
       active={tool === v && !insert}

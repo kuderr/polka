@@ -56,9 +56,9 @@ try {
     const rect = await target.boundingBox()
     return [rect.x + rect.width / 2 + dx, rect.y + rect.height / 2 + dy]
   }
-  async function drag(from, to) {
+  async function drag(from, to, button = 'left') {
     await page.mouse.move(...from)
-    await page.mouse.down()
+    await page.mouse.down({ button })
     await page.mouse.move(...to, { steps: 6 })
   }
   const undo = () => page.keyboard.press('ControlOrMeta+z')
@@ -78,6 +78,70 @@ try {
     })
 
   const before = await matrix()
+  const first = await node('a').boundingBox()
+  const second = await node('b').boundingBox()
+  const start = [first.x - 20, first.y - 20]
+  const end = [second.x + second.width + 20, second.y + second.height + 20]
+  const box = page.locator('.react-flow__selection')
+  const selected = () =>
+    page.locator('.react-flow__node.selected').evaluateAll((els) => els.map((el) => el.dataset.id).sort())
+  const cursor = () => pane.evaluate((el) => getComputedStyle(el, '::before').cursor)
+  assert.equal(await button('Указатель').getAttribute('aria-pressed'), 'true')
+  assert.equal(await button('Рука').isVisible(), false)
+  assert.equal(await cursor(), 'default')
+  await drag(start, end)
+  await box.waitFor()
+  assert.deepEqual(await selected(), ['a', 'b'])
+  // Changing the gesture halfway through used to leave a stuck rectangle.
+  await page.keyboard.down('Space')
+  await page.mouse.up()
+  await page.keyboard.up('Space')
+  await box.waitFor({ state: 'hidden' })
+  assert.deepEqual(await selected(), ['a', 'b'])
+  assert.deepEqual(await matrix(), before)
+  await page.mouse.click(...start)
+  assert.deepEqual(await selected(), [])
+  // Shift also lets the selection start over a block instead of moving it.
+  await page.keyboard.down('Shift')
+  await drag(await center(node('a')), end)
+  await page.mouse.up()
+  await page.keyboard.up('Shift')
+  assert.deepEqual(await selected(), ['a', 'b'])
+  await page.mouse.click(...start)
+  await node('c').click()
+  for (const cancel of ['Escape', 'blur']) {
+    await drag(start, end)
+    await box.waitFor()
+    if (cancel === 'Escape') await page.keyboard.press('Escape')
+    else await page.evaluate(() => window.dispatchEvent(new Event('blur')))
+    await box.waitFor({ state: 'hidden' })
+    await page.mouse.up()
+    await page.mouse.move(...start)
+    assert.deepEqual(await selected(), ['c'])
+  }
+  await page.keyboard.press('Escape')
+
+  // Space and middle-button drags must also work when starting on a block.
+  for (const buttonName of ['left', 'middle']) {
+    const from = await center(node('a'))
+    await node('a').focus()
+    if (buttonName === 'left') await page.keyboard.down('Space')
+    await drag(from, [from[0] + 37, from[1] + 24], buttonName)
+    await page.mouse.up({ button: buttonName })
+    if (buttonName === 'left') await page.keyboard.up('Space')
+    assert.deepEqual(await matrix(), { ...before, x: before.x + 37, y: before.y + 24 })
+    assert.equal(await cursor(), 'default')
+    await button('Вместить доску').click()
+    assert.deepEqual(await node('a').boundingBox(), first)
+    assert.deepEqual(await matrix(), before)
+  }
+  await page.keyboard.down('Space')
+  assert.equal(await cursor(), 'grab')
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')))
+  assert.equal(await cursor(), 'default')
+  await page.keyboard.up('Space')
+  assert.equal((await db.rpc('board', { id: board.id })).version, board.version)
+
   await page.mouse.move(clientX, clientY)
   await page.mouse.wheel(21, -37)
   await page.waitForFunction((initialX) => {
@@ -268,6 +332,15 @@ try {
   await saved((s) => s.nodes.length === 6 && s.edges.length === 1)
   await page.keyboard.press('v')
   await page.keyboard.press('Escape')
+  // In box-select mode React Flow forwards pointerup without a click count.
+  await button('Вместить доску').click()
+  await page.mouse.dblclick(...start)
+  await editor.waitFor()
+  await editor.fill('Новый стикер')
+  await page.keyboard.press('Escape')
+  await saved((s) => s.nodes.length === 7)
+  await undo()
+  await saved((s) => s.nodes.length === 6)
   await page.setViewportSize({ width: 360, height: 800 })
   await page.emulateMedia({ colorScheme: 'dark' })
   await button('Вместить доску').click()

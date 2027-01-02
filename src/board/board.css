@@ -186,13 +186,18 @@
 .work-area.tool-erase .react-flow__edge:is(:hover, [data-erasing]) .react-flow__edge-path {
   stroke: var(--destructive) !important;
 }
+.work-area.tool-select .react-flow__pane.selection:not(.dragging),
+.work-area.tool-select .react-flow__pane.selection:not(.dragging)::before {
+  cursor: default;
+}
+.work-area.tool-select .react-flow__pane.dragging::before {
+  cursor: grabbing;
+}
+.work-area.tool-pan .react-flow__nodesselection-rect,
 .work-area.tool-pan .react-flow__node,
 .work-area.tool-pan .react-flow__edge,
 .work-area.tool-pan .live-open {
   pointer-events: none !important;
-}
-.tool-pan .react-flow__pane:before {
-  cursor: grab;
 }
 .board-block {
   position: relative;
@@ -591,6 +596,11 @@
 .board-toolbar .board-action svg {
   width: 19px;
   height: 19px;
+}
+@media (hover: hover) and (pointer: fine) and (not (any-pointer: coarse)) {
+  .board-toolbar [data-tool='pan'][aria-pressed='false'] {
+    display: none;
+  }
 }
 .board-zoom {
   bottom: 16px;

@@ -90,9 +90,17 @@ try {
   await page.getByRole('dialog').waitFor({ state: 'hidden' })
   assert.equal(await selected.count(), 1)
 
-  // Board shortcuts must leave activation of a focused button to the browser.
-  await button('Рука').press('Enter')
+  // Mouse-only access to the Hand tool remains available from empty space.
+  await blank()
+  await choose('Рука')
   await page.locator('.work-area.tool-pan').waitFor()
+  assert.equal(await button('Рука').getAttribute('aria-pressed'), 'true')
+  await blank()
+  await choose('Указатель')
+  await page.locator('.work-area.tool-select').waitFor()
+  // Board shortcuts must leave activation of a focused button to the browser.
+  await page.keyboard.press('h')
+  await button('Рука').press('Enter')
   await button('Указатель').press('Space')
   await page.locator('.work-area.tool-select').waitFor()
   assert.equal(await editor.count(), 0)
