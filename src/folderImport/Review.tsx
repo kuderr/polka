@@ -16,7 +16,16 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { tr } from '../i18n'
 import { size, type Folder } from '../model'
 import { FolderSelect, IconButton, Modal } from '../ui'
-import { approve, nameProblem, treeFor, type Branch, type Candidate, type Plan, type Problem } from './plan'
+import {
+  approve,
+  nameProblem,
+  selectedPaths,
+  treeFor,
+  type Branch,
+  type Candidate,
+  type Plan,
+  type Problem,
+} from './plan'
 import { FileIcon, Preview } from './Preview'
 import { Structure } from './Structure'
 
@@ -36,7 +45,8 @@ function reason(problem: Problem) {
 }
 
 type Selection = {
-  checked: Set<string>
+  checked: Set<Candidate>
+  duplicates: Set<Candidate>
   toggle: (items: Candidate[], checked: boolean) => void
   focus?: Candidate
   open: (item: Candidate) => void
@@ -51,10 +61,10 @@ function BranchRow({
   selection: Selection
   root?: boolean
 }) {
-  const { checked, toggle, focus, open } = selection
+  const { checked, duplicates, toggle, focus, open } = selection
   const [expanded, expand] = useState(root || (branch.all.length < 80 && branch.key.split('/').length < 5))
   const [limit, more] = useState(100)
-  const count = branch.all.filter((item) => checked.has(item.digest)).length
+  const count = branch.all.filter((item) => checked.has(item)).length
   const partial = !!count && count !== branch.all.length
   const children = [...branch.children.values()]
   const total = children.length + branch.files.length
@@ -97,10 +107,11 @@ function BranchRow({
             <BranchRow key={child.key} branch={child} selection={selection} />
           ))}
           {branch.files.slice(0, Math.max(0, limit - children.length)).map((item) => (
-            <div className="import-row" key={item.digest} data-active={focus === item || undefined}>
+            <div className="import-row" key={item.file.name} data-active={focus === item || undefined}>
               <Checkbox
-                checked={checked.has(item.digest)}
+                checked={checked.has(item)}
                 aria-label={item.file.name}
+                aria-description={duplicates.has(item) ? reason('duplicate') : undefined}
                 onCheckedChange={(v) => toggle([item], v === true)}
               />
               <button
@@ -114,6 +125,11 @@ function BranchRow({
                 <span dir="auto" className="truncate">
                   {item.file.name}
                 </span>
+                {duplicates.has(item) && (
+                  <span className="ml-auto" title={reason('duplicate')} aria-hidden="true">
+                    <CircleMinus />
+                  </span>
+                )}
               </button>
             </div>
           ))}
@@ -150,22 +166,24 @@ export function Review({
   save: (batch: Batch) => void
   blocked: boolean
 }) {
-  const [mode, show] = useState<'list' | 'map' | 'file' | 'skips'>(plan.items.length ? 'list' : 'skips')
+  const [tab, show] = useState<'list' | 'map' | 'file' | 'skips'>(plan.items.length ? 'list' : 'skips')
   const [focus, select] = useState<Candidate | undefined>(plan.items[0])
-  const [checked, set] = useState(() => new Set(plan.items.map((item) => item.digest)))
+  const [checked, set] = useState(() => new Set(plan.items))
   const [target, choose] = useState(parent)
   const [snapshot] = useState(folders)
   const [name, rename] = useState(plan.root)
   const label = name || tr('Папка')
   const tree = useMemo(() => treeFor(label, plan.items), [label, plan.items])
-  const selected = useMemo(() => plan.items.filter((item) => checked.has(item.digest)), [plan.items, checked])
+  const { selected, skipped, duplicates } = useMemo(() => selectedPaths(plan, checked), [plan, checked])
+  const mode = tab === 'skips' && !skipped.length ? 'list' : tab
   const bytes = selected.reduce((sum, item) => sum + item.file.size, 0)
   const approved = useMemo(() => approve(snapshot, target), [snapshot, target])
   const existing = approved?.destination([name]).folders[0]?.id
   const problem = nameProblem(name, 'root')
-  const skips = tr('Пропущено файлов · {count}', { count: plan.skipped.length })
+  const skips = tr('Пропущено файлов · {count}', { count: skipped.length })
   const selection: Selection = {
     checked,
+    duplicates,
     focus,
     open: (item) => {
       select(item)
@@ -173,9 +191,9 @@ export function Review({
     },
     toggle: (items, active) => {
       const next = new Set(checked)
-      for (const { digest } of items) {
-        if (active) next.add(digest)
-        else next.delete(digest)
+      for (const item of items) {
+        if (active) next.add(item)
+        else next.delete(item)
       }
       set(next)
     },
@@ -232,7 +250,7 @@ export function Review({
           )}
           <BranchRow branch={tree} selection={selection} root />
           <footer className="import-footer">
-            {!!plan.skipped.length && (
+            {!!skipped.length && (
               <button
                 className="import-label text-muted-foreground"
                 aria-pressed={mode === 'skips'}
@@ -279,7 +297,7 @@ export function Review({
                 <CircleMinus /> {skips}
               </h3>
               <ol className="import-skips">
-                {plan.skipped.map(({ name, reason: problem }, i) => (
+                {skipped.map(({ name, reason: problem }, i) => (
                   <li key={i}>
                     <span dir="auto" className="wrap-anywhere">
                       {name}
@@ -307,7 +325,7 @@ export function Review({
                 </span>
                 <small>{size(focus.file.size)}</small>
               </h3>
-              <Preview key={focus.digest} item={focus} />
+              <Preview key={focus.file.webkitRelativePath || focus.file.name} item={focus} />
             </>
           ) : null}
         </section>

@@ -120,7 +120,6 @@ export async function inspect(
 ): Promise<Plan> {
   if (files.length > maxFiles) throw RangeError()
   const saved = new Set(library.filter((item) => !item.trashed).map((item) => item.attachment))
-  const seen = new Set<string>()
   const paths = new Set<string>()
   const rootPath = files.find((file) => file.webkitRelativePath)?.webkitRelativePath
   const flat = !rootPath
@@ -162,10 +161,9 @@ export async function inspect(
           const digest = Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, '0')).join(
             ''
           )
-          if (saved.has(digest) || seen.has(digest)) {
-            plan.skipped.push({ name: path, reason: saved.has(digest) ? 'saved' : 'duplicate' })
+          if (saved.has(digest)) {
+            plan.skipped.push({ name: path, reason: 'saved' })
           } else {
-            seen.add(digest)
             plan.items.push({ file, directories: parts.slice(1, -1), digest, image: safeImage(file, bytes) })
           }
         }
@@ -177,6 +175,26 @@ export async function inspect(
     progress(i + 1)
   }
   return plan
+}
+
+// Keep every eligible path in the tree. Resolve ties in inspection order,
+// even when a branch is rechecked or the same bytes occur under another name.
+export function selectedPaths(plan: Plan, checked: ReadonlySet<Candidate>) {
+  const selected: Candidate[] = []
+  const skipped = [...plan.skipped]
+  const duplicates = new Set<Candidate>()
+  const seen = new Set<string>()
+  for (const item of plan.items) {
+    if (!checked.has(item)) continue
+    if (seen.has(item.digest)) {
+      duplicates.add(item)
+      skipped.push({ name: item.file.webkitRelativePath || item.file.name, reason: 'duplicate' })
+    } else {
+      seen.add(item.digest)
+      selected.push(item)
+    }
+  }
+  return { selected, skipped, duplicates }
 }
 
 export function treeFor(root: string, items: Candidate[]) {
