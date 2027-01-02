@@ -228,9 +228,9 @@
 
 /* Keep the text line usable beside the picker on narrow phones. The
    secondary drawer control returns when the search closes. */
-@media (max-width: 390px) {
+@media (max-width: 410px) {
   .app-header .top-inner:has(.quick-search + .place-actions) {
-    padding-inline: 8px 14px;
+    padding-inline: 9px 14px;
     gap: 5px;
   }
   .app-header .quick-search button[data-size='icon'] {
@@ -240,8 +240,23 @@
     width: 30px;
   }
 }
-@media (max-width: 360px) {
+@media (max-width: 380px) {
   .top-inner:has(.quick-search + .place-actions button + button) .drawer-toggle {
     display: none;
+  }
+}
+@media (max-width: 340px) {
+  .app-header .top-inner:has(.quick-search + .place-actions) {
+    padding-inline: 7px 10px;
+    gap: 4px;
+  }
+  .top-inner:has(.quick-search + .place-actions) .drawer-toggle {
+    display: none;
+  }
+  .quick-search + .place-actions {
+    gap: 0;
+  }
+  .quick-search + .place-actions button {
+    width: 30px;
   }
 }
