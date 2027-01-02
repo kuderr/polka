@@ -131,13 +131,19 @@ export async function inspectFileHistory(db, browser) {
     const old = await media.elementHandle()
     await media.evaluate(async (player) => {
       player.muted = true
+      // Leave room for a delayed Playwright click on this short recording.
+      // Reaching the end would correctly clear the position instead.
+      player.playbackRate = 0.25
       await player.play()
     })
     await page.waitForFunction((t) => document.querySelector('audio,video').currentTime > t + 0.2, paused)
     await close()
-    assert.ok(await old.evaluate((player) => player.paused))
+    const final = await old.evaluate(({ paused, ended, currentTime }) => ({ paused, ended, currentTime }))
+    assert.ok(final.paused)
+    assert.equal(final.ended, false, 'The close action must happen during playback')
     const closed = await savedTime()
     assert.ok(closed > paused)
+    assert.ok(Math.abs(closed - final.currentTime) < 0.15, 'Save the actual time at close')
     await button(file(id).title).click()
     await button('Воспроизвести').click()
     await ready()
