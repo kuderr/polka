@@ -1,6 +1,6 @@
 import './posters.css'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Play } from 'lucide-react'
+import { FileText, Play } from 'lucide-react'
 import type { Api } from './api'
 import { cachedPoster, requestPoster, type Poster } from './posters'
 
@@ -35,8 +35,7 @@ export function FilePoster({ api, file: { type, hash, size }, children, open }: 
         show({ api, type, hash, src: url })
       })
     }
-    // A standalone card has no fixed tile height. Retain its image while the
-    // user scrolls through a long note so the text doesn't move under them.
+    // Keep a standalone poster mounted while scrolling through a long note.
     if (priority) {
       load()
       return stop
@@ -69,12 +68,17 @@ export function FilePoster({ api, file: { type, hash, size }, children, open }: 
   )
   return (
     <div ref={box} className="file-poster">
-      {!src ? (
-        children
-      ) : open ? (
-        <button type="button" aria-label={open.label} onClick={open.onClick}>
-          {img}
+      {open ? (
+        <button
+          type="button"
+          aria-label={open.label}
+          onClick={open.onClick}
+          data-type={pdf ? 'pdf' : 'video'}
+        >
+          {img || (pdf ? <FileText /> : <Play />)}
         </button>
+      ) : !src ? (
+        children
       ) : (
         <>
           {img}
