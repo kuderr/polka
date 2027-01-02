@@ -208,6 +208,9 @@ export async function inspectFileHistory(db, browser) {
   await fake(file(audio).attachment, 2)
   await fake(hash, 3)
 
+  // A background first-page decode uses the same URL as the reader. Wait
+  // until the cover is visible before intercepting the next open request.
+  await page.locator('.material[data-itemid="' + pdf + '"] img[data-poster=pdf]').waitFor()
   const path = '**/api/media/' + hash
   await page.route(path, (route) => route.fulfill({ status: 404, json: { error: 'Нет файла' } }), {
     times: 1,
