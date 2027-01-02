@@ -8,6 +8,8 @@ import { Modal } from './ui'
 import { explain, type Api } from './api'
 import type { Item } from './model'
 import { beginReading, type Playback, type Position } from './readingPosition'
+import { decodeText, maxText, structuredFormat } from './structured/fileText'
+const StructuredText = lazy(() => import('./structured/StructuredText'))
 const Pdf = lazy(() => import('./Pdf'))
 const media: Record<string, string> = {
   mp3: 'audio/mpeg',
@@ -27,8 +29,8 @@ export function readerType(i: Item) {
   const ext = i.filename.toLowerCase().split('.').pop() || ''
   if (ext === 'pdf') return 'pdf'
   if (
-    ['txt', 'md', 'csv', 'log', 'json', 'cpp', 'h', 'rs', 'ts', 'srt', 'vtt'].includes(ext) &&
-    i.size <= 4 * 1024 * 1024
+    i.size <= maxText &&
+    (structuredFormat(i.filename) || ['txt', 'log', 'cpp', 'h', 'rs', 'ts', 'srt', 'vtt'].includes(ext))
   )
     return 'text'
   return Object.hasOwn(media, ext) ? media[ext] : ''
@@ -116,6 +118,7 @@ export function Reader({
   const screen = useCardScreen()
   const type = readerType(item)
   useEffect(() => pausePosters(api), [api])
+  const format = structuredFormat(item.filename)
   const [session] = useState(() => beginReading(files, item))
   const [temporary, warn] = useState(session.temporary)
   const save = useCallback(
@@ -139,8 +142,11 @@ export function Reader({
       .then(async (data) => {
         if (abort.signal.aborted) return
         if (type === 'text') {
-          const text = await data.text()
-          if (!abort.signal.aborted) set({ text })
+          const text = format ? await decodeText(data) : await data.text()
+          if (abort.signal.aborted) return
+          if (text === undefined)
+            error(tr('Не удалось прочитать текст. Сохраните файл, чтобы открыть его в другом приложении.'))
+          else set({ text })
         } else if (type === 'pdf') set({ blob: data })
         else {
           address = URL.createObjectURL(data.slice(0, data.size, type))
@@ -154,7 +160,7 @@ export function Reader({
       abort.abort()
       if (address) URL.revokeObjectURL(address)
     }
-  }, [api, item.attachment, type])
+  }, [api, item.attachment, type, format])
   const loading = (
     <div className="grid place-items-center min-h-28">
       <LoaderCircle aria-label={tr('Открываю файл')} className="animate-spin text-muted-foreground" />
@@ -170,15 +176,19 @@ export function Reader({
       width={
         'card-media ' +
         (screen.full ? 'card-full ' : '') +
-        (type === 'pdf'
+        (type === 'pdf' || format
           ? 'sm:max-w-[min(1120px,96vw)] max-sm:p-3 max-sm:gap-2'
           : type.startsWith('audio')
             ? 'sm:max-w-lg'
             : 'sm:max-w-[min(940px,94vw)]')
       }
       onEscapeKeyDown={(event) => {
-        // Let Escape cancel a pending page number before it closes the reader.
-        if (type === 'pdf' && event.target instanceof HTMLInputElement) event.preventDefault()
+        // Let Escape cancel a pending page number or clear a search before closing.
+        if (
+          event.target instanceof HTMLInputElement &&
+          (type === 'pdf' || (event.target.type === 'search' && event.target.value))
+        )
+          event.preventDefault()
         else screen.onEscapeKeyDown(event)
       }}
     >
@@ -189,6 +199,10 @@ export function Reader({
       ) : state.blob ? (
         <Suspense fallback={loading}>
           <Pdf file={state.blob} initial={session.initial} save={save} error={error} />
+        </Suspense>
+      ) : state.text !== undefined && format ? (
+        <Suspense fallback={loading}>
+          <StructuredText text={state.text} format={format} />
         </Suspense>
       ) : state.text !== undefined ? (
         <pre

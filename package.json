@@ -18,7 +18,7 @@
     "server": "npm run build && cargo build --locked --release --no-default-features --features server --manifest-path src-tauri/Cargo.toml --bin polka-server",
     "test": "npm run build && npm run test:core && npm run test:rust",
     "test:ui": "node tests/ui.mjs && node tests/sidebar-layout.mjs && node tests/selects.mjs && node tests/resume.mjs && node tests/place-tabs.mjs && node tests/running-app.mjs && node tests/updates.mjs && node tests/motion-surfaces.mjs && node tests/exit-safety.mjs && node tests/backups-ui.mjs",
-    "test:cards": "node tests/card-layout.mjs && node tests/card-screen.mjs && node tests/file-posters.mjs && node tests/card-editor.mjs && node tests/card-recovery.mjs && node tests/long-notes.mjs",
+    "test:cards": "node tests/card-layout.mjs && node tests/card-screen.mjs && node tests/file-posters.mjs && node tests/card-editor.mjs && node tests/card-recovery.mjs && node tests/long-notes.mjs && node tests/structured-files.mjs",
     "test:core": "node --test tests/*.test.mjs",
     "test:mcp": "node tests/mcp-render.mjs && node tests/mcp-access.mjs && node tests/mcp-entities.mjs && node tests/mcp-boards.mjs && node tests/mcp-tags.mjs && node tests/mcp.mjs",
     "test:install:unix": "sh tests/install-unix.sh",

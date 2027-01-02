@@ -1239,5 +1239,9 @@
   "останется не меньше {size}": "restarão pelo menos {size}",
   "Библиотеки": "Bibliotecas",
   "Найти в таблице": "Buscar na tabela",
-  "Первая строка — заголовок": "Usar a primeira linha como cabeçalho"
+  "Первая строка — заголовок": "Usar a primeira linha como cabeçalho",
+  "Исходник": "Original",
+  "Файл слишком большой для разбора. Показан исходный текст.": "O arquivo é grande demais para ser processado. O texto original é exibido.",
+  "Не удалось разобрать файл. Показан исходный текст.": "Não foi possível processar o arquivo. O texto original é exibido.",
+  "Не удалось прочитать текст. Сохраните файл, чтобы открыть его в другом приложении.": "Não foi possível ler o texto. Salve o arquivo para abri-lo em outro aplicativo."
 }

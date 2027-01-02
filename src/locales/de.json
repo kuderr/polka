@@ -1239,5 +1239,9 @@
   "останется не меньше {size}": "mindestens {size} übrig",
   "Библиотеки": "Bibliotheken",
   "Найти в таблице": "Tabelle durchsuchen",
-  "Первая строка — заголовок": "Erste Zeile als Kopfzeile"
+  "Первая строка — заголовок": "Erste Zeile als Kopfzeile",
+  "Исходник": "Quelltext",
+  "Файл слишком большой для разбора. Показан исходный текст.": "Die Datei ist zum Auswerten zu groß. Der Quelltext wird angezeigt.",
+  "Не удалось разобрать файл. Показан исходный текст.": "Die Datei konnte nicht ausgewertet werden. Der Quelltext wird angezeigt.",
+  "Не удалось прочитать текст. Сохраните файл, чтобы открыть его в другом приложении.": "Der Text konnte nicht gelesen werden. Speichere die Datei, um sie in einer anderen App zu öffnen."
 }

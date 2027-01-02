@@ -1239,5 +1239,9 @@
   "останется не меньше {size}": "at least {size} left",
   "Библиотеки": "Libraries",
   "Найти в таблице": "Find in table",
-  "Первая строка — заголовок": "First row as header"
+  "Первая строка — заголовок": "First row as header",
+  "Исходник": "Source",
+  "Файл слишком большой для разбора. Показан исходный текст.": "This file is too large to parse. Showing the source text.",
+  "Не удалось разобрать файл. Показан исходный текст.": "Couldn’t parse the file. Showing the source text.",
+  "Не удалось прочитать текст. Сохраните файл, чтобы открыть его в другом приложении.": "Couldn’t read the text. Save the file to open it in another app."
 }

@@ -12,6 +12,10 @@ The production frontend and standalone server built on macOS arm64. [The browser
 
 [Queue tests](../tests/file-posters.test.mjs) covered the two-job limit, deduplication, cancellation, pausing during reading, failure throttling and cache eviction. The JavaScript suite passed 239 tests. These checks cover browser decoding on this Mac. Codec availability in a native webview depends on the platform.
 
+## Structured text attachments
+
+The production frontend and Rust server built locally. The [reader checks](../tests/structured-files.mjs) passed on isolated data in Chromium, Firefox and WebKit. They covered table search and paging, source switching, JSON navigation, Markdown, full-screen input, invalid and oversized files, absence of automatic external requests and unchanged cards. The [parser tests](../tests/structured-files.test.mjs) cover quoted records, Unicode, limits, duplicate keys and exact numeric tokens. A local layout pass covered 320 and 1,280 CSS pixels in all eight languages and all three engines. A long filename in the narrow reader originally pushed actions below the viewport. The title now takes at most two lines, leaving the view and actions accessible. See [Reading data files](STRUCTURED_FILES.md) for supported formats and limits.
+
 ## Full-screen card
 
 The [card reader](PREVIEW.md#work-on-one-card-in-full-screen) built with the production frontend and Rust server. The [browser checks](../tests/card-screen.mjs) passed on isolated data in Chromium, Firefox and WebKit. They covered full viewport bounds, navigation between cards, the independent details panel, photographs, a PDF, a text file, caret and selection in the editor, italic and undo, saving, the 320-pixel layout, remapping and refusal of the platform request. A separate check in each engine confirmed real document full screen, system exit, an existing full-screen document, an IME, physical keys on a Russian layout and previous bindings of `I` and `Z`. The [adapter tests](../tests/card-fullscreen.test.mjs) simulate delayed desktop transitions and missing resize events. The integrated JavaScript suite passed 235 tests.
