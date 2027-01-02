@@ -38,10 +38,10 @@
   <link rel="icon" type="image/svg+xml" href="mark.svg">
   <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="media/folder.webp" as="image">
-  <link rel="stylesheet" href="style.css?v=5f17a889350c">
+  <link rel="stylesheet" href="style.css?v=315e61312643">
   <noscript><style>.menu,.chooser,.prompts,.copy{display:none}.prompt-text p::before{display:none}.showcase noscript{display:block;text-align:center;padding:1em}.showcase noscript a{text-decoration:underline}</style></noscript>
-  <script src="site.js?v=3d72291f8e2e" defer></script>
-  <script src="tours.js?v=b7c65815a6db" defer></script>
+  <script src="site.js?v=3cdfcb306664" defer></script>
+  <script src="tours.js?v=a0e7673cacca" defer></script>
   <script src="disclosures.js?v=d49196553ca6" defer></script>
 </head>
 <body id="top" data-entry="">
@@ -179,15 +179,28 @@
       <div class="key-guide" id="shortcuts" tabindex="-1">
     <div class="key-heading">
       <h2 id="quick-title">Raccourcis clavier</h2>
-      <a class="key-more" href="features-fr.html#shortcuts">Autres raccourcis <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
+      <a class="key-more" href="features-fr.html#shortcuts">Tous les raccourcis <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
     </div>
-    <dl class="key-summary">
-      <div><dt>Saisie rapide</dt><dd aria-label="Ctrl Shift Space"><kbd class="ctrl">Ctrl</kbd><kbd>Shift</kbd><kbd>Space</kbd></dd></div>
-      <div><dt>Chercher dans la bibliothèque</dt><dd aria-label="Ctrl K"><kbd class="ctrl">Ctrl</kbd><kbd>K</kbd></dd></div>
-      <div><dt>Changer de vue</dt><dd aria-label="Ctrl 1–4"><kbd class="ctrl">Ctrl</kbd><kbd>1–4</kbd></dd></div>
-      <div id="preview-keys"><dt>Référence au premier plan <small>En développement</small></dt><dd aria-label="Alt Shift R"><kbd class="alt">Alt</kbd><kbd>Shift</kbd><kbd>R</kbd></dd></div>
-    </dl>
-    <noscript><p>macOS · Ctrl → ⌘ · Alt → ⌥</p></noscript>
+    <div class="key-summary">
+      <section aria-labelledby="window-keys">
+        <h3 id="window-keys">Depuis toute fenêtre</h3>
+        <dl>
+          <div><dt><a class="key-demo" href="features-fr.html#quick" title="Une note depuis n’importe quelle application">Saisie rapide<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg></a></dt><dd aria-label="Ctrl Shift Space"><kbd class="ctrl">Ctrl</kbd><kbd class="shift">Shift</kbd><kbd>Space</kbd></dd></div>
+          <div><dt><a class="key-demo" href="features-fr.html#reference" title="Garder le tableau sous les yeux">Référence au premier plan<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg></a></dt><dd aria-label="Alt Shift R"><kbd class="alt">Alt</kbd><kbd class="shift">Shift</kbd><kbd>R</kbd></dd></div>
+        </dl>
+      </section>
+      <section aria-labelledby="web-keys" aria-describedby="extension-keys">
+        <div class="key-source">
+          <h3 id="web-keys">Depuis le navigateur</h3>
+          <span id="extension-keys"><a class="key-demo" href="features-fr.html#browser" title="Une page et une capture du navigateur">Extension Chrome et Edge<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.3c0-1.1 1-1.7 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L9 19.8a1.3 1.3 0 0 1-2-1.1Z"/></svg></a></span>
+        </div>
+        <dl><div id="keys-page"><dt>Enregistrer la page ou les onglets sélectionnés</dt><dd aria-label="Alt Shift H"><kbd class="alt">Alt</kbd><kbd class="shift">Shift</kbd><kbd>H</kbd></dd></div>
+<div id="keys-tags"><dt>Enregistrer les onglets avec des étiquettes</dt><dd aria-label="Alt Shift J"><kbd class="alt">Alt</kbd><kbd class="shift">Shift</kbd><kbd>J</kbd></dd></div>
+<div id="keys-screenshot"><dt>Enregistrer la page avec une capture</dt><dd aria-label="Alt Shift K"><kbd class="alt">Alt</kbd><kbd class="shift">Shift</kbd><kbd>K</kbd></dd></div>
+<div id="keys-video"><dt>Enregistrer la vidéo à cet instant</dt><dd aria-label="Alt Shift L"><kbd class="alt">Alt</kbd><kbd class="shift">Shift</kbd><kbd>L</kbd></dd></div></dl>
+      </section>
+    </div>
+    <noscript><p>macOS · Ctrl → ⌘ · Alt → ⌥ · Shift → ⇧</p></noscript>
   </div>
     </section>
     <section class="storage wrap" id="storage" aria-labelledby="storage-title">
@@ -262,7 +275,7 @@
           <div class="prompt-text" aria-live="polite">
             <p id="prompt-today">Trouve la première étape à faire dans ma liste du jour sur Polka. Que puis-je faire en 15 minutes ?</p>
             <p id="prompt-sources" hidden>Trouve dans Polka trois sources sur l’éclairage dans Unreal Engine. Donne un lien pour chacune et explique brièvement son intérêt.</p>
-            <p id="prompt-study" hidden>Prépare un plan sur trois soirées à partir de mes ressources Polka sur Lumen. Ajoute un exercice par séance. Montre-moi d’abord le brouillon.</p>
+            <p id="prompt-study" hidden>Prépare un plan sur trois soirées à partir de mes ressources Polka sur Lumen. Ajoute un exercice par séance. Montre-moi le plan avant de l’enregistrer.</p>
             <p id="prompt-board" hidden>Compare les images de mon projet d’éclairage dans Polka. Suggère des liens sur un tableau. Laisse la bibliothèque intacte.</p>
           </div>
           <button type="button" class="copy" data-copied="Copié" data-selected="Sélectionné · Ctrl/Cmd+C"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8h12v13H8zM15 5V3H4v12h1"/></svg><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 5 5L20 6"/></svg><span aria-live="polite">Copier le prompt</span></button>
@@ -302,7 +315,7 @@
   </section>
     <section id="downloads" class="downloads wrap" aria-labelledby="download-title">
       <div class="intro">
-        <h2 id="download-title">Télécharger Polka&nbsp;<small>v1.6.0</small></h2>
+        <h2 id="download-title">Télécharger Polka</h2>
         <div class="sub-links"><a class="text-link" href="https://github.com/kuderr/polka/releases">Versions <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a> <a class="text-link" href="https://github.com/kuderr/polka/blob/main/CHANGELOG.md">Nouveautés <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a> <a class="text-link" href="https://github.com/kuderr/polka/releases/latest/download/SHA256SUMS.txt">SHA-256 <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a></div>
       </div>
       <div class="systems">

@@ -3,13 +3,9 @@ export default {
   lead: 'Schau dir an, wie aus Lektionen, Screenshots und Notizen zur Beleuchtung in Unreal Engine ein Lernplan entsteht.',
   subjects: {
     capture: [
-      'Links ohne Duplikate',
+      'Die Bibliothek füllen',
       'Einer der vier Links ist doppelt. Die drei neuen Karten zeigen Titelbilder aus dem Polka-Beispielprojekt.',
-      [
-        'Klicke auf „Hinzufügen“ und füge die Links ein. Trenne sie durch Zeilenumbrüche oder Leerzeichen.',
-        'Solange Polka läuft, öffnest du die Schnelleingabe mit Ctrl+Shift+Space aus jeder App.',
-        'Mit der Erweiterung für Chrome oder Edge speicherst du auf YouTube mit Alt+Shift+L einen Link zur aktuellen Stelle im Video.',
-      ],
+      ['Klicke auf „Hinzufügen“ und füge die Links ein. Trenne sie durch Zeilenumbrüche oder Leerzeichen.'],
     ],
     shelf: [
       'Karten und Notizen im Regal',
@@ -45,6 +41,7 @@ export default {
         'Wähle Karten im Regal aus und klicke auf „Aufs Board“.',
         'Drücke N für eine neue Haftnotiz. Ziehe eine Linie von einem Punkt am Rand der Notiz zu einem anderen Block.',
         'Polka speichert das Board automatisch. Über „Als PNG speichern“ kannst du ein Bild davon teilen.',
+        'Halte die Leertaste gedrückt und ziehe die Arbeitsfläche, um sie zu verschieben.',
       ],
     ],
     focus: [
@@ -84,64 +81,69 @@ export default {
       ],
     ],
   },
-  preview: {
-    title: 'In Entwicklung',
-    notice:
-      'Diese Funktionen sind im Test-Build verfügbar. In Polka {version} sind sie noch nicht enthalten.',
-    settings: 'Einstellungen → Tastenkürzel → In jeder App → Referenzfenster',
-    explore: 'Neue Funktionen ansehen',
-    shortcuts: {
-      reference: [
-        'Referenzfenster im Vordergrund',
-        'Solange Polka läuft, blendet das Kürzel das Fenster ein oder aus. Darin wählst du mit Ctrl+K ein anderes Board oder Material. Ist das Kürzel belegt, öffne das Fenster im Polka-Menü und lege in den Einstellungen ein anderes fest.',
+  screens: {
+    settings: 'Tastenkürzel einrichten',
+    picker: 'Board oder Material auswählen',
+  },
+  examples: {
+    quick: [
+      'Eine Notiz aus jeder App',
+      'Schnelleingabe über einem Text zum Licht im Wald',
+      [
+        'Solange Polka läuft, öffnest du die Schnelleingabe mit Ctrl+Shift+Space aus jeder App.',
+        'Schreibe deine Idee auf und drücke Ctrl+Enter. Polka speichert die Notiz im Eingang und du kannst direkt weiterschreiben.',
       ],
-      tabs: [
-        'Neuer Tab in der Desktop-App',
-        'Wähle einen Ordner oder ein Board. Ctrl+W schließt den Tab, Ctrl+Shift+T öffnet ihn wieder. Im Browser verwendest du die Tab-Schaltflächen in Polka.',
+    ],
+    browser: [
+      'Seite und Screenshot aus dem Browser',
+      'Lektion über Licht im Nebel in einem Browser mit der Polka-Erweiterung',
+      [
+        'Mit der Polka-Erweiterung für Chrome oder Edge speicherst du die Seite mit Alt+Shift+H.',
+        'Du hast auf derselben Seite ein passendes Bild gefunden? Alt+Shift+K ergänzt die vorhandene Karte um einen Screenshot.',
+        'Mit der Erweiterung für Chrome oder Edge speicherst du auf YouTube mit Alt+Shift+L einen Link zur aktuellen Stelle im Video.',
       ],
-      images: [
-        'Schnellansicht für Bilder',
-        'Setze den Fokus auf ein Bild im Regal oder auf dem Board und drücke Q. Blättere mit den Pfeiltasten. Enter öffnet die Karte, Esc führt zurück. Im Regal wählst du Bilder mit der Leertaste aus. Halte die Leertaste beim Ziehen gedrückt, um das Board zu verschieben.',
+    ],
+    reference: [
+      'Das Board im Blick behalten',
+      'Board mit drei Bildern und einer Notiz über der Polka-Website im Browser',
+      [
+        'Mit Alt+Shift+R blendest du das Referenzfenster ein und aus. Wähle ein Board oder eine Karte und passe die Deckkraft an. Das Fenster bleibt über anderen Apps.',
+        'Ist die Tastenkombination belegt, öffne das Fenster im Polka-Menü und wähle in den Einstellungen eine andere. Im Fenster wechselst du mit Ctrl+K das Board oder die Karte.',
       ],
-    },
-    screens: {
-      picker: 'Board oder Material auswählen',
-      preview: 'Bilder durchsehen und auswählen',
-    },
-    examples: {
-      reference: [
-        'Das Board im Blick behalten',
-        'Referenzfenster mit drei Bildern, einer Notiz zum Licht und einem Regler für die Deckkraft',
-        [
-          'Öffne das Referenzfenster im Polka-Menü oder über das Symbol in der Taskleiste. Wähle ein Board oder eine Karte aus der Bibliothek und passe die Deckkraft an. Das Fenster bleibt im Vordergrund.',
-          'Öffne einen Ordner und ein Board in benachbarten Tabs. Wenn du zum Ordner zurückkehrst, bleiben Suche und Auswahl erhalten.',
-        ],
+    ],
+    selection: [
+      'Von der Suche aufs Board',
+      'Zwei Tabs und drei ausgewählte Karten für das Board',
+      [
+        'Suche in einem Ordner, auch in dessen Unterordnern oder in der ganzen Bibliothek. Speichere eine Sammlung nach Ordner, Tags, Typ und Datum. Neue Treffer kommen automatisch hinzu.',
+        'Öffne einen Ordner und ein Board in benachbarten Tabs. Wenn du zum Ordner zurückkehrst, bleiben Suche und Auswahl erhalten.',
+        'Markiere im Regal die Karten mit der Leertaste und wähle „Aufs Board“. Polka überspringt Karten, die schon dort sind.',
       ],
-      selection: [
-        'Von der Suche aufs Board',
-        'Zwei Tabs und drei ausgewählte Karten für das Board',
-        [
-          'Suche in einem Ordner, auch in dessen Unterordnern oder in der ganzen Bibliothek. Speichere eine Sammlung nach Ordner, Tags, Typ und Datum. Neue Treffer kommen automatisch hinzu.',
-          'Vergleiche Bilder mit Q. Markiere im Regal die passenden Bilder und wähle „Aufs Board“. Polka überspringt Karten, die schon dort sind.',
-          'Im Kartenmenü ist „Heute“ direkt erreichbar. Die Befehle zum Kopieren, Exportieren und Teilen einer Datei stehen zusammen.',
-        ],
+    ],
+    preview: [
+      'Durch Karten blättern',
+      'Karte mit Foto und Vorschaubildern',
+      [
+        'Öffne eine Karte per Klick oder mit Enter. Blättere mit den Pfeiltasten oder wähle unten ein Vorschaubild. Ein Klick vergrößert das Foto. Z schaltet auf Vollbild um. Mit Esc verlässt du das Vollbild, mit einem zweiten Druck schließt du die Karte.',
+        'Mit I blendest du den Infobereich in beiden Ansichten ein oder aus. Die Notiz bleibt unter dem Foto. Polka merkt sich deine Wahl auf diesem Gerät.',
+        'Im Kartenmenü ist „Heute“ direkt erreichbar. Die Befehle zum Kopieren, Exportieren und Teilen einer Datei stehen zusammen.',
       ],
-      passage: [
-        'Zur passenden Stelle springen',
-        'Treffer für Lumen in einer Notiz zur Bildtiefe',
-        [
-          'Öffne eine Notiz aus den Suchergebnissen. In der Trefferleiste springt Enter zum nächsten Treffer und Shift+Enter zum vorherigen. Esc führt zurück zu den Ergebnissen.',
-          'Ab macOS 13 kannst du die lokale Texterkennung für englischen und russischen Text in PNG- und JPEG-Bildschirmfotos aktivieren.',
-        ],
+    ],
+    passage: [
+      'Zur passenden Stelle springen',
+      'Treffer für Lumen in einer Notiz zur Bildtiefe',
+      [
+        'Öffne eine Notiz aus den Suchergebnissen. In der Trefferleiste springt Enter zum nächsten Treffer und Shift+Enter zum vorherigen. Esc führt zurück zu den Ergebnissen.',
+        'Ab macOS 13 kannst du die lokale Texterkennung für englischen und russischen Text in PNG- und JPEG-Bildschirmfotos aktivieren.',
       ],
-      reader: [
-        'Weiterlesen',
-        'PDF mit Seitenminiaturen links und hervorgehobener aktueller Seite',
-        [
-          'Scrolle durch das PDF oder springe über die Miniaturen links direkt zu einer Seite. Blende die Seitenleiste zum Lesen aus.',
-          'Polka merkt sich Leseposition und Zoom. Audio und Video bleiben an der gespeicherten Stelle pausiert, bis du die Wiedergabe startest.',
-        ],
+    ],
+    reader: [
+      'Weiterlesen',
+      'PDF mit Seitenminiaturen links und hervorgehobener aktueller Seite',
+      [
+        'Scrolle durch das PDF oder springe über die Miniaturen links direkt zu einer Seite. Blende die Seitenleiste zum Lesen aus.',
+        'Polka merkt sich Leseposition und Zoom. Audio und Video bleiben an der gespeicherten Stelle pausiert, bis du die Wiedergabe startest.',
       ],
-    },
+    ],
   },
 }

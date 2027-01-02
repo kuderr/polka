@@ -1,10 +1,12 @@
 # Polka verification
 
-## Website shortcut guide in development
+## Website for the next release
 
-Local Chromium, Firefox and WebKit runs of `npm run test:site` passed for all eight languages at 19 widths. The home page shows three released shortcuts and a reference window marked **In development**. The checks cover two rows on desktop, four on phones and the link to the localized guide. The Features page checks cover seven app commands, four extension commands and three development shortcuts. The runs also checked Mac and PC key labels, image zoom, focus return, keyboard navigation, the older extension bookmark and the static fallback. The Chromium screenshot pass also ran with `node tests/site.mjs --preview`.
+Local Chromium, Firefox and WebKit runs of `npm run test:site` passed for all eight languages at 19 widths. The home page groups two system-wide shortcuts and four Chrome and Edge extension commands. The Features page shows 17 action and key pairs, including separate rows for opening, closing and reopening a tab. The runs checked Mac and PC labels, shortcuts for details and full-screen cards, copy and metadata, image zoom, focus return, keyboard navigation, the older extension bookmark and the static fallback. Additional checks covered shortcut visibility at 568 × 320 and 667 × 320. Chromium also opened all 27 entry and localized pages at 320 pixels wide without JavaScript and ran `node tests/site.mjs --preview`.
 
-The 56 new WebP images show generated examples in the combined development client. Desktop screens use a simulated native bridge. Release links, measurements and the original recordings keep their published versions. This check covers the local static site.
+Each language has 16 silent demonstrations. Seven use the updated workflows for global capture, the extension, a reference over a browser, selections across tabs, the card, passage search and PDF reading. The 56 new videos are available as both H.264 and VP9. The cards use generated materials. The foreground capture and reference windows use the real UI over a staged editor or browser frame. The extension recording sends the two commands in an isolated Chromium profile and verifies that the screenshot updates the same saved page.
+
+The browser checks verify the local website and its image links. They do not verify native keyboard behavior or the contents of a downloadable package. The screenshots use generated materials, with a simulated native bridge for desktop controls. Keep the download links, measurements and original recordings tied to their actual versions. Publish with a build that supports the [documented workflows](PUBLISHING.md#website-and-illustrations).
 
 ## Polka 1.6.0
 

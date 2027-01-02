@@ -289,7 +289,7 @@ function page(lang, entry = false, kind = '', content = null) {
     ${sections.speed}
     <section id="downloads" class="downloads wrap" aria-labelledby="download-title">
       <div class="intro">
-        <h2 id="download-title">${downloads.title}&nbsp;<small>v${version}</small></h2>
+        <h2 id="download-title">${downloads.title}</h2>
         <div class="sub-links">${link(releases, downloads.releases)} ${link(changelog, footer.changes)} ${link(download + 'SHA256SUMS.txt', 'SHA-256')}</div>
       </div>
       <div class="systems">
@@ -329,12 +329,11 @@ for (const file of ['index', ...locales]) {
   const entry = file === 'index'
   const lang = entry ? 'en' : file
   verify(copy[lang], copy.ru, lang)
-  for (const key of ['available', 'demos'])
-    assert.equal(
-      copy[lang].downloads[key].split('{version}').length,
-      2,
-      lang + ' · ' + key + ' version token'
-    )
+  assert.equal(
+    copy[lang].downloads.available.split('{version}').length,
+    2,
+    lang + ' · download version token'
+  )
   verify(guide[lang], guide.ru, lang + '.guide')
   assert.equal(copy[lang].hero.os.split('{os}').length, 2, lang + ' · missing platform token')
   for (const kind of ['', 'features', 'server']) {
@@ -351,8 +350,6 @@ for (const file of ['index', ...locales]) {
       const get = async (code) => (await import(`./${directory}/${code.toLowerCase()}.mjs`)).default
       content = await get(lang)
       verify(content, await get('ru'), lang + '.' + kind)
-      if (kind === 'features')
-        assert.equal(content.preview.notice.split('{version}').length, 2, lang + ' · preview version token')
     }
     const output = page(lang, entry, kind, content)
       .replace(/((?:src|href)=")([\w-]+\.(?:js|css|json))"/g, (_, attr, name) => {

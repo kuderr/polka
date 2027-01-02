@@ -961,7 +961,6 @@ kbd {
 .intro {
   padding-top: 17px;
 }
-.downloads h2 small,
 .article-intro > .release-label {
   font-size: 13px;
   font-weight: 540;
@@ -2365,8 +2364,7 @@ kbd {
   font-weight: 490;
   margin: 0;
 }
-.key-guide dd,
-.key-chord {
+.key-guide dd {
   margin: 0;
   display: flex;
   gap: 4px;
@@ -2381,16 +2379,12 @@ kbd {
   box-shadow: inset 0 -2px 0 #e4e7e2;
 }
 @media (max-width: 920px) {
-  .key-summary {
-    grid-template-columns: minmax(0, 1fr);
-  }
   .key-guide dl > div {
     padding: 9px 0;
   }
 }
 @media (max-width: 380px) {
-  .key-guide dl > div,
-  .key-guide .explain summary {
+  .key-guide dl > div {
     gap: 7px;
   }
   .key-guide kbd {
@@ -2697,53 +2691,92 @@ kbd {
 .key-more {
   font-size: clamp(13px, 3.9vw, 15px);
 }
-.key-summary dt {
+.key-summary > section,
+.key-summary dl {
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-row: span 4;
+}
+.key-summary > section {
+  grid-row: span 5;
+}
+.key-summary h3,
+.key-source {
+  margin-bottom: 8px;
+  align-self: end;
+}
+.key-source {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   flex-wrap: wrap;
-  gap: 4px 9px;
+  gap: 1px 12px;
+}
+.key-source h3 {
+  margin: 0;
+  align-self: baseline;
+}
+.key-source span {
+  color: var(--mid);
+  font-size: 13px;
+  line-height: 1.4;
+  letter-spacing: -0.015em;
+}
+.key-summary dt {
   text-wrap: balance;
 }
-.key-summary small {
+.key-demo {
+  color: inherit;
+  text-decoration: none;
+}
+.key-demo svg {
+  display: inline-block;
+  vertical-align: -2px;
+  margin-left: 5px;
   color: var(--green);
-  background: #e4ede3;
-  font-size: 12px;
-  letter-spacing: -0.01em;
-  border-radius: 6px;
-  padding: 2px 6px;
 }
-.key-guide .explain summary {
-  font-size: 14px;
-  padding: 10px 0;
-  min-height: 46px;
-  line-height: 1.4;
-  gap: clamp(6px, 1.1vw, 14px);
+.key-demo:hover,
+.key-demo:focus-visible {
+  color: var(--green);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
-.key-chord {
-  margin-left: auto;
+@media (max-width: 860px) {
+  .key-summary {
+    column-gap: 24px;
+  }
+  .key-summary dl > div {
+    gap: 8px;
+    padding: 7px 0;
+  }
+  .key-summary kbd {
+    min-width: 24px;
+    padding-inline: 5px;
+  }
 }
-.key-guide .explain > div {
-  padding: 0 0 15px;
+@media (max-width: 639px) {
+  .key-summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .key-summary > section + section {
+    margin-top: 15px;
+  }
 }
-.key-guide .explain p {
-  font-size: 14px;
-  max-width: 56ch;
+@media (max-height: 420px) {
+  .key-summary dl > div {
+    padding-block: 4px;
+  }
+  .key-summary dt {
+    font-size: 13px;
+  }
+  .key-heading {
+    margin-bottom: 5px;
+  }
 }
-.key-guide .text-link {
-  font-size: 14px;
-  line-height: 1.5;
-  margin-top: 12px;
-  width: fit-content;
+.key-columns section + section {
+  margin-top: 21px;
 }
-#preview-keys,
 #shortcuts {
   scroll-margin-top: 24px;
-}
-.key-columns #preview-keys > .text-link {
-  border-top: 1px solid var(--rule);
-  padding-top: 15px;
-  margin-top: 0;
-  width: 100%;
 }
 .server-help {
   display: inline-flex;

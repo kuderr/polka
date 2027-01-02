@@ -144,11 +144,11 @@ jobs:
             check_file "${path#site/}"
           done
 
-          # Verify both encodings of all nine demos in each of the eight languages.
+          # Verify both encodings of all sixteen demos in each of the eight languages.
           mp4=(site/tours/*.mp4)
           webm=(site/tours/*.webm)
-          if (( ${#mp4[@]} != 72 || ${#webm[@]} != 72 )); then
-            echo "::error::Expected 72 MP4 and 72 WebM tours, found ${#mp4[@]} and ${#webm[@]}"
+          if (( ${#mp4[@]} != 128 || ${#webm[@]} != 128 )); then
+            echo "::error::Expected 128 MP4 and 128 WebM tours, found ${#mp4[@]} and ${#webm[@]}"
             exit 1
           fi
           videos=("${mp4[@]}" "${webm[@]}")

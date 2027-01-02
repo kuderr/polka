@@ -134,7 +134,8 @@ function suggestBuild() {
   if (desktop && /^Mac/i.test(os)) {
     for (const key of all('.ctrl')) key.textContent = '⌘'
     for (const key of all('.alt')) key.textContent = '⌥'
-    for (const group of all('.shortcut, .key-guide dd, .key-chord'))
+    for (const key of all('kbd.shift')) key.textContent = '⇧'
+    for (const group of all('.shortcut, .key-guide dd'))
       group.setAttribute('aria-label', [...group.children].map((key) => key.textContent).join(' '))
   }
 }

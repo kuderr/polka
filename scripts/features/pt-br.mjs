@@ -3,13 +3,9 @@ export default {
   lead: 'Este projeto sobre iluminação no Unreal Engine reúne aulas, capturas de tela e notas. Veja como organizar esses materiais e montar um plano de estudo.',
   subjects: {
     capture: [
-      'Links sem repetição',
+      'Como adicionar à biblioteca',
       'Um dos quatro links se repete. Os três cartões novos usam capas do projeto de exemplo do Polka.',
-      [
-        'Clique em “Adicionar” e cole os links, um por linha ou separados por espaços.',
-        'Com o Polka em execução, pressione Ctrl+Shift+Space em qualquer aplicativo para abrir a “Captura rápida”.',
-        'Com a extensão do Chrome ou do Edge, pressione Alt+Shift+L no YouTube para salvar um link para o segundo atual do vídeo.',
-      ],
+      ['Clique em “Adicionar” e cole os links, um por linha ou separados por espaços.'],
     ],
     shelf: [
       'Cartões e notas na estante',
@@ -45,6 +41,7 @@ export default {
         'Selecione os cartões na estante e clique em “Para o quadro”.',
         'Pressione N para criar uma nota adesiva e arraste o ponteiro de um ponto na borda da nota até outro bloco.',
         'O Polka salva o quadro automaticamente. Escolha “Salvar como PNG” para compartilhar uma imagem do quadro.',
+        'Para mover a tela, segure a barra de espaço e arraste.',
       ],
     ],
     focus: [
@@ -84,63 +81,69 @@ export default {
       ],
     ],
   },
-  preview: {
-    title: 'Em desenvolvimento',
-    notice: 'Esses recursos estão na versão de teste. Ainda não fazem parte do Polka {version}.',
-    settings: 'Configurações → Atalhos de teclado → Em qualquer aplicativo → Janela de referência',
-    explore: 'Conheça os novos recursos',
-    shortcuts: {
-      reference: [
-        'Referência em primeiro plano',
-        'Com o Polka aberto, use o atalho para mostrar ou ocultar a janela. Nela, pressione Ctrl+K para trocar de quadro ou material. Se o atalho estiver ocupado, abra a janela pelo menu do Polka e escolha outro atalho em Configurações.',
+  screens: {
+    settings: 'Configurações de atalhos',
+    picker: 'Escolher um quadro ou material',
+  },
+  examples: {
+    quick: [
+      'Uma nota em qualquer aplicativo',
+      'Captura rápida sobre um texto a respeito da luz na floresta',
+      [
+        'Com o Polka em execução, pressione Ctrl+Shift+Space em qualquer aplicativo para abrir a “Captura rápida”.',
+        'Escreva uma ideia e pressione Ctrl+Enter. O Polka salva a nota na caixa de entrada e você volta ao texto.',
       ],
-      tabs: [
-        'Nova aba no aplicativo para computador',
-        'Escolha uma pasta ou um quadro. Ctrl+W fecha a aba e Ctrl+Shift+T a reabre. No navegador, use os botões das abas do Polka.',
+    ],
+    browser: [
+      'Uma página e uma captura do navegador',
+      'Aula sobre a luz na neblina aberta em um navegador com a extensão do Polka',
+      [
+        'Com a extensão do Polka no Chrome ou Edge, pressione Alt+Shift+H para salvar a página.',
+        'Achou uma cena interessante na mesma página? Alt+Shift+K adiciona uma captura ao cartão existente.',
+        'Com a extensão do Chrome ou do Edge, pressione Alt+Shift+L no YouTube para salvar um link para o segundo atual do vídeo.',
       ],
-      images: [
-        'Visualização rápida de imagens',
-        'Na estante ou no quadro, foque uma imagem e pressione Q. Use as setas para navegar, Enter para abrir o cartão e Esc para voltar. Na estante, a barra de espaço seleciona imagens. No quadro, mantenha a barra de espaço pressionada e arraste a tela.',
+    ],
+    reference: [
+      'O quadro sempre à vista',
+      'Quadro com três imagens e uma nota sobre o site do Polka no navegador',
+      [
+        'Pressione Alt+Shift+R para mostrar ou ocultar a janela de referência. Escolha um quadro ou cartão e ajuste a opacidade. A janela fica sobre os outros aplicativos.',
+        'Se o atalho estiver em uso, abra a janela pelo menu do Polka e escolha outro em Configurações. Dentro da janela, Ctrl+K permite trocar de quadro ou cartão.',
       ],
-    },
-    screens: {
-      picker: 'Escolher um quadro ou material',
-      preview: 'Visualizar e selecionar imagens',
-    },
-    examples: {
-      reference: [
-        'O quadro sempre à vista',
-        'Janela de referência com três imagens, uma nota sobre iluminação e o controle de opacidade',
-        [
-          'Abra “Janela de referência” pelo menu do Polka ou pela bandeja do sistema. Escolha um quadro ou cartão da biblioteca e ajuste a opacidade. A janela fica sobre os outros aplicativos.',
-          'Abra uma pasta e um quadro em abas vizinhas. Ao voltar à pasta, sua pesquisa e a seleção continuam lá.',
-        ],
+    ],
+    selection: [
+      'Da busca para o quadro',
+      'Duas abas e três cartões selecionados para adicionar ao quadro',
+      [
+        'Pesquise em uma pasta, inclua as subpastas ou pesquise na biblioteca inteira. Salve uma coleção por pasta, etiquetas, tipo e data. Novos resultados aparecem automaticamente.',
+        'Abra uma pasta e um quadro em abas vizinhas. Ao voltar à pasta, sua pesquisa e a seleção continuam lá.',
+        'Na estante, use a barra de espaço para marcar os cartões e escolha “Para o quadro”. O Polka ignora os que já estão lá.',
       ],
-      selection: [
-        'Da busca para o quadro',
-        'Duas abas e três cartões selecionados para adicionar ao quadro',
-        [
-          'Pesquise em uma pasta, inclua as subpastas ou pesquise na biblioteca inteira. Salve uma coleção por pasta, etiquetas, tipo e data. Novos resultados aparecem automaticamente.',
-          'Pressione Q para comparar imagens. Selecione as que quiser na estante e escolha “Para o quadro”. O Polka ignora os cartões que já estão lá.',
-          'No menu do cartão, “Para hoje” fica à mão. As opções para copiar, exportar e compartilhar um arquivo ficam juntas.',
-        ],
+    ],
+    preview: [
+      'Navegar pelos cartões',
+      'Cartão com foto e miniaturas',
+      [
+        'Clique no cartão ou pressione Enter para abri-lo. Navegue com as setas ou pelas miniaturas abaixo. Clique na foto para ampliar. Pressione Z para ver o cartão em tela cheia, Esc para sair desse modo e Esc de novo para fechar o cartão.',
+        'Nos dois modos, pressione I para ocultar ou exibir o painel de informações. A nota continua abaixo da foto. O Polka lembra sua escolha neste dispositivo.',
+        'No menu do cartão, “Para hoje” fica à mão. As opções para copiar, exportar e compartilhar um arquivo ficam juntas.',
       ],
-      passage: [
-        'Ir direto ao trecho',
-        'Ocorrências de Lumen em uma nota sobre profundidade de cena',
-        [
-          'Abra uma nota nos resultados da busca. Na barra de ocorrências, Enter avança e Shift+Enter volta à anterior. Esc retorna aos resultados.',
-          'No macOS 13 ou posterior, ative o reconhecimento local de texto para buscar palavras em inglês e russo nas capturas de tela em PNG e JPEG.',
-        ],
+    ],
+    passage: [
+      'Ir direto ao trecho',
+      'Ocorrências de Lumen em uma nota sobre profundidade de cena',
+      [
+        'Abra uma nota nos resultados da busca. Na barra de ocorrências, Enter avança e Shift+Enter volta à anterior. Esc retorna aos resultados.',
+        'No macOS 13 ou posterior, ative o reconhecimento local de texto para buscar palavras em inglês e russo nas capturas de tela em PNG e JPEG.',
       ],
-      reader: [
-        'Retomar a leitura',
-        'PDF com miniaturas à esquerda e a página atual em destaque',
-        [
-          'Role o PDF continuamente ou escolha uma página nas miniaturas à esquerda. Oculte o painel para ganhar espaço.',
-          'O Polka guarda a posição de leitura e o zoom. Áudios e vídeos ficam pausados no ponto salvo até você iniciar a reprodução.',
-        ],
+    ],
+    reader: [
+      'Retomar a leitura',
+      'PDF com miniaturas à esquerda e a página atual em destaque',
+      [
+        'Role o PDF continuamente ou escolha uma página nas miniaturas à esquerda. Oculte o painel para ganhar espaço.',
+        'O Polka guarda a posição de leitura e o zoom. Áudios e vídeos ficam pausados no ponto salvo até você iniciar a reprodução.',
       ],
-    },
+    ],
   },
 }
