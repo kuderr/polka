@@ -9,6 +9,18 @@ export type Position = Page | Playback
 export type Bookmark = { id: number; attachment: string; position: Position }
 export const readingChanged = 'polka-reading'
 const temporary = new Map<string, Bookmark[]>()
+// Clearing must invalidate readers that have not yet written a first bookmark.
+// Keep a local counter too, for windows where storage is unavailable or full.
+const localClears = new Map<string, number>()
+
+function revision(key: string) {
+  const local = localClears.get(key) ?? 0
+  try {
+    return local + ':' + (localStorage.getItem(key + '.clear') ?? '')
+  } catch {
+    return String(local)
+  }
+}
 
 export function readingKey(lib: Library) {
   const generation = lib.generation ?? lib.identity
@@ -89,7 +101,16 @@ function store(key: string, entries: Bookmark[]) {
 }
 
 export function clearBookmarks(key: string) {
-  return store(key, [])
+  if (!key) return true
+  localClears.set(key, (localClears.get(key) ?? 0) + 1)
+  if (!store(key, [])) return false
+  try {
+    // The marker contains no file IDs, content or timestamps.
+    localStorage.setItem(key + '.clear', crypto.getRandomValues(new Uint32Array(2)).join('-'))
+    return true
+  } catch {
+    return false
+  }
 }
 
 function matches(entry: Bookmark, item: Item) {
@@ -123,12 +144,14 @@ export function pruneBookmarks(key: string, items: Item[]) {
 
 export function beginReading(key: string, item: Item) {
   const { id, attachment } = item
+  const opened = key && revision(key)
   let last = bookmarks(key).find((entry) => entry.id === id)
   const initial = last && matches(last, item) ? last.position : undefined
   const save = (next: Position) => {
     const position = valid(next)
     if (!key || !position || !hash(attachment) || !Number.isSafeInteger(id) || id <= 0) return
     const updated = { id, attachment, position }
+    if (opened !== revision(key)) return
     if (!matches(updated, item) || JSON.stringify(updated) === JSON.stringify(last)) return
     const entries = bookmarks(key)
     // Another window cleared history, replaced the file or moved on. A late
