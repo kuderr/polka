@@ -24,6 +24,8 @@ Use the connected tool schemas to verify that the requested scope, ordering and 
 
 ## Search and explain
 
+For recent additions use `search_materials` with `added_days` (1–366 calendar days including today) and the user's IANA `time_zone` when known. The default is UTC. Match `created_ms` and keep any supplied `as_of_ms` fixed across pages. Smart collection names and rules are private to the device. Use the conditions the user provides, and stop if a referenced tag or folder is missing.
+
 1. Search with short queries. Use `list_tags` for tag IDs. Filter with `tag_ids` and `tag_mode` of `any` or `all`, or use `untagged` without IDs. Follow `next_offset` as `offset` with the same filters.
 2. Read relevant cards with `read_material` or `batch_read_materials`. Follow body offsets for long notes. Distinguish the saved text from what you verified in an external source. Give short titles, IDs, paths and source links where available. Keep unrelated entries and private data out of the reply.
 3. For a copied reference such as `Polka · library_id=0123456789abcdef0123456789abcdef · material_id=42 · board_id=7 · node_id=gate`, verify the library first. Pass the actual values to `read_material` as `library_id`, `id`, `board_id` and `node_id`. If only a material is supplied and `context.ambiguous` is true, use `context.boards` to resolve the requested path. Ask which occurrence to inspect if it remains unclear. Never substitute a same-title card or a different library.

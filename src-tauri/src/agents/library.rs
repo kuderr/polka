@@ -1,12 +1,12 @@
 use super::{
     boards, entities, layout,
-    reads::{self, page, BatchRead, BoardRead, MaterialRead, Search, StudyRead, TagMode},
+    reads::{self, page, BatchRead, BoardRead, MaterialRead, Search, StudyRead},
     receipts::Receipt,
     render, Access, Action, Board, Denied,
 };
 use crate::{
     board,
-    store::{clean, entity_version, list, Request, Shared},
+    store::{clean, entity_version, list, material_filter::MaterialFilter, Request, Shared},
 };
 use anyhow::{bail, ensure, Context, Result};
 use rusqlite::{Connection, OptionalExtension, Row, Transaction};
@@ -84,55 +84,21 @@ fn search(db: &Connection, p: Search) -> Result<Value> {
     let filter = normalized(p.query.trim());
     let words: Vec<_> = filter.split_whitespace().collect();
     ensure!(words.len() <= 32, "Не более 32 слов в запросе");
-    let kind = p.kind.unwrap_or_default();
-    ensure!(
-        matches!(kind.as_str(), "" | "link" | "note" | "image" | "file"),
-        "Неизвестный тип"
-    );
-    if let Some(id) = p.folder {
-        crate::store::folder_exists(db, id)?;
+    let mut query = MaterialFilter {
+        folder: p.folder,
+        include_subfolders: None,
+        kind: p.kind,
+        tag_ids: p.tag_ids,
+        tag_mode: p.tag_mode,
+        added_days: p.added_days,
+        time_zone: p.time_zone,
+        as_of_ms: p.as_of_ms,
     }
-    ensure!(p.tag_ids.len() <= 128, "За раз до 128 тегов");
-    let required = match p.tag_mode {
-        TagMode::Any => usize::from(!p.tag_ids.is_empty()),
-        TagMode::All => {
-            ensure!(!p.tag_ids.is_empty(), "Укажите теги для поиска");
-            p.tag_ids.len()
-        }
-        TagMode::Untagged => {
-            ensure!(
-                p.tag_ids.is_empty(),
-                "Не указывайте теги при поиске без тегов"
-            );
-            0
-        }
-    };
-    let ids = serde_json::to_string(&p.tag_ids)?;
-    if required > 0 {
-        let live: i64 = db.query_row(
-            "SELECT count(*) FROM tags WHERE trashed=0 AND id IN (SELECT value FROM json_each(?))",
-            [&ids],
-            |r| r.get(0),
-        )?;
-        ensure!(live == p.tag_ids.len() as i64, "Повтор или недоступный тег");
-    }
-    let mut statement = db.prepare_cached(
-      "WITH RECURSIVE tree(id) AS (SELECT ?1 UNION SELECT f.id FROM folders f JOIN tree t ON f.parent=t.id)
-       SELECT id,coalesce(folder,0),kind,title,url,cover!='',created,updated,body,description,filename
-       FROM items WHERE trashed=0 AND (?1 IS NULL OR coalesce(folder,0) IN (SELECT id FROM tree))
-       AND (?2='' OR kind=?2)
-       AND (?3=0 OR id IN (SELECT item FROM item_tags WHERE tag IN (SELECT value FROM json_each(?4))
-                            GROUP BY item HAVING count(*)>=?3))
-       AND (?5=0 OR NOT EXISTS (SELECT 1 FROM item_tags it JOIN tags t ON t.id=it.tag
-                                  WHERE it.item=items.id AND t.trashed=0))
-       ORDER BY created DESC,id DESC")?;
-    let mut rows = statement.query(rusqlite::params![
-        p.folder,
-        kind,
-        required as i64,
-        ids,
-        p.tag_mode == TagMode::Untagged
-    ])?;
+    .prepare(
+        db,
+        "id,coalesce(folder,0),kind,title,url,cover!='',created,updated,body,description,filename",
+    )?;
+    let mut rows = query.rows()?;
     let mut matched = Vec::new();
     let mut more = false;
     let mut skip = p.offset;
@@ -169,10 +135,12 @@ fn search(db: &Connection, p: Search) -> Result<Value> {
         ));
         matched.push(item)
     }
-    reads::identify(
-        db,
-        json!({"items":matched,"next_offset":if more{Some(p.offset+limit)}else{None}}),
-    )
+    drop(rows);
+    let mut result = json!({"items":matched,"next_offset":if more{Some(p.offset+limit)}else{None}});
+    if let Some(window) = query.window {
+        result["added_window"] = json!(window);
+    }
+    reads::identify(db, result)
 }
 
 fn card_page(db: &Connection, id: i64, offset: usize, limit: usize) -> Result<Option<Value>> {

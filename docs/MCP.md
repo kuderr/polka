@@ -174,7 +174,7 @@ These calls leave the library unchanged. Normal reads exclude Trash. Supply `lib
 | Tool | Arguments and result |
 | --- | --- |
 | `library_overview` | Pass `{}`. Returns `access`, `library_id`, `generation`, the active `materials` count, live `tag_ids` and versioned `folders`, `study_lists` and `boards` with parents, progress or scope. |
-| `search_materials` | `query?`, `folder?`, `kind?`, `tag_ids?`, `tag_mode?`, `library_id?`, `offset?`, `limit?`. Returns IDs, versions, tags and excerpts, 15/50 cards. Empty query lists recent cards. Search up to 32 words and 1,024 UTF-8 bytes. Folder includes descendants, `0` means Inbox and omission searches everywhere. Kinds are `link`, `note`, `image` and `file`. Match `any` (default) or `all` of up to 128 distinct live tags. Use `untagged` without IDs. |
+| `search_materials` | `query?`, `folder?`, `kind?`, `tag_ids?`, `tag_mode?`, `added_days?`, `time_zone?`, `as_of_ms?`, `library_id?`, `offset?`, `limit?`. Returns IDs, versions, tags and excerpts, 15/50 cards. Empty query lists recent cards. Search up to 32 words and 1,024 UTF-8 bytes. Folder includes descendants, `0` means Inbox and omission searches everywhere. Kinds are `link`, `note`, `image` and `file`. Match `any` (default) or `all` of up to 128 distinct live tags. Use `untagged` without IDs. |
 | `read_material` | `id`, `library_id?`, `expected_version?`, `offset?`, `limit?`. Returns the title, URL, body, description, file metadata, tags, version and [context](#ask-about-one-card). Body pages count Unicode characters, 6,000/16,000. |
 | `batch_read_materials` | `ids` (1–100), `library_id?`, `offset?`, `limit?`, `body_limit?`. Preserves order and repeats. Missing entries return `{id, unavailable:true}`. Pages hold 20/50 cards within 256 KiB. Each body has 6,000/16,000 characters. Continue the ID array with the outer `next_offset`. Use an individual card’s `next_offset` with `read_material`. |
 | `read_study_list` | `id`, `offset?`, `limit?`. Returns the list version and ordered visible `steps` with material IDs, versions, tags, positions and `done` flags, 40/100 steps. Today has ID `1`. |
@@ -184,6 +184,19 @@ These calls leave the library unchanged. Normal reads exclude Trash. Supply `lib
 | `validate_board` | `id`, `tag_id?`, `limit?` (100/500 issues). Returns counts, issue codes, locations and element IDs for missing targets, overlaps, crossings, unlabeled branches, cycles and other findings. |
 | `auto_layout_board` | `id`, `fixed_node_ids?`. Returns a proposed layout as `operations`, `generation`, `expected_version`, `feedback_edges` and `before` and `after` diagnostics. Only a separate `patch_board` call can apply it. |
 | `list_board_versions` | `id`. Returns the current `version` and a newest-first `versions` array with `version`, `node_count` and `edge_count` for each local snapshot. History keeps up to 20 earlier versions and 32 MiB per board. |
+
+### Search by date added
+
+For notes tagged Light added in the last seven calendar days, get the tag ID from `list_tags` and call `search_materials` at `read` access. Substitute the current ID and the user’s time zone.
+
+```json
+{ "kind": "note", "tag_ids": [12], "added_days": 7, "time_zone": "Europe/Paris" }
+```
+
+- `added_days` accepts 1–366. It compares `created_ms` against the start of the first calendar day (inclusive) and the start of tomorrow (exclusive). A week includes today and the previous six local dates, even across daylight saving changes. Edits do not reset the date added.
+- `time_zone` is an IANA name and defaults to UTC. The clock defaults to the time of each call. To keep the same reference date across pages, pass the same `as_of_ms` (Unix milliseconds) on every call. Both fields require `added_days`. The response includes `added_window.start_ms` and `added_window.end_ms` for date filters. Each call reads current library contents, so an edit between calls can change paging.
+- Follow `next_offset` to count all matches. Results use descending creation time, then descending ID, matching **Newest first** on the shelf. For a direct folder, keep only rows whose `folder` equals its ID across all pages when the server includes descendants. Missing folders or tags cause an error. Ask which replacement to use before changing a rule.
+- The [smart collection](GUIDE.md#smart-collections) editor stores names and conditions in the device profile. MCP can query the same live cards. It has no access to the saved rules or the user’s search history.
 
 ### Ask about one card
 

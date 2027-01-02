@@ -9,6 +9,7 @@ import {
   FolderPlus,
   Inbox,
   Library,
+  ListFilter,
   PanelLeftClose,
   PenLine,
   Plus,
@@ -46,6 +47,9 @@ import type { Draft } from './collect'
 import { ResumeRow, type Resume } from './resume'
 import { SettingsIcon } from './Updates'
 import { trashBoardAction } from './TrashBoard'
+import { collectionActions } from './Collections'
+import { collectionPlace, type Collection } from './collectionRules'
+import type { Collections } from './useCollections'
 
 export const sidebarMedia = '(min-width: 930px)'
 export function useWide() {
@@ -60,6 +64,7 @@ export function useWide() {
 }
 type Props = {
   resume: Resume
+  collections: Collections
   s: Store
   show: Show
   wide: boolean
@@ -168,6 +173,7 @@ function SidebarBody({
   activeBoard,
   stopDrag,
   resume,
+  collections,
 }: Props) {
   const { lib, place } = s
   const key = 'polka.expanded.' + lib.identity
@@ -176,6 +182,7 @@ function SidebarBody({
     localStorage.getItem('polka.plans') !== 'closed' || place.type === 'plan'
   )
   const [projects, setProjects] = useState(true)
+  const [savedOpen, setSavedOpen] = useState(true)
   const [filtering, setFiltering] = useState(false)
   const [query, search] = useState('')
   const [over, setOver] = useState('')
@@ -228,6 +235,7 @@ function SidebarBody({
       setProjects(true)
     }
     if (place.type === 'plan') setPlans(true)
+    if (place.type === 'collection') setSavedOpen(true)
     const t = requestAnimationFrame(() => current.current?.scrollIntoView({ block: 'nearest' }))
     return () => cancelAnimationFrame(t)
   }, [path, place, open, activeBoard])
@@ -289,6 +297,11 @@ function SidebarBody({
     on: () => panel({ type: 'folder', parent: 0 }),
   }
   const newList = { name: tr('Новый список'), icon: <ClipboardList />, on: () => panel({ type: 'plan' }) }
+  const newCollection = {
+    name: tr('Новая подборка'),
+    icon: <ListFilter />,
+    on: () => panel({ type: 'collection', generation: collections.generation! }),
+  }
   const hide = {
     name: tr('Скрыть панель'),
     icon: <PanelLeftClose />,
@@ -298,6 +311,7 @@ function SidebarBody({
   const treeActions: Actions = [
     newProject,
     newList,
+    collections.supported && newCollection,
     'line',
     filtering
       ? { name: tr('Очистить фильтр'), icon: <X />, on: () => filter(false) }
@@ -418,11 +432,11 @@ function SidebarBody({
         )
       })
   }
-  function nav(p: Place, icon: ReactNode, depth = 0) {
+  function nav(p: Place, icon: ReactNode, depth = 0, rule?: Collection) {
     const folder = p.type === 'folder' ? folderById.get(p.id) : undefined
     const list = p.type === 'plan' ? planById.get(p.id) : undefined
     const plan = list?.id !== 1 ? list : undefined
-    const name = folder?.name ?? list?.name ?? label(lib, p)
+    const name = rule?.name ?? folder?.name ?? list?.name ?? label(lib, p)
     const key = p.type + p.id
     const has = !!folder && children.has(p.id)
     const open = expanded.has(p.id) || !!q
@@ -471,7 +485,9 @@ function SidebarBody({
               on: () => panel({ type: 'deletePlan', id: p.id }),
             },
           ]
-        : [copy]
+        : rule
+          ? collectionActions(rule, collections.generation!, panel)
+          : [copy]
     const context: Actions = [
       { name: tr('Открыть'), icon, on: () => navigate(p) },
       has &&
@@ -493,7 +509,7 @@ function SidebarBody({
           )}
           ref={active ? current : null}
           style={{ paddingLeft: folder ? Math.min(depth, 6) * 15 + 2 : 10 }}
-          {...dropTarget(p, key)}
+          {...(rule ? {} : dropTarget(p, key))}
         >
           {folder &&
             (has ? (
@@ -541,7 +557,7 @@ function SidebarBody({
             {icon}
             <span>{name}</span>
           </button>
-          {!!(folder || plan) && (
+          {!!(folder || plan || rule) && (
             <Menu label={tr('Действия ·') + ' ' + name} items={options} className="tree-more" />
           )}
         </div>
@@ -556,6 +572,8 @@ function SidebarBody({
         for (const parent of chain(lib.folders, f.id)) matches.add(parent.id)
     }
   const lists = lib.plans.filter((p) => alias(p.name).includes(q))
+  const saved = collections.rules.filter((rule) => alias(rule.name).includes(q))
+  const collectionSearch = collections.rules.length ? tr('Найти папку, список или подборку') : ''
   function group(title: string, expanded: boolean, toggle: () => void, create: Action) {
     return (
       <ContextActions
@@ -591,8 +609,8 @@ function SidebarBody({
             <div className="drawer-search">
               <Search />
               <Input
-                placeholder={tr('Папка или список')}
-                aria-label={tr('Поиск по папкам и спискам')}
+                placeholder={collectionSearch ? tr('Найти…') : tr('Папка или список')}
+                aria-label={collectionSearch || tr('Поиск по папкам и спискам')}
                 autoFocus
                 value={query}
                 onChange={(e) => search(e.target.value)}
@@ -615,7 +633,7 @@ function SidebarBody({
                 {tr('Библиотека')}
               </span>
               <IconButton
-                label={tr('Найти папку или список')}
+                label={collectionSearch || tr('Найти папку или список')}
                 className="tree-find size-7"
                 onClick={() => filter(true)}
               >
@@ -674,6 +692,12 @@ function SidebarBody({
               {tr('Создать первый проект')}
             </button>
           )}
+          {!!saved.length &&
+            group(tr('Подборки'), !!q || savedOpen, () => setSavedOpen(!savedOpen), newCollection)}
+          {(!!q || savedOpen) &&
+            saved.map((rule) =>
+              nav(collectionPlace(collections.generation!, rule.id), <ListFilter />, 0, rule)
+            )}
           {(!q || !!lists.length) &&
             group(
               tr('Списки'),
@@ -688,6 +712,7 @@ function SidebarBody({
           {q &&
             !matches.size &&
             !lists.length &&
+            !saved.length &&
             !(lib.boards ?? []).some((b) => alias(b.name).includes(q)) && (
               <p className="tree-empty">{tr('Ничего не найдено')}</p>
             )}

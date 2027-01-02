@@ -42,6 +42,7 @@ import { focusedCard, useShelfKeys } from './useShelfKeys'
 import { type ShelfView } from './shelf'
 import { dragKind } from './drag'
 import { ShelfOptions } from './ShelfOptions'
+import { CollectionMenu, CollectionSummary, collectionActions } from './Collections'
 import { TagSuggestions } from './TagControls'
 import { FolderViewMenu } from './FolderViewMenu'
 import { FolderShelf } from './FolderShelf'
@@ -333,14 +334,22 @@ function App({ initial }: { initial?: Startup }) {
         !e.repeat &&
         window.getSelection()?.isCollapsed &&
         !e.getModifierState?.('AltGraph')
-      if ((action === 'markdown' || copySelection) && selected.size && !isTrash) {
+      if (
+        (action === 'markdown' || copySelection) &&
+        selected.size &&
+        !isTrash &&
+        !shelf.collections.pending
+      ) {
         e.preventDefault()
         void copyMarkdown(grid.filter((i) => selected.has(i.id)))
       }
-      if (action === 'remove' && selected.size) {
+      if (action === 'remove' && selected.size && !shelf.collections.pending) {
         e.preventDefault()
         // The trash keeps its separate confirmation for permanent removal.
-        if (!isTrash) void s.trash([...selected])
+        if (!isTrash) {
+          const ids = p.type === 'collection' ? shelf.ids.filter((id) => selected.has(id)) : [...selected]
+          if (ids.length) void s.trash(ids)
+        }
       }
       if (action === 'undo' && s.undoTrash()) e.preventDefault()
     }
@@ -454,8 +463,15 @@ function App({ initial }: { initial?: Startup }) {
         },
       ]
     : []
-  const searchLabel = isTrash ? tr('Поиск в корзине') : tr('Поиск по всей библиотеке')
-  const page = label(lib, p)
+  const { collections } = shelf
+  const activeRule = collections.active
+  const ruleActions = activeRule ? collectionActions(activeRule, collections.generation!, show) : undefined
+  const searchLabel = isTrash
+    ? tr('Поиск в корзине')
+    : activeRule
+      ? tr('Поиск в подборке')
+      : tr('Поиск по всей библиотеке')
+  const page = activeRule?.name ?? label(lib, p)
   const back = folder?.parent ? { type: 'folder' as const, id: folder.parent } : all
   return (
     <div
@@ -558,7 +574,7 @@ function App({ initial }: { initial?: Startup }) {
               </IconButton>
             </div>
           ) : (
-            <Navigator s={s} show={show} />
+            <Navigator s={s} show={show} collections={collections} />
           )}
           <div className="top-actions">
             {!searching && (
@@ -614,6 +630,7 @@ function App({ initial }: { initial?: Startup }) {
         </div>
       </header>
       <Sidebar
+        collections={collections}
         resume={resume}
         wide={wide}
         open={opened}
@@ -715,7 +732,7 @@ function App({ initial }: { initial?: Startup }) {
             <div
               className="page-label"
               onContextMenu={(e) => {
-                if (!query) offerContext(e, inPlan ? planActions : folderActions)
+                if (!query) offerContext(e, ruleActions ?? (inPlan ? planActions : folderActions))
               }}
             >
               {p.type !== 'all' && !query && (
@@ -724,6 +741,7 @@ function App({ initial }: { initial?: Startup }) {
                 </IconButton>
               )}
               <h1>{query ? tr('Поиск') : page}</h1>
+              {!query && ruleActions && <CollectionMenu items={ruleActions} />}
               {!query && folder && (
                 <Menu label={tr('Изменить папку')} items={folderActions}>
                   <Button size="icon-sm" variant="ghost" aria-label={tr('Действия с папкой')}>
@@ -758,7 +776,7 @@ function App({ initial }: { initial?: Startup }) {
               (!!lib.items.length || shelf.canBoard || shelf.canGroupFolders) && (
                 <div className="view-options">
                   {shelf.canGroupFolders && <FolderViewMenu shelf={shelf} />}
-                  {!onBoard && !!lib.items.length && <ShelfOptions s={s} shelf={shelf} />}
+                  {!onBoard && !!lib.items.length && <ShelfOptions s={s} shelf={shelf} show={show} />}
                   <div className="view-toggle" role="group" aria-label={tr('Вид материалов')}>
                     {(['grid', 'gallery', 'list', 'board'] as ShelfView[])
                       .filter((mode) => mode !== 'board' || shelf.canBoard)
@@ -792,6 +810,7 @@ function App({ initial }: { initial?: Startup }) {
                 </div>
               )}
           </div>
+          {activeRule && <CollectionSummary s={s} shelf={shelf} show={show} />}
           {shelf.searchError && !!grid.length && (
             <SearchStatus error={shelf.searchError} retry={shelf.retrySearch} />
           )}
@@ -819,6 +838,17 @@ function App({ initial }: { initial?: Startup }) {
             <Study key={plan.id} s={s} show={show} onCurrent={resume.onCurrent} />
           ) : shelf.nonCardTrash ? (
             <RemovedObjects key={shelf.trashTab} s={s} shelf={shelf} />
+          ) : p.type === 'collection' && !activeRule ? (
+            <div className="empty small-empty">
+              <h2>{tr('Подборка недоступна')}</h2>
+              <Button variant="outline" onClick={() => shelf.visitShelf(all)}>
+                {tr('Все материалы')}
+              </Button>
+            </div>
+          ) : !grid.length && collections.pending ? (
+            <div className="empty small-empty" role="status">
+              {tr('Загрузка…')}
+            </div>
           ) : !grid.length && (shelf.searchPending || shelf.searchError) ? (
             <div className="empty small-empty">
               <SearchStatus error={shelf.searchError} retry={shelf.retrySearch} />
@@ -828,6 +858,18 @@ function App({ initial }: { initial?: Startup }) {
               <h2>{tr('Здесь нет таких материалов')}</h2>
               <Button variant="outline" onClick={() => pick('')}>
                 {tr('Показать все типы')}
+              </Button>
+            </div>
+          ) : activeRule && !grid.length && !shelf.hasTagFilter && !query ? (
+            <div className="empty small-empty">
+              <h2>{collections.missing ? tr('Проверь условия подборки') : tr('Пока нет совпадений')}</h2>
+              <Button
+                variant="outline"
+                onClick={() =>
+                  show({ type: 'collection', previous: activeRule, generation: collections.generation! })
+                }
+              >
+                {tr('Изменить подборку')}
               </Button>
             </div>
           ) : (
@@ -851,7 +893,7 @@ function App({ initial }: { initial?: Startup }) {
       {drag && (
         <div className="file-drop">
           <FileUp />
-          {tr('Добавить в «{name}»', { name: isTrash ? tr('Входящие') : page })}
+          {tr('Добавить в «{name}»', { name: isTrash || p.type === 'collection' ? tr('Входящие') : page })}
         </div>
       )}
     </div>

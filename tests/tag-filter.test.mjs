@@ -1,6 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  changeCollections,
+  readCollections,
+  collectionKey,
+  materialFilter,
+  missingTarget,
+  newRule,
+} from '../src/collectionRules.ts'
+import {
   affectedItems,
   cleanTag,
   countTags,
@@ -113,4 +121,67 @@ test('Completions prioritize exact matches and prefixes over unrelated substring
     suggestTagQuery('#мир', similar).map(({ tag }) => tag.id),
     [3, 2]
   )
+})
+
+test('A saved filter retains only explicit constraints and resolves renamed tags by ID', () => {
+  const criteria = newRule({ type: 'folder', id: 41 }, 'image', { mode: 'any', ids: [1, 2] }, false)
+  const rule = { ...criteria, name: 'Warm light', id: 81, version: 12, addedDays: 7 }
+  assert.deepEqual(materialFilter(rule, 'Europe/Paris', 123), {
+    folder: 41,
+    include_subfolders: false,
+    kind: 'image',
+    tag_mode: 'any',
+    tag_ids: [1, 2],
+    added_days: 7,
+    time_zone: 'Europe/Paris',
+    as_of_ms: 123,
+  })
+  const folders = [{ id: 41, name: 'Renamed' }]
+  assert.equal(
+    missingTarget(rule, { folders, tags: tags.map((t) => ({ ...t, name: 'New tag ' + t.id })) }),
+    undefined
+  )
+  assert.equal(missingTarget(rule, { folders: [], tags }), 'folder')
+  assert.equal(missingTarget(rule, { folders, tags: tags.slice(1) }), 'tag')
+  const inbox = newRule({ type: 'inbox', id: 0 }, '', { mode: 'untagged', ids: [] }, true)
+  assert.deepEqual(materialFilter(inbox, 'UTC', 0), { folder: 0, tag_mode: 'untagged', tag_ids: [] })
+  const all = newRule({ type: 'all', id: 0 }, '', { mode: 'all', ids: [] }, false)
+  assert.deepEqual(materialFilter(all, 'UTC', 0), { tag_mode: 'any', tag_ids: [] })
+})
+
+test('Device rules preserve IDs and unrelated edits, reject stale writes and never accept damaged filters', () => {
+  const a = {
+    ...newRule({ type: 'all', id: 0 }, 'note', { mode: 'all', ids: [1, 2] }, true),
+    name: 'One',
+    id: 11,
+    version: 1,
+  }
+  const b = { ...a, id: 12, name: 'Two' }
+  const edited = { ...a, version: 2, name: 'New', addedDays: 7 }
+  const initial = changeCollections([b], undefined, a)
+  assert.deepEqual(readCollections(JSON.stringify(initial)), [b, a])
+  assert.deepEqual(changeCollections(initial, a, edited), [b, edited])
+  assert.equal(changeCollections(initial, undefined, a), undefined)
+  assert.equal(changeCollections([edited], a, edited), undefined)
+  assert.equal(changeCollections([edited], a, undefined), undefined)
+  assert.deepEqual(changeCollections([b, edited], edited, undefined), [b])
+  assert.notEqual(collectionKey('first'), collectionKey('second'))
+  assert.deepEqual(readCollections(null), [])
+  for (const broken of [
+    'oops',
+    'null',
+    '[null]',
+    JSON.stringify([a, a]),
+    ...[
+      { requiresNewerClient: true },
+      { tags: { mode: 'any', ids: [1], except: [2] } },
+      { folder: -2 },
+      { tags: undefined },
+      { tags: { mode: 'any', ids: [1, 1] } },
+      { tags: { mode: 'untagged', ids: [1] } },
+      { kind: 'other' },
+      { addedDays: 8 },
+    ].map((fields) => JSON.stringify([{ ...a, ...fields }])),
+  ])
+    assert.equal(readCollections(broken), undefined)
 })

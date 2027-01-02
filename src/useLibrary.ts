@@ -134,6 +134,7 @@ export function useLibrary(
             })
           }
           setPlace((p) =>
+            (p.type === 'collection' && p.generation !== (next.generation ?? next.identity)) ||
             (p.type === 'folder' && !next.folders.some((f) => f.id === p.id)) ||
             (p.type === 'plan' && !next.plans.some((f) => f.id === p.id))
               ? all

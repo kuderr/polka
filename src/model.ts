@@ -46,6 +46,7 @@ export type Library = {
   agentModeMax?: number
   tags?: Tag[]
   itemTags?: [number, number][]
+  materialFilters?: boolean
   hasEntityTrash?: boolean
   entityTrash?: { folders: RemovedGroup[]; studyLists: RemovedGroup[] }
   boardHistory?: boolean
@@ -102,7 +103,9 @@ export function applyChanges(current: Library, next: Library): Library {
 }
 export type Entry = TagAssignment & { url?: string; body?: string; title?: string; screenshot?: string }
 export type Outcome = { id: number; count: number; ids: number[]; duplicates: number[] }
-export type Place = { type: 'all' | 'folder' | 'inbox' | 'plan' | 'trash'; id: number }
+export type Place =
+  | { type: 'all' | 'folder' | 'inbox' | 'plan' | 'trash'; id: number }
+  | { type: 'collection'; id: number; generation: string }
 export type Destination = TagAssignment & { folder: number; plan: number }
 export const empty: Library = { rev: 0, folders: [], items: [], plans: [], steps: [], previews: true }
 export const all: Place = { type: 'all', id: 0 }
@@ -275,6 +278,7 @@ export function tree(folders: Folder[]) {
   return out
 }
 export function label(lib: Library, p: Place): string {
+  if (p.type === 'collection') return tr('Подборки')
   return p.type === 'all'
     ? tr('Все материалы')
     : p.type === 'inbox'

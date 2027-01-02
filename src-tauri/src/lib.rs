@@ -383,6 +383,7 @@ async fn rpc(
                 | "watch"
                 | "openWeb"
                 | "usages"
+                | "filterMaterials"
                 | "bodySearch"
                 | "cardBody"
                 | "board"

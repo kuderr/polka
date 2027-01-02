@@ -2,7 +2,7 @@
 // with the library closed. Every ID and generation comes from this test run.
 import assert from 'node:assert/strict'
 import { fresh, start } from './fixture.mjs'
-import { closeMcpClients, connectToMcp } from './mcp-client.mjs'
+import { closeMcpClients, connectToMcp, inspectTools } from './mcp-client.mjs'
 
 const target = ({ id, version }) => ({ id, expected_version: version })
 const ids = (rows) => rows.map(({ id }) => id).sort((a, b) => a - b)
@@ -17,6 +17,12 @@ async function exercise(offline) {
     const { call } = await connectToMcp(owner, { access: 'full', current: offline })
     const peer = await connectToMcp(owner, { access: 'full' })
     const limited = await connectToMcp(owner, { access: 'read_add' })
+    const reader = await connectToMcp(owner, { access: 'read' })
+    const tools = await inspectTools(reader.send, 1)
+    const schema = tools.find((tool) => tool.name === 'search_materials').inputSchema.properties
+    for (const key of ['added_days', 'time_zone', 'as_of_ms']) assert.ok(schema[key])
+    assert.equal(schema.added_days.minimum, 1)
+    assert.equal(schema.added_days.maximum, 366)
     const overview = await call('library_overview')
     assert.equal(overview.access, 'full')
     const generation = overview.library_id
@@ -71,6 +77,52 @@ async function exercise(offline) {
     assert.deepEqual(await search('any', [source, destination]), [shared, lesson, hidden])
     assert.deepEqual(await search('all', [source, destination]), [shared])
     assert.deepEqual(await search('untagged'), [plain])
+    const rolling = {
+      library_id: generation,
+      added_days: 7,
+      time_zone: 'Asia/Tokyo',
+      as_of_ms: (await card(hidden)).created_ms,
+      kind: 'note',
+      tag_ids: [source],
+      limit: 1,
+    }
+    const firstDay = await reader.call('search_materials', rolling)
+    assert.deepEqual(
+      firstDay.items.map((item) => item.id),
+      [hidden]
+    )
+    assert.equal(firstDay.next_offset, 1)
+    assert.deepEqual(await reader.call('search_materials', rolling), firstDay)
+    const secondDay = await reader.call('search_materials', { ...rolling, offset: firstDay.next_offset })
+    assert.deepEqual(
+      secondDay.items.map((item) => item.id),
+      [lesson]
+    )
+    assert.equal(secondDay.next_offset, null)
+    assert.deepEqual(secondDay.added_window, firstDay.added_window)
+    const after = await reader.call('search_materials', {
+      ...rolling,
+      as_of_ms: firstDay.added_window.end_ms + 6 * 86400000,
+    })
+    assert.deepEqual(after.items, [])
+    assert.equal(
+      (await reader.call('search_materials', { ...rolling, library_id: 'old' }, true)).code,
+      'conflict'
+    )
+    assert.equal(
+      (await reader.call('search_materials', { ...rolling, added_days: 0 }, true)).code,
+      'invalid_request'
+    )
+    assert.equal(
+      (
+        await reader.call(
+          'set_material_tags',
+          { generation, mode: 'add', items: await materials(plain), tag_ids: [source] },
+          true
+        )
+      ).code,
+      'access_denied'
+    )
     const plan = await run('create_study_list', { name: 'Course', items: [shared, hidden, lesson] })
     const study = () => run('read_study_list', { id: plan.id })
     await run('set_study_progress', { ...target(await study()), items: [hidden], done: true })

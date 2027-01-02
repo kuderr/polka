@@ -148,6 +148,7 @@ export function client(conn: Connection, generation?: string) {
       'boardCardText',
       'cardBody',
       'bodySearch',
+      'filterMaterials',
       'openWeb',
     ].includes(op)
     const body = JSON.stringify({
@@ -165,6 +166,7 @@ export function client(conn: Connection, generation?: string) {
           'usages',
           'cardBody',
           'bodySearch',
+          'filterMaterials',
         ].includes(op)
           ? generation
           : undefined,

@@ -1,5 +1,6 @@
 import { shelfSearch } from './shelfSearch'
 import { useBodyQuery } from './useBodyQuery'
+import { useCollections } from './useCollections'
 import { tr, language } from './i18n.ts'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
@@ -26,9 +27,13 @@ export type TrashTab = 'materials' | 'boards' | 'groups'
 export function useShelf(s: Store) {
   const boardTrail = useRef<BoardTrail | undefined>(undefined)
   const { lib, place: p, query, select } = s
-  const scope = scopeOf(p)
+  const collections = useCollections(s)
+  const inCollection = p.type === 'collection'
+  const sourceFolder = collections.active?.folder
+  const scope = sourceFolder === undefined ? scopeOf(p) : sourceFolder === -1 ? 0 : sourceFolder || -1
   const isTrash = p.type === 'trash'
-  const context = (lib.identity || '') + '.' + (isTrash ? 'trash' : scope)
+  const context =
+    (lib.identity || '') + '.' + (isTrash ? 'trash' : inCollection ? 'collection.' + p.id : scope)
   const sortKey = 'polka.sort.' + context
   const boardKey = 'polka.board.' + context
   // A trash tab belongs to this visit. Searching keeps the current tab.
@@ -111,7 +116,7 @@ export function useShelf(s: Store) {
   const inFlight = useRef(false)
   const boardSelection = active?.key === boardKey ? active.id : Number(localStorage.getItem(boardKey) ?? -1)
   const supported = !!lib.boards && !!lib.identity
-  const canBoard = supported && !isTrash && p.type !== 'plan' && !query
+  const canBoard = supported && !inCollection && !isTrash && p.type !== 'plan' && !query
   const trail = boardTrail.current
   const expired = !!trail?.steps.length && trail.generation !== generation
   const onBoard = canBoard && boardSelection >= 0 && !expired
@@ -155,7 +160,11 @@ export function useShelf(s: Store) {
     sortPref?.key === sortKey
       ? sortPref.sort
       : (readSort(localStorage.getItem(sortKey)) ??
-        (saved ? 'manual' : (readSort(localStorage.getItem('polka.sort')) ?? 'recent')))
+        (inCollection
+          ? 'recent'
+          : saved
+            ? 'manual'
+            : (readSort(localStorage.getItem('polka.sort')) ?? 'recent')))
   const sort = preferredSort === 'manual' && (!!query || isTrash) ? 'recent' : preferredSort
   const folder = lib.folders.find((f) => p.type === 'folder' && f.id === p.id)
   const contents = useMemo(
@@ -184,12 +193,15 @@ export function useShelf(s: Store) {
       (source ?? lib.items).filter(
         (i) =>
           !!i.trashed === isTrash &&
+          (!inCollection || !!collections.ids?.has(i.id)) &&
           (onBoard || !kind || i.kind === kind) &&
           ((!scoped && searching) || p.type !== 'inbox' || !i.folder)
       )
     return searching ? shelfSearch(available(), { folders: lib.folders, tags: lib.tags }) : available
   }, [
     source,
+    inCollection,
+    collections.ids,
     lib.items,
     lib.folders,
     lib.tags,
@@ -261,13 +273,14 @@ export function useShelf(s: Store) {
     s.target(id)
   }
   useEffect(() => {
+    if (collections.pending) return
     // Selection belongs to visible cards, including those outside the virtual window.
     select((prev) => {
       if (!prev.size) return prev
       const valid = new Set(ids.filter((id) => prev.has(id)))
       return valid.size === prev.size ? prev : valid
     })
-  }, [ids, select])
+  }, [ids, select, collections.pending])
   useEffect(() => {
     pick('')
     setTags(undefined)
@@ -312,7 +325,7 @@ export function useShelf(s: Store) {
     setTags(undefined)
     // The tree gives folders and their boards separate destinations.
     if (focus) pick('')
-    if (destination.type !== 'plan' && destination.type !== 'trash') {
+    if (destination.type !== 'plan' && destination.type !== 'trash' && destination.type !== 'collection') {
       boardMode(-1, 'polka.board.' + lib.identity + '.' + scopeOf(destination))
     }
     s.go(destination, focus)
@@ -350,7 +363,8 @@ export function useShelf(s: Store) {
     () => !contents || canOrderFolder(contents.cards, showFolders ? saved?.ids : undefined),
     [contents, showFolders, saved?.ids]
   )
-  const canArrange = supported && !isTrash && !query && !kind && !hasTagFilter && p.type !== 'plan' && fits
+  const canArrange =
+    supported && !inCollection && !isTrash && !query && !kind && !hasTagFilter && p.type !== 'plan' && fits
   async function commit(
     values: number[],
     version: number,
@@ -392,9 +406,10 @@ export function useShelf(s: Store) {
   }
   return {
     grid,
-    searchPending: bodyQuery.pending,
-    searchError: bodyQuery.error,
-    retrySearch: bodyQuery.retry,
+    collections,
+    searchPending: bodyQuery.pending || collections.pending,
+    searchError: collections.error || bodyQuery.error,
+    retrySearch: collections.error ? collections.retry : bodyQuery.retry,
     candidates,
     tagFilter,
     hasTagFilter,

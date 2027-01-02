@@ -1,5 +1,11 @@
 # Polka verification
 
+## Development · Smart collections
+
+The production web client and release-mode server ran against disposable libraries on macOS arm64. Chromium, Firefox and WebKit covered creating, renaming, editing, reopening and deleting device-local rules, live membership, midnight rollover, delayed responses, concurrent windows with and without Web Locks, storage denial and library replacement. Deleting a collection preserved cards, board references, study order and completion. Chromium also checked a live time zone change and list dates. The editor fit all eight languages at 320–1,048 CSS pixels.
+
+The shelf and MCP returned the same IDs in newest-first order across pages. Rust checked exact date boundaries, both daylight saving transitions and a stored type change. MCP checks covered read-only access, invalid and stale requests, repeated calls and open and closed libraries. These checks used the web client and simulated touch input. Native desktop windows and physical phones remain untested for this feature.
+
 ## Polka 1.6.0
 
 The macOS arm64 checks used disposable libraries and test profiles. The production frontend, server and desktop builds passed. The test run covered 194 JavaScript tests, 290 Rust library tests, 12 desktop tests, and a separate Git round trip for unpacked exports. Both Clippy targets passed. The desktop suite leaves the public installer download check to release verification.

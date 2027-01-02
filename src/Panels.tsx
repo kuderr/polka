@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Settings } from './Settings'
 import { TrashBoard } from './TrashBoard'
+import { CollectionDialog } from './Collections'
 import { moveInTree } from './TreeMove'
 import { Capture, CollectPanel } from './Capture'
 import { explain } from './api'
@@ -96,6 +97,8 @@ function Panels({ s, show, panel: p, shelf }: Props) {
       </Modal>
     )
   if (p.type === 'collect') return <CollectPanel s={s} close={close} initialTags={p.tags} />
+  if (p.type === 'collection')
+    return <CollectionDialog target={p} s={s} shelf={shelf} current={current} close={close} />
   if (p.type === 'tags')
     return <TagDialog key={lib.generation ?? lib.identity} s={s} ids={p.ids} close={close} />
   if (p.type === 'settings') return <Settings s={s} close={close} />
