@@ -1,9 +1,25 @@
-import { dir, fresh, start } from './fixture.mjs'
+import { dir, exe, freePort, fresh, start } from './fixture.mjs'
+import { execFileSync } from 'node:child_process'
 import assert from 'node:assert/strict'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { createHash } from 'node:crypto'
 const home = await fresh()
+// Inspecting a package must not open a library or start a listener.
+const version = JSON.parse(await fs.readFile(path.join(dir, 'package.json'), 'utf8')).version
+const output = execFileSync(exe('polka-server'), ['--version'], {
+  env: {
+    ...process.env,
+    POLKA_DATA: home,
+    POLKA_BIND: '127.0.0.1:' + (await freePort()),
+    POLKA_BACKUP_DIR: '',
+  },
+  encoding: 'utf8',
+  timeout: 5000,
+  windowsHide: true,
+})
+assert.equal(output.trim(), 'polka-server ' + version)
+assert.deepEqual(await fs.readdir(home), [])
 let app = await start(home),
   copy
 const send = (name, path, body, more = {}) =>

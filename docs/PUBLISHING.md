@@ -82,6 +82,8 @@ The macOS build asks Tauri for a universal app. The packaging script renders [th
 
 The script places native packages and server binaries in `build/packages/`. The desktop and standalone server builds use different Cargo features. `npm run server` builds the shared client first and passes `--no-default-features --features server` to Cargo.
 
+From Polka 1.7.0, `polka-server --version` prints the package version and exits before opening a library or listening on a port. Earlier binaries can start the server when given that flag. Check the archive and its checksum first. Use a disposable `POLKA_DATA` directory and a free loopback port in `POLKA_BIND` when testing older builds.
+
 To reproduce the assembly step, gather the staged files from all three platforms under `build/packages/` in a clean checkout of the same commit, then run `python scripts/package.py assemble`. The nine release files go to `build/release/`.
 
 ## Website and illustrations
