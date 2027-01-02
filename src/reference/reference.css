@@ -213,6 +213,9 @@
 .reference-photo > button[aria-busy] {
   cursor: progress;
 }
+.reference-photo > .reference-file {
+  cursor: pointer;
+}
 .reference-photo img {
   max-height: 100%;
   object-fit: contain;
@@ -245,6 +248,48 @@
 .reference-text p {
   margin-top: 1em;
   white-space: pre-wrap;
+}
+/* The panel can shrink to 320 × 236. Keep paging on a single row. */
+@media (max-width: 439px) {
+  .card-media[data-slot='dialog-content']:not(.card-full) {
+    max-width: calc(100vw - 12px);
+  }
+  .card-media[data-slot='dialog-content']:has(.pdf-reader) .reader-actions {
+    grid-template-columns: 32px minmax(0, 1fr);
+  }
+  .card-media .reader-navigation {
+    grid-column: 2;
+  }
+  .card-media:has(.pdf-reader) .reader-actions > button > span {
+    display: none;
+  }
+}
+@media (max-height: 390px) {
+  body:has(.reference-window) .card-media[data-slot='dialog-content'] {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px;
+  }
+  .card-media[data-slot='dialog-content'] > [data-slot='dialog-title'] {
+    flex: none;
+    line-height: 36px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .card-media > :is(.structured-file, video, pre) {
+    min-height: 0;
+  }
+  .card-media > :is(.office-reader, .structured-file):has(.file-table) {
+    min-height: 244px;
+  }
+  .card-media :is(.office-reader, .file-table) {
+    gap: 4px;
+  }
+  .card-media[data-slot='dialog-content'] .reader-actions > button {
+    height: 36px;
+  }
 }
 .reference-url {
   font-size: 13px;

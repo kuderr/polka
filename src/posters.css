@@ -35,7 +35,7 @@
   width: 14px;
   height: 14px;
 }
-.detail-main .file-poster button {
+.file-poster > button {
   /* Loading a poster must not move the controls under a pressed pointer. */
   position: relative;
   display: grid;
@@ -49,42 +49,37 @@
   color: var(--muted-foreground);
   background: var(--muted);
 }
-.detail-main .file-poster button[data-type='audio'] {
+.file-poster > button[data-type='audio'] {
   aspect-ratio: 3.2;
 }
-.detail-main .file-poster img[data-poster='audio'] {
+.file-poster > button img[data-poster='audio'] {
   object-fit: fill;
 }
-.detail-main .file-poster button[data-type='pdf'] {
+.file-poster > button[data-type='pdf'] {
   aspect-ratio: 1 / 1.414;
 }
-.detail-main .file-poster button[data-type='pptx'],
-.detail-main .file-poster button[data-type='video'] {
+.file-poster > button[data-type='pptx'],
+.file-poster > button[data-type='video'] {
   aspect-ratio: 16 / 9;
 }
 .card-full .detail-main .file-poster button {
   max-height: min(64dvh, 768px);
 }
-.detail-main .file-poster svg {
+.file-poster > button svg {
   width: 32px;
   height: 32px;
   stroke-width: 1.4;
 }
-.detail-main .file-poster button:focus-visible {
+.file-poster > button:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: -2px;
 }
-.detail-main .file-poster img {
+.file-poster > button img {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: contain;
-}
-.reference-text .file-poster img {
-  width: 100%;
-  object-fit: contain;
-  max-height: min(52dvh, 570px);
 }
 .reference-text .file-poster {
   margin-top: 12px;

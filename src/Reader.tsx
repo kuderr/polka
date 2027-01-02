@@ -102,7 +102,7 @@ export function Reader({
   item: Item
   api: Api
   close: () => void
-  download: () => void
+  download?: () => void
 }) {
   const [state, set] = useState<{ blob?: Blob; text?: string; url?: string }>({})
   const [problem, error] = useState('')
@@ -259,15 +259,17 @@ export function Reader({
           <span>{tr('К карточке')}</span>
         </Button>
         {paged && <div className="reader-navigation" ref={setNavigation} />}
-        <Button
-          variant="outline"
-          onClick={download}
-          title={tr('Сохранить файл')}
-          aria-label={tr('Сохранить файл')}
-        >
-          <Download />
-          <span>{tr('Сохранить файл')}</span>
-        </Button>
+        {download && (
+          <Button
+            variant="outline"
+            onClick={download}
+            title={tr('Сохранить файл')}
+            aria-label={tr('Сохранить файл')}
+          >
+            <Download />
+            <span>{tr('Сохранить файл')}</span>
+          </Button>
+        )}
       </div>
       {/* Keep initial focus in the reader. A focused tooltip would consume Escape. */}
       <ScreenButton />

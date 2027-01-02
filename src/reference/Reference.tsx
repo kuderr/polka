@@ -22,7 +22,7 @@ import { resolveShortcut, useShortcuts, withShortcut } from '../shortcuts'
 import { startTheme } from '../theme'
 import { IconButton } from '../ui'
 import { resolvePin, useCatalog, useSavedBoard, type LiveCatalog, type Target } from './catalog'
-import { Photo, Text } from './Material'
+import { Material } from './Material'
 import { Picker } from './Picker'
 import { Scene, type Member } from './Scene'
 import '../style.css'
@@ -113,7 +113,7 @@ function Viewer({ lib, api, refresh, target, change, opacity, setOpacity }: Live
   }
   useEffect(() => {
     function key(e: KeyboardEvent) {
-      if (document.querySelector('.reference-add[open]')) return
+      if (document.querySelector('.reference-add[open], .card-media')) return
       if (e.isComposing || e.keyCode === 229 || e.defaultPrevented || e.key === 'Process' || e.repeat) return
       if (e.key === 'Escape') {
         e.preventDefault()
@@ -188,12 +188,15 @@ function Viewer({ lib, api, refresh, target, change, opacity, setOpacity }: Live
           scale={scale}
         />
       )}
-      {item &&
-        (photo ? (
-          <Photo key={item.id + '-' + item.cover} api={api} item={item} block={member?.block} />
-        ) : (
-          <Text key={item.id} api={api} item={item} />
-        ))}
+      {item && (
+        <Material
+          key={[item.id, item.cover, item.attachment, item.state === 'missing'].join('-')}
+          api={api}
+          item={item}
+          block={member?.block}
+          photo={!!photo}
+        />
+      )}
       {board &&
         !file &&
         (error ? (

@@ -15,6 +15,10 @@ Click a card on the board or use **Browse** to open the first available card. Th
 
 Click an image to inspect it at 100% and again to fit it. The fitted image stays visible while the original loads. Click again or press `Space` on the focused image to cancel the zoom.
 
+Click a supported file’s preview or custom cover to open it in the reference window. You can also focus the cover and press `Enter`. Audio and video start paused. In a PDF or slide deck, the arrow keys change pages or slides. Markdown links appear as selectable text.
+
+Press `Esc` or choose **Back to card** to return to the same material. Hiding the window closes the file. Reading here leaves the main window’s reading history and the saved board unchanged.
+
 With the window focused, `Esc` backs out one level at a time. It cancels the search, returns from a card to its board, then hides the window. Closing the window also hides it. Changing folders in the main window leaves it alone.
 
 Boards start locked. Pan by scrolling, dragging the background, using the middle mouse button or holding `Space` while dragging. Use `Ctrl` and the wheel or pinch to zoom at the pointer. Choose **Fit board** to see everything again. The board shortcuts for zoom and fit work here too. These controls affect only this window.
