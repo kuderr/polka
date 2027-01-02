@@ -5,6 +5,7 @@ import type { MotionGrid } from './Motion'
 import { galleryLayout, galleryMetrics, type Gallery } from './gallery'
 import { watchRatios } from './imageMetrics'
 import type { Item } from './model'
+import type { ScrollPosition } from './tabs/position'
 
 type Layout = ReturnType<typeof cardWindow> & { gap: number }
 type Anchor = {
@@ -15,6 +16,21 @@ type Anchor = {
   stride: number
   gallery?: Gallery
   inset: number
+}
+
+// When a shelf replaces a board during ResizeObserver delivery, WebKit
+// can skip the shallower grid in that delivery. Measure it immediately,
+// then subscribe on the next frame, after the outgoing canvas is gone.
+function watchShelfSize(root: Element, measure: () => void) {
+  measure()
+  const observer = new ResizeObserver(measure)
+  const frame = requestAnimationFrame(() => observer.observe(root))
+  window.addEventListener('resize', measure)
+  return () => {
+    cancelAnimationFrame(frame)
+    observer.disconnect()
+    window.removeEventListener('resize', measure)
+  }
 }
 
 function useGallery(
@@ -36,14 +52,7 @@ function useGallery(
       const height = innerHeight
       resize((old) => (old.width === width && old.height === height ? old : { width, height }))
     }
-    measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(root)
-    window.addEventListener('resize', measure)
-    return () => {
-      observer.disconnect()
-      window.removeEventListener('resize', measure)
-    }
+    return watchShelfSize(root, measure)
   }, [grid, metrics, location])
   useLayoutEffect(() => {
     if (!metrics) return
@@ -108,7 +117,8 @@ export function useCardWindow(
   target: number,
   clear: (id: number) => void,
   galleryItems?: Item[],
-  density = 'normal'
+  density = 'normal',
+  restore?: ScrollPosition
 ) {
   const grid = useRef<MotionGrid>(null)
   const [span, set] = useState<Span & { jump?: number }>(initialSpan)
@@ -122,6 +132,11 @@ export function useCardWindow(
   const start = windowed ? view.start : 0
   const end = windowed ? view.end : count
   const previousPlace = useRef(location)
+  const restored = useRef<{ location: string; scroll: ScrollPosition } | undefined>(undefined)
+  useLayoutEffect(() => {
+    if (restore) restored.current = { location, scroll: restore }
+    else if (restored.current?.location !== location) restored.current = undefined
+  }, [restore, location])
   const gallery = useGallery(grid, galleryItems, density, location, start, end)
 
   // A new view may be taller than the old scroll area. Move only once its
@@ -195,6 +210,15 @@ export function useCardWindow(
       size = gallery ?? measure(root, count, list)
       if (!size) return
       inset = headerBottom()
+      const saved = restored.current?.scroll
+      if (saved) {
+        restored.current = undefined
+        const index = saved.item === undefined ? -1 : ids.indexOf(saved.item)
+        const offset = inset + (saved.offset ?? 0)
+        if (index >= 0)
+          return update(false, natural ? cardTop(root, index) - offset : size.positionFor(index, offset))
+        if (saved.top) return update(false, saved.top - window.scrollY - root.getBoundingClientRect().top)
+      }
       const a = anchor.current
       const reflow =
         a &&
@@ -217,17 +241,13 @@ export function useCardWindow(
       // change. Let resize measure the new rows before interpreting it.
       if (anchor.current?.width === root.clientWidth) update(true)
     }
-    resize()
-    const observer = new ResizeObserver(resize)
-    observer.observe(root)
-    window.addEventListener('resize', resize)
+    const stop = watchShelfSize(root, resize)
     window.addEventListener('scroll', scroll, { passive: true })
     return () => {
-      observer.disconnect()
-      window.removeEventListener('resize', resize)
+      stop()
       window.removeEventListener('scroll', scroll)
     }
-  }, [count, windowed, list, layout, location, gallery, galleryItems])
+  }, [count, windowed, list, layout, location, gallery, galleryItems, restore])
   useLayoutEffect(() => {
     if (!target || (galleryItems && !gallery)) return
     // A reference can open a folder while its Radix dialog still locks the
@@ -248,10 +268,11 @@ export function useCardWindow(
     if (root?.firstElementChild && index >= 0) {
       const center = (size: Layout) => {
         const bottom = document.querySelector('.shelf-selection')?.getBoundingClientRect().top ?? innerHeight
-        const jump = size.positionFor(
-          index,
-          (headerBottom() + bottom - (gallery?.heightAt(index) ?? size.stride)) / 2
-        )
+        const inset = (headerBottom() + bottom - (gallery?.heightAt(index) ?? size.stride)) / 2
+        const jump = size.positionFor(index, inset)
+        // Mounting a distant row can resolve its cached ratios before the
+        // scroll event. Reflow must follow the new card, not the old window.
+        if (gallery && anchor.current) anchor.current = { ...anchor.current, index, inset }
         set({ ...size.range(logicalPosition(root, size, jump)), jump })
       }
       if (windowed && (index < start || index >= end)) {

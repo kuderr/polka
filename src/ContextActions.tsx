@@ -14,15 +14,22 @@ import { Slot } from 'radix-ui'
 import { Copy } from 'lucide-react'
 import { toast } from 'sonner'
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@/components/ui/context-menu'
-import { MenuItems, keepActiveFocus } from './MenuItems'
+import { MenuItems, keepActiveFocus, leaveMenuGroup } from './MenuItems'
 import { copy, explain, native } from './api'
 import { displayKeys } from './shortcuts'
 import { tr } from './i18n'
 import type { Actions } from './ui'
 
 type Pointer = ReactMouseEvent<HTMLElement>
-type Offer = { items: Actions; owner: Element }
+type Offer = { items: Actions; owner: Element; onCloseAutoFocus?: (event: Event) => void }
 const offers = new WeakMap<Event, Offer>()
+
+function scrollOffsets(target: EventTarget) {
+  const offsets = new WeakMap<Element, { left: number; top: number }>()
+  for (let node: Element | null = target instanceof Element ? target : null; node; node = node.parentElement)
+    offsets.set(node, { left: node.scrollLeft, top: node.scrollTop })
+  return offsets
+}
 
 function preserve(target: EventTarget | null) {
   return (
@@ -33,7 +40,11 @@ function preserve(target: EventTarget | null) {
 
 // Children get first refusal, including SVG elements on the board. No menu,
 // document listener or hidden button is mounted per card or tree row.
-export function offerContext(e: Pointer | MouseEvent, items: Actions) {
+export function offerContext(
+  e: Pointer | MouseEvent,
+  items: Actions,
+  onCloseAutoFocus?: Offer['onCloseAutoFocus']
+) {
   const event = 'nativeEvent' in e ? e.nativeEvent : e
   if (
     offers.has(event) ||
@@ -43,7 +54,7 @@ export function offerContext(e: Pointer | MouseEvent, items: Actions) {
   )
     return
   const owner = 'nativeEvent' in e && e.currentTarget instanceof Element ? e.currentTarget : event.target
-  if (items.some((it) => it && it !== 'line')) offers.set(event, { items, owner })
+  if (items.some((it) => it && it !== 'line')) offers.set(event, { items, owner, onCloseAutoFocus })
 }
 
 export function ContextActions({
@@ -168,7 +179,7 @@ function Surface({
 
 const CloseMenu = createContext<((open: boolean) => void) | null>(null)
 
-export function useDismissContextMenu(generation?: string) {
+export function useDismissContextMenu(generation?: string | number) {
   const change = useContext(CloseMenu)
   useLayoutEffect(() => change?.(false), [generation, change])
 }
@@ -176,6 +187,8 @@ export function useDismissContextMenu(generation?: string) {
 export function ContextHost({ children }: { children: ReactNode }) {
   const [offer, prepare] = useState<Offer | null>(null)
   const [open, change] = useState(false)
+  const opening = useRef<{ x: number; y: number } | null>(null)
+  const offsets = useRef<ReturnType<typeof scrollOffsets> | null>(null)
   useEffect(() => {
     // Suppress unrelated webview commands on desktop chrome and empty dialogs.
     function fallback(e: MouseEvent) {
@@ -199,7 +212,15 @@ export function ContextHost({ children }: { children: ReactNode }) {
     owner.setAttribute('data-context-open', '')
     const close = () => change(false)
     const scroll = (e: Event) => {
-      if (!(e.target instanceof Element && e.target.closest('[data-slot=context-menu-content]'))) close()
+      const target = e.target === document ? document.scrollingElement : e.target
+      if (target instanceof Element) {
+        if (target.closest('[data-slot=context-menu-content],[data-slot=context-menu-sub-content]')) return
+        // A scroll that brought the target into view can arrive after the
+        // menu opens. Only dismiss it if that viewport actually moved.
+        const before = offsets.current?.get(target)
+        if (before && target.scrollTop === before.top && target.scrollLeft === before.left) return
+      }
+      close()
     }
     const observer = new MutationObserver(() => {
       if (!owner.isConnected) close()
@@ -218,7 +239,13 @@ export function ContextHost({ children }: { children: ReactNode }) {
   }, [open, offer])
   return (
     <ContextMenu modal={false} open={open} onOpenChange={change}>
-      <ContextMenuTrigger asChild>
+      <ContextMenuTrigger
+        asChild
+        onContextMenu={(event) => {
+          opening.current = { x: event.clientX, y: event.clientY }
+          offsets.current = scrollOffsets(event.target)
+        }}
+      >
         <Surface prepare={prepare}>
           <CloseMenu.Provider value={change}>{children}</CloseMenu.Provider>
         </Surface>
@@ -231,7 +258,18 @@ export function ContextHost({ children }: { children: ReactNode }) {
         regionLabel={tr('Контекстное меню')}
         aria-label={tr('Другие действия')}
         onContextMenu={(e) => e.preventDefault()}
-        onCloseAutoFocus={keepActiveFocus}
+        onPointerDownCapture={() => {
+          opening.current = null
+        }}
+        onPointerUpCapture={(event) => {
+          // Radix treats a release over an item as a drag to that command.
+          // On small screens the menu can shift under a stationary pointer.
+          const at = opening.current
+          opening.current = null
+          if (at && Math.hypot(event.clientX - at.x, event.clientY - at.y) <= 3) event.preventDefault()
+        }}
+        onEscapeKeyDown={leaveMenuGroup}
+        onCloseAutoFocus={offer?.onCloseAutoFocus ?? keepActiveFocus}
       >
         {offer && <MenuItems context items={offer.items} />}
       </ContextMenuContent>

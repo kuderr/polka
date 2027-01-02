@@ -50,7 +50,7 @@ export function useShelfKeys(s: Store, shelf: Shelf, panel: Panel, show: Show) {
 
   useEffect(() => {
     move.current = undefined
-  }, [generation, s.place, s.query, shelf.kind, shelf.mode])
+  }, [generation, s.place, s.query, shelf.searchScope, shelf.kind, shelf.mode])
   useEffect(() => {
     const pending = move.current
     if (!pending || panel?.type === 'move') return
@@ -101,7 +101,7 @@ export function useShelfKeys(s: Store, shelf: Shelf, panel: Panel, show: Show) {
     }
     // A write requires an explicit selection or a focused card. Add to
     // Today without toggling or resetting an already completed step.
-    if (isTrash || (!active && !s.selected.size)) return false
+    if (isTrash || shelf.collections.pending || (!active && !s.selected.size)) return false
     const picked = s.selected.size ? s.selected : new Set([active])
     const targets = ids.filter((id) => picked.has(id))
     if (!targets.length) return false

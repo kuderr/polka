@@ -1,3 +1,4 @@
+import { ScreenButton, useCardScreen } from './CardScreen'
 import { tr } from './i18n.ts'
 import { useEffect, useState } from 'react'
 import { ArrowLeft, Download, LoaderCircle, ZoomIn, ZoomOut } from 'lucide-react'
@@ -6,6 +7,9 @@ import { ContextActions } from './ContextActions'
 import { Modal } from './ui'
 import { explain, type Api, save } from './api'
 import type { Item } from './model'
+import { savedImage } from './imageText/regions'
+import type { useImageText } from './imageText/useImageText'
+import { ImageMatches, useImageFind, useMatchZoom } from './imageText/ImageFind'
 
 // Only serve the supported bitmap formats, even for covers from an imported library.
 export function bitmap(b: Uint8Array) {
@@ -42,12 +46,35 @@ export async function saveImage(api: Api, item: Item, cached?: Bitmap) {
   return api.conn.root ? api.download(hash, name) : save(blob, name)
 }
 
-export function ImageViewer({ api, item, close }: { api: Api; item: Item; close: () => void }) {
+export function ImageViewer({
+  api,
+  item,
+  close,
+  imageQuery,
+  imageText,
+}: {
+  api: Api
+  item: Item
+  close: () => void
+  imageQuery?: string
+  imageText?: ReturnType<typeof useImageText>
+}) {
+  const screen = useCardScreen()
   const hash = imageHash(item)
   const [src, set] = useState<Bitmap & { url: string }>()
   const [problem, error] = useState('')
   const [actual, zoom] = useState(false)
   const [width, measure] = useState(0)
+  const [height, setHeight] = useState(0)
+  const original = width && (src?.extension === 'png' || src?.extension === 'jpeg') ? savedImage(item) : ''
+  const find = useImageFind(
+    imageText?.recognize,
+    item.id,
+    original,
+    imageQuery,
+    imageText?.scans?.get(item.id)
+  )
+  const { viewer, zoomWidth } = useMatchZoom(actual, find.current, width, height)
   useEffect(() => {
     const abort = new AbortController()
     let address = ''
@@ -72,10 +99,27 @@ export function ImageViewer({ api, item, close }: { api: Api; item: Item; close:
   const download = () => {
     if (src) void saveImage(api, item, src).catch((e) => error(explain(e)))
   }
-  const zoomLabel = actual ? tr('Вписать в окно') : tr('Увеличить до 100%')
+  const zoomLabel = actual
+    ? tr('Вписать в окно')
+    : find.current
+      ? tr('Увеличить совпадение')
+      : tr('Увеличить до 100%')
   const toggleZoom = () => zoom((value) => !value)
   return (
-    <Modal title={item.title} close={close} width="sm:max-w-[min(1220px,96vw)]">
+    <Modal
+      title={item.title}
+      close={close}
+      width={'card-media grid-cols-1 sm:max-w-[min(1220px,96vw)]' + (screen.full ? ' card-full' : '')}
+      onKeyDownCapture={(event) => {
+        find.onKeyDownCapture(event)
+        if (!event.defaultPrevented) screen.onKeyDownCapture(event)
+      }}
+      onEscapeKeyDown={(event) => {
+        if (!find.active) return screen.onEscapeKeyDown(event)
+        event.preventDefault()
+        if (!event.isComposing && event.keyCode !== 229) find.close()
+      }}
+    >
       {problem && (
         <p role="alert" className="muted">
           {problem}
@@ -89,38 +133,46 @@ export function ImageViewer({ api, item, close }: { api: Api; item: Item; close:
           { name: tr('К карточке'), icon: <ArrowLeft />, on: close },
         ]}
       >
-        <div className="image-viewer" tabIndex={0} role="region" aria-label={tr('Изображение')}>
+        <div ref={viewer} className="image-viewer" tabIndex={0} role="region" aria-label={tr('Изображение')}>
           {src ? (
             <button aria-label={zoomLabel} className={actual ? 'actual' : ''} onClick={toggleZoom}>
               <img
                 src={src.url}
                 alt={item.title}
-                onLoad={(e) => measure(e.currentTarget.naturalWidth)}
-                style={actual ? { width } : undefined}
+                onLoad={(e) => {
+                  measure(e.currentTarget.naturalWidth)
+                  setHeight(e.currentTarget.naturalHeight)
+                }}
+                style={actual ? { width: zoomWidth } : undefined}
                 onError={() => error(tr('Не удалось показать изображение'))}
               />
+              <ImageMatches width={width} height={height} hits={find.hits} current={find.current} />
             </button>
           ) : (
             !problem && <LoaderCircle className="animate-spin text-muted-foreground m-auto" />
           )}
         </div>
       </ContextActions>
-      <div className="flex items-center justify-between gap-2 flex-wrap">
+      <div className="image-controls flex items-center justify-between gap-2 flex-wrap">
         <Button size="sm" variant="ghost" onClick={close}>
           <ArrowLeft />
           {tr('К карточке')}
         </Button>
+        {find.bar}
         <div className="flex items-center gap-1">
+          {find.trigger}
           <Button size="sm" variant="ghost" disabled={!width} onClick={toggleZoom}>
             {actual ? (
               <>
                 <ZoomOut />
-                {tr('Вписать')}
+                <span className="sr-only min-[480px]:not-sr-only">{tr('Вписать')}</span>
               </>
             ) : (
               <>
                 <ZoomIn />
-                100%
+                <span className={find.active ? 'sr-only min-[480px]:not-sr-only' : undefined}>
+                  {find.current ? tr('Увеличить') : '100%'}
+                </span>
               </>
             )}
           </Button>
@@ -136,6 +188,8 @@ export function ImageViewer({ api, item, close }: { api: Api; item: Item; close:
           </Button>
         </div>
       </div>
+      {/* Keep initial focus in the reader. A focused tooltip would consume Escape. */}
+      <ScreenButton />
     </Modal>
   )
 }

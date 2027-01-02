@@ -203,6 +203,10 @@ try {
   // Enable progress while the board still has no ID. Its first save must bind
   // the preference to this board and keep it across reloads.
   await page.locator('.blank-board').waitFor()
+  await button('Рука').tap()
+  await page.locator('.work-area.tool-pan').waitFor()
+  await button('Указатель').tap()
+  await page.locator('.work-area.tool-select').waitFor()
   await trigger.click()
   await toggle.click()
   await page.keyboard.press('Escape')
@@ -358,6 +362,13 @@ try {
         .join('')
     )
 
+  // An empty tap still clears the selection when a finger drag pans.
+  await card('a').tap()
+  assert.equal(await selected(), 'a')
+  const pane = await page.locator('.react-flow__pane').boundingBox()
+  await page.touchscreen.tap(pane.x + 8, pane.y + 8)
+  assert.equal(await selected(), '')
+
   // An automatic fit animation must not cancel a keyboard choice as a pan would.
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await card('a').click()
@@ -392,10 +403,12 @@ try {
     // Pan once to keep room for C on the right, independently of the initial fit.
     const box = await page.locator('.work-area').boundingBox()
     const x = box.x + box.width / 2
+    await page.keyboard.down('Space')
     await page.mouse.move(x, box.y + 190)
     await page.mouse.down()
     await page.mouse.move(x - 165, box.y + 72, { steps: 10 })
     await page.mouse.up()
+    await page.keyboard.up('Space')
     const panned = await transform()
     assert.notEqual(panned, initialCamera)
     for (const expected of ['ab', 'a']) {
@@ -489,9 +502,11 @@ try {
       // pointer click elsewhere while it is held must not follow a branch.
       const zoomButton = button('Увеличить')
       const beforeHeldSpace = await transform()
+      const dimmed = await card('d').boundingBox()
       await zoomButton.focus()
       await page.keyboard.down('Space')
-      await card('d').click()
+      // The Hand tool deliberately routes this press through the block to the pane.
+      await page.mouse.click(dimmed.x + dimmed.width / 2, dimmed.y + dimmed.height / 2)
       await page.keyboard.up('Space')
       await area(initialArea)
       assert.equal(await selected(), 'a')

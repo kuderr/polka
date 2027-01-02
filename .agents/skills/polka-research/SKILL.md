@@ -18,11 +18,14 @@ Write only when the user asks. A review or a draft stays in chat. The stricter o
 | `read_write`                | Also edit, move, tag, change progress and patch or replace an existing board                                 |
 | `full`                      | Also move objects to Trash, restore them or an earlier board version, and merge tags. MCP cannot purge Trash |
 
-For `search_materials`, omit `folder` for the whole library, use `0` for Inbox or pass a folder ID to include its descendants. For `add_materials`, omitted `folder` means Inbox. For `create_board`, `scope` is a folder ID, `0` for All items or `-1` for Inbox.
+For `search_materials`, omit `folder` for the whole library, use `0` for Inbox or pass a folder ID to include its descendants. For direct cards only, pass the folder ID and `include_subfolders: false`. Check the tool schema first. If the option is missing, explain the limitation before reading anything outside the requested scope. Words can match parent folder names. Use tag IDs for `#tag` filters. For `add_materials`, omitted `folder` means Inbox. For `create_board`, `scope` is a folder ID, `0` for All items or `-1` for Inbox.
 
 Use the connected tool schemas to verify that the requested scope, ordering and side effects can be expressed. If the UI can do more, identify the precise gap. Report partial results and any local filtering. Never silently search a wider scope, change permissions, or replace a missing action with a more destructive one.
 
 ## Search and explain
+
+On-device screenshot recognition is private to the Mac app. MCP search and card reads have no access to the recognized words, regions or image-only matches. When a label appears only in a picture, explain this limitation. An empty text search cannot rule out a visual match.
+For recent additions use `search_materials` with `added_days` (1–366 calendar days including today) and the user's IANA `time_zone` when known. The default is UTC. Match `created_ms` and keep any supplied `as_of_ms` fixed across pages. Smart collection names and rules are private to the device. Use the conditions the user provides, and stop if a referenced tag or folder is missing.
 
 1. Search with short queries. Use `list_tags` for tag IDs. Filter with `tag_ids` and `tag_mode` of `any` or `all`, or use `untagged` without IDs. Follow `next_offset` as `offset` with the same filters.
 2. Read relevant cards with `read_material` or `batch_read_materials`. Follow body offsets for long notes. Distinguish the saved text from what you verified in an external source. Give short titles, IDs, paths and source links where available. Keep unrelated entries and private data out of the reply.
@@ -30,8 +33,11 @@ Use the connected tool schemas to verify that the requested scope, ordering and 
 4. Start with one hop in `context.connections`. Separate incoming, outgoing and undirected links. Report edge IDs, labels, adjacent notes and `context.study_lists`. Distinguish explicit connections from proximity or URLs in text. Continue with `context.next_offset` as `context_offset`, keeping the selected board and its `board_version`. Report unavailable neighbors and incomplete pages.
 5. For study order use `read_study_list`. Today has ID 1. Find the first unfinished step without changing progress during a review.
 
+For an exact passage, call `read_material` with the current `library_id`, result `id` and result `version` as `expected_version`. Join successive body pages at that revision. Verify the match with a bounded read using zero-based `offset` and `limit` in Unicode scalar values of the original Markdown. Count formatting and combining marks. If the revision changed, repeat the search.
+
 ## Plan a readable board
 
+- To [place search results on a board](../../../docs/MCP.md#patch-a-board), resolve its folder and ID, then compare the requested material IDs with `blocks[].item` across all compact `read_board` pages. Preview one `add_node` per missing card in result order. Skip an empty patch. For a requested undo remove only the added block IDs at the version returned by the placement. Stop and re-read on conflict.
 - Put the goal and first step on the left. Add a short plan on large maps. Run genuine prerequisites from left to right. Separate branches vertically, name them and keep a consistent color per topic. Reuse one card where paths meet. Label important arrows with actions such as “test the lock”. Put a short explanation or self-check beside the step it helps.
 - For twelve lessons, try four numbered stages across the top with three steps under each stage, all reading left to right. Avoid snake layouts, alternating directions and long return arrows across unrelated cards. Link to a detailed board when the topic needs its own canvas.
 - For `create_board`, use 1–120 blocks and up to 360 links. Give blocks and connectors distinct short ASCII IDs. Each block needs one of `item` (a live material ID) or `text`. A note may carry a `link` to a board and optional node. Supply both `x` and `y` to fix a position or omit both for automatic placement. Start around 380 units across and 320 down for a 236 × 202 card. Allow extra room for long notes and labels.

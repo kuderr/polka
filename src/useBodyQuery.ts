@@ -17,7 +17,7 @@ function needsBodies(items: Item[]) {
 }
 
 type Reply = { generation: string; rev: number; hits: { id: number; terms: number[] }[] }
-type Search = { api: Api; terms: string[]; generation: string; ids?: number[] }
+type Search = { api: Api; terms: string[]; generation: string; ids?: number[]; query: string; items: Item[] }
 type Result = { search: Search; hits?: BodyHits; error?: string }
 
 async function fetchHits(search: Search, signal: AbortSignal, retry = true): Promise<BodyHits> {
@@ -56,7 +56,7 @@ export function useBodyQuery(api: Api, lib: Library, query?: string, board?: Rea
     const ids =
       board && [...board.values()].filter((item) => !item.trashed && item.bodyPartial).map((item) => item.id)
     if (ids && !ids.length) return
-    if (terms.length) return { api, terms, generation, ids }
+    if (terms.length) return { api, terms, generation, ids, query, items: lib.items }
   }, [api, lib.items, lib.tags, generation, query, board, attempt])
   useEffect(() => {
     if (!search) {
@@ -81,9 +81,35 @@ export function useBodyQuery(api: Api, lib: Library, query?: string, board?: Rea
       controller.abort()
     }
   }, [search])
+  const hits = useMemo(() => {
+    if (!search || !result?.hits) return
+    const previous = result.search
+    if (previous === search) return result.hits
+    // An unrelated edit revalidates the same shelf query. Don't remove a
+    // selected or previewed note while its unchanged body is being checked.
+    if (
+      search.ids ||
+      previous.ids ||
+      search.api !== previous.api ||
+      search.generation !== previous.generation ||
+      search.query !== previous.query ||
+      search.terms.join(' ') !== previous.terms.join(' ')
+    )
+      return
+    const versions = new Map<number, number>()
+    for (const item of previous.items) {
+      if (item.bodyPartial && result.hits.has(item.id)) versions.set(item.id, item.updated)
+    }
+    const retained = new Map<number, ReadonlySet<string>>()
+    for (const item of search.items) {
+      if (item.bodyPartial && versions.get(item.id) === item.updated)
+        retained.set(item.id, result.hits.get(item.id)!)
+    }
+    return retained
+  }, [result, search])
   return {
     retry: () => retry((n) => n + 1),
-    hits: result && result.search === search ? result.hits : undefined,
+    hits,
     pending: !!search && result?.search !== search,
     error: result && result.search === search ? result.error : undefined,
   }

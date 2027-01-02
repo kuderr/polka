@@ -20,7 +20,7 @@ For a trial, [build from source](GUIDE.md#development) and set `POLKA_DATA` to a
 
 Open a card and use **Tags**, or select cards on the shelf and choose **Tags** from the menu. Add or remove assignments in bulk without changing the cards’ folders. In the editor, tags save with the note. Tags are optional during capture: saving without them still takes one action. The extension accepts tag names when reviewing a page or a batch of tabs; its add-only key cannot browse the tag dictionary. Capture tags apply only to new cards. A duplicate keeps its saved note and tags.
 
-Use the shelf’s tag filter to match **Any**, **All** or **Untagged**. You can also type `#lighting fog` in search, or `#"light and shadow" fog` for a tag with spaces. Several query tags must all match. Tag queries stay within the current folder, Inbox or Trash; plain text search covers the library. Filtering a study list leaves hidden steps, order and progress intact.
+Use the shelf’s tag filter to match **Any**, **All** or **Untagged**. You can also type `#lighting fog` in search, or `#"light and shadow" fog` for a tag with spaces. Several query tags must all match. Tag queries default to the current folder or Inbox. Choose [Search scope](GUIDE.md#folders-and-gallery) to widen the search without retyping. Trash stays separate. Filtering a study list leaves hidden steps, order and progress intact.
 
 Manage names and colors in **Settings → Library → Tags**. Click a tag's color swatch or choose **Tag color** from its row menu. Both open the editor with the labeled color field focused; use **Save** to commit a color-only change or **No color** to clear it. Cancel leaves the tag unchanged. If another client changes the tag, reopen the editor before saving.
 
@@ -64,7 +64,11 @@ Opening a list does not create a reverse link, move blocks, edit a scene or adva
 
 ## Save a complete note or pass its identity to an agent
 
-A single card’s menu offers distinct actions on the shelf, in the open card and on a board.
+Use **…**, right-click a card or press `Shift+F10` with the card focused. **Today**, **Move** and **Tags** are on the first level. **More actions** starts with **Where it’s used** and also lets you add the card to another list, change its shelf position where supported or manage the cover in an open card.
+
+On a focused shelf card, press `Enter` to open it and `Space` to select it. If you change the additional `I` or `X` shortcut in Settings, the menu shows your choice. Clearing an alternative leaves `Enter` and `Space` available.
+
+On the shelf and in an open card, choose **Copy and export** for the actions below. Use `→` or `Enter` to open a group, `←` or `Escape` to return, and `Escape` again to close the menu. In a narrow window, tap the group name to enter or go back. A board block offers the Markdown, source and ID commands directly. With multiple shelf cards selected, **Share…** and **Copy as Markdown** stay on the first level.
 
 | Action | What it contains |
 | --- | --- |
@@ -72,15 +76,40 @@ A single card’s menu offers distinct actions on the shelf, in the open card an
 | **Copy as Markdown** | The existing compact title-and-source reference. A selection or study list keeps its order and progress. It does not include the note body. |
 | **Copy source link** | The external URL, when the card has one. |
 | **Copy ID for agent** | The library ID and material ID, plus the exact board and block IDs when copied on a saved board. It contains no note body or access credentials. |
+| **Share…** | Opens the [selection preview](EXCHANGE.md) to review files, links and text before exporting. |
 
 Save or discard an editor draft before saving or copying the complete document. Polka loads the full saved body and rejects a card that changed while the dialog was open. Review the warning: private text and links inside the authored note stay unchanged. Polka omits an ineligible source URL and blocks both save and copy when the document contains the active connection key it recognizes. These checks are not a guarantee that the text is safe to share. If the clipboard write fails, a separate dialog selects the text for manual copying; no successful copy is reported. On desktop, canceling the save dialog saves nothing. In a browser, Polka reports a download request rather than claiming the file reached disk.
 
 A copied ID grants no access. Give it only to a trusted, connected agent. [`read_material`](MCP.md#ask-about-one-card) checks the library identity and can return the chosen occurrence’s immediate connections. Ask separately before saving changes. MCP has separate read, add, edit and full-access limits; plain `--mcp` remains capped at reading and adding. See the [tool and permission reference](MCP.md#access-and-privacy).
 
+## Compare images on the shelf
+
+Open any item in Shelf, Gallery or List with a click, Enter or **Open card**. The image, text and note stay together. Click the image to inspect the original and press Escape to return. The pencil edits the note. Use **Save file** to download the attachment.
+
+Click the panel icon beside Close or press `I` in the open card. Folder, tags, tasks, links and file details move out of the way. The choice carries over to the next card on this device. On a narrow screen, showing details brings the section below the note into view. Closing the panel takes you back to the text.
+
+Left and Right, the thumbnail strip and a horizontal swipe move through the current results in order. Notes, links, images and files use the same path. The default previous and next bindings are `K` and `J`. Home, End and vertical arrows remain available for reading. While a field or an editor is active, typing and cursor movement stay there.
+
+Press Space or `X` on a shelf item or use **Select** in the open strip. Earlier picks remain selected. When a button has focus, Space and Enter activate it. Escape returns to the last item you viewed, keeping the query and the selection. Only the image viewer requests original image bytes.
+
+### Work on one card in full screen
+
+Press `Z` in an open card, image or file reader. You can also use the expand icon next to the window controls. With a keyboard and mouse, moving to the bottom edge or tabbing to the strip shows the neighboring cards. Touch devices keep the controls within reach. Use `I` in the card to show or hide details. The note stays with the picture. The choice of details carries over to the next card. Full screen ends when you leave this card session.
+
+While writing, use the icons to change the view without losing your draft or selection. Letters go into the field. Command or Ctrl with Z keeps undoing edits and with I formats the selection in italics. Press Escape to return to the previous size before leaving the card. The system may handle this first. A menu, a file search or a page number field may also handle Escape locally.
+
+An existing full-screen window stays full screen. If the browser or desktop refuses the request, the card fills the available window. In **Settings → Shortcuts**, you can change or disable the full-screen key. A previous assignment of `Z` keeps priority. Display choices are local. Agents can use `read_material` and, with write access, `update_material` for the same note.
+
+### Compare pictures on a board
+
+Open a card with Enter, a double-click or **Open card** in the menu. Move through the visible branch, including cards from other folders. Select two or more cards and open one of them to compare just those items. Repeated references appear once, in board order. Unavailable cards drop out of the strip.
+
+Escape returns to the original block, preserving the camera and selection. The ID copied for an agent always identifies the displayed material and its own block. The board keeps its Space gestures for panning and following a dimmed block in Focus.
+
 ## Recover removed objects and keep keyboard control
 
 Delete a board from its menu after confirmation; recover it under **Trash → Boards**. Removed folders and custom study lists appear under **Trash → Folders and lists**. Folder removal moves its direct contents up one level. List removal preserves its steps and progress for recovery. **Today** cannot be deleted. Restoration may choose an available name or location. Permanent removal is a separate confirmed action. Board edit history is local to this library and stays out of ZIPs and folder transfers.
 
-Shelf, List and Gallery keep the current selection when you switch views. Entering or leaving Board clears it. `J` and `K` move between shelf cards or study steps; `I` opens a card and `Shift+E` edits it. `X` toggles shelf selection, `M` opens the move picker and `Shift+T` adds to Today. `G` toggles the current study step or eligible selected board cards when progress is enabled. Check or change assignments in **Settings → Shortcuts**. Tags, Directions and board Back have no default binding.
+Shelf, List and Gallery keep the current selection when you switch views. Entering or leaving Board clears it. `J` and `K` move between shelf cards or study steps. `Shift+E` edits an open card. On the shelf, `M` opens the move picker and `Shift+T` adds to Today. `G` toggles the current study step or eligible selected board cards when progress is enabled. Check or change assignments in **Settings → Shortcuts**. Tags, Directions and board Back have no default binding.
 
 In **Settings → General**, the desktop app shows its running version and executable path. On Windows, closing the window can leave Polka in the tray. Save changes and choose **Quit Polka** before opening a different build. Manual update checks and opt-in daily checks are separate from downloads. Downloading leaves the package unopened. On Windows, **Install and quit** asks again before launching the verified installer; on macOS and Linux, installation remains manual. See the [verification report](STATUS.md#development-after-140) before relying on an upgrade path on a particular operating system.

@@ -33,14 +33,16 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu'
-import { keepActiveFocus } from './MenuItems'
+import { keepActiveFocus, MenuItems } from './MenuItems'
+import type { Show } from './ui'
+import { materialKinds as types } from './collectionRules'
+import { kindNames as typeLabels, newCollectionAction } from './Collections'
 import { sortNames, type Sort } from './shelf'
 import { copyMarkdown } from './share'
 import { TagFilterButton } from './TagControls'
 import type { Shelf } from './useShelf'
 import type { Store } from './useLibrary'
 
-const types = ['', 'link', 'note', 'image', 'file']
 const kindIcons = [FolderOpen, Link, StickyNote, Image, File]
 const orderIcons = {
   manual: Grip,
@@ -52,9 +54,9 @@ const orderIcons = {
   kind: FileStack,
   size: Weight,
 }
-export function ShelfOptions({ s, shelf }: { s: Store; shelf: Shelf }) {
+export function ShelfOptions({ s, shelf, show }: { s: Store; shelf: Shelf; show: Show }) {
   const { kind, pick, sort, canArrange, density, mode } = shelf
-  const kindNames = [tr('Все типы'), tr('Ссылки'), tr('Заметки'), tr('Изображения'), tr('Файлы')]
+  const kindNames = typeLabels()
   const grid = mode !== 'list'
   const label = kind ? kindNames[types.indexOf(kind)] : sortNames[sort]
   const options = (
@@ -121,9 +123,12 @@ export function ShelfOptions({ s, shelf }: { s: Store; shelf: Shelf }) {
             })}
           </div>
         </div>
+        {shelf.collections.supported && !shelf.isTrash && !s.query && (
+          <MenuItems items={[newCollectionAction(shelf.collections.generation!, show)]} />
+        )}
         <DropdownMenuSeparator />
         {(Object.keys(sortNames) as Sort[])
-          .filter((v) => v !== 'manual' || (!shelf.isTrash && !s.query && shelf.supported))
+          .filter((v) => v !== 'manual' || (!shelf.isTrash && !shelf.showingResults && shelf.supported))
           .map((v) => {
             const Icon = orderIcons[v]
             return (
@@ -135,12 +140,18 @@ export function ShelfOptions({ s, shelf }: { s: Store; shelf: Shelf }) {
             )
           })}
         <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={() => s.select(new Set(shelf.ids))}>
+        <DropdownMenuItem
+          disabled={shelf.searchPending || !!shelf.searchError}
+          onSelect={() => s.select(new Set(shelf.ids))}
+        >
           <SquareCheck />
           {tr('Выбрать все')}
         </DropdownMenuItem>
         {!shelf.isTrash && !!shelf.ids.length && (
-          <DropdownMenuItem onSelect={() => void copyMarkdown(shelf.grid)}>
+          <DropdownMenuItem
+            disabled={shelf.searchPending || !!shelf.searchError}
+            onSelect={() => void copyMarkdown(shelf.grid)}
+          >
             <Copy />
             {tr('Скопировать как Markdown')}
           </DropdownMenuItem>

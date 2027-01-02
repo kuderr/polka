@@ -1,7 +1,10 @@
 import { useBodyQuery } from './useBodyQuery'
+import { useSearchResult } from './useSearchResult'
+import { cardRow } from './useFullItem'
 import { tr } from './i18n.ts'
 import { useContext, useEffect, useLayoutEffect, useState, useMemo, useRef } from 'react'
 import { Detail } from './Detail'
+import { CardScreen } from './CardScreen'
 export { LinkedText } from './NoteLink'
 import { Check, ClipboardList, Folder, Presentation, ChevronRight, Plus, Inbox, Library } from 'lucide-react'
 import { toast } from 'sonner'
@@ -9,6 +12,8 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Settings } from './Settings'
 import { TrashBoard } from './TrashBoard'
+import { CollectionDialog } from './Collections'
+import { BoardPlacement } from './BoardPlacement'
 import { moveInTree } from './TreeMove'
 import { Capture, CollectPanel } from './Capture'
 import { explain } from './api'
@@ -30,7 +35,13 @@ import {
 import type { Store } from './useLibrary'
 import type { Shelf } from './useShelf'
 
-type Props = { s: Store; show: Show; shelf: Shelf; panel: NonNullable<Panel> }
+type Props = {
+  s: Store
+  show: Show
+  shelf: Shelf
+  panel: NonNullable<Panel>
+  result?: ReturnType<typeof useSearchResult>
+}
 // Retain the owner only until Radix's deferred close-autofocus has released it.
 export function PanelStack({ panel, s, show, shelf }: { panel: Panel; s: Store; show: Show; shelf: Shelf }) {
   const [last, hold] = useState<Panel>(panel)
@@ -38,10 +49,13 @@ export function PanelStack({ panel, s, show, shelf }: { panel: Panel; s: Store; 
     if (panel) hold(panel)
   }, [panel])
   const active = panel || last
+  const result = useSearchResult(panel, active, s, shelf)
   // A library update during exit must not replace the root (including its
   // generation/item key or the missing-item branch) before close-autofocus.
   const content = useExitSnapshot(
-    active ? <Panels key={active.type} panel={active} s={s} show={show} shelf={shelf} /> : null,
+    active ? (
+      <Panels key={active.type} panel={active} s={s} show={show} shelf={shelf} result={result} />
+    ) : null,
     !!active && !panel
   )
   if (!active) return null
@@ -51,7 +65,7 @@ export function PanelStack({ panel, s, show, shelf }: { panel: Panel; s: Store; 
     </DialogOwnerContext.Provider>
   )
 }
-function Panels({ s, show, panel: p, shelf }: Props) {
+function Panels({ s, show, panel: p, shelf, result }: Props) {
   const visible = useContext(ModalVisible)
   const accepted = useRef({ panel: p, visible, mounted: true })
   const running = useRef(false)
@@ -69,6 +83,18 @@ function Panels({ s, show, panel: p, shelf }: Props) {
     if (current()) show(null)
   }
   const { lib } = s
+  // During read-only browsing a new library can arrive with the very
+  // same numeric IDs. Never mount a card from it under the old dialog.
+  const release = useContext(DialogOwnerContext)
+  const [initialApi] = useState(s.api)
+  const replaced = p.type === 'detail' && initialApi !== s.api
+  useLayoutEffect(() => {
+    if (!replaced || !visible) return
+    // The old dialog cannot animate out against another generation.
+    // Release the retained owner here as well as closing the visible panel.
+    release?.()
+    show(null)
+  }, [replaced, visible, release, show])
   const [name, setName] = useState(
     p.type === 'folder' ? (p.folder?.name ?? '') : p.type === 'plan' ? (p.plan?.name ?? '') : ''
   )
@@ -89,6 +115,7 @@ function Panels({ s, show, panel: p, shelf }: Props) {
       work(false)
     }
   }
+  if (replaced) return null
   if (p.type === 'add')
     return (
       <Modal title={tr('Добавить')} close={close} width="grid-cols-1">
@@ -96,35 +123,48 @@ function Panels({ s, show, panel: p, shelf }: Props) {
       </Modal>
     )
   if (p.type === 'collect') return <CollectPanel s={s} close={close} initialTags={p.tags} />
+  if (p.type === 'collection')
+    return <CollectionDialog target={p} s={s} shelf={shelf} current={current} close={close} />
   if (p.type === 'tags')
     return <TagDialog key={lib.generation ?? lib.identity} s={s} ids={p.ids} close={close} />
-  if (p.type === 'settings') return <Settings s={s} close={close} />
+  if (p.type === 'settings') return <Settings s={s} close={close} initial={p.section} />
   if (p.type === 'trashBoard')
     return <TrashBoard key={p.board.id} s={s} shelf={shelf} target={p} close={close} />
+  if (p.type === 'placeBoard') return <BoardPlacement s={s} shelf={shelf} target={p} close={close} />
   if (p.type === 'pickItems') return <PickItems s={s} close={close} />
-  if (p.type === 'uses') return <UsedIn key={p.id} s={s} shelf={shelf} show={show} id={p.id} back={p.back} />
+  if (p.type === 'uses') return <UsedIn key={p.id} s={s} shelf={shelf} show={show} id={p.id} close={close} />
   if (p.type === 'detail') {
     const it = lib.items.find((i) => i.id === p.id)
     return it ? (
-      <Detail
-        key={`${lib.generation ?? lib.identity}-${it.id}`}
-        item={it}
-        anchor={p.anchor}
-        s={s}
-        show={show}
-        open={(id) => {
-          remember([...trail.slice(-30), p])
-          show({ type: 'detail', id })
-        }}
-        back={
-          !trail.length
-            ? undefined
-            : () => {
-                remember(trail.slice(0, -1))
-                show(trail.at(-1)!)
-              }
-        }
-      />
+      <CardScreen>
+        <Detail
+          key={`${lib.generation ?? lib.identity}-${it.id}`}
+          item={cardRow(p, s.api, it)}
+          search={result?.version === it.updated ? result.query : undefined}
+          imageQuery={shelf.imageHits?.get(it.id)}
+          shelf={shelf}
+          board={p.board}
+          browsed={p.browsed}
+          anchor={p.anchor}
+          reader={p.reader}
+          focusOrigin={p.focusOrigin}
+          s={s}
+          show={show}
+          renderUses={(dismiss) => <UsedIn s={s} shelf={shelf} show={show} id={p.id} close={dismiss} />}
+          open={(id) => {
+            remember([...trail.slice(-30), p])
+            show({ type: 'detail', id })
+          }}
+          back={
+            !trail.length
+              ? undefined
+              : () => {
+                  remember(trail.slice(0, -1))
+                  show(trail.at(-1)!)
+                }
+          }
+        />
+      </CardScreen>
     ) : (
       <Modal title={tr('Материал недоступен')} close={close}>
         <Button onClick={close}>{tr('Закрыть')}</Button>
@@ -464,8 +504,8 @@ function UsedIn({
   shelf,
   show,
   id,
-  back,
-}: Pick<Props, 's' | 'shelf' | 'show'> & { id: number; back?: CardTarget }) {
+  close,
+}: Pick<Props, 's' | 'shelf' | 'show'> & { id: number; close: () => void }) {
   const { lib, api } = s
   const [used, setUsed] = useState<Set<number>>()
   const [error, setError] = useState('')
@@ -504,7 +544,7 @@ function UsedIn({
     <Modal
       title={tr('Где используется')}
       description={item?.title}
-      close={() => show(back ?? null)}
+      close={close}
       width="sm:max-w-md references-panel"
     >
       {!item || item.trashed ? (

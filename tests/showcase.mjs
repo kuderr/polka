@@ -166,6 +166,7 @@ async function showcase(code) {
                 launcher: 'C:\\Apps\\Polka\\Polka.exe',
               }
             if (name === 'sync_folder') return { state: 'off' }
+            if (name === 'reference_shortcut') return 'available'
             if (name === 'set_language' || name.startsWith('plugin:')) return 1
             throw Error('Unexpected native call ' + name)
           },

@@ -204,6 +204,16 @@ try {
       (b) => b === document.activeElement && b.getBoundingClientRect().top < innerHeight
     )
   )
+  await key('Enter')
+  const strip = page.locator('.card-dialog[data-state=open] .card-strip')
+  await strip.locator('.card-strip-next:disabled').waitFor()
+  await key('ArrowLeft')
+  await strip.locator('.card-strip-thumb[aria-current][data-card-id="' + photos[1] + '"]').waitFor()
+  await key('Escape')
+  await page.waitForFunction(
+    (id) => document.activeElement?.closest('article')?.dataset.itemid === String(id),
+    photos[1]
+  )
   await key('Home')
   await page.waitForFunction(() => document.activeElement?.closest('article')?.dataset.itemid === '358')
   assert.ok((await gallery.locator('article').count()) < 160)

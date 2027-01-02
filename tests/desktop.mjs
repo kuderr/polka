@@ -202,8 +202,13 @@ try {
     await main.locator('.quick-search').waitFor({ state: 'hidden' })
     const nativeCard = b('Туман в хвойном лесу')
     await nativeCard.click({ button: 'right' })
-    await nativeMenu.getByRole('menuitem', { name: 'Где используется', exact: true }).waitFor()
+    const more = nativeMenu.getByRole('menuitem', { name: 'Ещё действия', exact: true })
+    await more.waitFor()
     await shot(main, 'context')
+    await more.press('ArrowRight')
+    await main.getByRole('menuitem', { name: 'Где используется', exact: true }).waitFor()
+    await main.keyboard.press('Escape')
+    await more.waitFor()
     await main.keyboard.press('Escape')
     await nativeMenu.waitFor({ state: 'hidden' })
     const nextCard = b('Освещение с Lumen')
@@ -218,7 +223,34 @@ try {
     await main.keyboard.press('Escape')
     await main.getByRole('dialog').waitFor({ state: 'hidden' })
     console.log('NATIVE CONTEXT PASS · header, search, pointer, Shift+F10 and detail')
-    await main.keyboard.press('Control+3')
+    const picker = main.getByRole('dialog', { name: 'Новая вкладка' })
+    const tabs = main.getByRole('tablist', { name: 'Вкладки' })
+    await main.keyboard.press('Control+t')
+    await picker.waitFor()
+    await main.keyboard.press('Control+w')
+    await picker.waitFor({ state: 'hidden' })
+    await main.keyboard.press('Control+t')
+    await picker.getByRole('option', { name: 'Входящие', exact: true }).click()
+    await tabs.waitFor()
+    const activeTab = (n) =>
+      tabs
+        .getByRole('tab')
+        .nth(n - 1)
+        .and(main.locator('[aria-selected=true]'))
+        .waitFor()
+    await main.keyboard.press('Control+1')
+    await activeTab(1)
+    await main.keyboard.press('Control+9')
+    await activeTab(2)
+    await main.keyboard.press('Control+w')
+    await tabs.waitFor({ state: 'hidden' })
+    await main.keyboard.press('Control+Shift+t')
+    await tabs.waitFor()
+    await main.keyboard.press('Control+w')
+    await tabs.waitFor({ state: 'hidden' })
+    await b('Освещение с Lumen').waitFor()
+    console.log('NATIVE TABS PASS · picker, Ctrl+1, Ctrl+9, modal precedence, close and restore')
+    await main.keyboard.press('Alt+4')
     await b('Разложить 6 карточек').click()
     await main.waitForFunction(() => document.querySelectorAll('.node-card').length === 6)
     await main.waitForFunction(() => {
@@ -229,8 +261,75 @@ try {
     if ((await drawer.getAttribute('aria-expanded')) === 'false') await drawer.click()
     await main.locator('.tree-board .tree-target').first().waitFor()
     await shot(main, 'board')
-    await main.keyboard.press('Control+1')
+    // Native WebView2 lifecycle. Keep a single HWND across pins and close,
+    // with an editor selection in the ordinary library WebView on reveal.
+    const referenceWindows = () => ctx.pages().filter((p) => p.url().includes('reference=1'))
+    const inPanel = (command) =>
+      main.evaluate(
+        (command) => window.__TAURI_INTERNALS__.invoke('plugin:window|' + command, { label: 'reference' }),
+        command
+      )
+    await invoke(main, 'reference')
+    const reference = await waitFor(() => referenceWindows()[0])
+    watch(reference)
+    await reference.getByRole('combobox').waitFor()
+    await waitFor(() => inPanel('is_visible'))
+    assert.equal(await inPanel('is_always_on_top'), true)
+    await reference.keyboard.press('Escape')
+    await waitFor(async () => !(await inPanel('is_visible')))
+    await b('Действия с доской').click()
+    await main.getByRole('menuitem', { name: 'Закрепить поверх окон', exact: true }).click()
+    await reference.locator('.reference-scene canvas').waitFor()
+    await waitFor(() => inPanel('is_visible'))
+    const size = await inPanel('inner_size')
+    const position = await inPanel('outer_position')
+    const opacity = reference.getByRole('slider')
+    await opacity.focus()
+    await reference.keyboard.press('ArrowLeft')
+    assert.equal(await opacity.inputValue(), '99')
+    await b('Листать · 6', reference).click()
+    await b('Назад к доске', reference).waitFor()
+    await reference.keyboard.press('Escape')
+    await reference.locator('.reference-scene canvas').waitFor()
+    await inPanel('close')
+    await waitFor(async () => !(await inPanel('is_visible')))
+    assert.equal(reference.isClosed(), false)
+    await main.keyboard.press('Control+k')
+    const editor = main.locator('.quick-search input')
+    await editor.fill('Lumen')
+    await editor.evaluate((input) => input.setSelectionRange(1, 4))
+    await invoke(main, 'reference')
+    await reference.locator('.reference-scene canvas').waitFor()
+    await waitFor(() => inPanel('is_visible'))
+    assert.equal(await inPanel('is_focused'), false)
+    assert.deepEqual(
+      await editor.evaluate((input) => [
+        document.activeElement === input,
+        input.selectionStart,
+        input.selectionEnd,
+      ]),
+      [true, 1, 4]
+    )
+    await invoke(main, 'reference')
+    await waitFor(async () => !(await inPanel('is_visible')))
+    await main.keyboard.press('Escape')
+    await editor.waitFor({ state: 'hidden' })
+    await main.keyboard.press('Alt+1')
     await b('Освещение с Lumen').waitFor()
+    await b('Туман в хвойном лесу').click({ button: 'right' })
+    await nativeMenu.getByRole('menuitem', { name: 'Закрепить поверх окон', exact: true }).click()
+    await reference.locator('.reference-photo img').waitFor()
+    await waitFor(() => inPanel('is_visible'))
+    assert.equal(await opacity.inputValue(), '99')
+    assert.deepEqual(await inPanel('inner_size'), size)
+    assert.deepEqual(await inPanel('outer_position'), position)
+    assert.equal(referenceWindows().length, 1)
+    assert.equal(referenceWindows()[0], reference)
+    await invoke(main, 'reference')
+    await waitFor(async () => !(await inPanel('is_visible')))
+    console.log(
+      'NATIVE REFERENCE PASS · picker, board, member, native close, reveal without focus, replacement, size and position'
+    )
     await main.keyboard.press('Control+b')
     await b('Показать панель').waitFor()
     await main.keyboard.press('Control+b')
@@ -264,7 +363,7 @@ try {
     assert.equal(path.resolve(polka.env.POLKA_DATA), launch.profile)
     assert.equal(polka.command.toLowerCase(), launch.command.toLowerCase())
     console.log(
-      'BOARD PASS · Windows WebView2, Ctrl+3, six live cards, Ctrl+1, Ctrl+B, Ctrl+, and MCP configuration'
+      'BOARD PASS · Windows WebView2, Alt+4, six live cards, Alt+1, Ctrl+B, Ctrl+, and MCP configuration'
     )
     await main.getByRole('dialog').getByRole('button', { name: 'Библиотека', exact: true }).click()
     await b('Открыть сайт').waitFor()
@@ -390,6 +489,7 @@ try {
       }
     }
     await b('Горячие клавиши').click()
+    await main.locator('[data-shortcut-group=shelf] summary').click()
     await main.getByText('Вставить на полку', { exact: true }).waitFor()
     const bind = async (id, key) => {
       const row = main.locator('[data-shortcut="' + id + '"]')
@@ -398,14 +498,21 @@ try {
       await main.keyboard.press(key)
       await row.locator('.shortcut-record[aria-pressed=false]').waitFor()
     }
+    await bind('reference', 'Control+Shift+F9')
+    await main.waitForFunction(
+      () => localStorage.getItem('polka.referenceKey') === 'CommandOrControl+Shift+F9'
+    )
+    await bind('reference', 'Backspace')
+    await main.waitForFunction(() => localStorage.getItem('polka.referenceKey') === '')
     await bind('quick', 'Control+Shift+F8')
     await main.waitForFunction(() => localStorage.getItem('polka.shortcut') === 'CommandOrControl+Shift+F8')
-    await b('Выключен').click()
+    await main.locator('[data-shortcut="quick"] .shortcut-clear').click()
     await main.waitForFunction(() => localStorage.getItem('polka.shortcut') === '')
-    await main.locator('.key-presets button').first().click()
+    await main.locator('[data-shortcut="quick"] .shortcut-reset').click()
     await main.waitForFunction(
       () => localStorage.getItem('polka.shortcut') === 'CommandOrControl+Shift+Space'
     )
+    await main.locator('[data-shortcut-group=card] summary').click()
     await bind('save', 'Control+Shift+Enter')
     await main.waitForFunction(
       () => JSON.parse(localStorage.getItem('polka.shortcuts') || '{}').save === 'Mod+Shift+Enter'
@@ -448,6 +555,25 @@ try {
     await expectScheme(quick, 'light')
     assert.equal(await invoke(main, 'can_switch'), false)
     await input.fill('Быстрый ввод из Tauri')
+    // Repeat the reveal with another native editor in the foreground.
+    // The global command always enters through main, even while typing here.
+    await input.evaluate((node) => node.setSelectionRange(2, 7))
+    await invoke(main, 'reference')
+    await reference.locator('.reference-photo img').waitFor()
+    await waitFor(() => inPanel('is_visible'))
+    assert.equal(await inPanel('is_focused'), false)
+    await invoke(main, 'reference')
+    await waitFor(async () => !(await inPanel('is_visible')))
+    assert.deepEqual(
+      await input.evaluate((node) => [
+        document.activeElement === node,
+        node.selectionStart,
+        node.selectionEnd,
+        node.value,
+      ]),
+      [true, 2, 7, 'Быстрый ввод из Tauri']
+    )
+    await input.evaluate((node) => node.setSelectionRange(node.value.length, node.value.length))
     await shot(quick, 'capture')
     await quick.keyboard.press('Control+Shift+Enter')
     await waitFor(() => quick.isClosed(), 6500)
@@ -462,6 +588,7 @@ try {
     )
     console.log('THEME PASS · light, dark, OS preference and quick capture in a second WebView')
     await b('Горячие клавиши').click()
+    await main.locator('[data-shortcut-group=card] summary').click()
     await main.locator('[data-shortcut="save"] .shortcut-reset').click()
     await main.waitForFunction(() => !localStorage.getItem('polka.shortcuts'))
     await main.keyboard.press('Escape')
@@ -493,6 +620,17 @@ try {
           window.__TAURI_INTERNALS__.invoke('plugin:window|is_visible', { label: 'main' })
         ))
     )
+    // Showing a reference while main is in the tray must leave main hidden.
+    await invoke(main, 'reference')
+    await waitFor(() => inPanel('is_visible'))
+    assert.equal(
+      await main.evaluate(() =>
+        window.__TAURI_INTERNALS__.invoke('plugin:window|is_visible', { label: 'main' })
+      ),
+      false
+    )
+    await invoke(main, 'reference')
+    await waitFor(async () => !(await inPanel('is_visible')))
     // A portable instance hidden in the tray must block setup at a different
     // path. The installer cannot stop the instance or replace any app files.
     if (setup) {

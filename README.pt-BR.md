@@ -76,7 +76,7 @@ Escolha em cada pasta se quer incluir os itens das subpastas. A **Galeria** exib
 - Abra **Onde é usado** no menu de um cartão para ir até a pasta, a etapa de estudo ou a posição do cartão em um quadro.
 - A opção **Copiar como Markdown** no menu da pasta ou da lista copia os títulos e os links. As listas de estudo incluem caixas de seleção que indicam o progresso. Das notas e dos arquivos, o Polka copia apenas os títulos. Pressione `Shift+M` para copiar os cartões selecionados.
 - Abra a **Captura rápida** com `Ctrl+Shift+Space` em qualquer aplicativo enquanto o Polka estiver em execução. Para reunir vários links, ative a captura da área de transferência por cinco minutos. Revise a seleção antes de salvar.
-- Abra a **Busca** com `Ctrl+K`. Use `Ctrl+B` para mostrar ou ocultar o painel lateral. No aplicativo para desktop, pressione `Ctrl+1` para abrir a estante, `Ctrl+2` para a lista, `Ctrl+3` para o quadro e `Ctrl+4` para a galeria. No macOS, use `⌘` no lugar de `Ctrl`. Personalize os atalhos em **Configurações → Atalhos de teclado**.
+- Abra a **Busca** com `Ctrl+K`. Use `Ctrl+B` para mostrar ou ocultar o painel lateral. No aplicativo para desktop, use de `Ctrl+1` a `Ctrl+8` para selecionar uma aba pela posição e `Ctrl+9` para ir à última. Pressione `Alt+1` para abrir a estante, `Alt+2` para a galeria, `Alt+3` para a lista e `Alt+4` para o quadro. No macOS, use `⌘` no lugar de `Ctrl` e `⌥` no lugar de `Alt`. Personalize os atalhos das visualizações em **Configurações → Atalhos de teclado**.
 - Em **Configurações → Geral → Tema**, escolha **Claro** ou **Escuro**. Com a opção **Do sistema**, o Polka acompanha a aparência do dispositivo.
 
 ### Chrome e Edge

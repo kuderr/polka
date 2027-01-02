@@ -11,6 +11,7 @@ import {
   matchesShortcut,
   resolveShortcut,
   standardQuick,
+  standardReference,
   toGlobal,
 } from '../src/shortcuts.ts'
 
@@ -36,6 +37,9 @@ test('Physical bindings are stable across layouts, modifiers and global shortcut
     assert.equal(toGlobal(fromGlobal(shortcut)), shortcut)
   }
   assert.equal(toGlobal(standardQuick), 'CommandOrControl+Shift+Space')
+  assert.equal(toGlobal(standardReference), 'Alt+Shift+R')
+  assert.equal(displayKeys(standardReference, true), '⌥ + Shift + R')
+  assert.equal(displayKeys(standardReference, false), 'Alt + Shift + R')
 })
 
 test('Browser window and tab shortcuts stay with the browser', () => {
@@ -52,7 +56,7 @@ test('All default shortcuts have a single owner on desktop and web', () => {
     const assigned = Object.values(keys).filter(Boolean)
     assert.deepEqual(
       actions.filter((id) => !keys[id]),
-      ['boardDirections', 'boardBack', 'tags']
+      ['boardDirections', 'boardBack', 'tags', ...(native ? [] : ['newTab'])]
     )
     assert.equal(new Set(assigned).size, assigned.length)
     for (const id of actions) {
@@ -146,4 +150,15 @@ test('Composing, auto-repeat, prevented events and extra modifiers never run a d
   assert(matchesShortcut(key('KeyM', { shiftKey: true }), 'markdown'))
   assert(!matchesShortcut(key('KeyM', { shiftKey: true, altKey: true }), 'markdown'))
   assert(matchesShortcut(key('Minus', { repeat: true }), 'zoomOut'))
+})
+
+test('The reference default shares global guards and conflicts with both key maps', () => {
+  const keys = defaults(true)
+  const ref = standardReference
+  assert.equal(bindingIssue('reference', 'Shift+KeyQ', keys, standardQuick, true).issue, 'global')
+  assert.equal(bindingIssue('reference', standardQuick, keys, standardQuick, true).other, 'quick')
+  assert.equal(bindingIssue('quick', ref, keys, standardQuick, true, ref).other, 'reference')
+  assert.equal(bindingIssue('search', ref, keys, standardQuick, true, ref).other, 'reference')
+  assert.equal(bindingIssue('reference', ref, { ...keys, search: ref }, standardQuick, true).other, 'search')
+  assert.equal(bindingIssue('reference', ref, keys, standardQuick, true), undefined)
 })

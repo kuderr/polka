@@ -1,24 +1,27 @@
 import { tr } from './i18n.ts'
 import { useEffect, useRef, useState } from 'react'
-import { RotateCcw, Check } from 'lucide-react'
+import { RotateCcw, X, ChevronRight } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { native, registerKey } from './api'
+import { native } from './api'
+import { globalWarning } from './globalKeys'
 import { cmdKey, prettyKey } from './model'
-import { savedKey, type Store } from './useLibrary'
+import { viewNames } from './shelf'
+import type { Store } from './useLibrary'
 import {
   actions,
   bindingIssue,
   codeFor,
+  cardInfoKey,
   displayKeys,
   extensionCommands,
-  fromGlobal,
   shortcutGroups,
   standard,
   standardQuick,
+  standardReference,
   storeBindings,
-  toGlobal,
+  tabNumbers,
   useShortcuts,
   type BindingId,
   type BindingIssue,
@@ -27,33 +30,43 @@ import './shortcuts.css'
 
 export function ShortcutSettings({ s }: { s: Store }) {
   const keys = useShortcuts()
-  const [quick, setQuick] = useState(() => (native ? fromGlobal(savedKey()) : ''))
+  const infoKey = cardInfoKey(keys)
+  const numbers = native ? tabNumbers(keys) : []
+  const positions = numbers.filter((n) => n !== 9)
+  const quick = s.globalKeys.quick?.key ?? ''
+  const reference = s.globalKeys.reference?.key ?? ''
   const [listening, record] = useState<BindingId>()
   const [message, report] = useState<{ id: BindingId; text: string }>()
   const [confirm, ask] = useState(false)
-  const [busy, wait] = useState(false)
+  const [saving, wait] = useState(false)
+  const busy = saving || s.globalKeys.pending
   const touching = useRef(false)
-  const changed = actions.some((id) => keys[id] !== standard[id]) || (native && quick !== standardQuick)
+  const changed =
+    actions.some((id) => keys[id] !== standard[id]) ||
+    (native &&
+      !s.globalKeys.pending &&
+      ((s.globalKeys.quick?.error?.key ?? quick) !== standardQuick ||
+        (s.globalKeys.reference?.error?.key ?? reference) !== standardReference))
   const names: Record<BindingId, string> = {
     quick: tr('Быстрый ввод'),
+    reference: tr('Окно референса'),
     add: tr('Добавить'),
+    newTab: tr('Новая вкладка'),
     search: tr('Найти'),
     sidebar: tr('Панель проектов'),
     settings: tr('Настройки'),
-    grid: tr('Полка'),
-    list: tr('Список'),
-    board: tr('Доска'),
-    gallery: tr('Галерея'),
+    ...viewNames,
     inbox: tr('Входящие'),
     nextItem: tr('Следующий материал'),
     previousItem: tr('Предыдущий материал'),
     openItem: tr('Открыть карточку'),
     shelfSelect: tr('Выбрать карточку'),
-    shelfMove: tr('Переместить'),
+    shelfMove: tr('Переместить в папку'),
     shelfToday: tr('На сегодня'),
+    zenCard: tr('Карточка во весь экран'),
     editCard: tr('Изменить материал'),
     markDone: tr('Отметить готовность в плане или на доске'),
-    boardFind: tr('Поиск по доске'),
+    boardFind: s.imageText ? tr('Поиск по доске или снимку') : tr('Поиск по доске'),
     boardFocus: tr('Фокус'),
     boardFocusToggle: tr('Скрыть остальные'),
     previousNeighbor: tr('Предыдущий блок по связи'),
@@ -86,15 +99,46 @@ export function ShortcutSettings({ s }: { s: Store }) {
   }
   const headings: Record<keyof typeof shortcutGroups, string> = {
     navigation: tr('Навигация'),
-    browsing: tr('Полка и план'),
-    shelf: tr('Полка'),
+    shelf: tr('Полка и план'),
     card: tr('Карточка'),
-    shared: tr('Основные'),
+    shared: tr('Общие команды'),
     board: tr('Доска'),
+  }
+  const fixed: Partial<Record<keyof typeof shortcutGroups, string[][]>> = {
+    navigation: [
+      [tr('Вернуться'), 'Esc'],
+      ...(positions.length
+        ? [
+            [
+              tr('Перейти к вкладке по номеру'),
+              displayKeys('Mod+' + (positions.length === 8 ? '1–8' : positions.join(', '))),
+            ],
+          ]
+        : []),
+      ...(numbers.includes(9) ? [[tr('Перейти к последней вкладке'), displayKeys('Mod+Digit9')]] : []),
+      ...(native
+        ? [
+            [tr('Закрыть вкладку'), displayKeys('Mod+KeyW')],
+            [tr('Открыть закрытую вкладку'), displayKeys('Mod+Shift+KeyT')],
+          ]
+        : []),
+    ],
+    shelf: [
+      [tr('Вставить на полку'), cmdKey() + ' + V'],
+      [tr('Выбрать несколько карточек'), cmdKey() + ' ' + tr('+ клик')],
+      [tr('Выделить диапазон'), tr('Shift + клик')],
+      [tr('Изменить порядок карточек'), displayKeys('Alt') + ' + ← → ↑ ↓'],
+    ],
+    card: infoKey ? [[tr('Сведения в карточке'), infoKey]] : [],
+    board: [
+      [tr('Выделить рамкой'), tr('Протянуть по пустому месту')],
+      [tr('Панорама'), tr('Пробел + мышь')],
+    ],
   }
   const errors: Record<BindingIssue, string> = {
     unsupported: tr('Выбери другую клавишу'),
     reserved: tr('Сочетание занято браузером или системой'),
+    tab: tr('Сочетание используется для переключения вкладок'),
     modifier: tr('Добавь Ctrl или ⌘'),
     global: tr('Удерживай два модификатора, например Ctrl и Shift'),
     conflict: tr('Сочетание уже используется'),
@@ -105,39 +149,31 @@ export function ShortcutSettings({ s }: { s: Store }) {
   }
   async function bind(id: BindingId, key: string, reset = false) {
     if (busy) return
-    const problem = bindingIssue(id, key, reset ? standard : keys, quick)
+    const problem = bindingIssue(id, key, reset ? standard : keys, quick, native, reset ? '' : reference)
     if (problem) {
-      const text = errors[problem.issue] + (problem.other ? ' · ' + names[problem.other] : '')
+      const text =
+        problem.issue === 'unsupported' && (id === 'quick' || id === 'reference')
+          ? globalWarning({ key, reason: 'invalid' })
+          : errors[problem.issue] + (problem.other ? ' · ' + names[problem.other] : '')
       report({ id, text })
       return
     }
     stop()
     ask(false)
-    if (id === 'quick' && native) {
+    if ((id === 'quick' || id === 'reference') && native) {
       wait(true)
       try {
-        await registerKey(toGlobal(key))
-        try {
-          localStorage.setItem('polka.shortcut', toGlobal(key))
-        } catch {
-          await registerKey(toGlobal(quick))
-          report({ id, text: tr('Не удалось сохранить сочетание') })
-          return
-        }
-        setQuick(key)
-        s.setHotkeyError('')
-      } catch {
-        report({ id, text: tr('Сочетание занято или недоступно') })
-        return
+        const error = await s.globalKeys.bind(id, key, reset)
+        if (error) return report(error)
       } finally {
         wait(false)
       }
     }
     try {
       if (reset) {
-        storeBindings(standard)
+        if (!native) storeBindings(standard)
         toast.success(tr('Стандартные сочетания восстановлены'))
-      } else if (id !== 'quick') storeBindings({ ...keys, [id]: key })
+      } else if (id !== 'quick' && id !== 'reference') storeBindings({ ...keys, [id]: key })
     } catch {
       report({ id, text: tr('Не удалось сохранить сочетание') })
     }
@@ -172,7 +208,7 @@ export function ShortcutSettings({ s }: { s: Store }) {
     }
     function globalPress(e: Event) {
       e.preventDefault()
-      if (listening) void bind(listening, quick)
+      if (listening) void bind(listening, e.type === 'polka-quick-key' ? quick : reference)
     }
     function outside(e: Event) {
       if (!(e.target instanceof Element) || !e.target.closest('[data-listening],[data-touch-keys]')) stop()
@@ -181,18 +217,36 @@ export function ShortcutSettings({ s }: { s: Store }) {
     window.addEventListener('pointerdown', outside, true)
     window.addEventListener('blur', stop)
     window.addEventListener('polka-quick-key', globalPress)
+    window.addEventListener('polka-reference-key', globalPress)
     return () => {
       window.removeEventListener('keydown', capture, true)
       window.removeEventListener('pointerdown', outside, true)
       window.removeEventListener('blur', stop)
       window.removeEventListener('polka-quick-key', globalPress)
+      window.removeEventListener('polka-reference-key', globalPress)
     }
   })
 
   function row(id: BindingId) {
-    const current = id === 'quick' ? quick : keys[id]
-    const normal = id === 'quick' ? standardQuick : standard[id]
+    const current = id === 'quick' ? quick : id === 'reference' ? reference : keys[id]
+    const normal = id === 'quick' ? standardQuick : id === 'reference' ? standardReference : standard[id]
+    const global = id === 'quick' || id === 'reference'
     const editing = listening === id
+    const failure = global ? s.globalKeys[id]?.error : undefined
+    const retry = failure && failure.reason !== 'invalid' ? failure.key : undefined
+    const hint =
+      message?.id === id
+        ? message.text
+        : !editing && failure
+          ? globalWarning(failure) + (failure.other ? ' · ' + names[failure.other] : '')
+          : ''
+    function apply(button: HTMLButtonElement, value: string) {
+      // Keep focus on the recorder when Clear or Reset disappears.
+      button.parentElement
+        ?.querySelector<HTMLButtonElement>('.shortcut-record')
+        ?.focus({ preventScroll: true })
+      void bind(id, value)
+    }
     return (
       <div key={id} className="shortcut-item" data-shortcut={id} data-listening={editing || undefined}>
         <div className="shortcut-line">
@@ -200,11 +254,13 @@ export function ShortcutSettings({ s }: { s: Store }) {
             type="button"
             className="shortcut-record"
             aria-pressed={editing}
-            disabled={busy}
+            aria-describedby={hint ? 'shortcut-hint-' + id : undefined}
+            aria-disabled={busy || undefined}
             onPointerDown={(e) => {
               touching.current = e.pointerType === 'touch'
             }}
             onClick={() => {
+              if (busy) return
               ask(false)
               stop()
               if (!editing) record(id)
@@ -213,23 +269,39 @@ export function ShortcutSettings({ s }: { s: Store }) {
             <span>{names[id]}</span>
             <kbd>{editing ? tr('Нажми сочетание') : displayKeys(current) || tr('Не назначено')}</kbd>
           </button>
-          {current !== normal && id !== 'quick' && (
+          {global && current && !editing && (
+            <button
+              type="button"
+              className="shortcut-clear"
+              disabled={busy}
+              title={tr('Убрать сочетание')}
+              aria-label={tr('Убрать сочетание') + ' · ' + names[id]}
+              onClick={(event) => apply(event.currentTarget, '')}
+            >
+              <X />
+            </button>
+          )}
+          {(retry || current !== normal) && (
             <button
               type="button"
               className="shortcut-reset"
               disabled={busy}
-              title={tr('По умолчанию') + ' · ' + (displayKeys(normal) || tr('Не назначено'))}
-              aria-label={tr('Сбросить') + ' · ' + names[id]}
-              onClick={() => void bind(id, normal)}
+              title={
+                retry
+                  ? tr('Повторить') + ' · ' + displayKeys(retry)
+                  : tr('По умолчанию') + ' · ' + (displayKeys(normal) || tr('Не назначено'))
+              }
+              aria-label={(retry ? tr('Повторить') : tr('Сбросить')) + ' · ' + names[id]}
+              onClick={(event) => apply(event.currentTarget, retry ?? normal)}
             >
               <RotateCcw />
             </button>
           )}
         </div>
         {editing && touching.current && <TouchKeys key={id} set={(key) => void bind(id, key)} />}
-        {message?.id === id && (
-          <p className="shortcut-error" role="alert">
-            {message.text}
+        {hint && (
+          <p className="shortcut-error" id={'shortcut-hint-' + id} role="alert">
+            {hint}
           </p>
         )}
       </div>
@@ -266,57 +338,36 @@ export function ShortcutSettings({ s }: { s: Store }) {
           ))}
       </div>
       {native && (
-        <section>
+        <section className="shortcut-global">
           <h3>{tr('Из любого приложения')}</h3>
           {row('quick')}
-          <div className="key-presets" role="group" aria-label={tr('Быстрый ввод')}>
-            {[standardQuick, ''].map((value) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={quick === value}
-                disabled={busy}
-                onClick={() => void bind('quick', value)}
-              >
-                {value ? tr('По умолчанию') : tr('Выключен')}
-                {quick === value && <Check />}
-              </button>
-            ))}
-          </div>
-          {s.hotkeyError && <p className="shortcut-error">{s.hotkeyError}</p>}
+          {row('reference')}
         </section>
       )}
-      {(Object.keys(shortcutGroups) as (keyof typeof shortcutGroups)[]).map((group) => (
-        <section key={group} data-shortcut-group={group}>
-          <h3>{headings[group]}</h3>
-          <div className="shortcut-list">{shortcutGroups[group].map(row)}</div>
-        </section>
-      ))}
-      <section>
-        <h3>{tr('Другие действия')}</h3>
-        <dl className="keys shortcut-static">
-          {[
-            [tr('Вставить на полку'), cmdKey() + ' + V'],
-            [tr('Выбрать несколько карточек'), cmdKey() + ' ' + tr('+ клик')],
-            [tr('Выделить диапазон'), tr('Shift + клик')],
-            [tr('Переместить карточку'), 'Alt + ← → ↑ ↓'],
-            [tr('Выделить рамкой'), tr('Shift + мышь')],
-            [tr('Панорама'), tr('Пробел + мышь')],
-            [tr('Вернуться'), 'Esc'],
-          ].map(([label, hint]) => (
-            <div key={label}>
-              <dt>{label}</dt>
-              <dd>
-                <kbd>{hint}</kbd>
-              </dd>
-            </div>
-          ))}
-        </dl>
-      </section>
-      <section>
-        <h3>{tr('Расширение')}</h3>
-        <ExtensionShortcuts />
-      </section>
+      <div className="shortcut-groups">
+        {(Object.keys(shortcutGroups) as (keyof typeof shortcutGroups)[]).map((group) => (
+          <details key={group} data-shortcut-group={group}>
+            <summary>
+              <ChevronRight />
+              {headings[group]}
+            </summary>
+            {group === 'shelf' && (
+              <p className="muted">
+                {tr('Когда карточка в фокусе, её также можно открыть по Enter и выделить пробелом.')}
+              </p>
+            )}
+            <div className="shortcut-list">{shortcutGroups[group].map(row)}</div>
+            {fixed[group] && <FixedShortcuts rows={fixed[group]} />}
+          </details>
+        ))}
+        <details data-shortcut-group="extension">
+          <summary>
+            <ChevronRight />
+            {tr('Расширение браузера')}
+          </summary>
+          <ExtensionShortcuts />
+        </details>
+      </div>
     </>
   )
 }
@@ -373,11 +424,26 @@ function TouchKeys({ set }: { set: (value: string) => void }) {
   )
 }
 
+function FixedShortcuts({ rows }: { rows: string[][] }) {
+  return (
+    <dl className="keys shortcut-static">
+      {rows.map(([label, hint]) => (
+        <div key={label}>
+          <dt>{label}</dt>
+          <dd>
+            <kbd>{hint}</kbd>
+          </dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
 export function ExtensionShortcuts() {
   return (
     <>
-      <dl className="keys shortcut-static">
-        {[
+      <FixedShortcuts
+        rows={[
           [
             tr('Сохранить страницу или выделенные вкладки'),
             prettyKey(extensionCommands._execute_action.suggested_key.default),
@@ -388,15 +454,8 @@ export function ExtensionShortcuts() {
           ],
           [tr('Сохранить со снимком'), prettyKey(extensionCommands.saveScreenshot.suggested_key.default)],
           [tr('Видео с текущей секунды'), prettyKey(extensionCommands.saveTimestamp.suggested_key.default)],
-        ].map(([label, hint]) => (
-          <div key={label}>
-            <dt>{label}</dt>
-            <dd>
-              <kbd>{hint}</kbd>
-            </dd>
-          </div>
-        ))}
-      </dl>
+        ]}
+      />
       <p className="muted">
         {tr('Здесь показаны стандартные сочетания. Изменить их можно в настройках расширений браузера.')}
       </p>

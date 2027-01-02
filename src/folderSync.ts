@@ -101,7 +101,9 @@ export function useFolderSync(s: Store, editing: boolean) {
     if (!enabled) return
     const owner = {
       safe: () => !current.current.blocked,
-      reload: () => current.current.refresh(undefined, true),
+      reload: async () => {
+        await current.current.refresh(undefined, true)
+      },
     }
     active = owner
     let disposed = false

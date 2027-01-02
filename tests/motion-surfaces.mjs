@@ -600,6 +600,7 @@ async function nestedManualCopy(page, id, nestedCard = false) {
     await detail.waitFor()
     await page.locator(menuSelector).press('Enter')
   } else await card.press('Shift+F10')
+  await page.getByRole('menuitem', { name: 'Копирование и экспорт', exact: true }).press('ArrowRight')
   await page.getByRole('menuitem', { name: 'Сохранить как Markdown…', exact: true }).press('Enter')
   const dialog = page.getByRole('dialog', {
     name: 'Сохранить как Markdown',

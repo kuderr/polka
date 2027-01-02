@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { launchBrowser } from './browser.mjs'
 import { fresh, start } from './fixture.mjs'
+import { closeMcpClients, connectToMcp, inspectTools } from './mcp-client.mjs'
+import { twoPages, uploadFile } from './reader.mjs'
 
 const db = await start(await fresh())
 let browser
@@ -10,13 +12,49 @@ try {
   const titles = ['Вводная', 'Удалённая', 'Практика', 'Итоги']
   const { ids } = await db.rpc('add', {
     folder,
-    items: titles.map((title) => ({ title, body: 'Текст · ' + title })),
+    items: titles
+      .filter((title) => title !== 'Практика')
+      .map((title) => ({ title, body: 'Текст · ' + title })),
   })
+  const file = await uploadFile(db, 'Практика.pdf', twoPages(), folder)
+  ids.splice(2, 0, file)
+  await db.rpc('edit', { id: file, title: titles[2], body: 'Текст · Практика' })
   const { id: plan } = await db.rpc('plan', { name: 'Уроки' })
   await db.rpc('addSteps', { plan, ids })
   await db.rpc('addSteps', { plan: 1, ids: [ids[2]] })
   await db.rpc('trash', { ids: [ids[1]], trashed: true })
   const before = (await db.rpc('state')).steps
+
+  const { call, send } = await connectToMcp(db, { access: 'read' })
+  await inspectTools(send, 1)
+  const overview = await call('library_overview')
+  const found = await call('search_materials', { folder, kind: 'file', query: 'Практика' })
+  assert.deepEqual(
+    found.items.map((item) => item.id),
+    [file]
+  )
+  const snapshot = () =>
+    Promise.all([
+      call('read_material', { id: file }),
+      call('read_study_list', { id: plan }),
+      call('read_study_list', { id: 1 }),
+    ])
+  const readings = await snapshot()
+  assert.equal(readings[0].filename, 'Практика.pdf')
+  const denied = await call(
+    'set_study_progress',
+    {
+      generation: overview.library_id,
+      id: plan,
+      expected_version: readings[1].version,
+      items: [file],
+      done: true,
+      dry_run: true,
+    },
+    true
+  )
+  assert.equal(denied.code, 'access_denied')
+  const revision = (await db.rpc('state')).rev
 
   browser = await launchBrowser()
   const page = await browser.newPage({
@@ -97,10 +135,34 @@ try {
   await dialog.waitFor()
   await key('j')
   await key('g')
+  await button('Открыть PDF').press('Enter')
+  await dialog.locator('.pdf-page[aria-busy=false]').waitFor()
+  await page.evaluate(() =>
+    document.activeElement.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'ArrowRight',
+        isComposing: true,
+        bubbles: true,
+        cancelable: true,
+      })
+    )
+  )
+  await dialog.getByText('1 / 2', { exact: true }).waitFor()
+  await key('ArrowRight')
+  await dialog.getByText('2 / 2', { exact: true }).waitFor()
+  await key('g')
+  await key('j')
+  await key('Escape')
+  await button('Открыть PDF').press('Enter')
+  await dialog.getByText('2 / 2', { exact: true }).waitFor()
+  await key('Escape')
+  await button('Открыть PDF').waitFor()
   await key('Escape')
   await dialog.waitFor({ state: 'detached' })
   await active(2)
   assert.deepEqual((await db.rpc('state')).steps, before)
+  assert.deepEqual(await snapshot(), readings)
+  assert.equal((await db.rpc('state')).rev, revision)
 
   const activeButton = page.locator('.study-row.active [data-study-item]')
   await activeButton.focus()
@@ -149,5 +211,6 @@ try {
   console.log('STUDY KEYS PASS · navigation, progress, card, menu, input, IME, remapping and mobile')
 } finally {
   await browser?.close()
+  await closeMcpClients()
   await db.stop()
 }

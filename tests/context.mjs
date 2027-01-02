@@ -94,7 +94,7 @@ async function searchGeometry(width) {
       background: getComputedStyle(container.querySelector('input')).backgroundColor,
     }
   })
-  const info = JSON.stringify({ width, ...metrics })
+  const info = JSON.stringify({ viewport: width, ...metrics })
   assert.ok(metrics.scroll <= 1 && metrics.off <= 1 && metrics.inset <= 4, info)
   assert.ok(metrics.width >= 145 && metrics.gap >= 7 && Math.abs(metrics.gap - metrics.right) <= 1, info)
   assert.equal(metrics.background, 'rgba(0, 0, 0, 0)', info)
@@ -117,7 +117,7 @@ try {
   await open(head, 'Поиск', { x: 5, y: 15 })
   await pick('Поиск')
   await field.waitFor()
-  for (const w of [1250, 825, 768, 650, 621, 620, 390, 360, 320]) await searchGeometry(w)
+  for (const w of [1250, 825, 768, 650, 621, 620, 390, 360, 310, 320]) await searchGeometry(w)
   await field.fill('отражений')
   await page.waitForFunction(() => document.querySelectorAll('.material').length === 1)
   assert.equal(
@@ -131,15 +131,27 @@ try {
   await page.waitForFunction(() => document.activeElement?.matches('.material-body'))
   await press('Shift+F10')
   await item('Открыть карточку').waitFor()
+  await item('На доску').focus()
+  await press('Enter')
+  await dialog.getByLabel('Название доски').fill('Отмена')
+  await press('Escape')
+  await dialog.waitFor({ state: 'hidden' })
+  await page.waitForFunction(() => document.activeElement?.matches('.material-body'))
+  assert.equal(await field.inputValue(), 'отражений')
+  assert.deepEqual((await db.rpc('state')).boards, [])
+  await press('Shift+F10')
+  await item('Открыть карточку').waitFor()
   await escape()
   await page.waitForFunction(() => document.activeElement?.matches('.material-body'))
   await button('Закрыть поиск').click()
   await page.setViewportSize({ width: 1250, height: 840 })
   await card(b).waitFor()
-  await open(card(b), 'Скопировать ссылку на источник', { x: 38, y: 36 })
+  await open(card(b), 'Копирование и экспорт', { x: 38, y: 36 })
   const p = await card(b).boundingBox(),
     pop = await menu.boundingBox()
   assert.ok(Math.abs(pop.x - p.x - 38) < 18 && Math.abs(pop.y - p.y - 36) < 18, JSON.stringify({ p, pop }))
+  await item('Копирование и экспорт').hover()
+  await item('Скопировать ссылку на источник').waitFor()
   await page.screenshot({ path: path.join(result, 'context-card.png') })
   await pick('Скопировать ссылку на источник')
   await page.waitForFunction(() => window.writes.length > 0)
@@ -181,6 +193,7 @@ try {
   await open(card(a), 'На сегодня')
   assert.equal(await item('Открыть карточку').count(), 0)
   for (const action of [
+    'Копирование и экспорт',
     'Скопировать ссылку на источник',
     'Сохранить как Markdown…',
     'Скопировать ID для агента',
@@ -267,10 +280,21 @@ try {
   await pick('Выделить всё')
   await page.waitForFunction(() => document.querySelectorAll('.material.selected').length === 3)
   await open(card(a), 'Восстановить')
+  await item('Удалить навсегда').waitFor()
+  assert.equal(await menu.getByRole('menuitem').count(), 2)
+  assert.equal(await item('На доску').count(), 0)
   await pick('Восстановить')
   await page.getByText('Корзина пуста').waitFor()
+  // Keep the search usable beside both the picker and the restore button.
+  await button('Новая вкладка', head).click()
+  await dialog.getByRole('option', { name: 'Освещение', exact: true }).click()
+  await button('Закрыть вкладку · Освещение', head).click()
+  await button('Открыть закрытую вкладку', head).waitFor()
   await button('Поиск', head).click()
   await page.getByLabel('Поиск в корзине', { exact: true }).waitFor()
+  const viewport = page.viewportSize()
+  for (const w of [411, 381, 341, 320]) await searchGeometry(w)
+  await page.setViewportSize(viewport)
   await button('Закрыть поиск').click()
   await open(head, 'Настройки', { x: 8, y: 22 })
   await pick('Настройки')
@@ -282,7 +306,7 @@ try {
   assert.match(await page.evaluate(() => window.writes.at(-1)), /--mcp/)
   assert.ok(await dialog.isVisible())
   assert.deepEqual(errors, [])
-  console.log('CONTEXT PASS · cursor, keyboard, search 320–1250, paste, groups, study, restore and MCP')
+  console.log('CONTEXT PASS · cursor, keyboard, search 310–1250, paste, groups, study, restore and MCP')
 } finally {
   await browser.close()
   await db.stop()

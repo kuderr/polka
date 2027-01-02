@@ -1,6 +1,12 @@
+import { referenceAction } from './reference/actions'
 import { useState, useMemo, useRef, useEffect, useLayoutEffect, useContext } from 'react'
 import {
   ArrowLeft,
+  PanelRight,
+  FileText,
+  Image as ImageIcon,
+  Link as LinkIcon,
+  StickyNote,
   Check,
   ClipboardList,
   Download,
@@ -8,7 +14,6 @@ import {
   Folder,
   FolderInput,
   ImagePlus,
-  Network,
   PenLine,
   RefreshCw,
   Tags,
@@ -24,14 +29,15 @@ import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { captureDialogOrigin, DialogClose, isDialogFocusTarget } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { Reader, readerType } from './Reader'
+import { Reader, readerType, positionLabel } from './Reader'
+import { bookmarks, positionFor, readingKey } from './readingPosition'
 import { ImageViewer, saveImage } from './ImageViewer'
 import { keepActiveFocus } from './MenuItems'
 import { ContextActions } from './ContextActions'
 import { openAddress } from './NoteLink'
-import { cardShareActions } from './CardShare'
-import { shareCards } from './share/actions'
+import { copyMenu, moreCardActions } from './CardShare'
 import { CardLoading } from './CardLoading'
+import { useCardPlacement } from './BoardPlacement'
 import { useFullItem } from './useFullItem'
 import type { CardAnchor } from './markdown'
 import { useCardTags } from './TagControls'
@@ -39,6 +45,8 @@ import { source, webURL, type Item } from './model'
 import { fullDate, shortDate } from './shelf'
 import {
   IconButton,
+  Hint,
+  type CardTarget,
   Menu,
   Modal,
   ModalVisible,
@@ -48,7 +56,7 @@ import {
   type Actions,
   type Show,
 } from './ui'
-import { CardMarkdown } from './CardMarkdown'
+import { PassageIndex, useCardPassages } from './CardPassages'
 import { CardExtras } from './CardExtras'
 import { useCardRecovery } from './cardRecovery'
 import { resolveShortcut, withShortcut } from './shortcuts'
@@ -57,26 +65,41 @@ import { parseCardNotes } from './cardNotes'
 import { additionalLines, freshLinks, type SideDraft } from './relatedNotes'
 import type { LinkPreview } from './api'
 import type { Store } from './useLibrary'
+import type { Shelf } from './useShelf'
+import { ScreenButton, useCardScreen } from './CardScreen'
+import { CardStrip } from './CardStrip'
+import { useCardBrowser } from './useCardBrowser'
 import './card.css'
+import './cardScreen.css'
 
 type DetailProps = {
   item: Item
   s: Store
+  shelf: Shelf
   show: Show
   open: (id: number) => void
+  renderUses: (close: () => void) => React.ReactNode
   back?: () => void
   anchor?: CardAnchor
+  board?: CardTarget['board']
+  browsed?: boolean
+  reader?: string
+  imageQuery?: string
+  search?: string
+  focusOrigin?: Element | null
 }
 type Removal = { kind: 'task' | 'link'; before: string; after: string; updated: number }
 export function Detail(props: DetailProps) {
-  const { item, error, retry } = useFullItem(props.s.api, props.item)
+  const visible = useContext(ModalVisible)
+  const { item, error, retry } = useFullItem(props.s.api, visible ? props.item : undefined)
   const [undo, remember] = useState<Removal>()
   // Keep the editor mounted while another window's newer revision loads.
   // A stale save must fail against the original version without losing input.
   const [draft, pin] = useState<Item>()
   const source = draft ?? item
-  const visible = useContext(ModalVisible)
-  const [focusOrigin] = useState(captureDialogOrigin)
+  const [focusOrigin] = useState(() =>
+    props.focusOrigin === undefined ? captureDialogOrigin() : props.focusOrigin
+  )
   const replacement = useRef(false)
   useLayoutEffect(() => {
     replacement.current = !!source && visible
@@ -114,10 +137,17 @@ export function Detail(props: DetailProps) {
 function LoadedDetail({
   item: i,
   s,
+  shelf,
   show,
   open,
+  renderUses,
   back,
   anchor,
+  board,
+  browsed,
+  reader,
+  imageQuery,
+  search,
   pin,
   undo,
   remember,
@@ -135,14 +165,19 @@ function LoadedDetail({
   const [version, setVersion] = useState(i.updated)
   const [editing, edit] = useState(false),
     [saving, busy] = useState(false),
-    [large, zoom] = useState(false)
+    [large, zoom] = useState(!!imageQuery)
   const id = i.id,
     up = useRef<HTMLInputElement>(null)
   const [extra, setExtra] = useState<SideDraft>()
   const [fresh, prefer] = useState(new Map<string, Promise<LinkPreview>>())
   const [error, problem] = useState('')
   const [cancel, ask] = useState(false)
-  const [reading, read] = useState(false)
+  const [reading, read] = useState(reader)
+  const readButton = useRef<HTMLButtonElement>(null)
+  const returning = useRef(false)
+  // Keep the loaded note, scroll position and menu trigger mounted while
+  // inspecting references. Only following a reference leaves the card.
+  const [uses, setUses] = useState(false)
   const [expanded, expand] = useState(false)
   const [long, overflow] = useState(false)
   const description = useRef<HTMLParagraphElement>(null)
@@ -153,8 +188,15 @@ function LoadedDetail({
     wasEditing.current = editing
   }, [editing])
   const type = readerType(i)
+  const files = readingKey(s.lib)
+  useEffect(() => {
+    if (reading && (i.trashed || reading !== i.attachment || !type)) read(undefined)
+  }, [reading, i.trashed, i.attachment, type])
   const raw = editing ? body : i.body
-  const { text, links, tasks } = useMemo(() => parseCardNotes(raw), [raw])
+  const notes = useMemo(() => parseCardNotes(raw), [raw])
+  const { text, links, tasks } = notes
+  const passages = useCardPassages(i, notes, s.lib, search ?? '', !editing && !large && !reading)
+  const summaryHit = passages.current?.field === 'description'
   const pending = !!extra?.value.trim()
   useLayoutEffect(() => {
     pin(editing || pending || saving ? i : undefined)
@@ -165,9 +207,30 @@ function LoadedDetail({
   const dirty = pending || (editing && (tags.dirty || title !== i.title || body !== i.body || url !== i.url))
   const canAct = !editing && !pending && !saving && !blocked
   const valid = !i.trashed && !!title.trim() && (!i.url || webURL(url.trim()))
-  const compact = !!i.trashed
-    ? !links.length && !tasks.length
-    : !editing && !extra && !links.length && !tasks.length
+  const enabled = visible && canAct && !reading && !large && !extra && !offer && !i.trashed && !uses
+  const screen = useCardScreen()
+  const browser = useCardBrowser({
+    s,
+    shelf,
+    show,
+    board,
+    anchor,
+    focusOrigin,
+    id,
+    removed: visible && !!i.trashed && canAct && !reading && !large && !offer,
+    enabled,
+    sideHit: passages.current?.line,
+  })
+  const strip = browser.active && browser.items.length > 1
+  const infoLabel = browser.info ? tr('Скрыть сведения') : tr('Показать сведения')
+  const Kind =
+    i.kind === 'image' || (i.kind === 'note' && i.cover)
+      ? ImageIcon
+      : i.kind === 'link'
+        ? LinkIcon
+        : i.kind === 'note'
+          ? StickyNote
+          : FileText
 
   useLayoutEffect(() => {
     if (!visible || !canAct || large || reading || i.trashed) return
@@ -278,7 +341,10 @@ function LoadedDetail({
     if (large) zoom(false)
     else if (!saving) {
       if (dirty) ask(true)
-      else show(null)
+      else {
+        show(null)
+        if (browsed && !board && browser.active) shelf.focusCard(i.id)
+      }
     }
   }
   const download = () =>
@@ -287,8 +353,40 @@ function LoadedDetail({
     })
   const inPlan = s.lib.steps.some((st) => st.item === id && st.plan === 1)
   const flag = s.lib.folders.find((f) => f.id === i.folder)
-  if (reading && type) return <Reader item={i} api={s.api} close={() => read(false)} download={download} />
-  if (large) return <ImageViewer key={i.cover} api={s.api} item={i} close={close} />
+  const placement = useCardPlacement(
+    s,
+    shelf,
+    id,
+    canAct && visible && !i.trashed && !reading && !large,
+    close
+  )
+  if (reading && reading === i.attachment && type && !i.trashed)
+    return (
+      <Reader
+        key={reading}
+        files={files}
+        item={i}
+        api={s.api}
+        close={() => {
+          returning.current = true
+          read(undefined)
+          if (reader) show({ type: 'detail', id, anchor })
+        }}
+        download={download}
+      />
+    )
+  const position = type && !editing && positionFor(bookmarks(files), i)
+  if (large)
+    return (
+      <ImageViewer
+        key={i.originalCover || i.attachment || i.cover}
+        api={s.api}
+        item={i}
+        close={close}
+        imageQuery={imageQuery}
+        imageText={s.imageText}
+      />
+    )
   const editAction = {
     name: i.body ? tr('Изменить') : tr('Добавить заметку'),
     icon: <PenLine />,
@@ -315,25 +413,32 @@ function LoadedDetail({
         ),
     },
   ]
+  const today = {
+    name: inPlan ? tr('Убрать из «На сегодня»') : tr('На сегодня'),
+    icon: inPlan ? <Check /> : <ClipboardList />,
+    on: () =>
+      inPlan ? void s.run(() => s.rpc('removeSteps', { plan: 1, ids: [id] })) : void s.addPlan([id]),
+  }
   const menu: Actions = [
-    {
-      name: tr('Где используется'),
-      icon: <Network />,
-      on: () => show({ type: 'uses', id, back: { type: 'detail', id, anchor } }),
-    },
-    !!s.lib.tags && { name: tr('Теги'), icon: <Tags />, on: () => show({ type: 'tags', ids: [id] }) },
-    'line',
-    shareCards(s, [id]),
-    ...cardShareActions(s, i, anchor),
-    'line',
-    {
-      name: tr('В другой список'),
-      icon: <ClipboardList />,
-      on: () => show({ type: 'pickPlan', ids: [id] }),
-    },
+    today,
+    placement.action,
     { name: tr('Переместить'), icon: <FolderInput />, on: () => show({ type: 'move', ids: [id] }) },
+    !!s.lib.tags && { name: tr('Теги'), icon: <Tags />, on: () => show({ type: 'tags', ids: [id] }) },
+    referenceAction(s, 'item', id),
     'line',
-    ...coverActions,
+    copyMenu(s, i, anchor),
+    moreCardActions(
+      () => setUses(true),
+      [
+        {
+          name: tr('В другой список'),
+          icon: <ClipboardList />,
+          on: () => show({ type: 'pickPlan', ids: [id] }),
+        },
+        'line',
+        ...coverActions,
+      ]
+    ),
     'line',
     {
       name: tr('В корзину'),
@@ -377,12 +482,65 @@ function LoadedDetail({
         </button>
       </ContextActions>
     ))
-  return (
+  const actions = (
+    <div className="card-actions flex gap-2 flex-wrap">
+      <SourceButton item={i} />
+      {type && (
+        <Button ref={readButton} onClick={() => read(i.attachment)}>
+          {type === 'pdf' ? tr('Открыть PDF') : type === 'text' ? tr('Читать') : tr('Воспроизвести')}
+        </Button>
+      )}
+      {!!i.attachment &&
+        (strip ? (
+          <IconButton label={tr('Сохранить файл')} onClick={download}>
+            <Download />
+          </IconButton>
+        ) : (
+          <Button variant={type ? 'outline' : 'default'} onClick={download}>
+            <Download />
+            {tr('Сохранить файл')}
+          </Button>
+        ))}
+      <Button
+        ref={editButton}
+        variant={strip ? 'ghost' : 'outline'}
+        className={strip ? 'card-pencil' : undefined}
+        disabled={!canAct}
+        title={withShortcut(editAction.name, 'editCard')}
+        onClick={editAction.on}
+      >
+        {strip ? (
+          <>
+            <PenLine />
+            <span className="sr-only">{editAction.name}</span>
+          </>
+        ) : (
+          editAction.name
+        )}
+      </Button>
+    </div>
+  )
+  const article = screen.full && !!(text.trim() || i.description)
+  const titleInHeader = !!i.cover && !editing && !article
+  const dialog = (
     <Modal
       title={editing ? tr('Изменить материал') : i.title}
       hideTitle
       showCloseButton={false}
       focusOrigin={focusOrigin}
+      onOpenAutoFocus={(event) => {
+        if (returning.current && readButton.current) {
+          returning.current = false
+          event.preventDefault()
+          readButton.current.focus({ preventScroll: true })
+          return
+        }
+        if (!(event.target instanceof HTMLElement)) return
+        const bar = event.target.querySelector<HTMLElement>('.card-passages')
+        event.preventDefault()
+        const target = bar ?? event.target
+        target.focus({ preventScroll: true })
+      }}
       onCloseAutoFocus={(event) => {
         // An immediately following shortcut may already have focused search.
         keepActiveFocus(event)
@@ -399,10 +557,21 @@ function LoadedDetail({
         }
       }}
       close={close}
-      width={cn('card-dialog', compact && 'card-simple', editing && 'is-editing')}
+      onKeyDownCapture={(e) => {
+        screen.onKeyDownCapture(e)
+        if (!e.defaultPrevented) browser.onKeyDownCapture(e)
+      }}
+      onEscapeKeyDown={screen.onEscapeKeyDown}
+      width={cn(
+        'card-dialog',
+        screen.full && 'card-full',
+        !browser.info && 'without-info',
+        editing && 'is-editing',
+        enabled && 'card-browsing'
+      )}
     >
       <ContextActions items={canAct ? cardActions : []}>
-        <div className="detail-shell">
+        <div ref={browser.pane} className="detail-shell">
           <div className="detail-meta muted">
             {back && !editing && !pending && (
               <Button className="detail-back" variant="ghost" size="sm" onClick={back}>
@@ -410,43 +579,53 @@ function LoadedDetail({
                 {tr('Назад')}
               </Button>
             )}
-            <span className="truncate" title={i.url}>
-              {source(i)}
+            <Kind size={16} aria-hidden="true" />
+            <span
+              className={cn('card-heading truncate', titleInHeader && 'detail-title')}
+              title={i.title}
+              aria-hidden="true"
+            >
+              {titleInHeader ? (passages.title ?? i.title) : editing ? i.title : source(i)}
             </span>
-            <button
-              disabled={editing || pending || saving}
-              className="flex min-w-0 items-center gap-1 hover:underline"
-              onClick={() => {
-                s.go(flag ? { type: 'folder', id: i.folder } : { type: 'inbox', id: 0 })
-                show(null)
-              }}
-            >
-              <Folder className="size-3.5" />
-              <span className="truncate">{flag?.name ?? tr('Входящие')}</span>
-            </button>
-            <time
-              className="ml-auto"
-              title={tr('Добавлено {date} · Изменено {updated}', {
-                date: fullDate(i.created),
-                updated: fullDate(i.updated),
-              })}
-            >
-              {shortDate(i.created)}
-            </time>
+            <ScreenButton />
+            <Hint label={browser.infoKey ? infoLabel + ' · ' + browser.infoKey : infoLabel}>
+              <Button
+                size="icon"
+                variant="ghost"
+                className="card-info-toggle"
+                onMouseDown={(e) => {
+                  if (e.button === 0) e.preventDefault()
+                }}
+                aria-keyshortcuts={browser.infoKey}
+                aria-label={infoLabel}
+                aria-expanded={browser.info}
+                disabled={pending || saving}
+                onClick={browser.toggle}
+              >
+                <PanelRight />
+              </Button>
+            </Hint>
+            <span className="card-separator" aria-hidden="true" />
 
             <DialogClose aria-label={tr('Закрыть')} disabled={saving}>
               <X />
             </DialogClose>
           </div>
+          {passages.bar}
           <ScrollArea viewportTabIndex={0} className="detail-combined">
             <div className="detail-columns">
               <ScrollArea viewportTabIndex={0} className="detail-pane">
-                <div className="detail-main">
+                <div className="detail-main" {...browser.swipe}>
+                  {!editing && !titleInHeader && (
+                    <div className="detail-title" aria-hidden="true">
+                      {passages.title ?? i.title}
+                    </div>
+                  )}
                   {cover}
                   {editing ? (
                     <>
-                      <label className="card-edit-label">
-                        {tr('Название')}
+                      <label className="card-edit-label card-edit-title">
+                        <span>{tr('Название')}</span>
                         <Input
                           disabled={saving}
                           maxLength={500}
@@ -455,6 +634,7 @@ function LoadedDetail({
                           onChange={(e) => setTitle(e.target.value)}
                         />
                       </label>
+                      <NoteEditor body={body} text={text} save={apply} change={setBody} disabled={saving} />
                       {tags.control}
                       {!!i.url && (
                         <label className="card-edit-label">
@@ -469,39 +649,64 @@ function LoadedDetail({
                           />
                         </label>
                       )}
-                      <NoteEditor body={body} text={text} save={apply} change={setBody} disabled={saving} />
                     </>
                   ) : (
                     <>
-                      <div className="detail-title" aria-hidden="true">
-                        {i.title}
-                      </div>
-                      {tags.control}
+                      {position && <p className="muted -mt-2 tabular-nums">{positionLabel(position)}</p>}
+
                       {i.description && (
                         <div className="card-summary">
-                          <p ref={description} className={expanded ? '' : 'line-clamp-5'}>
-                            {i.description}
+                          <p ref={description} className={expanded || summaryHit ? '' : 'line-clamp-5'}>
+                            {passages.description ?? i.description}
                           </p>
-                          {long && (
+                          {long && !summaryHit && (
                             <button aria-expanded={expanded} onClick={() => expand(!expanded)}>
                               {expanded ? tr('Свернуть описание') : tr('Раскрыть описание')}
                             </button>
                           )}
                         </div>
                       )}
-                      {text.trim() && <CardMarkdown text={text} />}
+                      {strip && (
+                        <div className="card-note-heading">
+                          <span>{i.kind === 'note' && !i.cover ? tr('Текст') : tr('Заметка')}</span>
+                          {actions}
+                        </div>
+                      )}
+                      {text.trim() && passages.body}
                     </>
                   )}
                 </div>
               </ScrollArea>
-              {(!compact || !i.trashed) && (
+              {browser.info && (
                 <ScrollArea viewportTabIndex={0} className="detail-pane detail-side">
+                  <div className="card-properties">
+                    <span className="card-property-label">{tr('Папка')}</span>
+                    <button
+                      disabled={editing || pending || saving}
+                      className="card-folder flex min-w-0 items-center gap-1 hover:underline"
+                      onClick={() => {
+                        s.go(flag ? { type: 'folder', id: i.folder } : { type: 'inbox', id: 0 })
+                        show(null)
+                      }}
+                    >
+                      <Folder className="size-3.5" />
+                      <span className="truncate">{flag?.name ?? tr('Входящие')}</span>
+                    </button>
+                    {!editing && tags.control && !!i.tagIds?.length && (
+                      <>
+                        <span className="card-property-label">{tr('Теги')}</span>
+                        {tags.control}
+                      </>
+                    )}
+                  </div>
                   <CardExtras
                     s={s}
                     item={i}
                     body={raw}
                     tasks={tasks}
                     links={links}
+                    highlights={passages.lines}
+                    currentLine={passages.current?.line}
                     fresh={fresh}
                     disabled={saving || blocked}
                     draft={extra}
@@ -514,11 +719,25 @@ function LoadedDetail({
                     open={editing || pending ? undefined : open}
                     mutate={mutate}
                   />
+                  <div className="card-provenance">
+                    <span className="truncate" title={i.url}>
+                      {source(i)}
+                    </span>
+                    <time
+                      title={tr('Добавлено {date} · Изменено {updated}', {
+                        date: fullDate(i.created),
+                        updated: fullDate(i.updated),
+                      })}
+                    >
+                      {shortDate(i.created)}
+                    </time>
+                  </div>
                 </ScrollArea>
               )}
             </div>
           </ScrollArea>
-          <div className="detail-foot">
+          <div className={cn('detail-foot', strip && 'with-strip')}>
+            {placement.notice}
             {/* Outside toasts cannot be operated while a modal owns focus.
                 Offer undo only after the full saved text has been checked. */}
             {canAct && !i.trashed && undo && undo.updated === i.updated && undo.after === i.body && (
@@ -607,45 +826,26 @@ function LoadedDetail({
             ) : (
               <>
                 {!i.trashed ? (
-                  <div className="flex justify-between gap-2 flex-wrap items-center">
-                    <div className="flex gap-2 flex-wrap">
-                      <SourceButton item={i} />
-                      {type && (
-                        <Button onClick={() => read(true)}>
-                          {type === 'pdf'
-                            ? tr('Открыть PDF')
-                            : type === 'text'
-                              ? tr('Читать')
-                              : tr('Воспроизвести')}
-                        </Button>
-                      )}
-                      {!!i.attachment && (
-                        <Button variant={type ? 'outline' : 'default'} onClick={download}>
-                          <Download />
-                          {tr('Сохранить файл')}
-                        </Button>
-                      )}
-                      <Button
-                        ref={editButton}
-                        variant="outline"
-                        disabled={!canAct}
-                        title={withShortcut(editAction.name, 'editCard')}
-                        onClick={editAction.on}
-                      >
-                        {editAction.name}
-                      </Button>
-                    </div>
+                  <div className={strip ? 'card-tail' : 'flex justify-between gap-2 flex-wrap items-center'}>
+                    {strip ? (
+                      <CardStrip
+                        items={browser.items}
+                        index={browser.index}
+                        api={s.api}
+                        onGo={browser.go}
+                        selected={s.selected.has(id)}
+                        onSelect={browser.mark}
+                      />
+                    ) : (
+                      actions
+                    )}
                     <div className="flex items-center ml-auto">
                       <IconButton
-                        label={inPlan ? tr('Убрать из «На сегодня»') : tr('На сегодня')}
+                        label={today.name}
                         className={cn(inPlan && 'text-foreground bg-muted')}
-                        onClick={() =>
-                          inPlan
-                            ? void s.run(() => s.rpc('removeSteps', { plan: 1, ids: [id] }))
-                            : void s.addPlan([id])
-                        }
+                        onClick={today.on}
                       >
-                        {inPlan ? <Check /> : <ClipboardList />}
+                        {today.icon}
                       </IconButton>
                       {canAct && <Menu items={menu} />}
                       <input
@@ -678,6 +878,9 @@ function LoadedDetail({
           </div>
         </div>
       </ContextActions>
+      {placement.dialog}
+      {uses && renderUses(() => setUses(false))}
     </Modal>
   )
+  return <PassageIndex.Provider value={passages.index}>{dialog}</PassageIndex.Provider>
 }

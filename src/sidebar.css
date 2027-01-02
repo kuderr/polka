@@ -1,13 +1,16 @@
 /* A pinned project tree on desktop becomes a modal sheet in compact windows. */
 :root {
   --drawer-width: 247px;
-  --bar-height: 57px;
+  --toolbar-height: 57px;
   --out: cubic-bezier(0.2, 0.82, 0.22, 1);
 }
 @media (max-width: 620px) {
   :root {
-    --bar-height: 53px;
+    --toolbar-height: 53px;
   }
+}
+.app-shell {
+  --bar-height: calc(var(--toolbar-height) + var(--place-height, 0px));
 }
 /* Keep the available width steady when the shelf gives way to the canvas
    or a dialog locks scrolling. Use the native gutter on the root. */
@@ -338,7 +341,7 @@ html {
   border-radius: 5px;
 }
 .tree-fold svg,
-.tree-head button:first-child svg {
+.tree-head button:first-child[aria-expanded] svg {
   width: 13px;
   height: 13px;
   transition: transform 150ms var(--out);
@@ -392,6 +395,7 @@ html {
 }
 .tree-head > button:first-child {
   gap: 6px;
+  line-height: 1.2;
 }
 .tree-head > button:hover {
   color: var(--foreground);

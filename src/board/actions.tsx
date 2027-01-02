@@ -67,7 +67,7 @@ export function selectionActions(g: GraphActions, ids: Set<string>, commands: Se
       actions.push({
         name: tr('Открыть карточку'),
         icon: <PenLine />,
-        shortcut: 'F2',
+        shortcut: 'Enter',
         on: () => ctx.open(item.id, block.id),
       })
       if (item.url)
@@ -132,13 +132,14 @@ type CanvasCommands = {
   capture: () => void
   add: (kind: 'note' | 'text' | 'rect') => void
   selectAll: () => void
+  pointer: Action
   fit: () => void
   find: () => void
   link?: () => void
 }
 export function canvasActions(
   g: GraphActions,
-  { picker, capture, add, selectAll, fit, find, link }: CanvasCommands
+  { picker, capture, add, selectAll, fit, find, link, pointer }: CanvasCommands
 ): Actions {
   const hasNodes = !!g.current.current.nodes.length
   return [
@@ -163,6 +164,7 @@ export function canvasActions(
       on: selectAll,
     },
     hasNodes && { name: tr('Вместить доску'), icon: <Maximize2 />, shortcut: shortcutLabel('fit'), on: fit },
+    pointer,
     g.canUndo && {
       name: tr('Отменить действие'),
       icon: <Undo2 />,

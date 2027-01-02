@@ -1,6 +1,7 @@
 //! Boards store geometry, text and references. Titles, previews and originals stay on the shelf.
 mod backlinks;
 mod history;
+mod placement;
 mod purge;
 mod references;
 mod timeline;
@@ -10,6 +11,7 @@ use crate::store::{folder_exists, now, Request, MB};
 use anyhow::{bail, ensure, Context, Result};
 pub(crate) use backlinks::backlinks;
 pub(crate) use history::{historical_scene, remember, trim_history, versions};
+pub(crate) use placement::place_cards;
 pub(crate) use references::{Link, Pin};
 use rusqlite::{params, Connection, OptionalExtension, Transaction};
 use serde::{Deserialize, Serialize};
@@ -401,6 +403,7 @@ pub fn append(db: &Connection, result: &mut Value, full: bool) -> Result<()> {
     result["orders"] = Value::Array(orders);
     if !full {
         result["boardHistory"] = json!(true);
+        result["boardPlacement"] = json!(true);
         result["treeMoves"] = json!(true);
         result["identity"] = json!(db.query_row(
             "SELECT identity FROM library_info WHERE id=1",
@@ -860,6 +863,7 @@ pub fn restore(db: &Transaction<'_>, state: &Value) -> Result<()> {
 mod tests {
     mod extensions;
     mod moves;
+    mod placement;
     mod timeline;
 
     use super::*;

@@ -1,3 +1,4 @@
+import { referenceAction } from './reference/actions'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createRoot } from 'react-dom/client'
 import { invoke } from '@tauri-apps/api/core'
@@ -37,12 +38,17 @@ import { PanelStack } from './Panels'
 import { Sidebar, useWide } from './Sidebar'
 import { RemovedObjects, TrashSwitch } from './BoardTrash'
 import { useResume } from './resume'
+import { usePlaceTabs } from './tabs/usePlaceTabs'
+import { TabActions, TabPicker, TabStrip } from './tabs/PlaceTabs'
+import { useTabCommands } from './tabs/commands'
 import { useShelf } from './useShelf'
 import { focusedCard, useShelfKeys } from './useShelfKeys'
-import { type ShelfView } from './shelf'
+import { shelfViews, viewNames } from './shelf'
 import { dragKind } from './drag'
 import { ShelfOptions } from './ShelfOptions'
+import { CollectionMenu, CollectionSummary, collectionActions, newCollectionAction } from './Collections'
 import { TagSuggestions } from './TagControls'
+import { SearchScopeMenu, searchFieldLabel } from './SearchScopeMenu'
 import { FolderViewMenu } from './FolderViewMenu'
 import { FolderShelf } from './FolderShelf'
 import { SignIn } from './Settings'
@@ -50,6 +56,7 @@ import { SettingsIcon, UpdateProvider, useUpdateSchedule } from './Updates'
 import { startTheme, watchTheme, isDark } from './theme'
 import { Grid, Study, FolderBar } from './views'
 import { useLibrary, dest, type DropPoint } from './useLibrary'
+import { globalWarning } from './globalKeys'
 import { useFolderSync } from './folderSync'
 import type { Startup } from './prefetch'
 import { explain, native, quickMode, readClipboard, openLink } from './api'
@@ -107,14 +114,21 @@ startTheme()
 document.documentElement.classList.toggle('reduce', localStorage.getItem('polka.reduce') === '1')
 function App({ initial }: { initial?: Startup }) {
   const languageKey = useSyncExternalStore(watchLanguage, languageState)
+  const keys = useShortcuts()
   useEffect(() => {
-    if (native && !quickMode) void invoke('set_language', { locale: language() }).catch(() => {})
-  }, [languageKey])
-  useShortcuts()
+    if (native && !quickMode)
+      void invoke('set_language', {
+        locale: language(),
+        tabs: [
+          keys.newTab === 'Mod+KeyT',
+          [tr('Новая вкладка'), tr('Закрыть вкладку'), tr('Открыть закрытую вкладку')],
+        ],
+      }).catch(() => {})
+  }, [languageKey, keys.newTab])
   const [panel, show] = useState<Panel>(null),
     [drag, setDrag] = useState(false),
     [searching, setSearch] = useState(false)
-  const s = useLibrary(
+  const store = useLibrary(
     (id) => show({ type: 'detail', id }),
     (ids) => show({ type: 'move', ids }),
     (ids, d, point) => {
@@ -123,18 +137,21 @@ function App({ initial }: { initial?: Startup }) {
     initial,
     (ids) => show({ type: 'tags', ids })
   )
+  const tabs = usePlaceTabs(store, useShelf(store, show))
+  const { s, shelf } = tabs
   const { lib, place: p, go, selected, select, query, search, session } = s
+  const keyError = s.globalKeys.quick?.error ?? s.globalKeys.reference?.error
   const hasUpdate = useUpdateSchedule(s.activity)
   useDismissContextMenu(lib.generation ?? lib.identity)
-  const shelf = useShelf(s)
   const resume = useResume(s, shelf, panel, show)
   useFolderSync(s, !!(drag || shelf.arranging || shelf.queued || (panel && panel.type !== 'settings')))
-  const { kind, pick, grid, isTrash, folder, onBoard } = shelf
+  const { kind, pick, grid, isTrash, folder, onBoard, showingResults } = shelf
   const wide = useWide()
   const [sidebar, setSidebar] = useState<boolean | undefined>(() =>
     localStorage.getItem('polka.sidebar') === null ? undefined : localStorage.getItem('polka.sidebar') === '1'
   )
   const [mobile, setMobile] = useState(false)
+  useTabCommands(tabs, !!panel || !!s.sharing || mobile)
   const pinned = wide && (sidebar ?? (lib.folders.length > 0 && innerWidth >= 1120))
   const opened = wide ? pinned : mobile
   const toggleSidebar = (next = !opened) => {
@@ -148,15 +165,28 @@ function App({ initial }: { initial?: Startup }) {
   useEffect(() => setMobile(false), [wide])
   const searchField = useRef<HTMLInputElement>(null)
   type SearchAction = 'focus' | 'open' | 'link'
-  const queuedSearch = useRef<{ query: string; action: SearchAction; api: typeof s.api }>(undefined)
+  const queuedSearch = useRef<{
+    query: string
+    scope: typeof shelf.searchScope
+    action: SearchAction
+    api: typeof s.api
+  }>(undefined)
   function actOnResult(action: SearchAction) {
     if (shelf.searchPending) {
-      queuedSearch.current = { query, action, api: s.api }
+      queuedSearch.current = { query, scope: shelf.searchScope, action, api: s.api }
       return
     }
     if (!grid.length || shelf.searchError) return
-    if (action === 'focus') document.querySelector<HTMLButtonElement>('.material-body')?.focus()
-    else if (action === 'link' && grid[0].url) void s.run(() => openLink(grid[0].url))
+    if (action === 'focus') {
+      // Move synchronously when the row is mounted so a second keystroke
+      // goes to the card. Otherwise materialize the first virtual row by ID.
+      const first = grid[0].id
+      const button = document.querySelector<HTMLButtonElement>(
+        `.material[data-itemid="${first}"] .material-body`
+      )
+      if (button) button.focus()
+      else if (!onBoard) shelf.focusCard(first)
+    } else if (action === 'link' && grid[0].url) void s.run(() => openLink(grid[0].url))
     else show({ type: 'detail', id: grid[0].id })
   }
   useEffect(() => {
@@ -165,6 +195,7 @@ function App({ initial }: { initial?: Startup }) {
     if (
       !searching ||
       next.query !== query ||
+      next.scope !== shelf.searchScope ||
       s.api !== next.api ||
       document.activeElement !== searchField.current
     ) {
@@ -176,7 +207,7 @@ function App({ initial }: { initial?: Startup }) {
   })
 
   const plan = lib.plans.find((f) => p.type === 'plan' && p.id === f.id)
-  const inPlan = !!plan && !query
+  const inPlan = !!plan && !showingResults
   const paste = async (data: Draft[], d: Destination = dest(p), point?: DropPoint) => {
     if (openPackage(s, data)) return
     try {
@@ -214,16 +245,17 @@ function App({ initial }: { initial?: Startup }) {
   }
   const clear = () => {
     setSearch(false)
+    shelf.chooseSearchScope()
     search('')
     select(new Set())
   }
   useEffect(() => {
-    setSearch(false)
+    setSearch(showingResults)
     setDrag(false)
   }, [p])
   useEffect(() => {
-    if (query) setSearch(true)
-  }, [query])
+    if (showingResults) setSearch(true)
+  }, [showingResults])
   const shelfKey = useShelfKeys(s, shelf, panel, show)
   useEffect(() => {
     function protectHistory(e: KeyboardEvent) {
@@ -321,9 +353,10 @@ function App({ initial }: { initial?: Startup }) {
       }
       if (onBoard || inPlan) return
       if (shelfKey(e, action)) return
-      if (action === 'selectAll' && grid.length && !shelf.searchPending && !shelf.searchError) {
+      if (action === 'selectAll' && (grid.length || shelf.searchPending || shelf.searchError)) {
+        // A pending shelf should not let the webview select all interface text.
         e.preventDefault()
-        select(new Set(shelf.ids))
+        if (!shelf.searchPending && !shelf.searchError) select(new Set(shelf.ids))
       }
       const copySelection =
         (e.metaKey || e.ctrlKey) &&
@@ -333,16 +366,24 @@ function App({ initial }: { initial?: Startup }) {
         !e.repeat &&
         window.getSelection()?.isCollapsed &&
         !e.getModifierState?.('AltGraph')
-      if ((action === 'markdown' || copySelection) && selected.size && !isTrash) {
+      if (
+        (action === 'markdown' || copySelection) &&
+        selected.size &&
+        !isTrash &&
+        !shelf.collections.pending
+      ) {
         e.preventDefault()
         void copyMarkdown(grid.filter((i) => selected.has(i.id)))
       }
-      if (action === 'remove' && selected.size) {
+      if (action === 'remove' && selected.size && !shelf.collections.pending) {
         e.preventDefault()
         // The trash keeps its separate confirmation for permanent removal.
-        if (!isTrash) void s.trash([...selected])
+        if (!isTrash) {
+          const ids = p.type === 'collection' ? shelf.ids.filter((id) => selected.has(id)) : [...selected]
+          if (ids.length) void s.trash(ids)
+        }
       }
-      if (action === 'undo' && s.undoTrash()) e.preventDefault()
+      if (action === 'undo' && s.undoLast()) e.preventDefault()
     }
     function onPaste(e: ClipboardEvent) {
       if (
@@ -393,10 +434,13 @@ function App({ initial }: { initial?: Startup }) {
     on: () => show({ type: 'collect' }),
   }
   const settings = { name: tr('Настройки'), icon: <SettingsIcon />, on: () => show({ type: 'settings' }) }
+  const { collections } = shelf
   const more: Actions = [
     newProject,
     newPlan,
+    collections.supported && newCollectionAction(collections.generation!, show),
     collect,
+    referenceAction(s),
     importAction(s),
     'line',
     { name: tr('Входящие'), icon: <Inbox />, on: () => go({ type: 'inbox', id: 0 }) },
@@ -454,13 +498,17 @@ function App({ initial }: { initial?: Startup }) {
         },
       ]
     : []
-  const searchLabel = isTrash ? tr('Поиск в корзине') : tr('Поиск по всей библиотеке')
-  const page = label(lib, p)
+  const activeRule = collections.active
+  const ruleActions = activeRule ? collectionActions(activeRule, collections.generation!, show) : undefined
+  const searchLabel = activeRule ? tr('Поиск в подборке') : searchFieldLabel(shelf)
+  const canChooseScope = !!folder || p.type === 'inbox'
+  const page = activeRule?.name ?? label(lib, p)
   const back = folder?.parent ? { type: 'folder' as const, id: folder.parent } : all
   return (
     <div
       className={[
         'app-shell',
+        tabs.multiple && 'with-tabs',
         pinned && 'sidebar-space',
         onBoard && 'board-space',
         'density-' + shelf.density,
@@ -527,7 +575,7 @@ function App({ initial }: { initial?: Startup }) {
                 <Search />
               )}
               <Input
-                placeholder={searchLabel}
+                placeholder={canChooseScope ? tr('Поиск') : searchLabel}
                 aria-label={searchLabel}
                 ref={searchField}
                 value={query}
@@ -535,13 +583,14 @@ function App({ initial }: { initial?: Startup }) {
                   if (
                     e.defaultPrevented ||
                     e.nativeEvent.isComposing ||
+                    e.nativeEvent.keyCode === 229 ||
                     (!grid.length && !shelf.searchPending)
                   )
                     return
                   if (e.key === 'ArrowDown') {
                     e.preventDefault()
                     actOnResult('focus')
-                  } else if (e.key === 'Enter' && query.trim()) {
+                  } else if (e.key === 'Enter' && (query.trim() || shelf.searchPreference)) {
                     e.preventDefault()
                     actOnResult(e.ctrlKey || e.metaKey ? 'link' : 'open')
                   }
@@ -550,16 +599,24 @@ function App({ initial }: { initial?: Startup }) {
                   search(e.target.value)
                   select(new Set())
                 }}
-                autoFocus
+                autoFocus={!query}
               />
-              <TagSuggestions query={query} tags={lib.tags} onSelect={search} input={searchField} />
+              <TagSuggestions
+                key={shelf.searchScope}
+                query={query}
+                tags={shelf.searchTags}
+                onSelect={search}
+                input={searchField}
+              />
+              {canChooseScope && <SearchScopeMenu shelf={shelf} input={searchField} />}
               <IconButton label={tr('Закрыть поиск')} onClick={clear}>
                 <X />
               </IconButton>
             </div>
           ) : (
-            <Navigator s={s} show={show} />
+            <Navigator s={s} show={show} collections={collections} />
           )}
+          {!tabs.multiple && <TabActions model={tabs} />}
           <div className="top-actions">
             {!searching && (
               <Hint label={withShortcut(tr('Поиск'), 'search')}>
@@ -612,21 +669,29 @@ function App({ initial }: { initial?: Startup }) {
             />
           </div>
         </div>
+        {tabs.multiple && <TabStrip model={tabs} />}
       </header>
+      {tabs.picker && tabs.allowed && <TabPicker model={tabs} />}
       <Sidebar
+        collections={collections}
         resume={resume}
+        openTab={tabs.allowed ? tabs.open : undefined}
         wide={wide}
         open={opened}
         close={() => toggleSidebar(false)}
         s={s}
         show={show}
         activeBoard={shelf.activeBoard}
+        showingResults={showingResults}
         visit={shelf.visit}
         visitShelf={shelf.visitShelf}
         paste={(data, d) => void paste(data, d)}
         stopDrag={() => setDrag(false)}
       />
       <div
+        id="place-view"
+        role={tabs.multiple ? 'tabpanel' : undefined}
+        aria-labelledby={tabs.multiple ? 'place-active' : undefined}
         className="main-region"
         onContextMenu={(e) => {
           if (onBoard || shelf.nonCardTrash || panel) return
@@ -647,7 +712,7 @@ function App({ initial }: { initial?: Startup }) {
                 },
                 inPlan
                   ? { name: tr('Выбрать с полки'), icon: <Layers />, on: () => show({ type: 'pickItems' }) }
-                  : folder && !query
+                  : folder && !showingResults
                     ? {
                         name: tr('Создать подпапку'),
                         icon: <FolderPlus />,
@@ -665,6 +730,7 @@ function App({ initial }: { initial?: Startup }) {
                   name: tr('Выделить всё'),
                   icon: <SquareDashedMousePointer />,
                   shortcut: shortcutLabel('selectAll'),
+                  disabled: shelf.searchPending || !!shelf.searchError,
                   on: () => select(new Set(shelf.ids)),
                 },
                 !!selected.size && {
@@ -701,9 +767,10 @@ function App({ initial }: { initial?: Startup }) {
               </button>
             </div>
           )}
-          {s.hotkeyError && (
-            <button className="warning" onClick={() => show({ type: 'settings' })}>
-              {s.hotkeyError}
+          {keyError && (
+            <button className="warning" onClick={() => show({ type: 'settings', section: 'shortcuts' })}>
+              {s.globalKeys.quick?.error ? tr('Быстрый ввод') : tr('Окно референса')} ·{' '}
+              {globalWarning(keyError)} <span className="underline">{tr('Горячие клавиши')}</span>
             </button>
           )}
           {s.uploading && (
@@ -715,16 +782,27 @@ function App({ initial }: { initial?: Startup }) {
             <div
               className="page-label"
               onContextMenu={(e) => {
-                if (!query) offerContext(e, inPlan ? planActions : folderActions)
+                if (!showingResults) offerContext(e, ruleActions ?? (inPlan ? planActions : folderActions))
               }}
             >
-              {p.type !== 'all' && !query && (
+              {p.type !== 'all' && !showingResults && (
                 <IconButton label={tr('Назад')} onClick={() => shelf.visitShelf(back)}>
                   <ArrowLeft />
                 </IconButton>
               )}
-              <h1>{query ? tr('Поиск') : page}</h1>
-              {!query && folder && (
+              <h1>{showingResults ? tr('Поиск') : page}</h1>
+              {showingResults && !shelf.nonCardTrash && (
+                <span aria-live="polite" className="search-count">
+                  {!shelf.searchPending && !shelf.searchError && (
+                    <>
+                      <span className="sr-only">{tr('Найдено · {count}', { count: grid.length })}</span>
+                      <span aria-hidden="true">{grid.length}</span>
+                    </>
+                  )}
+                </span>
+              )}
+              {!showingResults && ruleActions && <CollectionMenu items={ruleActions} />}
+              {!showingResults && folder && (
                 <Menu label={tr('Изменить папку')} items={folderActions}>
                   <Button size="icon-sm" variant="ghost" aria-label={tr('Действия с папкой')}>
                     <ChevronDown className="text-muted-foreground" />
@@ -758,12 +836,12 @@ function App({ initial }: { initial?: Startup }) {
               (!!lib.items.length || shelf.canBoard || shelf.canGroupFolders) && (
                 <div className="view-options">
                   {shelf.canGroupFolders && <FolderViewMenu shelf={shelf} />}
-                  {!onBoard && !!lib.items.length && <ShelfOptions s={s} shelf={shelf} />}
+                  {!onBoard && !!lib.items.length && <ShelfOptions s={s} shelf={shelf} show={show} />}
                   <div className="view-toggle" role="group" aria-label={tr('Вид материалов')}>
-                    {(['grid', 'gallery', 'list', 'board'] as ShelfView[])
+                    {shelfViews
                       .filter((mode) => mode !== 'board' || shelf.canBoard)
-                      .map((mode, i) => {
-                        const title = [tr('Полка'), tr('Галерея'), tr('Список'), tr('Доска')][i]
+                      .map((mode) => {
+                        const title = viewNames[mode]
                         return (
                           <Hint key={mode} label={withShortcut(title, mode)}>
                             <button
@@ -792,6 +870,7 @@ function App({ initial }: { initial?: Startup }) {
                 </div>
               )}
           </div>
+          {activeRule && <CollectionSummary s={s} shelf={shelf} show={show} />}
           {shelf.searchError && !!grid.length && (
             <SearchStatus error={shelf.searchError} retry={shelf.retrySearch} />
           )}
@@ -803,7 +882,7 @@ function App({ initial }: { initial?: Startup }) {
               stopDrag={() => setDrag(false)}
               addDrafts={dropIntoFolder}
             />
-          ) : !pinned && !onBoard && !isTrash ? (
+          ) : !pinned && !onBoard && !isTrash && !showingResults ? (
             <FolderBar s={s} show={show} folders={lib.folders} addDrafts={dropIntoFolder} />
           ) : null}
           {onBoard ? (
@@ -819,6 +898,17 @@ function App({ initial }: { initial?: Startup }) {
             <Study key={plan.id} s={s} show={show} onCurrent={resume.onCurrent} />
           ) : shelf.nonCardTrash ? (
             <RemovedObjects key={shelf.trashTab} s={s} shelf={shelf} />
+          ) : p.type === 'collection' && !activeRule ? (
+            <div className="empty small-empty">
+              <h2>{tr('Подборка недоступна')}</h2>
+              <Button variant="outline" onClick={() => shelf.visitShelf(all)}>
+                {tr('Все материалы')}
+              </Button>
+            </div>
+          ) : !grid.length && collections.pending ? (
+            <div className="empty small-empty" role="status">
+              {tr('Загрузка…')}
+            </div>
           ) : !grid.length && (shelf.searchPending || shelf.searchError) ? (
             <div className="empty small-empty">
               <SearchStatus error={shelf.searchError} retry={shelf.retrySearch} />
@@ -828,6 +918,18 @@ function App({ initial }: { initial?: Startup }) {
               <h2>{tr('Здесь нет таких материалов')}</h2>
               <Button variant="outline" onClick={() => pick('')}>
                 {tr('Показать все типы')}
+              </Button>
+            </div>
+          ) : activeRule && !grid.length && !shelf.hasTagFilter && !query ? (
+            <div className="empty small-empty">
+              <h2>{collections.missing ? tr('Проверь условия подборки') : tr('Пока нет совпадений')}</h2>
+              <Button
+                variant="outline"
+                onClick={() =>
+                  show({ type: 'collection', previous: activeRule, generation: collections.generation! })
+                }
+              >
+                {tr('Изменить подборку')}
               </Button>
             </div>
           ) : (
@@ -851,7 +953,7 @@ function App({ initial }: { initial?: Startup }) {
       {drag && (
         <div className="file-drop">
           <FileUp />
-          {tr('Добавить в «{name}»', { name: isTrash ? tr('Входящие') : page })}
+          {tr('Добавить в «{name}»', { name: isTrash || p.type === 'collection' ? tr('Входящие') : page })}
         </div>
       )}
     </div>

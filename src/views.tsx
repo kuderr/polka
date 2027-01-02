@@ -1,7 +1,9 @@
-import { useFullItem } from './useFullItem'
+import { loadedCardTarget, useFullItem } from './useFullItem'
+import { referenceAction } from './reference/actions'
 import { tr } from './i18n.ts'
 import {
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -29,6 +31,7 @@ import {
   LoaderCircle,
   PenLine,
   Plus,
+  ScanText,
   Search,
   SquareCheck,
   Tags,
@@ -42,14 +45,15 @@ import { cn } from './lib/utils'
 import { IconButton, Menu, Preview, SourceButton, type Show, type Actions } from './ui'
 import { LinkedText } from './Panels'
 import { openLink } from './api'
-import { offerContext } from './ContextActions'
+import { offerContext, useDismissContextMenu } from './ContextActions'
+import { keepActiveFocus } from './MenuItems'
 import { copyPlace } from './copyPlace'
 import { shortcutLabel } from './shortcuts'
 import { copyMarkdown } from './share'
 import type { Draft } from './collect'
 import { source, size, moveOrder, cmdKey, dropped, type Item, type Folder, type Step } from './model'
 import type { Store } from './useLibrary'
-import { cardShareActions } from './CardShare'
+import { cardShareActions, copyMenu, moreCardActions } from './CardShare'
 import { shareCards } from './share/actions'
 import { TagSummary, TagChips, TagFilterButton } from './TagControls'
 import { filteringTags, matchTags, noTagFilter, tagIndex, type TagFilter } from './tags'
@@ -77,7 +81,7 @@ export function FolderBar({
   const [more, setMore] = useState(false)
   const parent = s.place.type === 'folder' ? s.place.id : 0
   useEffect(() => setMore(false), [parent])
-  if (!['folder', 'all'].includes(s.place.type) || s.query.trim()) return null
+  if (!['folder', 'all'].includes(s.place.type)) return null
   const kids = folders.filter((f) => f.parent === parent)
   if (!kids.length && !s.lib.items.length) return null
   return (
@@ -250,7 +254,12 @@ export function Selection({ s, show, shelf }: Props & { shelf: Shelf }) {
   return (
     <div className="selection shelf-selection">
       <span>{tr('Выбрано {count}', { count: arr.length })}</span>
-      <Button variant="ghost" size="sm" onClick={() => s.select(new Set(ids))}>
+      <Button
+        variant="ghost"
+        size="sm"
+        disabled={shelf.searchPending || !!shelf.searchError}
+        onClick={() => s.select(new Set(ids))}
+      >
         {tr('Все')}
       </Button>
       {trash ? (
@@ -265,8 +274,12 @@ export function Selection({ s, show, shelf }: Props & { shelf: Shelf }) {
         </>
       ) : (
         <>
-          {shelf.canBoard && (
-            <IconButton label={tr('На доску')} onClick={() => shelf.toBoard(arr)}>
+          {shelf.canPlaceOnBoard && (
+            <IconButton
+              className="placement-trigger"
+              label={tr('На доску')}
+              onClick={(origin) => shelf.toBoard(arr, origin)}
+            >
               <Presentation />
             </IconButton>
           )}
@@ -322,15 +335,73 @@ function Card({
 }: Props & { i: Item; list: boolean; controls: Controls; box?: CSSProperties }) {
   const { shelf, keyboard, forget, over, drop } = controls
   const photo = shelf.mode === 'gallery' && imageOnly(i)
+  const imageLabel = shelf.imageHits?.has(i.id) && (
+    <span className="on-image" id={'card-image-' + i.id}>
+      <ScanText className="size-3.5 shrink-0" />
+      {tr('На снимке')}
+    </span>
+  )
   const id = i.id,
     selected = s.selected.has(id),
     ids = selected && s.selected.size > 1 ? controls.group : [id]
   const [menu, setMenu] = useState(false)
-  const dragNote = useRef<{ source: typeof i; body?: string }>(undefined)
+  const owner = useRef<HTMLElement>(null)
+  const closeTargets = useRef<(HTMLElement | null)[]>([])
+  function restoreMenuFocus(event: Event) {
+    keepActiveFocus(event)
+    const target = closeTargets.current.find((node) => node?.isConnected)
+    closeTargets.current = []
+    if (!target || event.defaultPrevented) return
+    event.preventDefault()
+    target.focus({ preventScroll: true })
+  }
+  useLayoutEffect(() => {
+    const card = owner.current
+    return () => {
+      // If another client removes a target, never switch an open group menu
+      // to the commands for the surviving card under the pointer.
+      if (!card?.matches('.options-open,[data-context-open]')) return
+      // Capture neighbors before the row leaves the DOM. The menu portal can
+      // still own focus on the next frame, so wait for its close autofocus.
+      closeTargets.current = [card, card.nextElementSibling, card.previousElementSibling].map(
+        (node) => node?.querySelector<HTMLElement>('.material-body') ?? null
+      )
+      if (card.classList.contains('options-open'))
+        closeTargets.current.unshift(card.querySelector<HTMLElement>('.item-actions [aria-haspopup=menu]'))
+      setMenu(false)
+    }
+  }, [ids.length])
+  const dragNote = useRef<{ source: Item; full?: Item; started?: boolean }>(undefined)
+  function prepareDragNote() {
+    const record = dragNote.current
+    if (!record || record.started || record.source !== i) return
+    record.started = true
+    void s.api.fullItem(i).then(
+      (full) => {
+        if (dragNote.current === record) record.full = full
+      },
+      () => {}
+    )
+  }
   const single = ids.length === 1
   const shortcutApplies = selected || !s.selected.size
   const inPlan = single ? controls.today.has(i.id) : controls.groupToday
   const details = () => show({ type: 'detail', id })
+  const extra: Actions = [
+    { name: tr('В другой список'), icon: <Plus />, on: () => show({ type: 'pickPlan', ids }) },
+    shelf.canArrange &&
+      (single ? id !== shelf.ids[0] : !controls.groupFirst) && {
+        name: tr('В начало'),
+        icon: <ArrowUpToLine />,
+        on: () => shelf.arrange(ids, shelf.ids[0], false),
+      },
+    {
+      name: selected ? tr('Снять выделение') : tr('Выбрать'),
+      shortcut: single ? shortcutLabel('shelfSelect', tr('Пробел')) : undefined,
+      icon: <SquareCheck />,
+      on: () => (single ? shelf.mark(id) : s.select(new Set())),
+    },
+  ]
   const items: Actions = i.trashed
     ? [
         { name: tr('Восстановить'), icon: <Undo2 />, on: () => void s.trash(ids, false) },
@@ -350,32 +421,11 @@ function Card({
           },
         single && {
           name: tr('Открыть карточку'),
-          shortcut: shortcutLabel('openItem'),
+          shortcut: shortcutLabel('openItem', 'Enter'),
           icon: <PenLine />,
           on: details,
         },
-        single && {
-          name: tr('Где используется'),
-          icon: <Network />,
-          on: () => show({ type: 'uses', id }),
-        },
-        !!s.lib.tags && {
-          name: tr('Теги'),
-          icon: <Tags />,
-          shortcut: shortcutApplies ? shortcutLabel('tags') : undefined,
-          on: () => show({ type: 'tags', ids }),
-        },
-        shareCards(s, ids),
-        ...(single
-          ? cardShareActions(s, i, undefined, selected ? shortcutLabel('markdown') : undefined)
-          : [
-              {
-                name: tr('Скопировать как Markdown'),
-                shortcut: selected ? shortcutLabel('markdown') : undefined,
-                icon: <Copy />,
-                on: () => void copyMarkdown(shelf.grid.filter((item) => s.selected.has(item.id))),
-              },
-            ]),
+        single && referenceAction(s, 'item', id),
         'line',
         {
           name: inPlan ? tr('Убрать из «На сегодня»') : tr('На сегодня'),
@@ -383,26 +433,34 @@ function Card({
           icon: <ClipboardList />,
           on: () => (inPlan ? void s.run(() => s.rpc('removeSteps', { plan: 1, ids })) : void s.addPlan(ids)),
         },
-        shelf.canBoard && { name: tr('На доску'), icon: <Presentation />, on: () => shelf.toBoard(ids) },
-        { name: tr('В другой список'), icon: <Plus />, on: () => show({ type: 'pickPlan', ids }) },
+        shelf.canPlaceOnBoard && {
+          name: tr('На доску'),
+          icon: <Presentation />,
+          on: (origin) => shelf.toBoard(ids, origin, id),
+        },
         {
           name: tr('Переместить'),
           shortcut: shortcutApplies ? shortcutLabel('shelfMove') : undefined,
           icon: <FolderInput />,
           on: () => show({ type: 'move', ids }),
         },
-        shelf.canArrange &&
-          (single ? id !== shelf.ids[0] : !controls.groupFirst) && {
-            name: tr('В начало'),
-            icon: <ArrowUpToLine />,
-            on: () => shelf.arrange(ids, shelf.ids[0], false),
-          },
-        {
-          name: selected ? tr('Снять выделение') : tr('Выбрать'),
-          shortcut: single ? shortcutLabel('shelfSelect') : undefined,
-          icon: <SquareCheck />,
-          on: () => (single ? shelf.mark(id) : s.select(new Set())),
+        !!s.lib.tags && {
+          name: tr('Теги'),
+          icon: <Tags />,
+          shortcut: shortcutApplies ? shortcutLabel('tags') : undefined,
+          on: () => show({ type: 'tags', ids }),
         },
+        'line',
+        !single && shareCards(s, ids),
+        single
+          ? copyMenu(s, i, undefined, selected ? shortcutLabel('markdown') : undefined)
+          : {
+              name: tr('Скопировать как Markdown'),
+              shortcut: selected ? shortcutLabel('markdown') : undefined,
+              icon: <Copy />,
+              on: () => void copyMarkdown(shelf.grid.filter((item) => s.selected.has(item.id))),
+            },
+        ...(single ? [moreCardActions(() => show({ type: 'uses', id }), extra)] : extra),
         'line',
         {
           name: tr('В корзину'),
@@ -414,13 +472,14 @@ function Card({
       ]
   return (
     <article
+      ref={owner}
       className={cn(
         'material group',
         selected && 'selected',
         s.selected.size > 0 && 'choosing',
         menu && 'options-open'
       )}
-      onContextMenu={(e) => offerContext(e, items)}
+      onContextMenu={(e) => offerContext(e, items, restoreMenuFocus)}
       data-itemid={id}
       style={box}
       onDragOver={(e) => over(e, id)}
@@ -433,17 +492,27 @@ function Card({
         className="material-surface"
         draggable={!i.trashed}
         onPointerDown={(e) => {
+          dragNote.current = undefined
           if (e.button !== 0 || !i.bodyPartial || i.url || i.trashed) return
-          const record: { source: typeof i; body?: string } = { source: i }
-          dragNote.current = record
-          void s.api.fullItem(i).then(
-            (full) => {
-              if (dragNote.current === record) record.body = full.body
-            },
-            () => {}
-          )
+          dragNote.current = { source: i }
+          // Selecting results needs no body. A drag can still prepare the
+          // complete text as soon as the pointer moves with its button down.
+          if (s.query && (e.ctrlKey || e.metaKey || e.shiftKey || s.selected.size)) return
+          prepareDragNote()
+        }}
+        onPointerMove={(e) => {
+          if (e.buttons === 1) prepareDragNote()
         }}
         onPointerUp={() => {
+          // A slow click can finish preparing the drag payload before the
+          // dialog opens. Let this click take it, then drop any unused copy.
+          const press = dragNote.current
+          if (press)
+            setTimeout(() => {
+              if (dragNote.current === press) dragNote.current = undefined
+            }, 0)
+        }}
+        onPointerCancel={() => {
           dragNote.current = undefined
         }}
         onDragStart={(e) => {
@@ -465,7 +534,7 @@ function Card({
           // Browser drag data is synchronous. Never export a partial document.
           const text = i.bodyPartial
             ? dragNote.current?.source === i
-              ? dragNote.current.body
+              ? dragNote.current.full?.body
               : undefined
             : i.body
           e.dataTransfer.setData('text/plain', i.url || text || i.title)
@@ -474,13 +543,14 @@ function Card({
       >
         <Preview api={s.api} it={i} small={list} adaptive={shelf.mode !== 'gallery'} />
         {photo && !!i.tagIds?.length && <TagSummary item={i} tags={s.lib.tags} />}
+        {photo && imageLabel}
         {!photo && (
           <span className="caption">
             <span className="mat-title" id={'card-title-' + id}>
               {i.title}
             </span>
             <span className="mat-source" id={'card-source-' + id}>
-              <span>{source(i)}</span>
+              {imageLabel || <span>{source(i)}</span>}
               {!!i.tagIds?.length && <TagSummary item={i} tags={s.lib.tags} />}
             </span>
           </span>
@@ -506,12 +576,16 @@ function Card({
           className="material-body"
           aria-label={photo ? i.title || i.filename || tr('Изображение') : undefined}
           aria-labelledby={photo ? undefined : 'card-title-' + id}
-          aria-describedby={photo ? undefined : 'card-source-' + id}
+          aria-describedby={photo ? (imageLabel ? 'card-image-' + id : undefined) : 'card-source-' + id}
           title={i.title}
           onKeyDown={(e) => keyboard(e, id)}
           onClick={(e) => {
+            const press = dragNote.current
+            dragNote.current = undefined
             if (e.ctrlKey || e.metaKey || e.shiftKey || s.selected.size)
               shelf.mark(id, e.ctrlKey || e.metaKey, e.shiftKey)
+            else if (e.detail && press?.source === i && press.full)
+              show(loadedCardTarget(s.api, i, press.full))
             else details()
           }}
         />
@@ -531,6 +605,7 @@ function Card({
           items={items}
           open={menu}
           onOpenChange={setMenu}
+          onCloseAutoFocus={restoreMenuFocus}
           className="size-8"
         />
       </div>
@@ -644,6 +719,9 @@ export function Grid({ s, show, shelf, layout }: Props & { shelf: Shelf; layout:
     () => (s.selected.size ? ids.filter((id) => s.selected.has(id)) : []),
     [s.selected, ids]
   )
+  // The menu holds its original selection and Select All action even when
+  // the trigger survives a collection refresh.
+  useDismissContextMenu((shelf.collections.pending ? 'checking' : '') + group.length)
   const controls = {
     today,
     shelf,
@@ -671,6 +749,8 @@ export function Grid({ s, show, shelf, layout }: Props & { shelf: Shelf; layout:
     '-' +
     s.query +
     '-' +
+    (shelf.showingResults ? shelf.searchScope : '') +
+    '-' +
     shelf.kind +
     '-' +
     shelf.showFolders +
@@ -686,13 +766,22 @@ export function Grid({ s, show, shelf, layout }: Props & { shelf: Shelf; layout:
     s.targetItem,
     s.target,
     shelf.mode === 'gallery' ? items : undefined,
-    shelf.density
+    shelf.density,
+    shelf.scroll
   )
   const visible = useMemo(() => (viewport ? items.slice(start, end) : items), [items, start, end, !!viewport])
   const empty = !items.length
+  const index = !shelf.isTrash && s.query ? s.imageText : undefined
+  const processed = index?.scans?.size ?? 0
   return (
     <>
-      {empty && shelf.hasTagFilter ? (
+      {index && processed < index.total ? (
+        <p role="status" className="muted flex items-center gap-2 pb-3 tabular-nums">
+          <ScanText className="size-4" />
+          {tr('Распознаём на этом Mac…')}{' '}
+          {tr('Обработано {count} из {total}', { count: processed, total: index.total })}
+        </p>
+      ) : empty && shelf.hasTagFilter ? (
         <div className="empty small-empty">
           <h2>{tr('Ничего не найдено')}</h2>
           <Button variant="outline" onClick={() => shelf.filterTags(noTagFilter)}>
@@ -700,7 +789,7 @@ export function Grid({ s, show, shelf, layout }: Props & { shelf: Shelf; layout:
           </Button>
         </div>
       ) : (
-        empty && !shelf.showFolders && <Empty s={s} show={show} searching={!!s.query} />
+        empty && !shelf.showFolders && <Empty s={s} show={show} searching={shelf.showingResults} />
       )}
       {list && !empty && (
         <div className="list-head">
@@ -728,7 +817,7 @@ export function Grid({ s, show, shelf, layout }: Props & { shelf: Shelf; layout:
           <Card key={i.id} {...{ i, s, show, list, controls }} box={gallery?.box(k + start, start)} />
         ))}
       </MotionGrid>
-      {!!s.selected.size && <Selection s={s} show={show} shelf={shelf} />}
+      {!!group.length && group.length === s.selected.size && <Selection s={s} show={show} shelf={shelf} />}
     </>
   )
 }
@@ -862,6 +951,7 @@ export function Study({ s, show, onCurrent }: Props & { onCurrent: (item: number
         shortcut: step === current ? shortcutLabel('openItem') : undefined,
         on: () => show({ type: 'detail', id: i.id }),
       },
+      referenceAction(s, 'item', i.id),
       { name: tr('Где используется'), icon: <Network />, on: () => show({ type: 'uses', id: i.id }) },
       !!lib.tags && {
         name: tr('Теги'),

@@ -98,14 +98,14 @@ try {
     await page.waitForFunction(() => window.boardFramesDone)
     return page.evaluate(() => [...new Set(window.boardFrames)])
   }
-  async function pan() {
+  async function pan(button = 'left') {
     const box = await canvas.boundingBox()
     const x = box.x + 70,
       y = box.y + box.height - 190
     await page.mouse.move(x, y)
-    await page.mouse.down()
+    await page.mouse.down({ button })
     await page.mouse.move(x + 45, y - 20, { steps: 4 })
-    await page.mouse.up()
+    await page.mouse.up({ button })
   }
 
   await page.goto(db.url)
@@ -140,7 +140,7 @@ try {
 
   // Zoom can move block D under the drag origin before pointerdown.
   // The Hand tool keeps this a pan even on a late animation frame.
-  await button('Рука').click()
+  await page.keyboard.press('h')
   await page.locator('.work-area.tool-pan').waitFor()
   await reset()
   await burst([1, 1, 1])
@@ -313,7 +313,7 @@ try {
   await positionFar(true)
   await page.keyboard.press(']')
   await wait(40)
-  await pan()
+  await pan('middle')
   const afterPan = await matrix()
   const active = await page.evaluate(() => document.activeElement?.outerHTML.slice(0, 250))
   await wait(300)

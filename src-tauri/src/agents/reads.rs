@@ -3,6 +3,7 @@ mod context;
 mod direction;
 mod scene;
 
+use crate::store::material_filter::TagMode;
 use anyhow::{ensure, Result};
 use rmcp::schemars;
 use rusqlite::Connection;
@@ -15,10 +16,12 @@ pub(super) use scene::{board_page, board_snapshot, BoardEdit};
 #[derive(Debug, Serialize, Deserialize, schemars::JsonSchema, Default)]
 #[serde(default, deny_unknown_fields)]
 pub struct Search {
-    /// Words in the title, note, description, file name or URL. Empty lists recent items.
+    /// Words in the title, note, description, file name, URL or folder path. Empty lists recent items.
     pub(super) query: String,
-    /// Folder including its descendants. Omit for all materials, 0 for Inbox.
+    /// Omit for the library, use 0 for Inbox or a folder ID for a project.
     pub(super) folder: Option<i64>,
+    /// Include nested folders (default true). Set false with a folder ID for direct items only.
+    pub(super) include_subfolders: Option<bool>,
     /// Optional filter: link, note, image or file.
     pub(super) kind: Option<String>,
     /// Up to 128 distinct live IDs from list_tags.
@@ -26,6 +29,14 @@ pub struct Search {
     /// Match any (default) or all supplied tags. Use untagged without IDs.
     #[serde(alias = "mode")]
     pub(super) tag_mode: TagMode,
+    /// Last 1–366 calendar days by created_ms, including today. Omit for all dates.
+    #[schemars(range(min = 1, max = 366))]
+    pub(super) added_days: Option<u16>,
+    /// IANA zone for added_days, e.g. Europe/Paris. Default UTC.
+    #[schemars(length(min = 1, max = 100))]
+    pub(super) time_zone: Option<String>,
+    /// Optional reference instant in Unix milliseconds for added_days. Defaults to now.
+    pub(super) as_of_ms: Option<i64>,
     /// Skip this many matches.
     pub(super) offset: usize,
     /// Page size, default 15, maximum 50.
@@ -33,15 +44,6 @@ pub struct Search {
     /// Optional library_id from library_overview. Reject a different library.
     #[serde(alias = "generation")]
     pub(super) library_id: Option<String>,
-}
-
-#[derive(Debug, Default, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
-#[serde(rename_all = "snake_case", deny_unknown_fields)]
-pub(super) enum TagMode {
-    #[default]
-    Any,
-    All,
-    Untagged,
 }
 
 #[derive(Debug, Serialize, Deserialize, schemars::JsonSchema)]

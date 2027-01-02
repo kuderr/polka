@@ -29,11 +29,41 @@ Windows builds have no publisher signature. The macOS build has an ad hoc signat
 
 ## Folders and gallery
 
-Open a project with subfolders and choose **Folder view**. **Include items in subfolders** shows cards from the entire branch. **Folders and items** shows the immediate subfolders and the cards saved directly here. Polka remembers this choice for each folder on this device. A search covers the whole library. Clear it to return to the folder.
+Open a project with subfolders and choose **Folder view**. **Include items in subfolders** shows cards from the entire branch. **Folders and items** shows the immediate subfolders and the cards saved directly here. Polka remembers this choice for each folder on this device.
 
-Choose **Shelf** for a grid, **Gallery** for uncropped previews in their original proportions or **List** for compact rows. Switching between these views keeps the folder and sort order and clears the selection. Use the view controls to resize cards or filter by type. In List, click a column heading to sort.
+Press `Ctrl+K` (`⌘K` on Mac) and type a few words. Plain text searches the entire library, including folder names. In a folder or Inbox, adding a tag like `#lighting` or using the tag filter starts a local search. Check **Search scope** beside your text. Choose **Entire library**, **This folder only** or **Include subfolders** to change where Polka looks. In Inbox you can switch between Inbox and the library. Your text and tags stay in place, and the number beside **Search** updates. Close search to return to your usual folder view. Search in Trash always stays in Trash.
+
+Choose **Shelf** for a grid, **Gallery** for uncropped previews in their original proportions or **List** for compact rows. Switching between these views keeps the folder, sort order and selection. Use the view controls to resize cards or filter by type. In List, click a column heading to sort.
 
 Drag one or more cards onto a folder in the sidebar to move them, or onto a study list to add steps. To arrange cards by hand, clear the search and type filter. Your first move switches the sort order to **Custom order**. Rearranging the cards in **Folders and items** keeps nested cards in their existing positions.
+
+### Find words inside a saved image
+
+The [development build](SCREENSHOT_TEXT.md) offers local English and Russian text recognition on macOS 13 or later. Open a saved PNG or JPEG at full size, then press `⌘F` or choose **Find text**. Type a label like `Multiply`. Use `Enter` and `Shift+Enter` to move between matches and **Zoom in** to center the current one. Press `Escape` to close the search.
+
+To include images in shelf results, turn on **Settings → Library → Search text in screenshots**. A result marked **In image** opens at the matching label. This checks up to 100 recent cards with images or uploaded covers. Switch it off or quit Polka to clear the in-memory index.
+
+### Smart collections
+
+Click **+** beside **Smart collections** in the sidebar. For your first collection, you can click anywhere on that row. You can also choose **New smart collection** from the **⋯** menu beside **Add**, the sidebar context menu or **Sort and filter** on the shelf.
+
+Give the collection a name and choose a folder, type, tags and the date added. For example, select the **Light** tag and **Last 7 days**. The count updates as you change the conditions. **Save** opens the results and adds the collection to the sidebar.
+
+**Last 7 days** includes today and the previous six calendar days in your device’s time zone. The results update when the library changes, at local midnight and when the window becomes active again. Search within the collection or switch between Shelf, Gallery and List. Adding a card here still defaults to Inbox with no tags. It appears in the collection only if it matches.
+
+Saving an unrelated card in another window keeps your place in the collection. During a refresh, cards that no longer match disappear immediately. New matches appear when the check finishes. **Select all** and **Copy as Markdown** for the whole collection wait for the full results.
+
+Click the conditions under the title to edit them or rename the collection. A renamed tag or folder keeps working. If you delete a folder or remove a tag, including by merging it into another tag, the collection stays empty until you restore the original or edit the conditions. **Delete collection** removes the rule and leaves the original cards, boards and study steps intact.
+
+Collections belong to this app or browser profile and this copy of the library. They stay out of backups and folder transfers. Clearing site data removes them. Replacing the library starts a separate set of collections. An agent with read access can [run the same date and tag query](MCP.md#search-by-date-added) without seeing your saved names or history.
+
+## Reading a PDF
+
+Open the card and choose **Open PDF**. Scroll through the document or select a thumbnail on the left. The strip scrolls independently, so you can look ahead without leaving the current page. **Page thumbnails** hides or reveals the strip. On narrow screens, open it with the same button and tap a page to return to reading.
+
+Click the page counter, enter a page number and press `Enter`. Press `Escape` to cancel. Use `←` and `→` to switch pages, `Home` or `End` for the first or last page, and `Page Up` or `Page Down` to scroll through a tall page. With focus in the thumbnail strip, `↑` and `↓` select adjacent pages.
+
+**Resume** reopens the file at your reading position and zoom. This device keeps up to 32 file positions per library, including playback times for local recordings. **Recent items → Clear history** removes those positions. Reading a file leaves your study plan unchanged.
 
 ## Notes, tasks and links
 
@@ -47,16 +77,30 @@ In the editor, choose **Save** to keep all changes or **Cancel** to discard them
 
 When a link matches another card, click it in **Links** to open that card. Choose **Open source** from the link’s menu to visit the website. Opening a note uses saved covers and cached previews. With **Load link previews** enabled, Polka can fetch previews when you save new links or choose **Refresh preview**. These cached previews stay out of backups.
 
+### Find a passage
+
+In search, press `Enter` to open the first result or `↓` to focus it. Use `Ctrl+Enter` (`⌘+Enter` on Mac) to open its source. Polka brings the first matching word in the note into view, even when it falls beyond the shelf excerpt.
+
+The bar in the card shows the current field and counts matches within this card. Use its arrows, or press `Enter` and `Shift+Enter` with the bar focused to step forward and back. The count includes non-overlapping matches in the note, tasks, links, title, description, filename and URL. Tag filters and folder names do not add to the count. Copying, editing and exporting use the original Markdown.
+
+Press `Esc` to return to the same place in the results with your query and selection intact. On the shelf, `Esc` clears the selection first. When nothing is selected, it closes search.
+
 ## Boards
 
-Clear the search, select cards and click **Add to board**. **Board** reopens the last board in that folder or starts with a blank canvas. Click the board name to choose **New board**, search by board or folder name, or switch to another folder’s board. Click a star to add a board to **Favorites** on this device.
+In search, choose **Add to board** from a result’s menu, from the open card or from the selection bar. Type part of a board name or folder path. Press Enter to focus the first match, then Enter again to choose it. Escape cancels. **New board** lets you name a board and choose its folder.
+
+Polka keeps search open and adds only missing references, in result order. Original cards stay in their folders. **Show** goes to the first addition or to the existing reference if all were already present. **Undo** removes this batch as long as the board version still matches. If you just created a board, it stays available.
+
+Outside search, select cards and click **Add to board** to open the current folder’s board. **Board** reopens the last board in that folder or starts with a blank canvas. Click the board name to choose **New board**, search by board or folder name, or switch to another folder’s board. Click a star to add a board to **Favorites** on this device.
 
 - Press `A` to choose cards from your shelf. Double-click a card to open it or a sticky note to edit it. Changes to cards on the shelf also appear on the board.
 - Paste or drop images onto the board. Images with only a filename appear without a frame. Drag a corner to resize an image while keeping its proportions. Add a title or note to show a caption.
 - Choose a tool and click where you want to place an element. Press `N` for a sticky note, `T` for text, `P` for the pencil and `E` for the eraser. Use `R` for a rectangle, `O` for an ellipse and `D` for a diamond. Press `V` to return to the selection tool.
 - Drag from a connection point onto another block. The line snaps to the nearest point. Drop directly on a point for precise placement, or press `C` and select two blocks in order. Change the line style, color or label as needed.
-- Scroll with two fingers to pan and pinch to zoom. Some mice also send smooth scrolling events that pan the board. Use `Ctrl` and the wheel to zoom. You can also use the hand tool (`H`) or hold Space and drag. Press `Shift+1` to fit the entire board, `=` or `−` to zoom and `0` to return to 100%.
-- Hold `Shift` and drag across an empty area to select a group. `Ctrl+D` duplicates selected notes, shapes, text and drawings. Each card can appear only once on a board, so duplication is unavailable if the selection includes a card.
+- With **Select** (`V`), drag from empty space to select a group. Drag a block to move it. You can still hold `Shift` to start the selection box over a block. Press `Esc` while drawing the box to restore the previous selection.
+- Hold Space and drag or use the middle mouse button to pan, even over blocks. To keep panning with the left button, right-click empty space and choose **Hand** (`H`). Press `V` or `Esc` to return to **Select**. On a touchscreen, drag empty space with one finger or choose **Hand** on the toolbar.
+- Scroll with two fingers to pan and pinch to zoom. Some mice also send smooth scrolling events that pan the board. Use `Ctrl` and the wheel to zoom. Press `Shift+1` to fit the entire board, `=` or `−` to zoom and `0` to return to 100%.
+- `Ctrl+D` duplicates selected notes, shapes, text and drawings. Each card can appear only once on a board, so duplication is unavailable if the selection includes a card.
 - With the eraser, click an object or drag from empty space to enclose whole objects. Check the highlighted blocks and lines before releasing. Press `Escape` to cancel or undo the entire erase in one step.
 - Press `Delete` or `Backspace` to remove selected blocks from the board. The cards stay in your library. Use `Ctrl+Z` to undo and `Ctrl+Shift+Z` or `Ctrl+Y` to redo.
 - Boards save automatically. You can also press `Ctrl+S` with the default shortcuts. If two windows save conflicting changes, choose **Save a copy** to keep your version on a separate board. Use **Save as PNG** for a picture of the board. To share an editable board, [export a `.polka` file](EXCHANGE.md).
@@ -75,20 +119,23 @@ Open **Board view settings** and turn on **Show progress**. Choose where to trac
 Right-click a card, folder, study step or board element. When you right-click a selected group, the menu applies to the whole selection. From the keyboard, focus an item with `Tab` and press `Shift+F10` or the Menu key. Press `Esc` to close the menu. Text fields keep their usual editing commands.
 
 - **Shelf** — Right-click empty space to add an item, paste from the clipboard or select all cards. **Paste** reads the clipboard only when you choose it. If the browser blocks it, use `Ctrl+V` or `⌘+V`.
+- **Card** — Choose **Today**, **Move** or **Tags** directly. Open **More actions** to add the card to another list. Use `→` to enter a group and `←` to go back. In narrow windows, tap the back arrow above the commands.
 - **Sidebar** — Open a folder, create a subfolder, rename it or copy its contents as Markdown. You can copy a folder without leaving the current view.
 - **Study list** — Mark a step complete, move it or remove it from the plan. The card stays in the library.
 - **Board** — Right-click to place a sticky note or an item at that spot. Removing a block from the board preserves the original card.
 
 ## Card references and Markdown
 
-Open a card’s **…** menu and choose **Where it’s used**. Click a folder, study list or board to jump to the card in that folder, its step in the list or its position on the board.
+On the shelf or in an open card, choose **… → More actions → Where it’s used**. Click a folder, study list or board to jump to the card in that folder, its step in the list or its position on the board. Press `Esc` to return to the same place in an open note.
 
-Choose **Copy as Markdown** from a card’s menu or from the arrow beside a folder or study list name. To copy several cards, select them in Shelf, Gallery or List and press `Shift+M`. This copies a list of references to the clipboard. To create a `.md` file, paste the result into a text editor and save it. For the full note, open **Edit** and copy the Markdown text from the editor, including any tasks and links.
+Open [**Copy and export**](PREVIEW.md#save-a-complete-note-or-pass-its-identity-to-an-agent) for a single card. Choose **Save as Markdown…** to save or copy the complete note, including tasks and links, or **Share…** to prepare a [Polka file](EXCHANGE.md). Review any private text before sharing the document.
 
-**Copy link** in a card’s menu copies the external source URL. To ask an agent about a card and its connections, give it the card title and board name. The [MCP guide](MCP.md#tool-reference) lists the available read operations.
+**Copy source link** copies the external URL. **Copy ID for agent** identifies the exact card for an [authorized agent](MCP.md#ask-about-one-card). On a saved board, choose it directly from the block’s menu to include that occurrence.
+
+For a compact reference, choose **Copy as Markdown** in the group. You can also use the arrow beside a folder or study list name. To copy several cards, select them in Shelf, Gallery or List and press `Shift+M` or choose **Copy as Markdown** directly.
 
 - The shelf copies titles and links in the current order. A study list also includes progress boxes, `[x]` and `[ ]`.
-- The output omits attachments and note bodies. If a note has no custom title, its first line may appear as the title.
+- The compact output omits attachments and note bodies. If a note has no custom title, its first line may appear as the title.
 - Polka omits URLs that appear to contain keys or signatures and replaces potentially sensitive titles with an ellipsis. Review the result before sharing it.
 
 ## Keyboard shortcuts
@@ -98,10 +145,13 @@ On a Mac, use `⌘` in place of `Ctrl` and `Option` in place of `Alt`. Polka use
 | Action | Desktop app | Web app |
 | --- | --- | --- |
 | Open **Add** | `Ctrl+N` | `Shift+N` |
-| Shelf | `Ctrl+1` | `Shift+G` |
-| List | `Ctrl+2` | `Shift+L` |
-| Board | `Ctrl+3` | `Shift+B` |
-| Gallery | `Ctrl+4` | `Shift+I` |
+| Go to a [tab](TABS.md) by position | `Ctrl+1` to `Ctrl+8` | Select the tab |
+| Go to the last tab | `Ctrl+9` | Select the last tab |
+| Shelf | `Alt+1` | `Shift+G` |
+| Gallery | `Alt+2` | `Shift+I` |
+| List | `Alt+3` | `Shift+L` |
+| Board | `Alt+4` | `Shift+B` |
+| Show or hide the [Reference window](REFERENCE.md) | `Alt+Shift+R` if available while Polka is running | Desktop only |
 | Open **Quick capture** from another app | `Ctrl+Shift+Space` while Polka is running | Desktop only |
 
 Browsers usually reserve `Ctrl+N` and `Ctrl+number`. The following defaults work in both versions.
@@ -111,11 +161,12 @@ Browsers usually reserve `Ctrl+N` and `Ctrl+number`. The following defaults work
 | Open or close Settings | `Ctrl+,` |
 | Show or hide the project sidebar | `Ctrl+B` outside a text field |
 | Search the library | `Ctrl+K` outside a text field |
+| Search the open board | `Ctrl+F` on the board. In the local Mac app, `⌘F` also searches a [supported image](#find-words-inside-a-saved-image) while it is open at full size. |
 | Open the first search result or its source | `Enter` for the card or `Ctrl+Enter` for its URL while searching |
 | Paste directly onto the shelf | `Ctrl+V` outside a text field |
 | Save a form, edits or the checked items in a batch | `Ctrl+Enter` |
-| Toggle a focused card or extend a selection | `Space` or `Shift+arrow keys` |
-| Select multiple items or a range | `Ctrl+click` or `Shift+click`. You can also choose **Select** from a card’s menu. |
+| Open a focused shelf card or toggle its selection | `Enter` to open, `Space` to select |
+| Select multiple items or a range | `Ctrl+click`, `Shift+click` or `Shift+arrow keys`. You can also choose **More actions → Select** on one card. |
 | Select all items in the current results | `Ctrl+A` outside a text field |
 | Copy selected cards as Markdown | `Shift+M` or `Ctrl+C` when no text is selected |
 | Move a card with the keyboard | `Alt+arrow keys` |
@@ -123,13 +174,17 @@ Browsers usually reserve `Ctrl+N` and `Ctrl+number`. The following defaults work
 | Undo the last move to or from Trash | `Ctrl+Z` before the next library change |
 | Close a panel or clear the selection | `Esc` |
 
-**Change a shortcut.** Open **… → Settings → Shortcuts**. Click an action and press the new keys. On a touchscreen, choose the keys from the list. `Esc` cancels recording and `Backspace` clears the shortcut. If the combination is taken, the previous shortcut stays active. The desktop app and browser remember their shortcuts separately.
+**Change a shortcut.** Open **… → Settings → Shortcuts**. Desktop shortcuts that work in any app are always visible. Expand a group with a click, `Enter` or `Space`. Choose an action and press the new keys. On a touchscreen, choose the keys from the list. `Esc` cancels recording and `Backspace` clears the shortcut. If the combination is taken, the previous shortcut stays active. The desktop app and browser remember their shortcuts separately.
 
-**Restore a shortcut.** Click the circular arrow next to a changed action. For **Quick capture**, choose **Default** or **Off**. To restore every default, choose **Reset all → Reset**. Change [extension shortcuts](#chrome-and-edge-extension) in your browser.
+**Using the shelf.** When a card has focus, `Enter` opens it and `Space` toggles its selection. The extra letter keys (`I` and `X` by default) can be changed or switched off independently. Moving a card to a folder and changing its order on the shelf are separate actions.
+
+**Clear a desktop shortcut.** Click × next to the assigned keys, or click the shortcut and press `Backspace`. An unassigned action stays available from its menu. The shortcut stays off after restarting Polka.
+
+**Restore a shortcut.** Click the circular arrow next to a changed action. To restore every default, choose **Reset all → Reset**. Change [extension shortcuts](#chrome-and-edge-extension) in your browser.
 
 **Quick capture on macOS.** After a successful save, the small window closes and focus returns to the app you were using. If you have already switched windows, Polka leaves focus there. A failed save keeps the unsaved input available for retry.
 
-A system-wide shortcut needs two modifiers, such as `Ctrl` and `Shift`, plus a main key. You can also use a single function key from `F13` through `F24`. If a browser, Wayland or your window manager intercepts a shortcut, use **Add**. When the system tray is available, closing the window leaves Polka running in the background. Use the tray or **Settings → Quit Polka** to exit completely.
+A system-wide shortcut needs two modifiers, such as `Ctrl` and `Shift`, plus a main key. You can also use a single function key from `F13` through `F20` on Mac or through `F24` on Windows and Linux. For unavailable or shared keys, see [shortcut conflicts](REFERENCE.md#set-a-system-shortcut). If a browser, Wayland or your window manager intercepts a shortcut, use **Add**. When the system tray is available, closing the window leaves Polka running in the background. Use the tray or **Settings → Quit Polka** to exit completely.
 
 ## Clipboard capture
 

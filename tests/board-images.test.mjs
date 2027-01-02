@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { boardCardSequence } from '../src/board/cardSequence.ts'
 import { boardCaption, fitImage, imageSize } from '../src/board/images.ts'
 import { needsDetail, rasterSize } from '../src/board/raster.ts'
 import { bounds, emptyScene, makeCards, sceneLimit } from '../src/board/scene.ts'
@@ -14,6 +15,95 @@ const image = {
   description: '',
   trashed: 0,
 }
+
+test('board card sequence follows the projected block order and opens the requested duplicate', () => {
+  const items = new Map([
+    [1, { ...image, id: 1 }],
+    [2, { ...image, id: 2, kind: 'note', cover: '' }],
+    [3, { ...image, id: 3, kind: 'file', cover: '', attachment: 'lesson.pdf' }],
+    [4, { ...image, id: 4, trashed: 1 }],
+    [5, { ...image, id: 5, kind: 'link', cover: '' }],
+  ])
+  const card = (id, item) => ({ kind: 'card', id, item })
+  const nodes = [
+    card('b', 2),
+    { kind: 'note', id: 'note' },
+    card('a', 1),
+    card('again', 2),
+    card('c', 3),
+    card('trash', 4),
+    card('plain', 5),
+    card('gone', 6),
+  ]
+  const scene = { nodes: [...nodes, card('outside', 5)], edges: [] }
+  const view = { scene, visible: () => ({ nodes }), options: { depth: 'near' } }
+  const sequence = (ids, target) => boardCardSequence('local', view, items, new Set(ids), target)
+  const all = new Map([
+    [2, 'b'],
+    [1, 'a'],
+    [3, 'c'],
+    [5, 'plain'],
+  ])
+  const opened = sequence(['a'], 'a')
+  assert.equal(opened.key, 'local')
+  assert.deepEqual(opened.blocks, all)
+  const catalog = Array.from(items.values())
+  assert.deepEqual(
+    opened.items(catalog).map((i) => i.id),
+    [2, 1, 3, 5]
+  )
+  const changed = { ...items.get(5), title: 'Edited link' }
+  assert.deepEqual(opened.items([changed, { ...items.get(1), trashed: 1 }, items.get(2)]), [
+    items.get(2),
+    changed,
+  ])
+  assert.deepEqual(
+    sequence(['c', 'a', 'note'], 'c').blocks,
+    new Map([
+      [1, 'a'],
+      [3, 'c'],
+    ])
+  )
+  assert.deepEqual(sequence(['c', 'a'], 'b').blocks, all)
+  assert.deepEqual(sequence([], 'again').blocks, new Map(all).set(2, 'again'))
+  assert.deepEqual(
+    sequence(['a', 'b', 'again'], 'again').blocks,
+    new Map([
+      [2, 'again'],
+      [1, 'a'],
+    ])
+  )
+  for (const id of ['note', 'trash', 'gone', 'outside', 'wire']) {
+    assert.equal(sequence(['a'], id), undefined)
+  }
+})
+
+test('card sequence follows a live direction and Focus when a tagged bridge disappears', () => {
+  const nodes = [1, 2, 3].map((item) => ({ id: 'n' + item, kind: 'card', item }))
+  const scene = {
+    nodes,
+    edges: [
+      { id: 'ab', from: 'n1', to: 'n2' },
+      { id: 'bc', from: 'n2', to: 'n3' },
+    ],
+    pins: [{ tag: 1 }],
+  }
+  const tag = { id: 1, name: 'Course' }
+  const catalog = nodes.map(({ item }) => ({ id: item, kind: 'note', tagIds: [1] }))
+  const view = {
+    scene,
+    visible: () => scene,
+    direction: { tag },
+    roots: new Set(['n1']),
+    options: { depth: 'all' },
+  }
+  const cards = new Map(catalog.map((item) => [item.id, item]))
+  const sequence = boardCardSequence('local', view, cards, new Set(), 'n1')
+  assert.deepEqual(sequence.items(catalog, [tag]), catalog)
+  const [a, b, c] = catalog
+  assert.deepEqual(sequence.items([a, { ...b, tagIds: [] }, c], [tag]), [a])
+  assert.deepEqual(sequence.items(catalog, []), [])
+})
 
 test('ordinary, small and letterboxed previews do not request an original', () => {
   const thumbnail = { naturalWidth: 780, naturalHeight: 439 }

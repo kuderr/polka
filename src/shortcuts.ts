@@ -2,17 +2,20 @@ import { useSyncExternalStore } from 'react'
 import extension from '../extension/manifest.json' with { type: 'json' }
 import { isTauri } from '@tauri-apps/api/core'
 import { isEditable } from './model.ts'
+import { shelfViews } from './shelf.ts'
 
 // Store physical key codes. Switching between keyboard layouts must not move a shortcut.
 export function defaults(desktop: boolean) {
+  const views = { grid: 'Shift+KeyG', gallery: 'Shift+KeyI', list: 'Shift+KeyL', board: 'Shift+KeyB' }
+  if (desktop) {
+    for (const [index, mode] of shelfViews.entries()) views[mode] = 'Alt+Digit' + (index + 1)
+  }
   return {
     add: desktop ? 'Mod+KeyN' : 'Shift+KeyN',
     search: 'Mod+KeyK',
     sidebar: 'Mod+KeyB',
     settings: 'Mod+Comma',
-    grid: desktop ? 'Mod+Digit1' : 'Shift+KeyG',
-    list: desktop ? 'Mod+Digit2' : 'Shift+KeyL',
-    board: desktop ? 'Mod+Digit3' : 'Shift+KeyB',
+    ...views,
     save: 'Mod+Enter',
     selectAll: 'Mod+KeyA',
     markdown: 'Shift+KeyM',
@@ -35,7 +38,6 @@ export function defaults(desktop: boolean) {
     zoomIn: 'Equal',
     zoomOut: 'Minus',
     resetZoom: 'Digit0',
-    gallery: desktop ? 'Mod+Digit4' : 'Shift+KeyI',
     inbox: 'Shift+KeyU',
     nextItem: 'KeyJ',
     previousItem: 'KeyK',
@@ -43,6 +45,7 @@ export function defaults(desktop: boolean) {
     shelfSelect: 'KeyX',
     shelfMove: 'KeyM',
     shelfToday: 'Shift+KeyT',
+    zenCard: 'KeyZ',
     editCard: 'Shift+KeyE',
     markDone: 'KeyG',
     boardFind: 'Mod+KeyF',
@@ -53,13 +56,23 @@ export function defaults(desktop: boolean) {
     boardDirections: '',
     boardBack: '',
     tags: '',
+    newTab: desktop ? 'Mod+KeyT' : '',
   }
 }
 
 export type Bindings = ReturnType<typeof defaults>
+// Legacy profiles may already use I to navigate, edit or select in a card.
+// Keep the help and the card's key handler in sync with those bindings.
+export function cardInfoKey(keys: Bindings, canSelect = true) {
+  return [keys.editCard, keys.previousItem, keys.nextItem, canSelect && keys.shelfSelect].includes('KeyI')
+    ? undefined
+    : 'I'
+}
+
 export type Shortcut = keyof Bindings
-export type BindingId = Shortcut | 'quick'
-export type BindingIssue = 'unsupported' | 'modifier' | 'global' | 'reserved' | 'conflict'
+export type GlobalId = 'quick' | 'reference'
+export type BindingId = Shortcut | GlobalId
+export type BindingIssue = 'unsupported' | 'modifier' | 'global' | 'reserved' | 'conflict' | 'tab'
 type Problem = { issue: BindingIssue; other?: BindingId }
 type Press = Pick<KeyboardEvent, 'code' | 'ctrlKey' | 'altKey' | 'metaKey' | 'shiftKey'>
 const desktop = isTauri()
@@ -67,10 +80,9 @@ const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator
 export const standard = defaults(desktop)
 export const actions = Object.keys(standard) as Shortcut[]
 export const shortcutGroups = {
-  navigation: ['add', 'search', 'sidebar', 'settings', 'inbox', 'grid', 'list', 'gallery', 'board'],
-  browsing: ['nextItem', 'previousItem', 'openItem'],
-  shelf: ['shelfSelect', 'shelfMove', 'shelfToday'],
-  card: ['editCard', 'save'],
+  navigation: ['add', 'newTab', 'search', 'sidebar', 'settings', 'inbox', ...shelfViews],
+  shelf: ['openItem', 'shelfSelect', 'nextItem', 'previousItem', 'shelfMove', 'shelfToday'],
+  card: ['zenCard', 'editCard', 'save'],
   shared: ['tags', 'markdown', 'markDone', 'selectAll', 'remove', 'undo', 'redo'],
   board: [
     'boardFind',
@@ -100,6 +112,7 @@ export const shortcutGroups = {
 } as const satisfies Record<string, readonly Shortcut[]>
 export const shortcutStorage = 'polka.shortcuts'
 export const standardQuick = 'Mod+Shift+Space'
+export const standardReference = 'Alt+Shift+KeyR'
 
 export function fromGlobal(value: string) {
   return value.replace(/^CommandOrControl\+/, 'Mod+').replace(/\+([A-Z])$/, '+Key$1')
@@ -185,24 +198,32 @@ const protectedKeys = new Set([
   'F11',
   'F12',
 ])
+const numberedTab = /^Mod\+Digit([1-9])$/
 const browserKeys =
   /^(?:Mod\+(?:Digit[0-9]|Key[HLNOPTU]|Minus|Equal|Shift\+Key[BCIJNPT])|Alt\+Key[DF]|F[136])$/
 function reserved(key: string, native: boolean) {
   return protectedKeys.has(key) || (!native && browserKeys.test(key))
+}
+// The global shortcut plugin on macOS only maps physical keys through F20.
+export function unsupportedMacFunctionKey(key: string) {
+  return mac && /(?:^|\+)F2[1-4]$/.test(key)
 }
 export function bindingIssue(
   id: BindingId,
   key: string,
   keys: Bindings,
   quick: string,
-  native = desktop
+  native = desktop,
+  reference = ''
 ): Problem | undefined {
   if (!key) return
   if (!keyPattern.test(key)) return { issue: 'unsupported' }
   if (reserved(key, native)) return { issue: 'reserved' }
   const main = /^(Mod|Ctrl)\+/.test(key)
-  if (id === 'quick' && key.split('+').length < 3 && !/^F(?:1[3-9]|2[0-4])$/.test(key))
-    return { issue: 'global' }
+  const global = id === 'quick' || id === 'reference'
+  if (global && unsupportedMacFunctionKey(key)) return { issue: 'unsupported' }
+  if (global && mac && key === 'Mod+Shift+KeyQ') return { issue: 'reserved' }
+  if (global && key.split('+').length < 3 && !/^F(?:1[3-9]|2[0-4])$/.test(key)) return { issue: 'global' }
   if (id === 'save' && !main) return { issue: 'modifier' }
   // Keep the editor's select/cut/copy/paste/undo and word deletion intact.
   if (id === 'save' && (/^(?:Mod|Ctrl)\+(?:Shift\+)?Key[ACVXYZ]$/.test(key) || key.endsWith('+Delete')))
@@ -213,19 +234,27 @@ export function bindingIssue(
   // could now belong to another command after Redo was remapped.
   const taken = lookup(keys)
   const candidates = [key]
-  if (id !== 'quick') {
+  if (!global) {
     for (const [extra, owner] of aliases({ ...keys, [id]: key })) {
       if (id === owner) candidates.push(extra)
     }
   }
   for (const candidate of candidates) {
     if (id !== 'quick' && quick === candidate) return { issue: 'conflict', other: 'quick' }
+    if (id !== 'reference' && reference === candidate) return { issue: 'conflict', other: 'reference' }
     const other = taken.get(candidate)
     if (other && other !== id) return { issue: 'conflict', other }
   }
+  // Keep old explicit assignments valid when loading the whole map. New
+  // assignments cannot silently take a position away from the tab strip.
+  if (native && !global && numberedTab.test(key) && keys[id] !== key) return { issue: 'tab' }
+  // Keep the card's fixed details key and system undo/redo available
+  // even when the corresponding shelf and board shortcuts are remapped.
+  if (id === 'zenCard' && (key === 'KeyI' || /^(?:Mod|Ctrl)\+(?:KeyY|(?:Shift\+)?KeyZ)$/.test(key)))
+    return { issue: 'reserved' }
   // Space and its variants select a focused card or pan the board. Only a
   // native system shortcut can reliably receive them before the page does.
-  if (id !== 'quick' && key.endsWith('Space')) return { issue: 'reserved' }
+  if (!global && key.endsWith('Space')) return { issue: 'reserved' }
 }
 
 // Reject corrupt or conflicting preferences as a unit. Bindings can legitimately
@@ -293,8 +322,8 @@ export function storeBindings(next: Bindings) {
   else localStorage.removeItem(shortcutStorage)
   replace(next)
 }
-export function resolveShortcut(e: KeyboardEvent, context?: 'boardSearch' | 'settings') {
-  if (
+function ignoreKey(e: KeyboardEvent) {
+  return (
     e.isComposing ||
     e.keyCode === 229 ||
     e.key === 'Process' ||
@@ -302,7 +331,9 @@ export function resolveShortcut(e: KeyboardEvent, context?: 'boardSearch' | 'set
     e.defaultPrevented ||
     e.getModifierState?.('AltGraph')
   )
-    return
+}
+export function resolveShortcut(e: KeyboardEvent, context?: 'boardSearch' | 'settings') {
+  if (ignoreKey(e)) return
   // Some compact keyboards report the forward-delete key as NumpadDecimal.
   const key = e.key === 'Delete' || e.key === 'Backspace' ? e.key : e.code
   const id = byCode.get(
@@ -317,16 +348,41 @@ export function resolveShortcut(e: KeyboardEvent, context?: 'boardSearch' | 'set
     // Let a panel handle its own modified shortcut without swallowing plain typing.
     const scoped =
       (context === 'boardSearch' && (id === 'search' || id === 'boardFind')) ||
-      (context === 'settings' && id === 'settings')
+      (context === 'settings' && id === 'settings') ||
+      id === 'newTab'
     if (!scoped || !(e.ctrlKey || e.metaKey)) return
   }
   if (e.repeat && id !== 'zoomIn' && id !== 'zoomOut' && id !== 'nextItem' && id !== 'previousItem') return
   return id
 }
+export const tabModifier = mac ? 'Meta' : 'Control'
+export function tabNumbers(keys: Bindings) {
+  const taken = new Set(Object.values(keys))
+  return [1, 2, 3, 4, 5, 6, 7, 8, 9].filter((n) => !taken.has('Mod+Digit' + n))
+}
+export function tabIndex(digit: number, count: number) {
+  return (digit === 9 ? count : digit) - 1
+}
+// The native window owns close/reopen. Keep both chords reserved even
+// while recording. A pre-existing Mod+T assignment overrides New Tab.
+export function tabCommand(e: KeyboardEvent, native = desktop, apple = mac) {
+  if (e.repeat || ignoreKey(e)) return
+  if (native) {
+    const key = codeFor(e, apple)
+    if (key === 'Mod+KeyW') return 'close'
+    if (key === 'Mod+Shift+KeyT') return 'restore'
+    const digit = numberedTab.exec(key)
+    if (digit && !byCode.has(key)) return Number(digit[1])
+  }
+  if (resolveShortcut(e) === 'newTab') return 'new'
+}
 export function matchesShortcut(e: KeyboardEvent, id: Shortcut) {
   return resolveShortcut(e) === id
 }
-export function shortcutLabel(id: Shortcut) {
+// A focused tile always has its native keys. Prefer a user's explicit
+// alternative over the built-in hint, and keep the hint if it is disabled.
+export function shortcutLabel(id: Shortcut, focusedKey?: string) {
+  if (focusedKey && (!current[id] || current[id] === standard[id])) return focusedKey
   return displayKeys(current[id])
 }
 export function withShortcut(label: string, id: Shortcut) {

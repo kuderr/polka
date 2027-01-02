@@ -2,8 +2,23 @@ import { useEffect, useReducer, useState } from 'react'
 import { explain, type Api } from './api'
 import { tr } from './i18n'
 import type { Item } from './model'
+import type { CardTarget } from './ui'
 
 type Load = { api: Api; row: Item; item?: Item; error?: string }
+
+// A pointer press may finish fetching drag data before its click. Keep that
+// one verified body only for this opening, outside the navigation payload.
+const prepared = new WeakMap<CardTarget, { api: Api; row: Item; item: Item }>()
+export function loadedCardTarget(api: Api, row: Item, item: Item): CardTarget {
+  const panel: CardTarget = { type: 'detail', id: row.id }
+  prepared.set(panel, { api, row, item })
+  return panel
+}
+
+export function cardRow(panel: CardTarget, api: Api, row: Item) {
+  const read = prepared.get(panel)
+  return read?.api === api && read.row === row ? read.item : row
+}
 
 // A shelf excerpt must never become initial editor state, a recovery base or
 // a downloadable file. Short notes can render immediately without a request.

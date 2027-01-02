@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { language, tr, translatedError } from './i18n.ts'
 import { toast } from 'sonner'
 import {
   type Api,
+  AccessDenied,
   canReplaceLibrary,
   client,
   connect,
@@ -10,7 +12,6 @@ import {
   native,
   quickMode,
   readClipboard,
-  registerKey,
 } from './api'
 import {
   empty,
@@ -24,15 +25,16 @@ import {
   type Entry,
   type Outcome,
 } from './model'
+import { useShortcuts } from './shortcuts'
+import { useGlobalKeys } from './globalKeys'
 import { Collector, initialSession, type Draft, isFile } from './collect'
 import { resumeOrder } from './shelfOrder'
 import { LibraryActivity, watchLibrary } from './watchLibrary'
+import { useImageText } from './imageText/useImageText'
 import type { Startup } from './prefetch'
 import type { ShareTarget } from './share/actions'
 import type { BoardDocument } from './board/document'
 
-export const HOTKEY = 'CommandOrControl+Shift+Space'
-export const savedKey = () => localStorage.getItem('polka.shortcut') ?? HOTKEY
 export const loadPlace = (): Place => {
   if (quickMode) {
     const id = Number(localStorage.getItem('polka.quick'))
@@ -59,6 +61,7 @@ export function useLibrary(
   const [connection, setApi] = useState<Api>()
   const [activity] = useState(() => new LibraryActivity())
   const [paused, pause] = useState(false)
+  const [denied, deny] = useState(false)
   const [error, setError] = useState('')
   const [offline, setOffline] = useState('')
   const [lib, setLib] = useState<Library>(empty)
@@ -71,6 +74,7 @@ export function useLibrary(
     [connection, generation]
   )
   const [sharing, share] = useState<ShareTarget>()
+  const imageText = useImageText(paused ? undefined : api?.recognizeImage, lib.items, activity)
   useEffect(() => {
     if (sharing && sharing.api !== api) share(undefined)
   }, [api, sharing])
@@ -79,7 +83,7 @@ export function useLibrary(
   const [query, search] = useState('')
   const [session, setSession] = useState(initialSession)
   const [collector] = useState(() => new Collector(readClipboard, setSession))
-  const [hotkeyError, setHotkeyError] = useState('')
+  const globalKeys = useGlobalKeys(useShortcuts())
   const [uploading, setUploading] = useState('')
   const current = useRef(empty)
   const activeBoardDocument = useRef<BoardDocument | null>(null)
@@ -112,12 +116,16 @@ export function useLibrary(
             ? next.rev >= current.current.rev
             : current.current === ticket)
         ) {
-          if (current.current.rev && next.generation !== current.current.generation) {
+          if (
+            current.current.rev &&
+            (next.generation ?? next.identity) !== (current.current.generation ?? current.current.identity)
+          ) {
             if (!canReplaceLibrary()) {
               setOffline(tr('Библиотека изменилась. Скопируй ввод и открой окно заново.'))
               pause(true)
               return
             }
+            search('')
             select(new Set())
             target(0)
             toast.dismiss()
@@ -134,16 +142,37 @@ export function useLibrary(
             })
           }
           setPlace((p) =>
+            (p.type === 'collection' && p.generation !== (next.generation ?? next.identity)) ||
             (p.type === 'folder' && !next.folders.some((f) => f.id === p.id)) ||
             (p.type === 'plan' && !next.plans.some((f) => f.id === p.id))
               ? all
               : p
           )
+        } else if (
+          !full &&
+          next.rev >= ticket.rev &&
+          next.rev <= current.current.rev &&
+          (next.instance ?? ticket.instance) === current.current.instance
+        ) {
+          // A watch refresh can overtake a successful navigation check.
+          // Keep the newer snapshot and let the caller revalidate its target.
+          onLoaded?.(current.current)
         }
+        deny(false)
         setOffline('')
+        return true
       } catch (e) {
-        if (!current.current.rev) setError(explain(e))
-        else setOffline(explain(e))
+        const message = explain(e)
+        const report = () => {
+          if (e instanceof AccessDenied) deny(true)
+          if (!current.current.rev) setError(message)
+          else setOffline(message)
+        }
+        // Losing access removes the tab strip and shows the warning. Commit
+        // both before React Flow measures the incoming board. Otherwise a
+        // pending render can resize it inside its own ResizeObserver.
+        if (e instanceof AccessDenied && activeBoardDocument.current) flushSync(report)
+        else report()
       }
     },
     [api, initial]
@@ -191,14 +220,15 @@ export function useLibrary(
     return watchLibrary(
       api,
       () => current.current,
-      () => refresh(api),
+      async () => {
+        await refresh(api)
+      },
       queued ? 1200 : 3800,
       activity
     )
   }, [api, queued, !!lib.rev, lib.instance, refresh, paused, openingDemo, activity])
   useEffect(() => {
     if (!native || quickMode) return
-    void registerKey(savedKey()).catch(() => setHotkeyError('Сочетание занято. Выбери другое в настройках.'))
     const listeners = import('@tauri-apps/api/event').then(({ listen }) =>
       Promise.all([
         listen('polka-pause', () => {
@@ -336,22 +366,37 @@ export function useLibrary(
   }
   // Bind the keyboard undo to the last library revision. A newer write,
   // import or folder switch must not undo an action from a stale window.
-  const lastTrash = useRef<
+  const lastUndo = useRef<
     { library: Pick<Library, 'rev' | 'generation' | 'instance' | 'identity'>; undo: () => void } | undefined
   >(undefined)
-  function undoTrash() {
-    const entry = lastTrash.current
-    if (!entry) return false
+  useEffect(() => {
+    // Drop callbacks that can retain an earlier shelf and its card elements.
+    lastUndo.current = currentUndo()
+  }, [lib.rev, lib.instance, lib.generation, lib.identity])
+  function rememberUndo(undo: () => void) {
+    const { rev, generation, instance, identity } = current.current
+    lastUndo.current = { library: { rev, generation, instance, identity }, undo }
+    return () => {
+      if (lastUndo.current?.undo === undo) lastUndo.current = undefined
+    }
+  }
+  function currentUndo() {
+    const entry = lastUndo.current
+    if (!entry) return
     // A watch and an RPC may deliver separate copies of the same revision.
     const { rev, instance, generation, identity } = entry.library
     const now = current.current
     if (
-      now.rev !== rev ||
-      now.instance !== instance ||
-      now.generation !== generation ||
-      now.identity !== identity
+      now.rev === rev &&
+      now.instance === instance &&
+      now.generation === generation &&
+      now.identity === identity
     )
-      return false
+      return entry
+  }
+  function undoLast() {
+    const entry = currentUndo()
+    if (!entry) return false
     entry.undo()
     return true
   }
@@ -360,10 +405,8 @@ export function useLibrary(
       () => rpc('trash', { ids, trashed }),
       () => {
         select(new Set())
-        const { rev, generation, instance, identity } = current.current
-        const library = { rev, generation, instance, identity }
         const rollback = () => {
-          if (lastTrash.current?.undo === rollback) lastTrash.current = undefined
+          forget()
           toast.dismiss(notification)
           void run(
             () => rpc('trash', { ids, trashed: !trashed }),
@@ -375,11 +418,11 @@ export function useLibrary(
         const notification = toast.success(trashed ? tr('В корзине') : tr('Восстановлено'), {
           action: { label: tr('Отменить'), onClick: rollback },
         })
-        lastTrash.current = { library, undo: rollback }
+        const forget = rememberUndo(rollback)
       }
     )
   }
-  function addPlan(ids: number[], plan = 1) {
+  function addPlan(ids: number[], plan = 1, navigate = go) {
     return run(
       () => rpc('addSteps', { ids, plan }),
       (r) => {
@@ -388,7 +431,14 @@ export function useLibrary(
           r.count
             ? tr('Добавлено в «{name}»', { name: label(view, { type: 'plan', id: plan }) })
             : tr('Уже в этом списке'),
-          { action: { label: tr('Перейти'), onClick: () => go({ type: 'plan', id: plan }) } }
+          {
+            action: {
+              label: tr('Перейти'),
+              onClick: () => {
+                if (current.current.plans.some((p) => p.id === plan)) navigate({ type: 'plan', id: plan })
+              },
+            },
+          }
         )
       }
     )
@@ -477,9 +527,11 @@ export function useLibrary(
   )
   return {
     api: api!,
+    imageText,
     activity,
     error: translatedError(error),
     offline,
+    accessLost: paused || denied,
     lib: view,
     place,
     go,
@@ -491,8 +543,7 @@ export function useLibrary(
     search,
     session,
     collector,
-    hotkeyError: translatedError(hotkeyError),
-    setHotkeyError,
+    globalKeys,
     uploading,
     refresh,
     rpc,
@@ -500,7 +551,8 @@ export function useLibrary(
     submit,
     move,
     trash,
-    undoTrash,
+    undoLast,
+    rememberUndo,
     latest: () => current.current,
     activeBoardDocument,
     sharing,
