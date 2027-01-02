@@ -123,7 +123,7 @@ export function ShelfOptions({ s, shelf }: { s: Store; shelf: Shelf }) {
         </div>
         <DropdownMenuSeparator />
         {(Object.keys(sortNames) as Sort[])
-          .filter((v) => v !== 'manual' || (!shelf.isTrash && !s.query && shelf.supported))
+          .filter((v) => v !== 'manual' || (!shelf.isTrash && !shelf.showingResults && shelf.supported))
           .map((v) => {
             const Icon = orderIcons[v]
             return (

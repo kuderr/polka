@@ -20,7 +20,7 @@ For a trial, [build from source](GUIDE.md#development) and set `POLKA_DATA` to a
 
 Open a card and use **Tags**, or select cards on the shelf and choose **Tags** from the menu. Add or remove assignments in bulk without changing the cards’ folders. In the editor, tags save with the note. Tags are optional during capture: saving without them still takes one action. The extension accepts tag names when reviewing a page or a batch of tabs; its add-only key cannot browse the tag dictionary. Capture tags apply only to new cards. A duplicate keeps its saved note and tags.
 
-Use the shelf’s tag filter to match **Any**, **All** or **Untagged**. You can also type `#lighting fog` in search, or `#"light and shadow" fog` for a tag with spaces. Several query tags must all match. Tag queries stay within the current folder, Inbox or Trash; plain text search covers the library. Filtering a study list leaves hidden steps, order and progress intact.
+Use the shelf’s tag filter to match **Any**, **All** or **Untagged**. You can also type `#lighting fog` in search, or `#"light and shadow" fog` for a tag with spaces. Several query tags must all match. Tag queries default to the current folder or Inbox. Choose [Search scope](GUIDE.md#folders-and-gallery) to widen the search without retyping. Trash stays separate. Filtering a study list leaves hidden steps, order and progress intact.
 
 Manage names and colors in **Settings → Library → Tags**. Click a tag's color swatch or choose **Tag color** from its row menu. Both open the editor with the labeled color field focused; use **Save** to commit a color-only change or **No color** to clear it. Cancel leaves the tag unchanged. If another client changes the tag, reopen the editor before saving.
 
