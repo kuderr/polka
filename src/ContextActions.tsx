@@ -14,7 +14,7 @@ import { Slot } from 'radix-ui'
 import { Copy } from 'lucide-react'
 import { toast } from 'sonner'
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@/components/ui/context-menu'
-import { MenuItems, keepActiveFocus } from './MenuItems'
+import { MenuItems, keepActiveFocus, leaveMenuGroup } from './MenuItems'
 import { copy, explain, native } from './api'
 import { displayKeys } from './shortcuts'
 import { tr } from './i18n'
@@ -168,7 +168,7 @@ function Surface({
 
 const CloseMenu = createContext<((open: boolean) => void) | null>(null)
 
-export function useDismissContextMenu(generation?: string) {
+export function useDismissContextMenu(generation?: string | number) {
   const change = useContext(CloseMenu)
   useLayoutEffect(() => change?.(false), [generation, change])
 }
@@ -199,7 +199,11 @@ export function ContextHost({ children }: { children: ReactNode }) {
     owner.setAttribute('data-context-open', '')
     const close = () => change(false)
     const scroll = (e: Event) => {
-      if (!(e.target instanceof Element && e.target.closest('[data-slot=context-menu-content]'))) close()
+      if (!(
+        e.target instanceof Element &&
+        e.target.closest('[data-slot=context-menu-content],[data-slot=context-menu-sub-content]')
+      ))
+        close()
     }
     const observer = new MutationObserver(() => {
       if (!owner.isConnected) close()
@@ -231,6 +235,7 @@ export function ContextHost({ children }: { children: ReactNode }) {
         regionLabel={tr('Контекстное меню')}
         aria-label={tr('Другие действия')}
         onContextMenu={(e) => e.preventDefault()}
+        onEscapeKeyDown={leaveMenuGroup}
         onCloseAutoFocus={keepActiveFocus}
       >
         {offer && <MenuItems context items={offer.items} />}

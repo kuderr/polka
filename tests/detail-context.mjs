@@ -83,11 +83,20 @@ try {
   await page.waitForFunction((url) => document.activeElement?.title === url, reference)
 
   await right(body)
+  await action('Копирование и экспорт').click()
   await choose('Скопировать ссылку на источник')
   await expectAction('copy', source)
   await right(body)
   await choose('Открыть источник')
   await expectAction('open', source)
+
+  // Both entry points use the same Today action as the button on the card.
+  await right(body)
+  await choose('На сегодня')
+  await button('Убрать из «На сегодня»', dialog).waitFor()
+  await button('Ещё', dialog).click()
+  await choose('Убрать из «На сегодня»')
+  await button('На сегодня', dialog).waitFor()
 
   await right(link)
   assert.equal(await menu.getByRole('menuitem').count(), 2)
@@ -140,10 +149,12 @@ try {
   assert.equal(await draft.inputValue(), 'Draft')
   await button('Отмена', dialog).click()
   await button('Ещё', dialog).click()
+  await action('Копирование и экспорт').press('Enter')
   await choose('Скопировать как Markdown')
   await expectAction('copy', `- [Lens](${source})`)
 
   await right(body)
+  await action('Ещё действия').click()
   const [chooser] = await Promise.all([page.waitForEvent('filechooser'), choose('Загрузить обложку')])
   await chooser.setFiles(photo)
   await page.waitForFunction(() => document.querySelector('.zoomable img')?.naturalWidth > 0)
@@ -186,6 +197,41 @@ try {
   const [item] = (await db.rpc('state')).items
   assert.ok(!item.trashed)
   assert.equal(item.body, note)
+
+  // An unsaved board cannot issue an agent reference. Arrow navigation skips
+  // the disabled command and still reaches the final export action.
+  const release = Promise.withResolvers()
+  const rpc = db.base + '/api/rpc'
+  const pause = async (route) => {
+    if (route.request().postDataJSON().op === 'saveBoard') await release.promise
+    await route.continue()
+  }
+  await page.route(rpc, pause)
+  const saved = page.waitForResponse(
+    (response) => response.url() === rpc && response.request().postDataJSON().op === 'saveBoard'
+  )
+  try {
+    await button('Главное меню').click()
+    await choose('Входящие')
+    await right(button('Lens'))
+    await choose('На доску')
+    await page.locator('.node-card .live-open').click()
+    await button('Ещё', dialog).press('Enter')
+    await action('Копирование и экспорт').press('ArrowRight')
+    const agent = action('Скопировать ID для агента')
+    assert.equal(await agent.getAttribute('aria-disabled'), 'true')
+    assert.equal(await agent.getAttribute('title'), 'Сначала сохрани доску')
+    await action('Скопировать как Markdown').press('ArrowDown')
+    await action('Сохранить как Markdown…').and(page.locator(':focus')).waitFor()
+    await page.keyboard.press('Escape')
+    await action('Копирование и экспорт').and(page.locator(':focus')).waitFor()
+    await page.keyboard.press('Escape')
+    await button('Ещё', dialog).and(page.locator(':focus')).waitFor()
+  } finally {
+    release.resolve()
+    await saved
+    await page.unroute(rpc, pause)
+  }
   assert.deepEqual(errors, [])
   console.log('DETAIL CONTEXT PASS · links, selection, editing, upload, original image, zoom and restore')
 } catch (error) {

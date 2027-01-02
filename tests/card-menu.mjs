@@ -1,0 +1,348 @@
+import assert from 'node:assert/strict'
+import { launchBrowser } from './browser.mjs'
+import { fresh, start } from './fixture.mjs'
+import { closeMcpClients, connectToMcp, inspectTools } from './mcp-client.mjs'
+import { chooseLanguage, languages, tr } from '../src/i18n.ts'
+
+const db = await start(await fresh())
+const browser = await launchBrowser()
+const page = await browser.newPage({
+  locale: 'ru-RU',
+  reducedMotion: 'reduce',
+  hasTouch: true,
+  viewport: { width: 360, height: 740 },
+})
+page.setDefaultTimeout(7500)
+const errors = []
+page.on('pageerror', (e) => errors.push(e.message))
+await page.addInitScript(() => {
+  window.writes = []
+  Object.defineProperty(navigator, 'clipboard', {
+    value: { writeText: async (text) => window.writes.push(text) },
+  })
+})
+const copies = 'Копирование и экспорт'
+const extra = 'Ещё действия'
+const source = 'Скопировать ссылку на источник'
+const compact = 'Скопировать как Markdown'
+const full = 'Сохранить как Markdown…'
+const agent = 'Скопировать ID для агента'
+const share = 'Поделиться…'
+const today = 'На сегодня'
+const trash = 'В корзину'
+const hidden = { state: 'hidden' }
+const root = (id) => page.locator(`[data-itemid="${id}"]`)
+const card = (id) => root(id).locator('.material-body')
+const trigger = (id) => root(id).locator('.item-actions [aria-haspopup=menu]')
+const button = (name, parent = page) => parent.getByRole('button', { name, exact: true })
+const item = (name) => page.getByRole('menuitem', { name: tr(name), exact: true })
+const menu = page.getByRole('menu')
+const key = (stroke) => page.keyboard.press(stroke)
+const focused = (locator) => locator.and(page.locator(':focus')).waitFor()
+const tick = () =>
+  page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+const select = (id) => card(id).click({ modifiers: ['ControlOrMeta'] })
+const selected = () =>
+  page.locator('.material.selected').evaluateAll((rows) => rows.map((r) => +r.dataset.itemid))
+
+async function fits() {
+  await tick()
+  const box = await menu.evaluate((el) => {
+    const { left, top, right, bottom } = el.getBoundingClientRect()
+    return {
+      onscreen: left >= -1 && top >= -1 && right <= innerWidth + 1 && bottom <= innerHeight + 1,
+      overflow: Math.max(el.scrollWidth - el.clientWidth, el.scrollHeight - el.clientHeight),
+    }
+  })
+  assert.ok(box.onscreen && box.overflow <= 1, JSON.stringify(box))
+}
+
+async function pressAndFocus(stroke, name) {
+  await key(stroke)
+  await focused(item(name))
+  await tick()
+  const visible = await item(name).evaluate((row) => {
+    const rect = row.getBoundingClientRect()
+    const menu = row.closest('[role=menu]').getBoundingClientRect()
+    return (
+      rect.top >= Math.max(0, menu.top) - 1 &&
+      rect.bottom <= Math.min(innerHeight, menu.bottom) + 1 &&
+      rect.left >= -1 &&
+      rect.right <= innerWidth + 1 &&
+      row.scrollWidth <= row.clientWidth + 1
+    )
+  })
+  assert.ok(visible, name)
+}
+
+async function inspect(id, { link = false, pair = false, search = false } = {}) {
+  const tap = page.viewportSize().width === 360
+  const activate = (row) => (tap ? row.tap() : row.click())
+  await activate(trigger(id))
+  await menu.waitFor()
+  await fits()
+  for (const command of [today, 'Теги', 'Переместить', share, trash]) await item(command).waitFor()
+  if (!search) await item('На доску').waitFor()
+  if (pair) {
+    for (const command of [compact, 'Снять выделение', 'В другой список', 'В начало'])
+      await item(command).waitFor()
+    for (const command of [copies, 'Открыть карточку', 'Где используется'])
+      assert.equal(await item(command).count(), 0)
+  } else {
+    await item('Открыть карточку').waitFor()
+    await item('Где используется').waitFor()
+    assert.equal(await item('Открыть источник').count(), Number(link))
+    await activate(item(copies))
+    await item(full).waitFor()
+    for (const command of [compact, agent]) await item(command).waitFor()
+    assert.equal(await item(source).count(), Number(link))
+    if (tap) {
+      await fits()
+      await item('Назад · ' + copies).tap()
+    } else {
+      await item(full).press('ArrowLeft')
+    }
+    await focused(item(copies))
+    await activate(item(extra))
+    await item('В другой список').waitFor()
+    await item('Выбрать').waitFor()
+    assert.equal(await item('В начало').count(), Number(!search))
+    await key('Escape')
+    await focused(item(extra))
+    if (!tap && link && !search) {
+      // A pending hover must not reopen a group dismissed right after a click.
+      await page.waitForTimeout(150)
+      assert.equal(await menu.count(), 1)
+      await focused(item(extra))
+    }
+  }
+  await key('Escape')
+  await menu.waitFor(hidden)
+  await focused(trigger(id))
+}
+
+async function keys(id) {
+  await card(id).scrollIntoViewIfNeeded()
+  await card(id).focus()
+  await tick()
+  await key('Shift+F10')
+  await item(copies).waitFor()
+  await pressAndFocus('End', trash)
+  await pressAndFocus('ArrowUp', extra)
+  await pressAndFocus('ArrowRight', 'В другой список')
+  await pressAndFocus('End', 'Выбрать')
+  await pressAndFocus('ArrowLeft', extra)
+  await pressAndFocus('ArrowUp', copies)
+  await pressAndFocus('ArrowRight', source)
+  await pressAndFocus('End', full)
+  await pressAndFocus('ArrowLeft', copies)
+  await pressAndFocus('Enter', source)
+  await pressAndFocus('Escape', copies)
+  await key('Escape')
+  await focused(card(id))
+}
+
+async function cancelList(id) {
+  await trigger(id).press('Enter')
+  await item(extra).press('ArrowRight')
+  await item('В другой список').press('Enter')
+  const chooser = page.getByRole('dialog')
+  await chooser.waitFor()
+  await key('Escape')
+  await chooser.waitFor(hidden)
+  await focused(trigger(id))
+}
+
+async function compareClients(note, link, second) {
+  await db.rpc('agentAccess', { id: 3 })
+  async function connect(access, level) {
+    const client = await connectToMcp(db, { access })
+    await inspectTools(client.send, level)
+    return client.call
+  }
+  const read = await connect('read', 1)
+  const add = await connect('read_add', 2)
+  const edit = await connect('read_write', 3)
+  const { library_id: generation } = await read('library_overview')
+  const match = await read('search_materials', { query: 'Туман' })
+  assert.deepEqual(
+    match.items.map((row) => row.id),
+    [link]
+  )
+  const material = (id) => read('read_material', { id, library_id: generation })
+  const original = await material(link)
+  const guard = ({ id, version }) => ({ id, expected_version: version })
+  const tag = await db.rpc('createTag', { generation, name: 'Проверить' })
+  const folder = await db.rpc('folder', { name: 'Практика' })
+  await card(link).press('Shift+F10')
+  await item(copies).press('ArrowRight')
+  await item(agent).press('Enter')
+  await page.waitForFunction(() => window.writes.length === 1)
+  assert.equal(
+    await page.evaluate(() => window.writes[0]),
+    `Polka · library_id=${generation} · material_id=${link}`
+  )
+
+  // The selection was made in reverse shelf order. Both clients see the shelf order.
+  await select(note)
+  await select(link)
+  await card(note).press('Shift+F10')
+  await item(today).click()
+  await page.locator('.shelf-selection').waitFor(hidden)
+  const plan = await read('read_study_list', { id: 1 })
+  assert.deepEqual(
+    plan.steps.map((s) => s.id),
+    [link, note]
+  )
+  const append = { generation, plan: 1, items: [note, second], expected_version: plan.version }
+  assert.equal((await read('append_to_list', append, true)).code, 'access_denied')
+  assert.equal((await add('append_to_list', append)).count, 1)
+  const batch = { generation, items: [guard(original), guard(await material(note))] }
+  const tags = { ...batch, tag_ids: [tag.id], mode: 'add' }
+  assert.equal((await add('set_material_tags', tags, true)).code, 'access_denied')
+  const tagged = await edit('set_material_tags', tags)
+  const move = { ...batch, folder: folder.id }
+  assert.equal((await edit('move_materials', move, true)).code, 'conflict')
+  const moved = await edit('move_materials', { ...move, items: tagged.items.map(guard) })
+  assert.deepEqual(moved.ids, [link, note])
+  assert.equal((await edit('set_material_tags', { ...tags, items: moved.items.map(guard) })).changed, false)
+  for (const id of [link, note]) {
+    await root(id).locator('.list-folder').getByText('Практика').waitFor()
+    await root(id).locator('.tag-summary').getByText('Проверить').waitFor()
+  }
+  const dialog = page.getByRole('dialog')
+  await card(link).press('Shift+F10')
+  await item('Теги').click()
+  await button('Снять', dialog).click()
+  await dialog.getByRole('option', { name: 'Проверить', exact: true }).click()
+  await button('Применить', dialog).click()
+  await dialog.waitFor(hidden)
+  await card(link).press('Shift+F10')
+  await item('Переместить').click()
+  await button('Входящие', dialog).click()
+  await dialog.waitFor(hidden)
+  const changed = await material(link)
+  assert.equal(changed.folder, 0)
+  assert.deepEqual(changed.tag_ids, [])
+  assert.equal(changed.url, original.url)
+  assert.equal((await material(note)).folder, folder.id)
+  await button(today, page.locator('.app-header')).click()
+  await page.locator('.study-row').nth(2).waitFor()
+  assert.deepEqual(
+    await page.locator('[data-study-item]').evaluateAll((rows) => rows.map((r) => +r.dataset.studyItem)),
+    [link, note, second]
+  )
+}
+
+try {
+  await db.rpc('previews', { done: false })
+  const {
+    ids: [note, link, second],
+  } = await db.rpc('add', {
+    items: [
+      { title: 'Памятка', body: 'Выбрать свет' },
+      { title: 'Туман', url: 'https://example.test/fog' },
+      { title: 'Список', body: 'Проверить небо' },
+    ],
+  })
+  const before = (await db.rpc('state')).rev
+  await page.goto(db.url)
+  for (const width of [360, 1280]) {
+    await page.emulateMedia({ colorScheme: width === 360 ? 'dark' : 'light' })
+    await page.setViewportSize({ width, height: width === 360 ? 740 : 835 })
+    await inspect(link, { link: true })
+    await inspect(note)
+    await select(note)
+    await select(link)
+    await inspect(link, { pair: true })
+    assert.deepEqual(await selected(), [link, note])
+    await button('Снять выделение').click()
+    await key('ControlOrMeta+k')
+    const query = page.locator('.quick-search input')
+    await query.fill('Туман')
+    await card(note).waitFor(hidden)
+    await inspect(link, { link: true, search: true })
+    assert.equal(await query.inputValue(), 'Туман')
+    await button('Закрыть поиск').click()
+    await card(note).waitFor()
+    await keys(link)
+    await cancelList(link)
+  }
+  await trigger(link).press('Enter')
+  await item(copies).press('ArrowRight')
+  await item(full).waitFor()
+  await page.setViewportSize({ width: 360, height: 740 })
+  await focused(item(copies))
+  await pressAndFocus('ArrowRight', source)
+  await fits()
+  await pressAndFocus('Escape', copies)
+  await key('Escape')
+  await menu.waitFor(hidden)
+  await page.setViewportSize({ width: 1280, height: 835 })
+  await key('Shift+l')
+  await page.locator('.list-head').waitFor()
+  await page.setViewportSize({ width: 320, height: 248 })
+  // Finish in the initial language for the remaining shelf checks.
+  for (const locale of [...Object.keys(languages).filter((code) => code !== 'ru'), 'ru']) {
+    await chooseLanguage(locale, false)
+    await page.evaluate((code) => {
+      localStorage.setItem('polka.language', code)
+      window.dispatchEvent(new StorageEvent('storage', { key: 'polka.language' }))
+    }, locale)
+    await page.locator(`html[lang="${locale}"]`).waitFor()
+    await keys(link)
+  }
+  assert.equal((await db.rpc('state')).rev, before)
+  assert.deepEqual(await page.evaluate(() => window.writes), [])
+
+  // Both entry points must close if their target or part of the selection disappears.
+  await page.setViewportSize({ width: 1280, height: 835 })
+  await tick()
+  async function remove(id, trashed) {
+    await db.rpc('trash', { ids: [id], trashed })
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+    await card(id).waitFor({ state: trashed ? 'hidden' : 'visible' })
+  }
+  for (const entry of ['context', 'button']) {
+    const open = () => (entry === 'context' ? card(link).press('Shift+F10') : trigger(link).press('Enter'))
+    await open()
+    await item(copies).press('ArrowRight')
+    await item(full).waitFor()
+    await remove(link, true)
+    await menu.waitFor(hidden)
+    await focused(card(note))
+    await remove(link, false)
+    await select(link)
+    await select(note)
+    await open()
+    await item(compact).waitFor()
+    await remove(note, true)
+    await menu.waitFor(hidden)
+    await focused(entry === 'context' ? card(link) : trigger(link))
+    assert.deepEqual(await selected(), [link])
+    await button('Снять выделение').click()
+    await remove(note, false)
+  }
+  assert.deepEqual(await page.evaluate(() => window.writes), [])
+
+  // Secondary shelf actions still act on the original card.
+  await trigger(link).press('Enter')
+  await item(extra).press('ArrowRight')
+  await item('Выбрать').press('Enter')
+  await root(link).and(page.locator('.selected')).waitFor()
+  await card(link).press('Shift+F10')
+  await item(extra).press('ArrowRight')
+  await item('Снять выделение').press('Enter')
+  await page.locator('.shelf-selection').waitFor(hidden)
+  await trigger(link).click()
+  await item(extra).click()
+  await item('В начало').click()
+  await root(link).and(page.locator('.material').first()).waitFor()
+  await compareClients(note, link, second)
+  assert.deepEqual(errors, [])
+  console.log('CARD MENU PASS · link, note, selection, search, keyboard, touch, disappearing targets and MCP')
+} finally {
+  await closeMcpClients()
+  await browser.close()
+  await db.stop()
+}

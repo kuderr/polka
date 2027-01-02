@@ -271,7 +271,10 @@ function DialogContent({
         }}
         onPointerDownOutside={(event) => {
           // The app-level context menu is portalled beside this dialog.
-          if (event.target instanceof Element && event.target.closest('[data-slot=context-menu-content]'))
+          if (
+            event.target instanceof Element &&
+            event.target.closest('[data-slot=context-menu-content],[data-slot=context-menu-sub-content]')
+          )
             event.preventDefault()
           else onPointerDownOutside?.(event)
         }}

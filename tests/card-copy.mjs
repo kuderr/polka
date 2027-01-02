@@ -122,6 +122,7 @@ try {
       await settle()
       await card(id).click({ button: 'right' })
     }
+    await command('Копирование и экспорт').click()
     await command('Сохранить как Markdown…').click()
     await dialog.waitFor()
     if (ready) await button('Скопировать').waitFor()
@@ -137,6 +138,7 @@ try {
   await card(longNote).waitFor()
   // Preserve the existing compact action: it must never disclose the full body.
   await card(longNote).click({ button: 'right' })
+  await command('Копирование и экспорт').click()
   await command('Скопировать как Markdown').click()
   await written(`- [${title}](${url})`)
 

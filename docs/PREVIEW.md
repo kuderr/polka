@@ -64,7 +64,9 @@ Opening a list does not create a reverse link, move blocks, edit a scene or adva
 
 ## Save a complete note or pass its identity to an agent
 
-A single card’s menu offers distinct actions on the shelf, in the open card and on a board.
+Use the **…** button, right-click a card or press `Shift+F10` with the card focused. **Today**, **Move**, **Tags**, **Where it’s used** and **Share…** are on the first level. **More actions** includes adding the card to another list, changing its shelf position where supported or managing the cover in an open card.
+
+On the shelf and in an open card, choose **Copy and export** for the actions below. Use `→` or `Enter` to open a group, `←` or `Escape` to return, and `Escape` again to close the menu. In a narrow window, tap the group name to enter or go back. A board block offers the same commands directly. With multiple shelf cards selected, **Share…** and **Copy as Markdown** stay on the first level.
 
 | Action | What it contains |
 | --- | --- |

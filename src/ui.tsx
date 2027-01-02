@@ -44,7 +44,7 @@ import {
 import { openLink, explain, type Api } from './api'
 import { toast } from 'sonner'
 import { cn } from './lib/utils'
-import { MenuItems, keepActiveFocus } from './MenuItems'
+import { MenuItems, keepActiveFocus, leaveMenuGroup } from './MenuItems'
 import type { Store } from './useLibrary'
 import type { TrashBoardTarget } from './TrashBoard'
 import type { BoardTarget } from './TreeMove'
@@ -60,7 +60,8 @@ export type Action = {
   checked?: boolean
   disabled?: boolean
 }
-export type Actions = (Action | false | null | 'line')[]
+export type ActionGroup = { name: string; icon: Node; items: Actions }
+export type Actions = (Action | ActionGroup | false | null | 'line')[]
 export type CardTarget = { type: 'detail'; id: number; anchor?: CardAnchor }
 export type Panel =
   | { type: 'add' | 'settings' | 'pickItems' }
@@ -145,6 +146,8 @@ export function Menu({
         className="min-w-52"
         align="end"
         sideOffset={5}
+        collisionPadding={items.some((it) => it && it !== 'line' && 'items' in it) ? 8 : 0}
+        onEscapeKeyDown={leaveMenuGroup}
         onCloseAutoFocus={keepActiveFocus}
         onClick={(e) => e.stopPropagation()}
       >

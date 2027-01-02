@@ -31,6 +31,7 @@ const side = page.locator('.drawer')
 const item = page.locator('.material').filter({ hasText: 'Exposure' })
 const copy = 'Скопировать как Markdown'
 const agent = 'Скопировать ID для агента'
+const copies = 'Копирование и экспорт'
 const jump = 'Где используется'
 const stateRevision = async () => (await db.rpc('state')).rev
 let calls = 0
@@ -43,6 +44,7 @@ async function assertWrite(text) {
 async function fromCard(command) {
   await item.hover()
   await B('Действия · Exposure', item).click()
+  if (command === agent || command === copy) await menu(copies).click()
   await menu(command).click()
 }
 async function used() {
@@ -52,6 +54,7 @@ async function used() {
 async function refusesReference() {
   const before = await stateRevision()
   await B('Ещё', dialog).click()
+  await menu(copies).click()
   await menu(agent).click()
   const unavailable = page.getByText('Материал недоступен', { exact: true }).first()
   const outcome = await Promise.race([
@@ -115,6 +118,7 @@ try {
   assert.equal(await page.evaluate(() => window.writes.length), calls)
   const note = page.locator(`[data-itemid="${b}"] .material-body`)
   await note.press('Shift+F10')
+  await menu(copies).press('ArrowRight')
   assert.equal(await menu('Скопировать ссылку на источник').count(), 0)
   await menu(agent).click()
   await assertWrite(ref(b))
@@ -183,6 +187,7 @@ try {
   await room.waitFor()
   await page.keyboard.press('Escape')
   await B('Ещё', dialog).click()
+  await menu(copies).click()
   await menu(agent).click()
   await assertWrite(anchored)
   await B('Закрыть', dialog).click()
@@ -210,6 +215,7 @@ try {
   }
   board = await db.rpc('saveBoard', { ...board, scope: other, name: 'Parallel study', scene })
   await B('Ещё', dialog).click()
+  await menu(copies).click()
   await menu(agent).click()
   await assertWrite(anchored)
   await B('Закрыть', dialog).click()

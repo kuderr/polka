@@ -29,7 +29,7 @@ import { ImageViewer, saveImage } from './ImageViewer'
 import { keepActiveFocus } from './MenuItems'
 import { ContextActions } from './ContextActions'
 import { openAddress } from './NoteLink'
-import { cardShareActions } from './CardShare'
+import { copyMenu, moreCardActions } from './CardShare'
 import { shareCards } from './share/actions'
 import { CardLoading } from './CardLoading'
 import { useFullItem } from './useFullItem'
@@ -315,25 +315,33 @@ function LoadedDetail({
         ),
     },
   ]
+  const today = {
+    name: inPlan ? tr('Убрать из «На сегодня»') : tr('На сегодня'),
+    icon: inPlan ? <Check /> : <ClipboardList />,
+    on: () =>
+      inPlan ? void s.run(() => s.rpc('removeSteps', { plan: 1, ids: [id] })) : void s.addPlan([id]),
+  }
   const menu: Actions = [
+    today,
+    { name: tr('Переместить'), icon: <FolderInput />, on: () => show({ type: 'move', ids: [id] }) },
+    !!s.lib.tags && { name: tr('Теги'), icon: <Tags />, on: () => show({ type: 'tags', ids: [id] }) },
     {
       name: tr('Где используется'),
       icon: <Network />,
       on: () => show({ type: 'uses', id, back: { type: 'detail', id, anchor } }),
     },
-    !!s.lib.tags && { name: tr('Теги'), icon: <Tags />, on: () => show({ type: 'tags', ids: [id] }) },
     'line',
     shareCards(s, [id]),
-    ...cardShareActions(s, i, anchor),
-    'line',
-    {
-      name: tr('В другой список'),
-      icon: <ClipboardList />,
-      on: () => show({ type: 'pickPlan', ids: [id] }),
-    },
-    { name: tr('Переместить'), icon: <FolderInput />, on: () => show({ type: 'move', ids: [id] }) },
-    'line',
-    ...coverActions,
+    copyMenu(s, i, anchor),
+    moreCardActions([
+      {
+        name: tr('В другой список'),
+        icon: <ClipboardList />,
+        on: () => show({ type: 'pickPlan', ids: [id] }),
+      },
+      'line',
+      ...coverActions,
+    ]),
     'line',
     {
       name: tr('В корзину'),
@@ -637,15 +645,11 @@ function LoadedDetail({
                     </div>
                     <div className="flex items-center ml-auto">
                       <IconButton
-                        label={inPlan ? tr('Убрать из «На сегодня»') : tr('На сегодня')}
+                        label={today.name}
                         className={cn(inPlan && 'text-foreground bg-muted')}
-                        onClick={() =>
-                          inPlan
-                            ? void s.run(() => s.rpc('removeSteps', { plan: 1, ids: [id] }))
-                            : void s.addPlan([id])
-                        }
+                        onClick={today.on}
                       >
-                        {inPlan ? <Check /> : <ClipboardList />}
+                        {today.icon}
                       </IconButton>
                       {canAct && <Menu items={menu} />}
                       <input

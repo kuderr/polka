@@ -1,5 +1,26 @@
 # Polka verification
 
+## Card menus in development
+
+The [grouped menu](PREVIEW.md#save-a-complete-note-or-pass-its-identity-to-an-agent) keeps every top-level row visible in the narrow shelf cases below. **Today** moved from row 10 to 3 on a link, 8 to 2 on a note and 4 to 1 on a pair. **Where it’s used** moved from row 3 to 7 on the shelf link. Both actions still take two clicks including **…**. The source URL, full export and **Add to another list** on a single card now take three explicit clicks instead of two. A pointer can also hover to open a group when there is room beside it. The pair keeps all ten commands directly available.
+
+Playwright added a note, a link and another note in that order to a disposable library on macOS arm64. It opened **…** on the link, the first note, the link in a selected pair and the link found by title. The table compares `1e64aa8` → grouped in Chromium with Russian labels and reduced motion. Positions are the menu's top left in CSS pixels. Times are median milliseconds for three runs from clicking **…** to clicking the command, excluding the resulting dialog or operation. Copy means the source URL for a link and compact Markdown for the pair. Export opens the complete Markdown dialog.
+
+| Width × height | Target | Fully visible / total | Position (x, y) | Today | Where used | Copy | Export | Another list |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 360 × 740 | Link | 14/16 → 11/11 | (73, 245) → (111, 245) | 92 → 89 | 91 → 71 | 92 → 138 | 90 → 139 | 88 → 139 |
+| 360 × 740 | Note | 11/14 → 10/10 | (0, 0) → (8, 18) | 89 → 88 | 90 → 74 | — | 89 → 138 | 73 → 139 |
+| 360 × 740 | Pair | 10/10 → 10/10 | (34, 245) → (34, 245) | 88 → 71 | — | 87 → 72 | — | 74 → 73 |
+| 360 × 740 | Search | 14/14 → 10/10 | (0, 194) → (8, 194) | 87 → 71 | 72 → 72 | 88 → 104 | 90 → 104 | 91 → 138 |
+| 1280 × 835 | Link | 16/16 → 11/11 | (359, 238) → (397, 238) | 91 → 91 | 88 → 73 | 92 → 107 | 91 → 106 | 90 → 108 |
+| 1280 × 835 | Note | 14/14 → 10/10 | (706, 238) → (708, 238) | 92 → 74 | 90 → 90 | — | 91 → 106 | 86 → 105 |
+| 1280 × 835 | Pair | 10/10 → 10/10 | (320, 238) → (320, 238) | 91 → 73 | — | 88 → 73 | — | 89 → 76 |
+| 1280 × 835 | Search | 14/14 → 10/10 | (49, 177) → (86, 177) | 92 → 88 | 92 → 72 | 91 → 105 | 91 → 108 | 89 → 107 |
+
+Firefox and WebKit each repeated the cases once and agreed on the visible counts. Each version had zero wrong activations across 170 automated choices. The script targeted exact labels. Human discovery time and error rates remain unmeasured.
+
+The [card menu test](../tests/card-menu.mjs) reached the last command in all eight languages at 320 × 248 in each engine. Web server tests also covered right-click, keyboard, touch emulation, focus after cancellation, disabled actions, Trash, disappearing cards and selection changes. The UI and MCP agreed on card IDs, Today order, moves and tags at the corresponding access levels. Export tests used a simulated clipboard and desktop calls. No physical phone or native file picker was exercised.
+
 ## Polka 1.6.0
 
 The macOS arm64 checks used disposable libraries and test profiles. The production frontend, server and desktop builds passed. The test run covered 194 JavaScript tests, 290 Rust library tests, 12 desktop tests, and a separate Git round trip for unpacked exports. Both Clippy targets passed. The desktop suite leaves the public installer download check to release verification.

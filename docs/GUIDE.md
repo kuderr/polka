@@ -75,6 +75,7 @@ Open **Board view settings** and turn on **Show progress**. Choose where to trac
 Right-click a card, folder, study step or board element. When you right-click a selected group, the menu applies to the whole selection. From the keyboard, focus an item with `Tab` and press `Shift+F10` or the Menu key. Press `Esc` to close the menu. Text fields keep their usual editing commands.
 
 - **Shelf** — Right-click empty space to add an item, paste from the clipboard or select all cards. **Paste** reads the clipboard only when you choose it. If the browser blocks it, use `Ctrl+V` or `⌘+V`.
+- **Card** — Choose **Today**, **Move**, **Tags** or **Share…** directly. Open **More actions** to add the card to another list. Use `→` to enter a group and `←` to go back. In narrow windows, tap the back arrow above the commands.
 - **Sidebar** — Open a folder, create a subfolder, rename it or copy its contents as Markdown. You can copy a folder without leaving the current view.
 - **Study list** — Mark a step complete, move it or remove it from the plan. The card stays in the library.
 - **Board** — Right-click to place a sticky note or an item at that spot. Removing a block from the board preserves the original card.
@@ -83,12 +84,14 @@ Right-click a card, folder, study step or board element. When you right-click a 
 
 Open a card’s **…** menu and choose **Where it’s used**. Click a folder, study list or board to jump to the card in that folder, its step in the list or its position on the board.
 
-Choose **Copy as Markdown** from a card’s menu or from the arrow beside a folder or study list name. To copy several cards, select them in Shelf, Gallery or List and press `Shift+M`. This copies a list of references to the clipboard. To create a `.md` file, paste the result into a text editor and save it. For the full note, open **Edit** and copy the Markdown text from the editor, including any tasks and links.
+Open [**Copy and export**](PREVIEW.md#save-a-complete-note-or-pass-its-identity-to-an-agent) on the shelf or in an open card. Choose **Save as Markdown…** to save or copy the complete note, including tasks and links. Review any private text before sharing the document.
 
-**Copy link** in a card’s menu copies the external source URL. To ask an agent about a card and its connections, give it the card title and board name. The [MCP guide](MCP.md#tool-reference) lists the available read operations.
+**Copy source link** copies the external URL. **Copy ID for agent** identifies the exact card for an [authorized agent](MCP.md#ask-about-one-card). On a saved board, choose it directly from the block’s menu to include that occurrence.
+
+For a compact reference, choose **Copy as Markdown** in the group. You can also use the arrow beside a folder or study list name. To copy several cards, select them in Shelf, Gallery or List and press `Shift+M` or choose **Copy as Markdown** directly.
 
 - The shelf copies titles and links in the current order. A study list also includes progress boxes, `[x]` and `[ ]`.
-- The output omits attachments and note bodies. If a note has no custom title, its first line may appear as the title.
+- The compact output omits attachments and note bodies. If a note has no custom title, its first line may appear as the title.
 - Polka omits URLs that appear to contain keys or signatures and replaces potentially sensitive titles with an ellipsis. Review the result before sharing it.
 
 ## Keyboard shortcuts

@@ -187,7 +187,7 @@ These calls leave the library unchanged. Normal reads exclude Trash. Supply `lib
 
 ### Ask about one card
 
-Use **Copy ID for agent** on a card or its block on a board. Pass the copied `library_id` to `read_material` and use the copied `material_id` as `id`. If present, include `board_id` and `node_id` together. A reference grants no access. Matching a title or a URL alone can select the wrong occurrence.
+On the shelf or in an open card, choose **Copy and export → Copy ID for agent**. A block on a saved board offers **Copy ID for agent** directly. Pass the copied `library_id` to `read_material` and use the copied `material_id` as `id`. If present, include `board_id` and `node_id` together. A reference grants no access. Matching a title or a URL alone can select the wrong occurrence.
 
 The response’s `context` lists boards and study lists. With one matching board or an explicit `board_id`, `context.connections` contains the immediate neighbors with edge IDs, labels and `incoming`, `outgoing` or `undirected` directions. If `context.ambiguous` is true, ask which board to inspect. Supply `board_id` when using `node_id` or `board_version`. Continue context independently using `context.next_offset` as `context_offset`, `context_limit` (40/100) and the returned `board_version` for the chosen board.
 

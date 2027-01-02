@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Copy, FileDown, Fingerprint, Link2 } from 'lucide-react'
+import { Copy, Ellipsis, FileDown, Fingerprint, Link2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -15,7 +15,7 @@ import { copyLink } from './NoteLink'
 import { copyMarkdown } from './share'
 import { itemTags } from './tags'
 import type { BoardFile } from './board/document'
-import { Modal, type Actions } from './ui'
+import { Modal, type ActionGroup, type Actions } from './ui'
 import { useFullItem } from './useFullItem'
 import type { Store } from './useLibrary'
 
@@ -51,32 +51,32 @@ function restoreCardFocus(event: Event, s: Store, target: Target) {
 
 // Shelf, detail and board share the same four single-card commands. A board
 // adds its exact occurrence to the agent reference, never to the source URL.
-export function cardShareActions(s: Store, item: Item, anchor?: CardAnchor, shortcut?: string): Actions {
+function cardOutputs(s: Store, item: Item, anchor?: CardAnchor, shortcut?: string) {
   const target: Target = {
     id: item.id,
     updated: item.updated,
     generation: generation(s.lib),
     node: anchor?.node,
   }
-  return [
-    {
+  return {
+    file: {
       name: tr('Сохранить как Markdown…'),
       icon: <FileDown />,
       on: () => window.dispatchEvent(new CustomEvent(exportEvent, { detail: target })),
     },
-    {
+    compact: {
       name: tr('Скопировать как Markdown'),
       hint: tr('Название и адрес'),
       icon: <Copy />,
       shortcut,
       on: () => void copyMarkdown([item]),
     },
-    !!item.url && {
+    source: !!item.url && {
       ...copyLink(item.url),
       name: tr('Скопировать ссылку на источник'),
       icon: <Link2 />,
     },
-    !!target.generation && {
+    agent: !!target.generation && {
       name: tr('Скопировать ID для агента'),
       hint: anchor?.board === 0 ? tr('Сначала сохрани доску') : tr('ID не даёт доступа к библиотеке'),
       disabled: anchor?.board === 0,
@@ -117,7 +117,26 @@ export function cardShareActions(s: Store, item: Item, anchor?: CardAnchor, shor
         if (await copyOrSelect(text)) toast.success(tr('ID скопирован'))
       },
     },
-  ]
+  }
+}
+
+// Board and study menus keep their existing flat list.
+export function cardShareActions(...args: Parameters<typeof cardOutputs>): Actions {
+  const { file, compact, source, agent } = cardOutputs(...args)
+  return [file, compact, source, agent]
+}
+
+export function copyMenu(...args: Parameters<typeof cardOutputs>): ActionGroup {
+  const { file, compact, source, agent } = cardOutputs(...args)
+  return {
+    name: tr('Копирование и экспорт'),
+    icon: <Copy />,
+    items: [source, compact, agent, 'line', file],
+  }
+}
+
+export function moreCardActions(items: Actions): ActionGroup {
+  return { name: tr('Ещё действия'), icon: <Ellipsis />, items }
 }
 
 // The export can open above an existing card. Keep its menu, location and

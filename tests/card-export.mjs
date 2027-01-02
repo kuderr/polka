@@ -65,6 +65,7 @@ const large =
   tail
 const full = 'Сохранить как Markdown…'
 const compact = 'Скопировать как Markdown'
+const copies = 'Копирование и экспорт'
 const button = (parent, name) => parent.getByRole('button', { name: tr(name), exact: true })
 const command = (page, name) => page.getByRole('menuitem', { name: tr(name), exact: true })
 const saveDialog = (page) => page.getByRole('dialog', { name: tr('Сохранить как Markdown'), exact: true })
@@ -133,8 +134,9 @@ async function launch(desktop = false) {
   return page
 }
 
-async function ask(page, target) {
+async function ask(page, target, fromBoard = false) {
   await target.click(right)
+  if (!fromBoard) await command(page, copies).click()
   await command(page, full).click()
   await saveDialog(page).waitFor()
 }
@@ -153,7 +155,9 @@ async function file(page, name, text) {
 }
 
 async function fits(target) {
-  const result = await target.evaluate((element) => {
+  const result = await target.evaluate(async (element) => {
+    // Radix repositions a changed menu after the resize observer runs.
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
     const { left, top, right, bottom } = element.getBoundingClientRect()
     return (
       left >= -1 &&
@@ -180,6 +184,12 @@ async function labels(page, id) {
     await card(page, id).focus()
     await page.evaluate(() => new Promise(requestAnimationFrame))
     await page.keyboard.press('Shift+F10')
+    for (const group of [copies, 'Ещё действия']) {
+      if (locale !== 'ru') assert.notEqual(tr(group), group)
+      await command(page, group).waitFor()
+    }
+    await fits(page.getByRole('menu'))
+    await command(page, copies).press('ArrowRight')
     for (const name of [full, compact, 'Скопировать ссылку на источник', 'Скопировать ID для агента']) {
       if (locale !== 'ru') assert.notEqual(tr(name), name)
       await command(page, name).waitFor()
@@ -296,6 +306,7 @@ try {
   const detail = page.locator('.card-dialog')
   await card(page, lesson).click()
   await button(detail, 'Ещё').click()
+  await command(page, copies).click()
   await command(page, full).waitFor()
   await screenshot(page, 'menu')
   await command(page, full).click()
@@ -314,16 +325,19 @@ try {
   await button(detail, 'Добавить задачу').click()
   await detail.locator('.extra-form input').fill('Новая задача')
   await detail.locator('.detail-title').click(right)
+  assert.equal(await command(page, copies).count(), 0)
   assert.equal(await command(page, full).count(), 0)
   await button(detail, 'Отмена').click()
   await button(detail, 'Изменить').click()
   await detail.getByRole('textbox', { name: 'Заметка', exact: true }).fill('Не экспортировать')
   await button(detail, 'Снять тег «Код 3D»').click()
   await detail.locator('.detail-meta').click(right)
+  assert.equal(await command(page, copies).count(), 0)
   assert.equal(await command(page, full).count(), 0)
   await button(detail, 'Отмена').click()
   await button(detail, 'Код 3D').waitFor()
   await button(detail, 'Ещё').click()
+  await command(page, copies).click()
   await command(page, full).click()
   const check = saveDialog(page).getByRole('checkbox', { name: 'Включить теги' })
   assert.equal(await check.isChecked(), false)
@@ -348,7 +362,7 @@ try {
   await file(page, 'Только для меня.md', '# Только для меня\n\nЛичные записи\nPassword = synthetic')
 
   await button(page, 'Доска').click()
-  await ask(page, page.locator('.node-card'))
+  await ask(page, page.locator('.node-card'), true)
   await file(page, title + '.md', header + body)
   await button(page, 'Полка').click()
   assert.deepEqual(reads, [], 'Short notes must open and export without extra body requests')
@@ -414,6 +428,7 @@ try {
   assert.equal(await detail.locator('.note-resource').count(), 2)
   assert.ok(await detail.getByRole('checkbox', { name: 'Готово' }).isChecked())
   await button(detail, 'Ещё').click()
+  await command(page, copies).click()
   await command(page, full).click()
   await file(page, 'Конспект.md', '# Конспект\n\n' + large)
   await page.waitForFunction(() =>
