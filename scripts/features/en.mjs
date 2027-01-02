@@ -5,7 +5,11 @@ export default {
     capture: [
       'Adding to your library',
       'One of the four links is a duplicate. The three new cards use covers from Polka’s sample project.',
-      ['Click Add and paste the links on separate lines or with spaces between them.'],
+      [
+        'Click Add and paste the links on separate lines or with spaces between them.',
+        'Choose Add → Folder. In the folder tree, check the files and subfolders to copy. Polka skips files with identical contents.',
+        'If a card has no cover, Polka shows the first page of a PDF or a frame from a video when available.',
+      ],
     ],
     shelf: [
       'Cards and notes on the shelf',
@@ -107,8 +111,9 @@ export default {
       'Keep your board in sight',
       'A board with three pictures and a note floating over the Polka website',
       [
-        'Press Alt+Shift+R to show or hide the reference window. Pick a board or card and adjust the opacity. The window stays above other apps.',
-        'If the shortcut is taken, open the window from the Polka menu and choose another shortcut in Settings. Press Ctrl+K in the window to switch boards or cards.',
+        'Press Alt+Shift+R to show or hide a window above other apps. Choose a board or card and adjust the opacity.',
+        'Choose Unlock board to move cards or drag in photos from your computer. Polka saves the changes to the board.',
+        'If the shortcut is taken, open the window from the Polka menu and change the shortcut in Settings. Press Ctrl+K to search in the window.',
       ],
     ],
     selection: [
@@ -141,8 +146,10 @@ export default {
       'Pick up where you left off',
       'A scrolling PDF with page thumbnails on the left and the current page highlighted',
       [
-        'Scroll through a PDF or jump to a page using the thumbnails on the left. Hide the sidebar for more reading space.',
-        'Polka remembers your reading position and zoom level. Audio and video wait at your saved position until you press play.',
+        'In a PDF or PPTX, pick a thumbnail on the left or enter the page or slide number at the bottom.',
+        'Polka remembers your reading position and zoom level. Audio and video resume where you left off when you press play.',
+        'Choose Read to search rows in CSV and TSV files, expand JSON branches or read formatted Markdown.',
+        'DOCX, XLSX and PPTX previews simplify the layout. Polka shows saved formula results without recalculating them.',
       ],
     ],
   },

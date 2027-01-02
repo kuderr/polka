@@ -5,7 +5,11 @@ export default {
     capture: [
       'Añadir a la biblioteca',
       'Uno de los cuatro enlaces está repetido. Las tres tarjetas nuevas usan portadas del proyecto de ejemplo de Polka.',
-      ['Pulsa «Añadir» y pega los enlaces en líneas separadas o con un espacio entre ellos.'],
+      [
+        'Pulsa «Añadir» y pega los enlaces en líneas separadas o con un espacio entre ellos.',
+        'Elige «Añadir → Carpeta». Marca en el árbol los archivos y subcarpetas que quieras copiar. Polka omite archivos con el mismo contenido.',
+        'Si la tarjeta no tiene portada, Polka muestra la primera página del PDF o un fotograma del vídeo cuando está disponible.',
+      ],
     ],
     shelf: [
       'Tarjetas y notas en el estante',
@@ -107,8 +111,9 @@ export default {
       'El tablero siempre a la vista',
       'Tablero con tres imágenes y una nota sobre la web de Polka en el navegador',
       [
-        'Pulsa Alt+Shift+R para mostrar u ocultar la ventana de referencia. Elige un tablero o una tarjeta y ajusta la opacidad. La ventana se mantiene encima de las demás aplicaciones.',
-        'Si el atajo está ocupado, abre la ventana desde el menú de Polka y elige otro en Ajustes. Dentro de la ventana, Ctrl+K cambia de tablero o tarjeta.',
+        'Pulsa Alt+Shift+R para mostrar u ocultar la ventana sobre otras aplicaciones. Elige un tablero o una tarjeta y ajusta la opacidad.',
+        'Elige «Desbloquear tablero» para mover tarjetas o arrastrar fotos desde el ordenador. Los cambios se guardan en el tablero.',
+        'Si el atajo está ocupado, abre la ventana desde el menú de Polka y cámbialo en Ajustes. Dentro de la ventana, pulsa Ctrl+K para buscar.',
       ],
     ],
     selection: [
@@ -141,8 +146,10 @@ export default {
       'Retomar la lectura',
       'PDF con miniaturas a la izquierda y la página actual resaltada',
       [
-        'Desplázate por todo el PDF o salta a una página con las miniaturas de la izquierda. Puedes ocultar ese panel para leer.',
-        'Polka recuerda la posición y el zoom. Los archivos de audio y vídeo quedan en pausa en el momento guardado hasta que pulses reproducir.',
+        'En PDF y PPTX, elige una miniatura a la izquierda o escribe el número de página o diapositiva abajo.',
+        'Polka recuerda la posición y el zoom. Al pulsar reproducir, el audio y el vídeo continúan donde los dejaste.',
+        'Pulsa «Leer» para buscar filas en CSV y TSV, desplegar las ramas de JSON o leer Markdown con formato.',
+        'La vista previa de DOCX, XLSX y PPTX simplifica el diseño. Las fórmulas no se recalculan.',
       ],
     ],
   },

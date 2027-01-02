@@ -5,7 +5,11 @@ export default {
     capture: [
       'Die Bibliothek füllen',
       'Einer der vier Links ist doppelt. Die drei neuen Karten zeigen Titelbilder aus dem Polka-Beispielprojekt.',
-      ['Klicke auf „Hinzufügen“ und füge die Links ein. Trenne sie durch Zeilenumbrüche oder Leerzeichen.'],
+      [
+        'Klicke auf „Hinzufügen“ und füge die Links ein. Trenne sie durch Zeilenumbrüche oder Leerzeichen.',
+        'Wähle „Hinzufügen → Ordner“. Markiere im Ordnerbaum die Dateien und Unterordner, die du kopieren möchtest. Polka überspringt Dateien mit gleichem Inhalt.',
+        'Bei Karten ohne Titelbild zeigt Polka nach Möglichkeit die erste PDF-Seite oder ein Einzelbild aus dem Video.',
+      ],
     ],
     shelf: [
       'Karten und Notizen im Regal',
@@ -107,8 +111,9 @@ export default {
       'Das Board im Blick behalten',
       'Board mit drei Bildern und einer Notiz über der Polka-Website im Browser',
       [
-        'Mit Alt+Shift+R blendest du das Referenzfenster ein und aus. Wähle ein Board oder eine Karte und passe die Deckkraft an. Das Fenster bleibt über anderen Apps.',
-        'Ist die Tastenkombination belegt, öffne das Fenster im Polka-Menü und wähle in den Einstellungen eine andere. Im Fenster wechselst du mit Ctrl+K das Board oder die Karte.',
+        'Mit Alt+Shift+R zeigst oder verbirgst du das Fenster über anderen Apps. Wähle ein Board oder eine Karte und passe die Deckkraft an.',
+        'Wähle „Board entsperren“, um Karten zu verschieben oder Fotos vom Computer hineinzuziehen. Polka speichert die Änderungen im Board.',
+        'Ist das Kürzel belegt, öffne das Fenster im Polka-Menü und ändere das Kürzel in den Einstellungen. Ctrl+K öffnet die Suche im Fenster.',
       ],
     ],
     selection: [
@@ -141,8 +146,10 @@ export default {
       'Weiterlesen',
       'PDF mit Seitenminiaturen links und hervorgehobener aktueller Seite',
       [
-        'Scrolle durch das PDF oder springe über die Miniaturen links direkt zu einer Seite. Blende die Seitenleiste zum Lesen aus.',
-        'Polka merkt sich Leseposition und Zoom. Audio und Video bleiben an der gespeicherten Stelle pausiert, bis du die Wiedergabe startest.',
+        'Wähle bei PDF und PPTX links eine Miniatur oder gib unten die Seiten- oder Foliennummer ein.',
+        'Polka merkt sich Leseposition und Zoom. Audio und Video laufen beim Starten an der gespeicherten Stelle weiter.',
+        'Unter „Lesen“ kannst du CSV- und TSV-Zeilen durchsuchen, JSON-Zweige aufklappen und formatiertes Markdown lesen.',
+        'Die Vorschau von DOCX, XLSX und PPTX vereinfacht das Layout. Formeln werden nicht neu berechnet.',
       ],
     ],
   },

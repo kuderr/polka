@@ -7,6 +7,8 @@ export default {
       'Un des quatre liens est en double. Les trois nouvelles fiches reprennent les couvertures du projet d’exemple de Polka.',
       [
         'Cliquez sur « Ajouter » et collez les liens sur des lignes distinctes ou séparez-les par des espaces.',
+        'Choisissez « Ajouter → Dossier ». Cochez les fichiers et sous-dossiers à copier dans l’arborescence. Polka ignore les fichiers au contenu identique.',
+        'Si la fiche n’a pas de couverture, Polka affiche la première page du PDF ou une image de la vidéo quand elle est disponible.',
       ],
     ],
     shelf: [
@@ -109,8 +111,9 @@ export default {
       'Garder le tableau sous les yeux',
       'Tableau avec trois images et une note au-dessus du site de Polka dans le navigateur',
       [
-        'Appuyez sur Alt+Shift+R pour afficher ou masquer la fenêtre de référence. Choisissez un tableau ou une fiche et réglez l’opacité. La fenêtre reste au-dessus des autres applications.',
-        'Si le raccourci est pris, ouvrez la fenêtre depuis le menu Polka et choisissez un autre raccourci dans les réglages. Dans la fenêtre, Ctrl+K permet de changer de tableau ou de fiche.',
+        'Appuyez sur Alt+Shift+R pour afficher ou masquer la fenêtre au-dessus des autres applications. Choisissez un tableau ou une fiche et réglez l’opacité.',
+        'Choisissez « Déverrouiller le tableau » pour déplacer les fiches ou faire glisser des photos depuis votre ordinateur. Polka enregistre les changements sur le tableau.',
+        'Si le raccourci est pris, ouvrez la fenêtre via le menu Polka et modifiez le raccourci dans les réglages. Ctrl+K ouvre la recherche dans la fenêtre.',
       ],
     ],
     selection: [
@@ -143,8 +146,10 @@ export default {
       'Reprendre la lecture',
       'PDF avec les vignettes à gauche et la page en cours en surbrillance',
       [
-        'Fais défiler le PDF en continu ou choisis une page dans les vignettes à gauche. Masque le volet pour agrandir la zone de lecture.',
-        'Polka retient ta position et le niveau de zoom. Les fichiers audio et vidéo restent en pause à l’endroit mémorisé jusqu’à ce que tu relances la lecture.',
+        'Pour un PDF ou un PPTX, choisissez une vignette à gauche ou saisissez le numéro de page ou de diapositive en bas.',
+        'Polka retient votre position et le zoom. Les pistes audio et les vidéos reprennent au même endroit à la prochaine lecture.',
+        'Cliquez sur « Lire » pour rechercher des lignes dans les fichiers CSV et TSV, déplier les branches JSON ou lire le Markdown mis en forme.',
+        'L’aperçu des fichiers DOCX, XLSX et PPTX simplifie la mise en page. Les formules ne sont pas recalculées.',
       ],
     ],
   },
