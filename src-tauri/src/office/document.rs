@@ -60,7 +60,7 @@ fn run(
             }
         }
         "del" | "moveFrom" | "Fallback" | "pPr" | "rPr" | "object" => {}
-        "r" if node.path(&["rPr", "vanish"]).is_some() => {}
+        "r" if node.word_flag(&["rPr", "vanish"]) => {}
         _ => {
             for child in &node.children {
                 if package.poster && out.len() >= POSTER_BLOCKS {
@@ -104,7 +104,7 @@ fn body(
                 if package.poster && rows.len() >= POSTER_ROWS {
                     break;
                 }
-                if package.poster && row.path(&["trPr", "hidden"]).is_some() {
+                if row.word_flag(&["trPr", "hidden"]) {
                     continue;
                 }
                 let mut values = Vec::new();
