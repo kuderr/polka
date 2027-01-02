@@ -2,17 +2,11 @@
 
 ## Development after 1.6.0
 
-### [Quick preview](PREVIEW.md#compare-images-on-the-shelf)
+### [Browsing cards](PREVIEW.md#compare-images-on-the-shelf)
 
-The production frontend and Rust web server built locally. Chromium, Firefox and WebKit exercised Gallery, Shelf and List with disposable libraries. Checks covered sorted search results, selection across five files and covers, keyboard remapping, Cyrillic key events, pointer and touch input, delayed and failed originals, deletion, virtual scrolling and a switch between libraries with overlapping IDs. A delayed search after an unrelated edit kept the current long note selected and visible. Read-only MCP calls returned the same five IDs in recent order. The preview and selection stayed local.
+The production frontend and Rust web server built locally. The card tests ran in Chromium, Firefox and WebKit on isolated libraries. They covered opening from the keyboard, mouse and emulated touch, mixed notes and images in sorted results, details visibility, selection, editing and IME, clicking through to an original, retry, delayed decoding, deletion and return to a virtualized gallery. A replacement library reused the same numeric IDs and supplied a different full note and image. The test verified that the previous query, selection and media did not carry over.
 
-The [board preview](PREVIEW.md#compare-pictures-on-a-board) tests followed `Q`, arrows, Enter and Escape through cards from two folders. The camera and selection stayed in place and focus returned to the last picture. Checks covered native button activation after Tab, comparing a selected pair, Focus and direction filters, and remapping or disabling `Q`. A decoded board cover stayed visible while the original loaded. Server and read-only MCP snapshots before and after browsing showed no edits.
-
-Removing a tag in another client narrowed the strip without a change in board version. Replacing the scene closed the old preview. Chromium layout checks covered all eight languages at nine sizes from 320 to 1,280 pixels wide.
-
-In a 2,005-card Gallery in Chromium, comparing five similar images and selecting the last took 21 actions through the card and full image viewer, or seven with quick preview. After the shelf loaded, these paths made 15 and five media requests respectively, including five originals each. Both peaked at 139,977 additional bytes in blobs held by live object URLs. After 20 quick-preview cycles, the number and size of live URLs returned to the shelf baseline. These figures exclude decoded pixels and browser or GPU memory.
-
-These are browser checks with emulated touch and keyboard layouts. They do not cover a physical touchscreen or a desktop app launch.
+The [board tests](PREVIEW.md#compare-pictures-on-a-board) checked multiple folders, selection, repeated references, direction and Focus filters, changes from another client and copying the current block ID for an agent. The original block, camera and selection survived browsing. The checks used a simulated clipboard. A physical phone and native screen reader were outside this run.
 
 ## Polka 1.6.0
 

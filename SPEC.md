@@ -60,8 +60,8 @@ In order of priority, protect the data, minimize the number of actions, keep the
 ### Shelf and navigation
 
 - Request smaller covers only for grid and list tiles that fit at the display's pixel density. Upgrade the image if a tile grows. Preserve the usual image for gallery layout, boards, detail, downloads and backups.
-- **Quick preview.** On the shelf and on a board, use the physical `Q` key or the card menu to compare images and covers. Arrows browse, Enter opens the current card and Escape or `Q` returns to the current image's source. Tab gives Enter and Space to the focused control. Load only the current original and a short strip of neighboring covers. Discard stale images on navigation, deletion and library changes.
-- On Shelf, Gallery and List, follow the filtered order and skip cards without images. Space or `X` in the preview toggles selection. Keep the query, selection and scroll position whenever the card is still visible.
+- **One card for reading and comparison.** Click or press Enter to open a large card. Keep the note and main text below the image. An icon with a hover and keyboard-focus hint or `I` toggles the details panel. Remember the choice on this device. Clicking an image opens the original. Escape returns one level at a time.
+- On Shelf, Gallery and List, follow the filtered order, including notes, files and links. Browse with Left and Right, the previous and next bindings, a swipe or a short strip of thumbnails. Only request the original for the image viewer. Space or the selection binding toggles a shelf card without disturbing earlier picks. Give focused controls their usual activation keys. Keep editing and IME input separate from navigation. Preserve the query and return focus to the last viewed item. Never reuse a previous library's numeric ID after replacement.
 
 - Give projects and settings separate controls. The left sidebar contains a tree of folders, subfolders, boards and study lists. Provide a toggle button, `Ctrl+B` or `⌘B`, a resize handle, tree search and a compact slide-out version.
 - Move boards and folders by dragging them within the sidebar. Provide the same choices through menus. Keep board identity, progress, links, history and card locations intact. Reject cycles and stale moves.
@@ -74,7 +74,7 @@ In order of priority, protect the data, minimize the number of actions, keep the
 
 ### Boards
 
-- Preview the focused or selected picture with `Q`. Follow the current direction and Focus in stored block order. Skip duplicates, unavailable cards and blocks outside the active branch. With two or more selected pictures, compare just those when starting from one of them. Keep the board selection and camera unchanged while browsing. Enter opens the displayed card with its board reference. Space still pans the canvas or follows a block in Focus.
+- Open a card from a board with Enter, double-click or its menu. Follow the active direction and Focus in stored block order. Skip duplicates, unavailable cards and blocks outside the active branch. Opening one of several selected cards limits the strip to that selection. Export the displayed card's own block ID. Return to the original block with the camera and selection unchanged. Space still pans the canvas or follows a block in Focus.
 
 - Offer **Board** for projects, subfolders, Inbox and All items. Allow several named boards per folder. The board name opens a picker with search across board names and folder paths, device-local favorites and navigation across folders.
 - Users can start with an empty board, place a selection, search the library for items or paste through the standard capture flow. Store card references and read titles and previews from the current library. Show uncaptioned images without a frame. Preserve their proportions on resize and in PNG export. Use higher-resolution local images when available for zoom and export.

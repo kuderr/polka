@@ -79,24 +79,24 @@ A copied ID grants no access. Give it only to a trusted, connected agent. [`read
 
 ## Compare images on the shelf
 
-Focus a picture in **Gallery** with the arrow keys or `J` and `K`. Press `Q` or choose **Quick preview** in the card menu. This also works for covers, including covers on notes and links, in **Shelf** and **List**.
+Open any item in Shelf, Gallery or List with a click, Enter or **Open card**. The image, text and note stay together. Click the image to inspect the original and press Escape to return. The pencil edits the note. Use **Save file** to download the attachment.
 
-Use the arrows, swipe a fitted picture or choose a thumbnail to compare neighboring images. The order follows the current search, filters and sort. Cards without pictures are skipped. Click the image to inspect it at 100% and again to fit it. If the original is unavailable, you can retry or move on.
+Click the panel icon beside Close or press `I` in the open card. Folder, tags, tasks, links and file details move out of the way. The choice carries over to the next card on this device. On a narrow screen, showing details brings the section below the note into view. Closing the panel takes you back to the text.
 
-Press Space or `X` to toggle the current card without clearing earlier choices. `Q` or Escape returns to that card. Polka keeps the scroll position if the card is in view.
+Left and Right, the thumbnail strip and a horizontal swipe move through the current results in order. Notes, links, images and files use the same path. The default previous and next bindings are `K` and `J`. Home, End and vertical arrows remain available for reading. While a field or an editor is active, typing and cursor movement stay there.
 
-Press Enter to open the full card when you want to edit the note, follow a link or check a task. The **Open card** shortcut (`I` by default) works here too. If you use Tab to focus a button, Enter and Space activate that button. You can change or disable **Quick preview** in **Settings → Shortcuts**. An existing assignment for `Q` keeps priority.
+Press Space or `X` on a shelf item or use **Select** in the open strip. Earlier picks remain selected. When a button has focus, Space and Enter activate it. Escape returns to the last item you viewed, keeping the query and the selection. Only the image viewer requests original image bytes.
 
 ### Compare pictures on a board
 
-Select a picture on the board and press `Q`, or choose **Quick preview** in the selection toolbar or context menu. Browse with the arrows and press Enter to open the displayed card. Escape returns to the board. The camera, selection and saved board stay as they were.
+Open a card with Enter, a double-click or **Open card** in the menu. Move through the visible branch, including cards from other folders. Select two or more cards and open one of them to compare just those items. Repeated references appear once, in board order. Unavailable cards drop out of the strip.
 
-Polka follows block order in the current direction or Focus branch, including pictures outside the viewport. For a smaller comparison, select two or more pictures and start the preview on one of them. The viewer skips sticky notes, missing cards and cards without images. Space on the board still lets you pan or follow a block in Focus.
+Escape returns to the original block, preserving the camera and selection. The ID copied for an agent always identifies the displayed material and its own block. The board keeps its Space gestures for panning and following a dimmed block in Focus.
 
 ## Recover removed objects and keep keyboard control
 
 Delete a board from its menu after confirmation; recover it under **Trash → Boards**. Removed folders and custom study lists appear under **Trash → Folders and lists**. Folder removal moves its direct contents up one level. List removal preserves its steps and progress for recovery. **Today** cannot be deleted. Restoration may choose an available name or location. Permanent removal is a separate confirmed action. Board edit history is local to this library and stays out of ZIPs and folder transfers.
 
-Shelf, List and Gallery keep the current selection when you switch views. Entering or leaving Board clears it. `J` and `K` move between shelf cards or study steps; `I` opens a card and `Shift+E` edits it. `X` toggles shelf selection, `M` opens the move picker and `Shift+T` adds to Today. `G` toggles the current study step or eligible selected board cards when progress is enabled. Check or change assignments in **Settings → Shortcuts**. Tags, Directions and board Back have no default binding.
+Shelf, List and Gallery keep the current selection when you switch views. Entering or leaving Board clears it. `J` and `K` move between shelf cards or study steps; `I` opens the focused card and toggles details inside it. `Shift+E` edits the open card. `X` toggles shelf selection, `M` opens the move picker and `Shift+T` adds to Today. `G` toggles the current study step or eligible selected board cards when progress is enabled. Check or change assignments in **Settings → Shortcuts**. Tags, Directions and board Back have no default binding.
 
 In **Settings → General**, the desktop app shows its running version and executable path. On Windows, closing the window can leave Polka in the tray. Save changes and choose **Quit Polka** before opening a different build. Manual update checks and opt-in daily checks are separate from downloads. Downloading leaves the package unopened. On Windows, **Install and quit** asks again before launching the verified installer; on macOS and Linux, installation remains manual. See the [verification report](STATUS.md#development-after-140) before relying on an upgrade path on a particular operating system.

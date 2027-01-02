@@ -72,11 +72,13 @@ try {
     ]) {
       if (shortcut) await page.keyboard.press(shortcut)
       const card = page.locator('.mat-' + view + ' .material-body')
-      await card.press('q')
-      await page.waitForFunction(
-        () => document.querySelector('.quick-preview .image-viewer img')?.naturalWidth === 700
-      )
+      await card.press('Enter')
+      await picture('.card-dialog .zoomable', 700)
+      const details = page.locator('.card-dialog .card-info-toggle')
+      const previous = await details.getAttribute('aria-expanded')
+      assert.equal(previous, view === 'list' ? 'false' : 'true')
       await page.keyboard.press('i')
+      await page.locator('.card-info-toggle[aria-expanded="' + (previous !== 'true') + '"]').waitFor()
       await page.locator('.card-dialog .zoomable').click()
       await page.waitForFunction(() => document.querySelector('.image-viewer img')?.naturalWidth === 700)
       await page.keyboard.press('Escape')

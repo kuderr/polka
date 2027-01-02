@@ -2,7 +2,6 @@ import { useBodyQuery } from './useBodyQuery'
 import { tr } from './i18n.ts'
 import { useContext, useEffect, useLayoutEffect, useState, useMemo, useRef } from 'react'
 import { Detail } from './Detail'
-import { QuickPreview } from './QuickPreview'
 export { LinkedText } from './NoteLink'
 import { Check, ClipboardList, Folder, Presentation, ChevronRight, Plus, Inbox, Library } from 'lucide-react'
 import { toast } from 'sonner'
@@ -70,6 +69,18 @@ function Panels({ s, show, panel: p, shelf }: Props) {
     if (current()) show(null)
   }
   const { lib } = s
+  // During read-only browsing a new library can arrive with the very
+  // same numeric IDs. Never mount a card from it under the old dialog.
+  const release = useContext(DialogOwnerContext)
+  const [initialApi] = useState(s.api)
+  const replaced = p.type === 'detail' && initialApi !== s.api
+  useLayoutEffect(() => {
+    if (!replaced || !visible) return
+    // The old dialog cannot animate out against another generation.
+    // Release the retained owner here as well as closing the visible panel.
+    release?.()
+    show(null)
+  }, [replaced, visible, release, show])
   const [name, setName] = useState(
     p.type === 'folder' ? (p.folder?.name ?? '') : p.type === 'plan' ? (p.plan?.name ?? '') : ''
   )
@@ -90,6 +101,7 @@ function Panels({ s, show, panel: p, shelf }: Props) {
       work(false)
     }
   }
+  if (replaced) return null
   if (p.type === 'add')
     return (
       <Modal title={tr('Добавить')} close={close} width="grid-cols-1">
@@ -103,8 +115,6 @@ function Panels({ s, show, panel: p, shelf }: Props) {
   if (p.type === 'trashBoard')
     return <TrashBoard key={p.board.id} s={s} shelf={shelf} target={p} close={close} />
   if (p.type === 'pickItems') return <PickItems s={s} close={close} />
-  if (p.type === 'quickPreview')
-    return <QuickPreview target={p} s={s} shelf={shelf} close={close} show={show} />
   if (p.type === 'uses') return <UsedIn key={p.id} s={s} shelf={shelf} show={show} id={p.id} back={p.back} />
   if (p.type === 'detail') {
     const it = lib.items.find((i) => i.id === p.id)
@@ -112,6 +122,9 @@ function Panels({ s, show, panel: p, shelf }: Props) {
       <Detail
         key={`${lib.generation ?? lib.identity}-${it.id}`}
         item={it}
+        shelf={shelf}
+        board={p.board}
+        browsed={p.browsed}
         anchor={p.anchor}
         focusOrigin={p.focusOrigin}
         s={s}

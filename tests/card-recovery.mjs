@@ -65,7 +65,7 @@ try {
     await dialog.waitFor()
   }
   const edit = async () => {
-    await dialog.locator('.detail-foot button:not(:disabled)').filter({ hasText: 'Изменить' }).waitFor()
+    await dialog.locator('.card-actions button:not(:disabled)').filter({ hasText: 'Изменить' }).waitFor()
     await page.keyboard.press('Shift+e')
     await field('Заметка').waitFor()
   }

@@ -187,7 +187,7 @@ These calls leave the library unchanged. Normal reads exclude Trash. Supply `lib
 
 ### Find cards with pictures
 
-With **Read** access, page through `search_materials` and keep entries with `kind: "image"` or `has_cover: true`. Pass each ID, `library_id` and `expected_version` to `read_material` for the saved metadata. Search returns the most recently added cards first, breaking ties by descending ID. Other shelf sorts, manual order, selection and the [quick preview](PREVIEW.md#compare-images-on-the-shelf) position are outside this query. These calls expose neither image bytes nor local paths. For a rendered view of board layout, use [`render_board`](#check-a-board-visually).
+With **Read** access, page through `search_materials` and keep entries with `kind: "image"` or `has_cover: true`. Pass each ID, `library_id` and `expected_version` to `read_material` for the saved metadata. Search returns the most recently added cards first, breaking ties by descending ID. Other shelf sorts, manual order, selection, [card navigation](PREVIEW.md#compare-images-on-the-shelf) and panel visibility stay local to the client. A copied board reference follows the displayed material and block. These calls expose neither image bytes nor local paths. For a rendered view of board layout, use [`render_board`](#check-a-board-visually).
 
 For a board, use `read_board` and follow its blocks in order. Resolve each distinct referenced item with `read_material`, keeping image files and cards with covers. The open preview, local selection, camera and Focus branch stay on the device. Ask for the intended block IDs if you need that exact subset.
 

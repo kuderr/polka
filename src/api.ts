@@ -86,7 +86,7 @@ export function canReplaceLibrary() {
     !quickMode &&
     !writes &&
     !document.querySelector(
-      'body.item-dragging,.react-flow__node.dragging,.board-editor,.board-frame[data-unsaved],[role=dialog]:not(.preferences,.quick-preview),[role=alertdialog],[role=menu],input:focus:not(.board-find input),textarea:focus,[contenteditable=true]:focus'
+      'body.item-dragging,.react-flow__node.dragging,.board-editor,.board-frame[data-unsaved],[role=dialog]:not(.preferences,.card-dialog.card-browsing),[role=alertdialog],[role=menu],input:focus:not(.board-find input),textarea:focus,[contenteditable=true]:focus'
     )
   )
 }

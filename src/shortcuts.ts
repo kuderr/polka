@@ -41,7 +41,6 @@ export function defaults(desktop: boolean) {
     previousItem: 'KeyK',
     openItem: 'KeyI',
     shelfSelect: 'KeyX',
-    quickPreview: 'KeyQ',
     shelfMove: 'KeyM',
     shelfToday: 'Shift+KeyT',
     editCard: 'Shift+KeyE',
@@ -72,7 +71,7 @@ export const shortcutGroups = {
   browsing: ['nextItem', 'previousItem', 'openItem'],
   shelf: ['shelfSelect', 'shelfMove', 'shelfToday'],
   card: ['editCard', 'save'],
-  shared: ['quickPreview', 'tags', 'markdown', 'markDone', 'selectAll', 'remove', 'undo', 'redo'],
+  shared: ['tags', 'markdown', 'markDone', 'selectAll', 'remove', 'undo', 'redo'],
   board: [
     'boardFind',
     'boardFocus',

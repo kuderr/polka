@@ -78,6 +78,15 @@ try {
   await button('Проверка', page).waitFor()
   await settings()
   await fits()
+  assert.equal(await row('quickPreview').count(), 0)
+  assert.equal(
+    await dialog
+      .locator('.shortcut-static div')
+      .filter({ hasText: 'Сведения в карточке' })
+      .locator('kbd')
+      .textContent(),
+    'I'
+  )
   await shot('desktop')
   // Recording the toggle must not dismiss its own editor. Remapping it
   // replaces both directions, including after focus moves to a control.
@@ -119,13 +128,12 @@ try {
   await mirror.locator('.quick-search input').waitFor()
   await mirror.close()
   await record('note')
-  await press('q')
+  await press('i')
   await row('note')
     .getByRole('alert')
-    .getByText(/Быстрый просмотр/)
+    .getByText(/Открыть карточку/)
     .waitFor()
   await press('Escape')
-  await set('quickPreview', 'Shift+y')
   await record('note')
   await row('note').locator('.shortcut-record').dispatchEvent('keydown', { key: 'й', code: 'KeyQ' })
   await row('note').locator('[aria-pressed=false]').waitFor()
@@ -141,7 +149,6 @@ try {
     add: 'Shift+KeyJ',
     search: 'Shift+KeyK',
     save: 'Mod+Shift+Enter',
-    quickPreview: 'Shift+KeyY',
     note: 'KeyQ',
   })
   await close()

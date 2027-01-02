@@ -1,5 +1,4 @@
 import { useEffect, useRef } from 'react'
-import { hasPreviewImage } from './imageMetrics'
 import type { Shortcut } from './shortcuts'
 import type { Panel, Show } from './ui'
 import type { Store } from './useLibrary'
@@ -73,7 +72,6 @@ export function useShelfKeys(s: Store, shelf: Shelf, panel: Panel, show: Show) {
       !ids.length ||
       (!navigate &&
         action !== 'openItem' &&
-        action !== 'quickPreview' &&
         action !== 'shelfSelect' &&
         action !== 'shelfToday' &&
         (action !== 'tags' || !s.lib.tags) &&
@@ -81,13 +79,6 @@ export function useShelfKeys(s: Store, shelf: Shelf, panel: Panel, show: Show) {
     )
       return false
     const active = focusedCard(e.target)
-    if (action === 'quickPreview') {
-      const item = active && shelf.grid[ids.indexOf(active)]
-      if (!item || !hasPreviewImage(item)) return false
-      e.preventDefault()
-      show({ type: 'quickPreview', id: active, api: s.api, place: s.place, origin: document.activeElement })
-      return true
-    }
     if (navigate) {
       e.preventDefault()
       const index = ids.indexOf(active)

@@ -105,6 +105,8 @@ async function checkLayout(page, width) {
     assert.deepEqual(await frame(dialog, 4), initial)
   }
   await pressTab(page)
+  await dialog.locator('.card-folder:focus').waitFor()
+  await pressTab(page)
   await page.waitForFunction(() => {
     const el = document.activeElement
     const { x, y, width, height } = el.getBoundingClientRect()

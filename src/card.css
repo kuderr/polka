@@ -3,13 +3,12 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  max-width: min(1000px, calc(100vw - 32px));
-  max-height: min(940px, 92dvh);
+  width: min(1380px, calc(100vw - 48px));
+  max-width: none;
+  height: min(1040px, calc(100dvh - 48px));
+  max-height: none;
   overflow: hidden;
   gap: 0;
-}
-.card-dialog.card-simple {
-  max-width: min(666px, calc(100vw - 32px));
 }
 .detail-meta {
   display: flex;
@@ -17,7 +16,7 @@
   gap: 12px;
   min-width: 0;
   flex: none;
-  min-height: 46px;
+  min-height: 56px;
   padding: 6px 12px 6px var(--pad);
   border-bottom: 1px solid var(--border);
 }
@@ -25,8 +24,8 @@
   margin-left: -8px;
   flex: none;
 }
-.detail-meta button svg,
-.detail-meta time {
+.detail-meta > svg,
+.detail-meta > button {
   flex: none;
 }
 .detail-meta [data-slot='dialog-close'] {
@@ -46,14 +45,16 @@
   color: var(--foreground);
 }
 .detail-shell {
+  flex: 1;
   display: flex;
   flex-direction: column;
   min-height: 0;
   overflow: hidden;
 }
 .detail-columns {
+  flex: 1;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(265px, 31%, 320px);
+  grid-template-columns: minmax(0, 1fr) clamp(232px, 23%, 290px);
   min-height: 0;
   overflow: hidden;
 }
@@ -66,50 +67,60 @@
   min-width: 0;
 }
 @media (min-width: 756px) {
-  .card-dialog:not(.card-simple) .detail-combined,
-  .card-dialog:not(.card-simple) .detail-combined > [data-slot='scroll-area-viewport'],
-  .card-dialog:not(.card-simple) .detail-combined > [data-slot='scroll-area-viewport'] > div {
+  .card-dialog .detail-combined,
+  .card-dialog .detail-combined > [data-slot='scroll-area-viewport'],
+  .card-dialog .detail-combined > [data-slot='scroll-area-viewport'] > div {
     display: contents !important;
   }
-  .card-dialog:not(.card-simple) .detail-combined > [data-slot='scroll-area-scrollbar'] {
+  .card-dialog .detail-combined > [data-slot='scroll-area-scrollbar'] {
     display: none;
   }
-  .card-dialog:not(.card-simple) .detail-side {
+  .card-dialog .detail-side {
     background: color-mix(in srgb, var(--muted) 42%, var(--background));
     border-left: 1px solid var(--border);
   }
-  .card-dialog:not(.card-simple) .detail-side .note-extras {
+  .detail-side > [data-slot='scroll-area-viewport'] {
+    height: 100%;
+  }
+  .detail-side > [data-slot='scroll-area-viewport'] > div {
+    display: flex !important;
+    flex-direction: column;
+    min-height: 100%;
+  }
+  .card-dialog .detail-side .note-extras {
     border: 0;
     background: none;
   }
 }
-.card-simple .detail-pane,
-.card-simple .detail-pane > [data-slot='scroll-area-viewport'],
-.card-simple .detail-pane > [data-slot='scroll-area-viewport'] > div {
-  display: contents !important;
-}
-.card-simple .detail-pane > [data-slot='scroll-area-scrollbar'] {
-  display: none;
-}
 .detail-main {
   display: flex;
   flex-direction: column;
-  gap: 17px;
+  gap: 15px;
 }
 .detail-main > * {
   flex: none;
   min-width: 0;
 }
 .detail-main .card-cover {
+  --cover-height: clamp(200px, 100dvh - 348px, 710px);
   display: block;
   width: 100%;
   min-width: 0;
+}
+.without-info .card-cover,
+.detail-main:not(:has(.detail-text, .card-summary)) .card-cover {
+  --cover-height: clamp(220px, 100dvh - 264px, 820px);
+}
+@media (max-width: 755px) {
+  .detail-main .card-cover {
+    --cover-height: 60dvh;
+  }
 }
 .card-dialog .card-cover > .preview {
   height: auto;
   aspect-ratio: auto;
   min-height: 84px;
-  max-height: min(37dvh, 345px);
+  max-height: var(--cover-height);
   border-radius: 11px;
 }
 .card-dialog .card-cover > .preview .remote {
@@ -117,7 +128,7 @@
   width: 100%;
   height: auto;
   object-fit: contain;
-  max-height: min(37dvh, 345px);
+  max-height: var(--cover-height);
 }
 .card-dialog.is-editing .card-cover > .preview,
 .card-dialog.is-editing .card-cover .remote {
@@ -146,13 +157,140 @@
   font-weight: 550;
   margin-top: 3px;
 }
+.detail-meta .card-heading {
+  min-width: 0;
+  flex: 1;
+  font-size: 15px;
+  font-weight: 590;
+  line-height: 1.4;
+  letter-spacing: -0.015em;
+  color: var(--foreground);
+  user-select: text;
+}
+.card-info-toggle[aria-expanded='true'] {
+  color: var(--foreground);
+  background: var(--muted);
+}
+.detail-meta .card-info-toggle svg {
+  width: 17px;
+  height: 17px;
+}
+.card-separator {
+  width: 1px;
+  height: 19px;
+  background: var(--border);
+}
+.card-properties,
+.card-provenance {
+  min-width: 0;
+  padding: 20px;
+  display: grid;
+  gap: 7px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.card-properties {
+  padding-bottom: 4px;
+  align-items: start;
+}
+.card-property-label,
+.card-provenance {
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+.card-property-label:not(:first-child) {
+  margin-top: 12px;
+}
+.card-folder {
+  color: var(--foreground);
+  font-size: 14px;
+  gap: 7px;
+  justify-self: start;
+  max-width: 100%;
+}
+.card-folder svg {
+  flex: none;
+  color: var(--muted-foreground);
+}
+.card-provenance {
+  gap: 4px;
+  margin-top: auto;
+  font-size: 12px;
+}
+.card-note-heading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: -8px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  font-weight: 520;
+}
+.card-note-heading .card-actions {
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+.card-note-heading .card-actions button {
+  max-width: 100%;
+  white-space: normal;
+  height: auto;
+  min-height: 32px;
+  font-size: 13px;
+}
+.card-pencil {
+  order: -1;
+  width: 32px;
+  padding: 0;
+  margin-right: auto;
+}
+.card-dialog.without-info .detail-columns {
+  grid-template-columns: minmax(0, 1fr);
+}
+.card-dialog .detail-main:not(:has(.card-cover)) {
+  max-width: 820px;
+  margin-inline: auto;
+  padding-block: clamp(24px, 5vh, 60px);
+}
+.card-dialog .detail-main:has(.card-cover) > :is(.detail-text, .card-summary) {
+  max-width: 82ch;
+}
+.detail-foot.with-strip {
+  padding: 0;
+}
+.detail-foot.with-strip > :not(.card-tail) {
+  margin: 8px var(--pad);
+}
+.detail-foot .card-tail {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  padding-right: 10px;
+}
+.card-tail .card-strip {
+  flex: 1;
+  border: 0;
+}
+.card-tail .card-strip-pick {
+  margin-right: 4px;
+}
+@media (max-width: 540px) {
+  .detail-foot .card-tail {
+    padding-right: 4px;
+  }
+  .card-tail .ml-auto {
+    margin-left: 0;
+  }
+}
 .detail-foot {
   padding: 14px var(--pad);
   border-top: 1px solid var(--border);
   flex: none;
   min-width: 0;
 }
-.detail-foot button {
+.detail-foot:not(.with-strip) button {
   max-width: 100%;
   white-space: normal;
   height: auto;
@@ -604,33 +742,6 @@
   right: 11px;
   background: var(--background);
 }
-.card-simple .detail-columns {
-  display: block;
-}
-.card-simple .note-extras {
-  display: flex;
-  gap: 15px 25px;
-  align-items: center;
-  flex-wrap: wrap;
-  background: none;
-  border: 0;
-  padding: 0 var(--pad) 14px;
-}
-.card-simple .note-extras section {
-  border: 0;
-  margin: 0;
-  padding: 0;
-}
-.card-simple .note-extras section .extra-header {
-  margin: 0;
-  padding: 0;
-  gap: 3px;
-}
-.card-simple .note-extras h3 {
-  font-weight: 540;
-  font-size: 13px;
-  color: var(--muted-foreground);
-}
 @media (hover: none), (pointer: coarse) {
   .note-extras .row-action {
     opacity: 1;
@@ -639,8 +750,13 @@
 @media (max-width: 755px) {
   .card-dialog[data-slot='dialog-content'] {
     --pad: 18px;
-    max-width: min(650px, calc(100vw - 18px));
-    max-height: 94dvh;
+    width: 100vw;
+    height: 100dvh;
+    border: 0;
+    border-radius: 0;
+  }
+  .detail-combined {
+    flex: 1;
   }
   .detail-columns {
     display: block;
@@ -662,11 +778,12 @@
     gap: 8px;
     padding-right: 7px;
   }
-  .detail-meta:has(.detail-back) [data-slot='dialog-close'] {
-    margin-left: auto;
+  .card-properties {
+    border-top: 1px solid var(--border);
+    padding: 16px var(--pad);
   }
-  .detail-meta:has(.detail-back) time {
-    display: none;
+  .card-provenance {
+    padding: 14px var(--pad);
   }
   .detail-main {
     gap: 14px;
@@ -676,19 +793,17 @@
     max-height: 32dvh;
     overflow: auto;
   }
-  .detail-foot button {
+  .detail-foot:not(.with-strip) button {
     font-size: 12px;
     padding: 6px 9px;
   }
   .detail-foot .ml-auto button {
     width: 32px;
   }
-  .detail-foot > div {
+  .detail-foot:not(.with-strip) > div {
     gap: 5px;
   }
-  .card-simple .note-extras {
-    gap: 6px 14px;
-  }
+
   .note-tools {
     padding: 4px;
   }
@@ -699,7 +814,7 @@
 }
 @media (max-height: 500px) {
   .card-dialog[data-slot='dialog-content'] {
-    max-height: 96dvh;
+    height: 100dvh;
   }
   .detail-foot {
     max-height: 30dvh;

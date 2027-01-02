@@ -16,7 +16,6 @@ const additions = {
   previousItem: 'KeyK',
   openItem: 'KeyI',
   shelfSelect: 'KeyX',
-  quickPreview: 'KeyQ',
   shelfMove: 'KeyM',
   shelfToday: 'Shift+KeyT',
   editCard: 'Shift+KeyE',
@@ -59,13 +58,19 @@ test('Explicit shortcuts take precedence over implicit desktop and web defaults'
     const swapped = { nextItem: 'KeyK', previousItem: 'KeyJ', editCard: '', boardFocus: 'KeyU' }
     assert.deepEqual(read(swapped), { ...keys, ...swapped })
     assert.deepEqual(read({ unknown: 'KeyJ' }), keys)
+    // An obsolete preview binding cannot claim Q or discard unrelated preferences.
+    assert.deepEqual(read({ quickPreview: 'KeyQ', note: 'KeyQ', shelfSelect: 'KeyL' }), {
+      ...keys,
+      note: 'KeyQ',
+      shelfSelect: 'KeyL',
+    })
   }
 })
 
 test('Space remains reserved for selection and board panning across shortcut profiles', () => {
   for (const native of [true, false]) {
     const keys = defaults(native)
-    for (const id of ['nextItem', 'previousItem', 'quickPreview']) {
+    for (const id of ['nextItem', 'previousItem', 'openItem']) {
       assert.deepEqual(bindingIssue(id, 'Space', keys, '', native), { issue: 'reserved' })
       assert.deepEqual(decodeBindings(JSON.stringify({ [id]: 'Space' }), native), keys)
     }

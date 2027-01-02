@@ -48,7 +48,7 @@ import { MenuItems, keepActiveFocus } from './MenuItems'
 import type { Store } from './useLibrary'
 import type { TrashBoardTarget } from './TrashBoard'
 import type { BoardTarget } from './TreeMove'
-import type { BoardPreviewSource } from './board/preview'
+import type { BoardCardSequence } from './board/cardSequence'
 import type { CardAnchor } from './markdown'
 type Node = React.ReactNode
 export type Action = {
@@ -62,7 +62,14 @@ export type Action = {
   disabled?: boolean
 }
 export type Actions = (Action | false | null | 'line')[]
-export type CardTarget = { type: 'detail'; id: number; anchor?: CardAnchor; focusOrigin?: Element | null }
+export type CardTarget = {
+  type: 'detail'
+  id: number
+  anchor?: CardAnchor
+  board?: BoardCardSequence
+  browsed?: boolean
+  focusOrigin?: Element | null
+}
 export type Panel =
   | { type: 'add' | 'settings' | 'pickItems' }
   | { type: 'collect'; tags?: import('./model').TagAssignment }
@@ -74,14 +81,6 @@ export type Panel =
   | TrashBoardTarget
   | ({ type: 'moveBoard' } & BoardTarget)
   | CardTarget
-  | {
-      type: 'quickPreview'
-      id: number
-      api: Api
-      place: Place
-      origin: Element | null
-      board?: BoardPreviewSource
-    }
   | { type: 'uses'; id: number; back?: CardTarget }
   | null
 export type Show = (p: Panel) => void
@@ -198,6 +197,7 @@ export function Modal({
   showCloseButton = true,
   onOpenAutoFocus,
   onCloseAutoFocus,
+  onEscapeKeyDown,
   onKeyDownCapture,
   focusOrigin,
 }: {
@@ -210,6 +210,7 @@ export function Modal({
   showCloseButton?: boolean
   onOpenAutoFocus?: (event: Event) => void
   onCloseAutoFocus?: (event: Event) => void
+  onEscapeKeyDown?: (event: KeyboardEvent) => void
   onKeyDownCapture?: React.KeyboardEventHandler<HTMLDivElement>
   focusOrigin?: Element | null
 }) {
@@ -225,6 +226,7 @@ export function Modal({
         showCloseButton={showCloseButton}
         onOpenAutoFocus={onOpenAutoFocus}
         onCloseAutoFocus={onCloseAutoFocus}
+        onEscapeKeyDown={onEscapeKeyDown}
         onKeyDownCapture={onKeyDownCapture}
         className={cn('rounded-2xl p-5 sm:p-6 max-h-[92dvh] overflow-y-auto gap-4', width)}
       >
