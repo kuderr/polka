@@ -69,22 +69,17 @@ try {
       const img = document.querySelector(selector)
       return img?.complete && img.naturalWidth > 0
     }, selector)
-  const shelf = async () => {
-    await ready('.material img[data-poster=pdf]')
-    await ready('.material img[data-poster=video]')
-  }
   await page.goto(db.url)
   await page.locator('.drawer').getByRole('button', { name: 'Тетрадь и видео', exact: true }).click()
-  await ready('.material img[data-poster=pdf]')
-  const color = await card(pdf)
-    .locator('img[data-poster]')
-    .evaluate((img) => {
-      const ctx = document.createElement('canvas').getContext('2d')
-      ctx.drawImage(img, 0, 0, 20, 20)
-      return Array.from(ctx.getImageData(10, 10, 1, 1).data)
-    })
+  const pdfImage = card(pdf).locator('img[data-poster=pdf]')
+  const color = await pdfImage.evaluate(async (img) => {
+    await img.decode()
+    const ctx = document.createElement('canvas').getContext('2d')
+    ctx.drawImage(img, 0, 0, 20, 20)
+    return Array.from(ctx.getImageData(10, 10, 1, 1).data)
+  })
   // Page 1 is green and page 2 is orange.
-  assert.ok(color[1] > 125 && color[0] < 60 && color[2] > 75)
+  assert.ok(color[1] > 125 && color[0] < 60 && color[2] > 75, 'First PDF page RGBA ' + color.join(', '))
 
   // A new upload should appear without a reload. Use the same real local
   // clip in WebM on platforms where H.264 playback isn't available.
@@ -97,16 +92,20 @@ try {
     await readFile(path.join(dir, 'site/tours/board-ru.' + ext)),
     folder
   )
+  const frame = card(film).locator('img[data-poster=video]')
+  const shelf = async () => {
+    await pdfImage.evaluate((img) => img.decode())
+    await frame.evaluate((img) => img.decode())
+  }
   await shelf()
-  const sample = await card(film)
-    .locator('img[data-poster]')
-    .evaluate((img) => {
-      const ctx = document.createElement('canvas').getContext('2d')
-      ctx.drawImage(img, 0, 0, 100, 50)
-      const red = ctx.getImageData(0, 0, 100, 50).data.filter((_, i) => i % 4 === 0)
-      return Math.max(...red) - Math.min(...red)
-    })
-  assert.ok(sample > 60)
+  const sample = await frame.evaluate(async (img) => {
+    await img.decode()
+    const ctx = document.createElement('canvas').getContext('2d')
+    ctx.drawImage(img, 0, 0, 100, 50)
+    const red = ctx.getImageData(0, 0, 100, 50).data.filter((_, i) => i % 4 === 0)
+    return Math.max(...red) - Math.min(...red)
+  })
+  assert.ok(sample > 60, 'Video frame red channel range ' + sample)
   const state = await db.rpc('state')
   const generation = state.generation ?? state.identity
   const hash = (id) => state.items.find((i) => i.id === id).attachment
@@ -167,6 +166,28 @@ try {
   await button('Воспроизвести').click()
   await page.waitForFunction(() => document.querySelector('video')?.duration > 0)
   assert.ok(await page.locator('video').evaluate((video) => video.paused && video.currentTime === 0))
+  await press('Escape')
+  await press('Escape')
+
+  // Hold the reader button while the first page finishes rendering as a
+  // poster. Moving the button between pointerdown and pointerup loses the click.
+  const poster = Promise.withResolvers()
+  await page.route(
+    '**/api/media/' + hash(pdf),
+    async (route) => {
+      await poster.promise
+      await route.continue()
+    },
+    { times: 1 }
+  )
+  await page.reload()
+  await card(pdf).locator('.material-body').click()
+  await button('Открыть PDF').hover()
+  await page.mouse.down()
+  poster.resolve()
+  await ready('.detail-main img[data-poster=pdf]')
+  await page.mouse.up()
+  await page.locator('.pdf-page canvas[data-current][aria-busy=false]').first().waitFor()
   await press('Escape')
   await press('Escape')
 
