@@ -48,6 +48,10 @@ async function checkLayout(page, width) {
   assert.equal(await dialog.locator('.detail-meta').count(), 1, 'Expected one fixed metadata row')
   assert.equal(await close.count(), 1)
   const initial = await frame(dialog, 4)
+  if (width <= 755) {
+    const bounds = await dialog.boundingBox()
+    assert.ok(bounds && Math.abs(bounds.x) < 1 && Math.abs(bounds.width - width) < 1, JSON.stringify(bounds))
+  }
   const plus = await dialog.locator('.extra-header .lucide-plus').evaluateAll((icons) =>
     icons.map((icon) => {
       const { x, width } = icon.getBoundingClientRect()
@@ -137,7 +141,7 @@ try {
   await db.rpc('add', {
     items: [{ title: 'Длинное название '.repeat(10), url: 'https://example.org/', body }],
   })
-  browser = await launchBrowser()
+  browser = await launchBrowser({ classicScrollbars: true })
   const page = await browser.newPage({ locale: 'ru-RU', reducedMotion: 'reduce' })
   page.setDefaultTimeout(6500)
   const errors = []
