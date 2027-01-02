@@ -21,7 +21,7 @@ import { tr } from './i18n'
 import type { Actions } from './ui'
 
 type Pointer = ReactMouseEvent<HTMLElement>
-type Offer = { items: Actions; owner: Element }
+type Offer = { items: Actions; owner: Element; onCloseAutoFocus?: (event: Event) => void }
 const offers = new WeakMap<Event, Offer>()
 
 function preserve(target: EventTarget | null) {
@@ -33,7 +33,11 @@ function preserve(target: EventTarget | null) {
 
 // Children get first refusal, including SVG elements on the board. No menu,
 // document listener or hidden button is mounted per card or tree row.
-export function offerContext(e: Pointer | MouseEvent, items: Actions) {
+export function offerContext(
+  e: Pointer | MouseEvent,
+  items: Actions,
+  onCloseAutoFocus?: Offer['onCloseAutoFocus']
+) {
   const event = 'nativeEvent' in e ? e.nativeEvent : e
   if (
     offers.has(event) ||
@@ -43,7 +47,7 @@ export function offerContext(e: Pointer | MouseEvent, items: Actions) {
   )
     return
   const owner = 'nativeEvent' in e && e.currentTarget instanceof Element ? e.currentTarget : event.target
-  if (items.some((it) => it && it !== 'line')) offers.set(event, { items, owner })
+  if (items.some((it) => it && it !== 'line')) offers.set(event, { items, owner, onCloseAutoFocus })
 }
 
 export function ContextActions({
@@ -236,7 +240,7 @@ export function ContextHost({ children }: { children: ReactNode }) {
         aria-label={tr('Другие действия')}
         onContextMenu={(e) => e.preventDefault()}
         onEscapeKeyDown={leaveMenuGroup}
-        onCloseAutoFocus={keepActiveFocus}
+        onCloseAutoFocus={offer?.onCloseAutoFocus ?? keepActiveFocus}
       >
         {offer && <MenuItems context items={offer.items} />}
       </ContextMenuContent>

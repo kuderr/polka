@@ -120,6 +120,7 @@ export function Menu({
   className,
   open,
   onOpenChange,
+  onCloseAutoFocus = keepActiveFocus,
 }: {
   children?: Node
   items: Actions
@@ -127,6 +128,7 @@ export function Menu({
   className?: string
   open?: boolean
   onOpenChange?: (o: boolean) => void
+  onCloseAutoFocus?: (event: Event) => void
 }) {
   return (
     <DropdownMenu open={open} onOpenChange={onOpenChange}>
@@ -148,7 +150,7 @@ export function Menu({
         sideOffset={5}
         collisionPadding={items.some((it) => it && it !== 'line' && 'items' in it) ? 8 : 0}
         onEscapeKeyDown={leaveMenuGroup}
-        onCloseAutoFocus={keepActiveFocus}
+        onCloseAutoFocus={onCloseAutoFocus}
         onClick={(e) => e.stopPropagation()}
       >
         <MenuItems items={items} />

@@ -305,13 +305,36 @@ try {
   }
   for (const entry of ['context', 'button']) {
     const open = () => (entry === 'context' ? card(link).press('Shift+F10') : trigger(link).press('Enter'))
-    await open()
-    await item(copies).press('ArrowRight')
-    await item(full).waitFor()
-    await remove(link, true)
-    await menu.waitFor(hidden)
-    await focused(card(note))
-    await remove(link, false)
+    const popup = page.locator(`[data-slot="${entry === 'context' ? 'context' : 'dropdown'}-menu-content"]`)
+    for (const redirect of [null, second]) {
+      await open()
+      await item(copies).press('ArrowRight')
+      await item(full).waitFor()
+      await focused(item(source))
+      // Check the actual focus handoff at unmount, before a later frame can
+      // mask a loss. A newer focus target must also survive that handoff.
+      await popup.evaluate((el, redirect) => {
+        window.cardAtClose = null
+        el.addEventListener(
+          'focusScope.autoFocusOnUnmount',
+          () => {
+            if (redirect) document.querySelector(`[data-itemid="${redirect}"] .material-body`).focus()
+            queueMicrotask(() => {
+              window.cardAtClose = Number(
+                document.activeElement?.closest('[data-itemid]')?.dataset.itemid || 0
+              )
+            })
+          },
+          { once: true }
+        )
+      }, redirect)
+      await remove(link, true)
+      await menu.waitFor(hidden)
+      await page.waitForFunction(() => window.cardAtClose !== null)
+      assert.equal(await page.evaluate(() => window.cardAtClose), redirect ?? note, entry)
+      await focused(card(redirect ?? note))
+      await remove(link, false)
+    }
     await select(link)
     await select(note)
     await open()

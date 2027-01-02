@@ -44,6 +44,7 @@ import { IconButton, Menu, Preview, SourceButton, type Show, type Actions } from
 import { LinkedText } from './Panels'
 import { openLink } from './api'
 import { offerContext, useDismissContextMenu } from './ContextActions'
+import { keepActiveFocus } from './MenuItems'
 import { copyPlace } from './copyPlace'
 import { shortcutLabel } from './shortcuts'
 import { copyMarkdown } from './share'
@@ -328,25 +329,29 @@ function Card({
     ids = selected && s.selected.size > 1 ? controls.group : [id]
   const [menu, setMenu] = useState(false)
   const owner = useRef<HTMLElement>(null)
+  const closeTargets = useRef<(HTMLElement | null)[]>([])
+  function restoreMenuFocus(event: Event) {
+    keepActiveFocus(event)
+    const target = closeTargets.current.find((node) => node?.isConnected)
+    closeTargets.current = []
+    if (!target || event.defaultPrevented) return
+    event.preventDefault()
+    target.focus({ preventScroll: true })
+  }
   useLayoutEffect(() => {
     const card = owner.current
     return () => {
       // If another client removes a target, never switch an open group menu
       // to the commands for the surviving card under the pointer.
       if (!card?.matches('.options-open,[data-context-open]')) return
-      const trigger =
-        card.classList.contains('options-open') &&
-        card.querySelector<HTMLElement>('.item-actions [aria-haspopup=menu]')
+      // Capture neighbors before the row leaves the DOM. The menu portal can
+      // still own focus on the next frame, so wait for its close autofocus.
+      closeTargets.current = [card, card.nextElementSibling, card.previousElementSibling].map(
+        (node) => node?.querySelector<HTMLElement>('.material-body') ?? null
+      )
+      if (card.classList.contains('options-open'))
+        closeTargets.current.unshift(card.querySelector<HTMLElement>('.item-actions [aria-haspopup=menu]'))
       setMenu(false)
-      const candidates = [card, card.nextElementSibling, card.previousElementSibling]
-      requestAnimationFrame(() => {
-        if (document.activeElement !== document.body) return
-        if (trigger && trigger.isConnected) return trigger.focus({ preventScroll: true })
-        candidates
-          .find((node) => node?.isConnected)
-          ?.querySelector<HTMLElement>('.material-body')
-          ?.focus({ preventScroll: true })
-      })
     }
   }, [ids.length])
   const dragNote = useRef<{ source: typeof i; body?: string }>(undefined)
@@ -446,7 +451,7 @@ function Card({
         s.selected.size > 0 && 'choosing',
         menu && 'options-open'
       )}
-      onContextMenu={(e) => offerContext(e, items)}
+      onContextMenu={(e) => offerContext(e, items, restoreMenuFocus)}
       data-itemid={id}
       style={box}
       onDragOver={(e) => over(e, id)}
@@ -557,6 +562,7 @@ function Card({
           items={items}
           open={menu}
           onOpenChange={setMenu}
+          onCloseAutoFocus={restoreMenuFocus}
           className="size-8"
         />
       </div>
