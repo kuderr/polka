@@ -127,7 +127,9 @@ Browsers usually reserve `Ctrl+N` and `Ctrl+number`. The following defaults work
 
 **Using the shelf.** When a card has focus, `Enter` opens it and `Space` toggles its selection. The extra letter keys (`I` and `X` by default) can be changed or switched off independently. Moving a card to a folder and changing its order on the shelf are separate actions.
 
-**Restore a shortcut.** Click the circular arrow next to a changed action. For **Quick capture**, choose **Default** or **Off**. To restore every default, choose **Reset all → Reset**. Change [extension shortcuts](#chrome-and-edge-extension) in your browser.
+**Clear a desktop shortcut.** Click × next to the assigned keys, or click the shortcut and press `Backspace`. An unassigned action stays available from its menu. The shortcut stays off after restarting Polka.
+
+**Restore a shortcut.** Click the circular arrow next to a changed action. To restore every default, choose **Reset all → Reset**. Change [extension shortcuts](#chrome-and-edge-extension) in your browser.
 
 **Quick capture on macOS.** After a successful save, the small window closes and focus returns to the app you were using. If you have already switched windows, Polka leaves focus there. A failed save keeps the unsaved input available for retry.
 

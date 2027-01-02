@@ -401,9 +401,9 @@ try {
     }
     await bind('quick', 'Control+Shift+F8')
     await main.waitForFunction(() => localStorage.getItem('polka.shortcut') === 'CommandOrControl+Shift+F8')
-    await b('Выключен').click()
+    await main.locator('[data-shortcut="quick"] .shortcut-clear').click()
     await main.waitForFunction(() => localStorage.getItem('polka.shortcut') === '')
-    await main.locator('.key-presets button').first().click()
+    await main.locator('[data-shortcut="quick"] .shortcut-reset').click()
     await main.waitForFunction(
       () => localStorage.getItem('polka.shortcut') === 'CommandOrControl+Shift+Space'
     )
