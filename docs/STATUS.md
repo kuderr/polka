@@ -30,6 +30,8 @@ The [audio card scenario](../tests/audio-posters.mjs) passed on isolated librari
 
 The production frontend and standalone server built and 258 core checks passed. Chromium passed [playback history](../tests/resume-files.mjs), including pause, restart and restoring the saved position. The document, PDF, video and large attachment scenarios also passed in Chromium.
 
+In a separate WebKit run on Ubuntu 24.04 arm64, automatic buffering sometimes caused the player to reject a local WAV file. With metadata preloading, a 91-second clip and a 4.4 MiB clip opened paused and sought to five different positions. Both passed 16 consecutive attempts against the test server on macOS.
+
 ### Board selection and panning
 
 The [input](../tests/board-input.mjs), [Focus](../tests/board-focus.mjs), [menu](../tests/board-context.mjs) and [camera](../tests/board-motion.mjs) checks ran on isolated data in Chromium, WebKit and Firefox with the production web build and Rust server. Dragging from empty space selected two blocks with a stationary camera. Space-drag and middle-button drag moved the camera even over a block. Escape and window blur cancelled a selection box. The checks also covered the Hand command, touch taps and the saved board version. A separate Chromium touch simulation confirmed one-finger panning. These checks cover browser input, not a physical touchscreen.

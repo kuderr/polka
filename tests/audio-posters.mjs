@@ -141,6 +141,13 @@ try {
     if (id === large) assert.ok(!requests.includes(hash(id)))
     await poster.press('Enter')
     await paused(seconds)
+    const player = page.locator('.card-media audio')
+    assert.equal(await player.getAttribute('preload'), 'metadata')
+    await player.evaluate((v) => (v.currentTime = 4))
+    await page.waitForFunction(() => {
+      const v = document.querySelector('.card-media audio')
+      return v && !v.seeking && v.currentTime >= 3.9 && v.paused
+    })
     await close()
   }
   assert.equal(await page.evaluate(() => window.played), 0)

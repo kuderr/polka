@@ -160,6 +160,8 @@ export function Reader({
       <LoaderCircle aria-label={tr('Открываю файл')} className="animate-spin text-muted-foreground" />
     </div>
   )
+  // Ask for metadata first on both players. WebKitGTK can reject a valid
+  // MP4 or WAV during automatic buffering, even after decoding a poster.
   const failed = () =>
     error(tr('Формат не воспроизводится в этом окне. Можно сохранить файл и открыть в плеере.'))
   return (
@@ -230,8 +232,6 @@ export function Reader({
             ref={playback}
             aria-label={item.title}
             className="max-h-[62dvh] w-full rounded-lg bg-black"
-            // WebKitGTK can reject an MP4 during automatic buffering, even
-            // when the same file has already decoded as a poster.
             preload="metadata"
             src={state.url}
             controls
@@ -243,6 +243,7 @@ export function Reader({
             ref={playback}
             aria-label={item.title}
             className="w-full"
+            preload="metadata"
             src={state.url}
             controls
             onError={failed}
