@@ -2,6 +2,7 @@
 #[cfg(target_os = "macos")]
 mod capture_focus;
 mod folder_commands;
+mod reference;
 mod share_commands;
 mod snapshot_commands;
 mod updates;
@@ -21,12 +22,14 @@ use tauri_plugin_dialog::DialogExt;
 
 // Filesystem pickers belong to the bundled main window only.
 fn main_origin(label: &str, url: &url::Url) -> bool {
-    label == "main"
-        && (matches!(
-            (url.scheme(), url.host_str(), url.port()),
-            ("tauri", Some("localhost"), None) | ("http" | "https", Some("tauri.localhost"), None)
-        ) || (cfg!(debug_assertions)
-            && url.origin().ascii_serialization() == "http://localhost:5173"))
+    label == "main" && bundled_origin(url)
+}
+
+fn bundled_origin(url: &url::Url) -> bool {
+    matches!(
+        (url.scheme(), url.host_str(), url.port()),
+        ("tauri", Some("localhost"), None) | ("http" | "https", Some("tauri.localhost"), None)
+    ) || (cfg!(debug_assertions) && url.origin().ascii_serialization() == "http://localhost:5173")
 }
 
 #[derive(Clone, Serialize)]
@@ -42,7 +45,7 @@ struct Local {
 }
 
 struct TrayLabels {
-    actions: [MenuItem<tauri::Wry>; 3],
+    actions: [MenuItem<tauri::Wry>; 4],
     capture: std::sync::Mutex<&'static str>,
     locale: std::sync::Mutex<String>,
 }
@@ -73,20 +76,31 @@ fn set_language(
         "zh-CN" => ["打开 Polka", "快速添加", "退出", "添加到 Polka"],
         _ => ["Open Polka", "Quick capture", "Quit", "Add to Polka"],
     };
+    let reference = reference::title(&locale);
+    if let Some(window) = app.get_webview_window("reference") {
+        window.set_title(reference).map_err(|e| e.to_string())?;
+    }
     *labels.locale.lock().unwrap_or_else(|e| e.into_inner()) = locale;
     *labels.capture.lock().unwrap_or_else(|e| e.into_inner()) = capture;
     if let Some(window) = app.get_webview_window("capture") {
         window.set_title(capture).map_err(|e| e.to_string())?;
     }
-    for (item, text) in labels.actions.iter().zip([open, add, quit]) {
+    for (item, text) in labels.actions.iter().zip([open, add, reference, quit]) {
         item.set_text(text).map_err(|e| e.to_string())?;
     }
     Ok(())
 }
 
 #[tauri::command]
-fn bootstrap(state: tauri::State<'_, Local>) -> Local {
-    state.inner().clone()
+fn bootstrap(window: tauri::WebviewWindow, state: tauri::State<'_, Local>) -> Local {
+    let mut local = state.inner().clone();
+    if window.label() == "reference" {
+        local.root.clear();
+        local.files.clear();
+        local.launcher.clear();
+        local.profile = None;
+    }
+    local
 }
 
 fn approve_extension(app: &tauri::AppHandle, code: &str) -> bool {
@@ -195,8 +209,14 @@ fn extension_folder(
     Ok(path)
 }
 #[tauri::command]
-fn can_switch(app: tauri::AppHandle) -> bool {
-    app.get_webview_window("capture").is_none()
+async fn can_switch(app: tauri::AppHandle, reset_reference: Option<bool>) -> Result<bool, String> {
+    if app.get_webview_window("capture").is_some() {
+        return Ok(false);
+    }
+    if reset_reference.unwrap_or(false) {
+        reference::reset(&app).await?;
+    }
+    Ok(true)
 }
 #[tauri::command]
 fn quit(app: tauri::AppHandle) {
@@ -326,7 +346,7 @@ fn main() {
                         | tauri_plugin_window_state::StateFlags::POSITION
                         | tauri_plugin_window_state::StateFlags::MAXIMIZED,
                 )
-                .with_denylist(&["capture"])
+                .with_denylist(&["capture", "reference"])
                 .build(),
         )
         .invoke_handler(tauri::generate_handler![
@@ -337,6 +357,12 @@ fn main() {
             #[cfg(windows)]
             updates::windows::install_update,
             quick,
+            reference::reference,
+            reference::reference_state,
+            reference::reference_select,
+            reference::reference_present,
+            reference::reference_opacity,
+            reference::reference_hide,
             show_library,
             can_switch,
             folder_commands::sync_folder,
@@ -357,6 +383,7 @@ fn main() {
             app.manage(updates::windows::Session::default());
             let lib = Library::open(default_dir())?;
             app.manage(lib.clone());
+            app.manage(reference::Panel::default());
             let backups = polka_core::snapshots::Manager::desktop(lib.clone());
             app.manage(backups.clone());
             tauri::async_runtime::spawn(backups.watch());
@@ -376,10 +403,12 @@ fn main() {
                 };
             let show = MenuItem::with_id(app, "show", "Открыть Polka", true, None::<&str>)?;
             let insert = MenuItem::with_id(app, "quick", "Быстро добавить", true, None::<&str>)?;
+            let reference =
+                MenuItem::with_id(app, "reference", reference::title("ru"), true, None::<&str>)?;
             let exit = MenuItem::with_id(app, "exit", "Выйти", true, None::<&str>)?;
-            let menu = Menu::with_items(app, &[&show, &insert, &exit])?;
+            let menu = Menu::with_items(app, &[&show, &insert, &reference, &exit])?;
             app.manage(TrayLabels {
-                actions: [show, insert, exit],
+                actions: [show, insert, reference, exit],
                 capture: std::sync::Mutex::new("Добавить в Polka"),
                 locale: std::sync::Mutex::new(String::new()),
             });
@@ -394,6 +423,12 @@ fn main() {
                         let a = app.clone();
                         tauri::async_runtime::spawn(async move {
                             let _ = quick(a).await;
+                        });
+                    }
+                    "reference" => {
+                        let app = app.clone();
+                        tauri::async_runtime::spawn(async move {
+                            let _ = reference::toggle(&app, None).await;
                         });
                     }
                     "exit" => app.exit(0),
@@ -438,6 +473,17 @@ fn main() {
                             api.prevent_close();
                             let _ = win.emit("polka-pause", ());
                             let _ = win.hide();
+                        }
+                    });
+                } else {
+                    // A hidden auxiliary window must not keep a tray-less process alive.
+                    let handle = app.handle().clone();
+                    w.on_window_event(move |event| {
+                        if matches!(event, tauri::WindowEvent::Destroyed) {
+                            let app = handle.clone();
+                            tauri::async_runtime::spawn(async move {
+                                reference::shutdown(&app).await;
+                            });
                         }
                     });
                 }

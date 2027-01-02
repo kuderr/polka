@@ -1,0 +1,292 @@
+.reference-window,
+.reference-picker {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  font-size: 13px;
+}
+.reference-header,
+.reference-title,
+.reference-footer,
+.reference-pager,
+.reference-footer label,
+.reference-filters,
+.reference-search,
+.reference-option {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.reference-header,
+.reference-footer,
+.reference-search {
+  flex: none;
+  padding: 6px 9px;
+  gap: 2px;
+}
+.reference-header {
+  border-bottom: 1px solid var(--border);
+}
+.reference-title {
+  max-width: 100%;
+  gap: 9px;
+  padding: 4px 8px;
+  margin-right: auto;
+  border-radius: 8px;
+}
+.reference-caption {
+  display: grid;
+  gap: 1px;
+  text-align: left;
+  min-width: 0;
+}
+.reference-caption strong,
+.reference-caption small {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.reference-caption strong {
+  font-weight: 570;
+}
+.reference-caption small,
+.reference-filters small,
+.reference-text small {
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.reference-title svg,
+.reference-option > svg,
+.reference-search > svg,
+.reference-footer label svg {
+  color: var(--muted-foreground);
+  width: 16px;
+  height: 16px;
+}
+.reference-title > svg:last-child {
+  width: 14px;
+}
+.reference-scene,
+.reference-photo,
+.reference-text,
+.reference-results {
+  flex: 1;
+  min-height: 0;
+  overscroll-behavior: contain;
+  overflow: auto;
+}
+.reference-scene {
+  position: relative;
+  overflow: hidden;
+  background: var(--canvas);
+}
+.reference-scene canvas,
+.reference-scene svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.reference-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  color: var(--muted-foreground);
+  margin: auto;
+  padding: 20px;
+  text-align: center;
+}
+.reference-scene .reference-empty {
+  position: absolute;
+  inset: 0;
+  justify-content: center;
+}
+.reference-photo {
+  display: flex;
+  background: var(--muted);
+}
+.reference-photo > button {
+  margin: auto;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  cursor: zoom-in;
+  outline-offset: -3px;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
+.reference-photo img {
+  max-height: 100%;
+  object-fit: contain;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.reference-photo .actual {
+  width: max-content;
+  height: max-content;
+  min-width: 100%;
+  min-height: 100%;
+  cursor: zoom-out;
+}
+.reference-photo .actual img {
+  max-width: none;
+  max-height: none;
+}
+.reference-text {
+  padding: clamp(16px, 5vw, 36px);
+  font-size: 15px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+  outline-offset: -3px;
+}
+.reference-text h1 {
+  font-size: 1.3em;
+  font-weight: 620;
+  margin-top: 6px;
+}
+.reference-text p {
+  margin-top: 1em;
+  white-space: pre-wrap;
+}
+.reference-url {
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+.reference-footer {
+  justify-content: space-between;
+  padding: 4px 10px 4px 16px;
+  border-top: 1px solid var(--border);
+  font-variant-numeric: tabular-nums;
+  min-height: 44px;
+  gap: 8px;
+}
+.reference-footer label {
+  gap: 9px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.reference-footer input {
+  width: clamp(70px, 23vw, 128px);
+  min-width: 42px;
+  height: 28px;
+  cursor: pointer;
+  accent-color: var(--bright);
+}
+.reference-footer output {
+  min-width: 35px;
+}
+.reference-pager {
+  flex: none;
+  gap: 4px;
+}
+.reference-search {
+  gap: 9px;
+  padding: 10px 10px 8px 18px;
+}
+.reference-search input {
+  height: 35px;
+  border: none;
+  font-size: 14px;
+  box-shadow: none;
+  background: transparent;
+  padding-inline: 1px;
+}
+.reference-search:focus-within > svg {
+  color: var(--bright);
+}
+.reference-filters {
+  padding: 0 16px 10px;
+  border-bottom: 1px solid var(--border);
+  flex: none;
+  gap: 4px;
+}
+.reference-filters small {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.reference-filters button {
+  padding: 5px 10px;
+  border-radius: 7px;
+  color: var(--muted-foreground);
+  font-weight: 520;
+}
+.reference-filters button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--foreground);
+}
+.reference-results {
+  padding: 6px 8px;
+  overflow-anchor: none;
+}
+.reference-option {
+  width: 100%;
+  height: 56px;
+  padding: 7px 10px;
+  gap: 12px;
+  border-radius: 8px;
+}
+.reference-option[aria-selected='true'] {
+  background: color-mix(in srgb, var(--bright) 9%, transparent);
+}
+.reference-option > svg {
+  margin-left: auto;
+  color: var(--bright);
+}
+.reference-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 36px;
+  background: var(--muted);
+  border-radius: 6px;
+  overflow: hidden;
+  color: var(--muted-foreground);
+}
+.reference-icon.board {
+  color: var(--bright);
+  background: color-mix(in srgb, var(--bright) 9%, var(--background));
+}
+.reference-icon img {
+  width: 100%;
+  height: 36px;
+  object-fit: cover;
+}
+.reference-icon svg {
+  width: 18px;
+  height: 18px;
+}
+.reference-picker {
+  position: relative;
+}
+.reference-picker .reference-empty {
+  position: absolute;
+  inset: 95px 0 0;
+  justify-content: center;
+}
+@media (hover: hover) {
+  .reference-title:hover,
+  .reference-option:hover,
+  .reference-filters button:hover {
+    background: var(--muted);
+    color: var(--foreground);
+  }
+}
+@media (max-width: 390px) {
+  .reference-filters {
+    padding-inline: 8px;
+  }
+  .reference-filters button {
+    padding-inline: 7px;
+  }
+  .reference-footer label svg {
+    display: none;
+  }
+  .reference-footer {
+    padding-inline: 10px 6px;
+  }
+}

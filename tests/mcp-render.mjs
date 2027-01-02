@@ -188,6 +188,19 @@ async function directions(db, client, generation) {
     scene,
   })
   const board = { id, version, generation }
+  const revision = (await db.rpc('state')).rev
+  const saved = await client.call('read_board', { id, generation, full: true })
+  assert.deepEqual(
+    saved.scene.nodes.map((n) => [n.item, n.x, n.y]),
+    cards.map((n) => [n.item, n.x, n.y])
+  )
+  const item = await client.call('read_material', {
+    id: ids[1],
+    library_id: generation,
+    board_id: id,
+    node_id: 'c1',
+  })
+  assert.equal(item.title, 'Туман')
   const { metadata } = await png(client.send, board, { tag_id: light })
   assert.equal(metadata.tag_id, light)
   assert.equal(metadata.node_count, 2)
@@ -199,6 +212,9 @@ async function directions(db, client, generation) {
   await client.call('render_board', { id, tag_id: light, node_ids: ['c2'] }, true)
   const one = async (key) => (await png(client.send, board, { node_ids: [key], scale: 1 })).data
   const before = await one('c1')
+  assert.ok(before.equals(await one('c1')))
+  assert.equal((await db.rpc('state')).rev, revision)
+  assert.equal((await client.call('read_board', { id })).version, version)
   await db.rpc('trash', { ids: [ids[1], ids[2]], trashed: true })
   const hidden = await one('c1')
   assert.ok(!before.equals(hidden))

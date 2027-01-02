@@ -4,9 +4,9 @@ import { RotateCcw, Check } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { native, registerKey } from './api'
+import { native, registerKeys } from './api'
 import { cmdKey, prettyKey } from './model'
-import { savedKey, type Store } from './useLibrary'
+import { savedKey, savedReferenceKey, type Store } from './useLibrary'
 import {
   actions,
   bindingIssue,
@@ -28,14 +28,17 @@ import './shortcuts.css'
 export function ShortcutSettings({ s }: { s: Store }) {
   const keys = useShortcuts()
   const [quick, setQuick] = useState(() => (native ? fromGlobal(savedKey()) : ''))
+  const [reference, setReference] = useState(() => (native ? fromGlobal(savedReferenceKey()) : ''))
   const [listening, record] = useState<BindingId>()
   const [message, report] = useState<{ id: BindingId; text: string }>()
   const [confirm, ask] = useState(false)
   const [busy, wait] = useState(false)
   const touching = useRef(false)
-  const changed = actions.some((id) => keys[id] !== standard[id]) || (native && quick !== standardQuick)
+  const changed =
+    actions.some((id) => keys[id] !== standard[id]) || (native && (quick !== standardQuick || !!reference))
   const names: Record<BindingId, string> = {
     quick: tr('Быстрый ввод'),
+    reference: tr('Окно референса'),
     add: tr('Добавить'),
     search: tr('Найти'),
     sidebar: tr('Панель проектов'),
@@ -105,7 +108,7 @@ export function ShortcutSettings({ s }: { s: Store }) {
   }
   async function bind(id: BindingId, key: string, reset = false) {
     if (busy) return
-    const problem = bindingIssue(id, key, reset ? standard : keys, quick)
+    const problem = bindingIssue(id, key, reset ? standard : keys, quick, native, reset ? '' : reference)
     if (problem) {
       const text = errors[problem.issue] + (problem.other ? ' · ' + names[problem.other] : '')
       report({ id, text })
@@ -113,21 +116,48 @@ export function ShortcutSettings({ s }: { s: Store }) {
     }
     stop()
     ask(false)
-    if (id === 'quick' && native) {
+    if ((id === 'quick' || id === 'reference') && native) {
       wait(true)
+      const next = reset ? { quick: toGlobal(standardQuick), reference: '' } : { [id]: toGlobal(key) }
+      let saving = false
       try {
-        await registerKey(toGlobal(key))
-        try {
-          localStorage.setItem('polka.shortcut', toGlobal(key))
-        } catch {
-          await registerKey(toGlobal(quick))
-          report({ id, text: tr('Не удалось сохранить сочетание') })
-          return
+        await registerKeys(next, () => {
+          saving = true
+          const entries: [string, string][] = []
+          if (next.quick !== undefined) entries.push(['polka.shortcut', next.quick])
+          if (next.reference !== undefined) entries.push(['polka.referenceKey', next.reference])
+          const previous = entries.map(([name]) => localStorage.getItem(name))
+          let written = 0
+          try {
+            for (const [name, value] of entries) {
+              localStorage.setItem(name, value)
+              ++written
+            }
+            if (reset) storeBindings(standard)
+          } catch (error) {
+            // A partial reset must not leave the two commands swapped.
+            while (written) {
+              const old = previous[--written]
+              const name = entries[written][0]
+              if (old === null) localStorage.removeItem(name)
+              else localStorage.setItem(name, old)
+            }
+            throw error
+          }
+        })
+        if (next.quick !== undefined) {
+          setQuick(fromGlobal(next.quick))
+          s.setHotkeyError('')
         }
-        setQuick(key)
-        s.setHotkeyError('')
+        if (next.reference !== undefined) {
+          setReference(fromGlobal(next.reference))
+          s.setReferenceError('')
+        }
       } catch {
-        report({ id, text: tr('Сочетание занято или недоступно') })
+        report({
+          id,
+          text: saving ? tr('Не удалось сохранить сочетание') : tr('Сочетание занято или недоступно'),
+        })
         return
       } finally {
         wait(false)
@@ -135,9 +165,9 @@ export function ShortcutSettings({ s }: { s: Store }) {
     }
     try {
       if (reset) {
-        storeBindings(standard)
+        if (!native) storeBindings(standard)
         toast.success(tr('Стандартные сочетания восстановлены'))
-      } else if (id !== 'quick') storeBindings({ ...keys, [id]: key })
+      } else if (id !== 'quick' && id !== 'reference') storeBindings({ ...keys, [id]: key })
     } catch {
       report({ id, text: tr('Не удалось сохранить сочетание') })
     }
@@ -172,7 +202,7 @@ export function ShortcutSettings({ s }: { s: Store }) {
     }
     function globalPress(e: Event) {
       e.preventDefault()
-      if (listening) void bind(listening, quick)
+      if (listening) void bind(listening, e.type === 'polka-quick-key' ? quick : reference)
     }
     function outside(e: Event) {
       if (!(e.target instanceof Element) || !e.target.closest('[data-listening],[data-touch-keys]')) stop()
@@ -181,17 +211,19 @@ export function ShortcutSettings({ s }: { s: Store }) {
     window.addEventListener('pointerdown', outside, true)
     window.addEventListener('blur', stop)
     window.addEventListener('polka-quick-key', globalPress)
+    window.addEventListener('polka-reference-key', globalPress)
     return () => {
       window.removeEventListener('keydown', capture, true)
       window.removeEventListener('pointerdown', outside, true)
       window.removeEventListener('blur', stop)
       window.removeEventListener('polka-quick-key', globalPress)
+      window.removeEventListener('polka-reference-key', globalPress)
     }
   })
 
   function row(id: BindingId) {
-    const current = id === 'quick' ? quick : keys[id]
-    const normal = id === 'quick' ? standardQuick : standard[id]
+    const current = id === 'quick' ? quick : id === 'reference' ? reference : keys[id]
+    const normal = id === 'quick' ? standardQuick : id === 'reference' ? '' : standard[id]
     const editing = listening === id
     return (
       <div key={id} className="shortcut-item" data-shortcut={id} data-listening={editing || undefined}>
@@ -284,6 +316,8 @@ export function ShortcutSettings({ s }: { s: Store }) {
             ))}
           </div>
           {s.hotkeyError && <p className="shortcut-error">{s.hotkeyError}</p>}
+          {row('reference')}
+          {s.referenceError && <p className="shortcut-error">{s.referenceError}</p>}
         </section>
       )}
       {(Object.keys(shortcutGroups) as (keyof typeof shortcutGroups)[]).map((group) => (

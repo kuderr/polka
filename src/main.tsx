@@ -1,3 +1,4 @@
+import { referenceAction } from './reference/actions'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createRoot } from 'react-dom/client'
 import { invoke } from '@tauri-apps/api/core'
@@ -397,6 +398,7 @@ function App({ initial }: { initial?: Startup }) {
     newProject,
     newPlan,
     collect,
+    referenceAction(s),
     importAction(s),
     'line',
     { name: tr('Входящие'), icon: <Inbox />, on: () => go({ type: 'inbox', id: 0 }) },
@@ -701,9 +703,9 @@ function App({ initial }: { initial?: Startup }) {
               </button>
             </div>
           )}
-          {s.hotkeyError && (
+          {(s.hotkeyError || s.referenceError) && (
             <button className="warning" onClick={() => show({ type: 'settings' })}>
-              {s.hotkeyError}
+              {s.hotkeyError || tr('Окно референса') + ' · ' + s.referenceError}
             </button>
           )}
           {s.uploading && (

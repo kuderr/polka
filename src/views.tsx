@@ -1,3 +1,4 @@
+import { referenceAction } from './reference/actions'
 import { useFullItem } from './useFullItem'
 import { tr } from './i18n.ts'
 import {
@@ -354,6 +355,7 @@ function Card({
           icon: <PenLine />,
           on: details,
         },
+        single && referenceAction(s, 'item', id),
         single && {
           name: tr('Где используется'),
           icon: <Network />,
@@ -862,6 +864,7 @@ export function Study({ s, show, onCurrent }: Props & { onCurrent: (item: number
         shortcut: step === current ? shortcutLabel('openItem') : undefined,
         on: () => show({ type: 'detail', id: i.id }),
       },
+      referenceAction(s, 'item', i.id),
       { name: tr('Где используется'), icon: <Network />, on: () => show({ type: 'uses', id: i.id }) },
       !!lib.tags && {
         name: tr('Теги'),

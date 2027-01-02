@@ -43,7 +43,7 @@
     "test:covers": "node tests/benchmark.mjs --covers",
     "test:preview": "node tests/preview.mjs && node tests/cover-import.mjs --online",
     "test:collection": "node tests/collection.mjs",
-    "test:shortcuts": "node tests/shortcuts.mjs && node tests/keyboard-actions.mjs && node tests/study-keys.mjs",
+    "test:shortcuts": "node tests/shortcuts.mjs && node tests/reference.mjs && node tests/keyboard-actions.mjs && node tests/study-keys.mjs",
     "test:sharing": "node tests/sharing.mjs && node tests/card-export.mjs && node tests/card-copy.mjs && node tests/share-pack.mjs",
     "test:scroll": "node tests/scroll.mjs && node tests/scroll-large.mjs",
     "test:languages": "node tests/languages.mjs && node tests/languages-dev.mjs",

@@ -1,5 +1,13 @@
 # Polka verification
 
+## Reference window in development
+
+The [desktop reference window](REFERENCE.md) passed the production frontend, server and desktop builds on macOS arm64. An isolated Tauri probe used a real WKWebView with activation disabled and no visible pixels. The same native window survived an early hide and reveal, a resize and move, switching from an item to a board, browsing a member, native close and reopening. The probe checked the floating window level, frame and native alpha value while ordered out. Shutting down the panel left a separate capture placeholder open.
+
+[Client checks](../tests/reference.mjs) in Chromium, Firefox and WebKit used a desktop bridge and temporary Rust servers. They covered folder paths, narrow layouts in eight languages, saved board geometry, a 24-cover limit, interrupted reads, changes from MCP, deletions, loss of access and switching libraries with overlapping IDs. [Shortcut checks](../tests/shortcuts.mjs) simulated registration conflicts and failed preference writes. The desktop executable also passed isolated stdio MCP reference and board image checks.
+
+Mixed-scale monitor recovery used simulated work areas. The [Windows WebView2 scenario](../tests/desktop.mjs), Linux window behavior, live global keys, tray clicks, foreground editor focus, full-screen workspaces and physical display changes still need target-system checks.
+
 ## Polka 1.6.0
 
 The macOS arm64 checks used disposable libraries and test profiles. The production frontend, server and desktop builds passed. The test run covered 194 JavaScript tests, 290 Rust library tests, 12 desktop tests, and a separate Git round trip for unpacked exports. Both Clippy targets passed. The desktop suite leaves the public installer download check to release verification.

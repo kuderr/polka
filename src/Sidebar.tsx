@@ -1,3 +1,4 @@
+import { referenceAction } from './reference/actions'
 import { tr } from './i18n.ts'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react'
 import {
@@ -388,6 +389,7 @@ function SidebarBody({
         const options: Actions = [
           { name: tr('Открыть'), icon: <Presentation />, on: open },
           { name: tr('Открыть полку'), icon: <Library />, on: () => navigate(shelf) },
+          referenceAction(s, 'board', b.id),
           moveBoardAction(s, b, activeBoard === b.id, panel),
           'line',
           trashBoardAction(s, b, activeBoard === b.id, panel),

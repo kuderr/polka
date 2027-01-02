@@ -229,8 +229,75 @@ try {
     if ((await drawer.getAttribute('aria-expanded')) === 'false') await drawer.click()
     await main.locator('.tree-board .tree-target').first().waitFor()
     await shot(main, 'board')
+    // Native WebView2 lifecycle. Keep a single HWND across pins and close,
+    // with an editor selection in the ordinary library WebView on reveal.
+    const referenceWindows = () => ctx.pages().filter((p) => p.url().includes('reference=1'))
+    const inPanel = (command) =>
+      main.evaluate(
+        (command) => window.__TAURI_INTERNALS__.invoke('plugin:window|' + command, { label: 'reference' }),
+        command
+      )
+    await invoke(main, 'reference')
+    const reference = await waitFor(() => referenceWindows()[0])
+    watch(reference)
+    await reference.getByRole('combobox').waitFor()
+    await waitFor(() => inPanel('is_visible'))
+    assert.equal(await inPanel('is_always_on_top'), true)
+    await reference.keyboard.press('Escape')
+    await waitFor(async () => !(await inPanel('is_visible')))
+    await b('Действия с доской').click()
+    await main.getByRole('menuitem', { name: 'Закрепить поверх окон', exact: true }).click()
+    await reference.locator('.reference-scene canvas').waitFor()
+    await waitFor(() => inPanel('is_visible'))
+    const size = await inPanel('inner_size')
+    const position = await inPanel('outer_position')
+    const opacity = reference.getByRole('slider')
+    await opacity.focus()
+    await reference.keyboard.press('ArrowLeft')
+    assert.equal(await opacity.inputValue(), '99')
+    await b('Листать · 6', reference).click()
+    await b('Назад к доске', reference).waitFor()
+    await reference.keyboard.press('Escape')
+    await reference.locator('.reference-scene canvas').waitFor()
+    await inPanel('close')
+    await waitFor(async () => !(await inPanel('is_visible')))
+    assert.equal(reference.isClosed(), false)
+    await main.keyboard.press('Control+k')
+    const editor = main.locator('.quick-search input')
+    await editor.fill('Lumen')
+    await editor.evaluate((input) => input.setSelectionRange(1, 4))
+    await invoke(main, 'reference')
+    await reference.locator('.reference-scene canvas').waitFor()
+    await waitFor(() => inPanel('is_visible'))
+    assert.equal(await inPanel('is_focused'), false)
+    assert.deepEqual(
+      await editor.evaluate((input) => [
+        document.activeElement === input,
+        input.selectionStart,
+        input.selectionEnd,
+      ]),
+      [true, 1, 4]
+    )
+    await invoke(main, 'reference')
+    await waitFor(async () => !(await inPanel('is_visible')))
+    await main.keyboard.press('Escape')
+    await editor.waitFor({ state: 'hidden' })
     await main.keyboard.press('Control+1')
     await b('Освещение с Lumen').waitFor()
+    await b('Туман в хвойном лесу').click({ button: 'right' })
+    await nativeMenu.getByRole('menuitem', { name: 'Закрепить поверх окон', exact: true }).click()
+    await reference.locator('.reference-photo img').waitFor()
+    await waitFor(() => inPanel('is_visible'))
+    assert.equal(await opacity.inputValue(), '99')
+    assert.deepEqual(await inPanel('inner_size'), size)
+    assert.deepEqual(await inPanel('outer_position'), position)
+    assert.equal(referenceWindows().length, 1)
+    assert.equal(referenceWindows()[0], reference)
+    await invoke(main, 'reference')
+    await waitFor(async () => !(await inPanel('is_visible')))
+    console.log(
+      'NATIVE REFERENCE PASS · picker, board, member, native close, reveal without focus, replacement, size and position'
+    )
     await main.keyboard.press('Control+b')
     await b('Показать панель').waitFor()
     await main.keyboard.press('Control+b')
@@ -398,6 +465,12 @@ try {
       await main.keyboard.press(key)
       await row.locator('.shortcut-record[aria-pressed=false]').waitFor()
     }
+    await bind('reference', 'Control+Shift+F9')
+    await main.waitForFunction(
+      () => localStorage.getItem('polka.referenceKey') === 'CommandOrControl+Shift+F9'
+    )
+    await bind('reference', 'Backspace')
+    await main.waitForFunction(() => localStorage.getItem('polka.referenceKey') === '')
     await bind('quick', 'Control+Shift+F8')
     await main.waitForFunction(() => localStorage.getItem('polka.shortcut') === 'CommandOrControl+Shift+F8')
     await b('Выключен').click()
@@ -448,6 +521,25 @@ try {
     await expectScheme(quick, 'light')
     assert.equal(await invoke(main, 'can_switch'), false)
     await input.fill('Быстрый ввод из Tauri')
+    // Repeat the reveal with another native editor in the foreground.
+    // The global command always enters through main, even while typing here.
+    await input.evaluate((node) => node.setSelectionRange(2, 7))
+    await invoke(main, 'reference')
+    await reference.locator('.reference-photo img').waitFor()
+    await waitFor(() => inPanel('is_visible'))
+    assert.equal(await inPanel('is_focused'), false)
+    await invoke(main, 'reference')
+    await waitFor(async () => !(await inPanel('is_visible')))
+    assert.deepEqual(
+      await input.evaluate((node) => [
+        document.activeElement === node,
+        node.selectionStart,
+        node.selectionEnd,
+        node.value,
+      ]),
+      [true, 2, 7, 'Быстрый ввод из Tauri']
+    )
+    await input.evaluate((node) => node.setSelectionRange(node.value.length, node.value.length))
     await shot(quick, 'capture')
     await quick.keyboard.press('Control+Shift+Enter')
     await waitFor(() => quick.isClosed(), 6500)
@@ -493,6 +585,17 @@ try {
           window.__TAURI_INTERNALS__.invoke('plugin:window|is_visible', { label: 'main' })
         ))
     )
+    // Showing a reference while main is in the tray must leave main hidden.
+    await invoke(main, 'reference')
+    await waitFor(() => inPanel('is_visible'))
+    assert.equal(
+      await main.evaluate(() =>
+        window.__TAURI_INTERNALS__.invoke('plugin:window|is_visible', { label: 'main' })
+      ),
+      false
+    )
+    await invoke(main, 'reference')
+    await waitFor(async () => !(await inPanel('is_visible')))
     // A portable instance hidden in the tray must block setup at a different
     // path. The installer cannot stop the instance or replace any app files.
     if (setup) {

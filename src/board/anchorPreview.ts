@@ -28,7 +28,7 @@ export function anchorSketch(scene: Scene, entries: Entry[]) {
 
 // Hit-test in scene coordinates without adding a DOM target for every block.
 // The list remains the keyboard and assistive-technology equivalent.
-export function anchorAt(entries: Entry[], x: number, y: number) {
+export function anchorAt<T extends Pick<Entry, 'block'>>(entries: T[], x: number, y: number) {
   for (let i = entries.length - 1; i >= 0; i--) {
     const entry = entries[i]
     const b = entry.block

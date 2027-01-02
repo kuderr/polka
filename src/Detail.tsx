@@ -1,3 +1,4 @@
+import { referenceAction } from './reference/actions'
 import { useState, useMemo, useRef, useEffect, useLayoutEffect, useContext } from 'react'
 import {
   ArrowLeft,
@@ -316,6 +317,7 @@ function LoadedDetail({
     },
   ]
   const menu: Actions = [
+    referenceAction(s, 'item', id),
     {
       name: tr('Где используется'),
       icon: <Network />,

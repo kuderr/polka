@@ -147,3 +147,14 @@ test('Composing, auto-repeat, prevented events and extra modifiers never run a d
   assert(!matchesShortcut(key('KeyM', { shiftKey: true, altKey: true }), 'markdown'))
   assert(matchesShortcut(key('Minus', { repeat: true }), 'zoomOut'))
 })
+
+test('The optional reference chord shares global guards and conflicts with both key maps', () => {
+  const keys = defaults(true)
+  const ref = 'Alt+Shift+KeyR'
+  assert.equal(bindingIssue('reference', 'Shift+KeyQ', keys, standardQuick, true).issue, 'global')
+  assert.equal(bindingIssue('reference', standardQuick, keys, standardQuick, true).other, 'quick')
+  assert.equal(bindingIssue('quick', ref, keys, standardQuick, true, ref).other, 'reference')
+  assert.equal(bindingIssue('search', ref, keys, standardQuick, true, ref).other, 'reference')
+  assert.equal(bindingIssue('reference', ref, { ...keys, search: ref }, standardQuick, true).other, 'search')
+  assert.equal(bindingIssue('reference', ref, keys, standardQuick, true), undefined)
+})

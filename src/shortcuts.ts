@@ -58,7 +58,8 @@ export function defaults(desktop: boolean) {
 
 export type Bindings = ReturnType<typeof defaults>
 export type Shortcut = keyof Bindings
-export type BindingId = Shortcut | 'quick'
+export type GlobalId = 'quick' | 'reference'
+export type BindingId = Shortcut | GlobalId
 export type BindingIssue = 'unsupported' | 'modifier' | 'global' | 'reserved' | 'conflict'
 type Problem = { issue: BindingIssue; other?: BindingId }
 type Press = Pick<KeyboardEvent, 'code' | 'ctrlKey' | 'altKey' | 'metaKey' | 'shiftKey'>
@@ -195,14 +196,16 @@ export function bindingIssue(
   key: string,
   keys: Bindings,
   quick: string,
-  native = desktop
+  native = desktop,
+  reference = ''
 ): Problem | undefined {
   if (!key) return
   if (!keyPattern.test(key)) return { issue: 'unsupported' }
   if (reserved(key, native)) return { issue: 'reserved' }
   const main = /^(Mod|Ctrl)\+/.test(key)
-  if (id === 'quick' && key.split('+').length < 3 && !/^F(?:1[3-9]|2[0-4])$/.test(key))
-    return { issue: 'global' }
+  const global = id === 'quick' || id === 'reference'
+  if (global && mac && key === 'Mod+Shift+KeyQ') return { issue: 'reserved' }
+  if (global && key.split('+').length < 3 && !/^F(?:1[3-9]|2[0-4])$/.test(key)) return { issue: 'global' }
   if (id === 'save' && !main) return { issue: 'modifier' }
   // Keep the editor's select/cut/copy/paste/undo and word deletion intact.
   if (id === 'save' && (/^(?:Mod|Ctrl)\+(?:Shift\+)?Key[ACVXYZ]$/.test(key) || key.endsWith('+Delete')))
@@ -213,19 +216,20 @@ export function bindingIssue(
   // could now belong to another command after Redo was remapped.
   const taken = lookup(keys)
   const candidates = [key]
-  if (id !== 'quick') {
+  if (!global) {
     for (const [extra, owner] of aliases({ ...keys, [id]: key })) {
       if (id === owner) candidates.push(extra)
     }
   }
   for (const candidate of candidates) {
     if (id !== 'quick' && quick === candidate) return { issue: 'conflict', other: 'quick' }
+    if (id !== 'reference' && reference === candidate) return { issue: 'conflict', other: 'reference' }
     const other = taken.get(candidate)
     if (other && other !== id) return { issue: 'conflict', other }
   }
   // Space and its variants select a focused card or pan the board. Only a
   // native system shortcut can reliably receive them before the page does.
-  if (id !== 'quick' && key.endsWith('Space')) return { issue: 'reserved' }
+  if (!global && key.endsWith('Space')) return { issue: 'reserved' }
 }
 
 // Reject corrupt or conflicting preferences as a unit. Bindings can legitimately

@@ -1,3 +1,4 @@
+import { referenceAction } from '../reference/actions'
 import { tr } from '../i18n.ts'
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Check, CloudAlert, Copy, Download, Grid3X3, LoaderCircle, PenLine } from 'lucide-react'
@@ -263,6 +264,7 @@ function Workspace({
             { name: tr('Переименовать'), icon: <PenLine />, on: () => modal('rename') },
             { name: tr('Создать копию'), icon: <Copy />, on: () => modal('copy') },
             ...links.actions,
+            referenceAction(s, 'board', state.id),
             share(),
             {
               name: tr('Сохранить в PNG'),

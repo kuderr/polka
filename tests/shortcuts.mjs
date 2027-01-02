@@ -268,6 +268,7 @@ try {
       const bindings = new Set()
       const callbacks = new Map()
       window.quickCount = 0
+      window.referenceCount = 0
       window.trigger = (key, state = 'Pressed') => callbacks.get(key).onmessage({ state })
       window.registered = () => Array.from(bindings)
       window.__TAURI_INTERNALS__ = {
@@ -276,6 +277,7 @@ try {
           if (command === 'bootstrap') return { base, key }
           if (command === 'set_language') return
           if (command === 'quick') return ++window.quickCount
+          if (command === 'reference') return ++window.referenceCount
           if (command === 'plugin:event|listen') return 1
           if (command === 'plugin:global-shortcut|unregister_all') return bindings.clear()
           if (command === 'plugin:global-shortcut|unregister') {
@@ -357,6 +359,95 @@ try {
   await host.waitForFunction(() => window.registered().length === 0)
   await host.locator('.key-presets button').first().click()
   await host.waitForFunction(() => window.registered()[0] === 'CommandOrControl+Shift+Space')
+  const standard = 'CommandOrControl+Shift+Space'
+  assert.equal(await row('reference', host).locator('kbd').textContent(), 'Не назначено')
+  await record('reference', host)
+  await host.keyboard.press('Shift+q')
+  await row('reference', host)
+    .getByRole('alert')
+    .getByText(/два модификатора/)
+    .waitFor()
+  await host.evaluate((key) => window.trigger(key), standard)
+  await row('reference', host)
+    .getByRole('alert')
+    .getByText(/Быстрый ввод/)
+    .waitFor()
+  await host.keyboard.press('Escape')
+  await set('reference', 'Alt+Shift+r', host)
+  await host.waitForFunction(() => localStorage.getItem('polka.referenceKey') === 'Alt+Shift+R')
+  await host.evaluate(() => {
+    window.trigger('Alt+Shift+R')
+    window.trigger('Alt+Shift+R')
+    window.trigger('Alt+Shift+R', 'Released')
+  })
+  assert.equal(await host.evaluate(() => window.referenceCount), 1)
+  await record('quick', host)
+  await host.evaluate(() => {
+    window.trigger('Alt+Shift+R')
+    window.trigger('Alt+Shift+R', 'Released')
+  })
+  await row('quick', host)
+    .getByRole('alert')
+    .getByText(/Окно референса/)
+    .waitFor()
+  assert.equal(await host.evaluate(() => window.referenceCount), 1)
+  await host.keyboard.press('Escape')
+  await set('reference', 'Alt+Shift+x', host)
+  await row('reference', host).getByRole('alert').waitFor()
+  assert.deepEqual(await host.evaluate(() => window.registered()), [standard, 'Alt+Shift+R'])
+  await set('reference', 'Alt+Shift+u', host)
+  await host.waitForFunction(() => localStorage.getItem('polka.referenceKey') === 'Alt+Shift+U')
+  await host.evaluate(() => {
+    window.trigger('Alt+Shift+R') // stale callback from the previous registration
+    window.trigger('Alt+Shift+U')
+    window.trigger('Alt+Shift+U', 'Released')
+  })
+  assert.equal(await host.evaluate(() => window.referenceCount), 2)
+  await host.reload()
+  await button('Проверка', host).waitFor()
+  await host.waitForFunction(() => window.registered().length === 2)
+  assert.deepEqual(await host.evaluate(() => window.registered()), [standard, 'Alt+Shift+U'])
+  await host.keyboard.press('ControlOrMeta+,')
+  await button('Горячие клавиши', host).click()
+  await set('reference', 'Backspace', host)
+  await host.waitForFunction(() => window.registered().length === 1)
+  assert.deepEqual(await host.evaluate(() => window.registered()), [standard])
+  await button('Выключен', host).click()
+  await host.waitForFunction(() => window.registered().length === 0)
+  await set('reference', 'ControlOrMeta+Shift+Space', host)
+  await host.waitForFunction(
+    () => localStorage.getItem('polka.referenceKey') === 'CommandOrControl+Shift+Space'
+  )
+  await host.evaluate(() => {
+    const setItem = Storage.prototype.setItem
+    Storage.prototype.setItem = function (key, value) {
+      if (key === 'polka.referenceKey' && value === '') {
+        Storage.prototype.setItem = setItem
+        throw new DOMException('Storage full', 'QuotaExceededError')
+      }
+      return setItem.call(this, key, value)
+    }
+  })
+  await button('Сбросить все', host).click()
+  await button('Сбросить', host).click()
+  await row('quick', host)
+    .getByRole('alert')
+    .getByText(/Не удалось сохранить сочетание/)
+    .waitFor()
+  assert.deepEqual(
+    await host.evaluate(() => [
+      localStorage.getItem('polka.shortcut'),
+      localStorage.getItem('polka.referenceKey'),
+    ]),
+    ['', standard]
+  )
+  await host.evaluate((key) => window.trigger(key), standard)
+  assert.deepEqual(await host.evaluate(() => [window.quickCount, window.referenceCount]), [0, 1])
+  await button('Сбросить все', host).click()
+  await button('Сбросить', host).click()
+  await host.waitForFunction(() => localStorage.getItem('polka.referenceKey') === '')
+  await host.evaluate((key) => window.trigger(key), standard)
+  assert.deepEqual(await host.evaluate(() => [window.quickCount, window.referenceCount]), [1, 1])
   await host.close()
   assert.deepEqual(errors, [])
   console.log(

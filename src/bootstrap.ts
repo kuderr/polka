@@ -1,4 +1,4 @@
-import { connect, native } from './api'
+import { connect, native, referenceMode } from './api'
 import { startLanguage } from './i18n.ts'
 import { prefetch } from './prefetch'
 
@@ -8,4 +8,8 @@ const startup = startLanguage()
   .catch(() => {})
   .then(() => (native ? undefined : prefetch(connect)))
 
-void Promise.all([startup, import('./main')]).then(([initial, ui]) => ui.mount(initial))
+if (referenceMode) {
+  void Promise.all([startup, import('./reference/Reference')]).then(([, ui]) => ui.mount())
+} else {
+  void Promise.all([startup, import('./main')]).then(([initial, ui]) => ui.mount(initial))
+}
