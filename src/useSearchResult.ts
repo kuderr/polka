@@ -32,10 +32,16 @@ function capture(panel: Panel, s: Store, shelf: Shelf) {
 // after the final portal has released its focus and the shelf has settled.
 export function useSearchResult(panel: Panel, active: Panel, s: Store, shelf: Shelf) {
   const [saved, save] = useState<ReturnType<typeof capture>>()
-  const open = useRef(false)
+  // A result may first open in a preview. Capture the first full card in
+  // the dialog stack, even if the user browsed to it from another image.
+  // Nested actions and linked cards must keep that original return point.
+  const enteredCard = useRef(false)
   useLayoutEffect(() => {
-    if (panel && !open.current) save(capture(panel, s, shelf))
-    open.current = !!panel
+    if (!panel) enteredCard.current = false
+    else if (!enteredCard.current && panel.type === 'detail') {
+      enteredCard.current = true
+      save(capture(panel, s, shelf))
+    }
   }, [panel])
   const same =
     saved &&
