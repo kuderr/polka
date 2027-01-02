@@ -126,6 +126,8 @@ export function Reader({
   const type = readerType(item)
   useEffect(() => pausePosters(api), [api])
   const format = structuredFormat(item.filename)
+  const paged = type === 'pdf' || (type === 'office' && /\.pptx$/i.test(item.filename))
+  const [navigation, setNavigation] = useState<HTMLDivElement | null>(null)
   const [session] = useState(() => beginReading(files, item))
   const [temporary, warn] = useState(session.temporary)
   const save = useCallback(
@@ -208,6 +210,7 @@ export function Reader({
       ) : type === 'office' ? (
         <Suspense fallback={loading}>
           <Office
+            navigation={navigation}
             api={api}
             item={item}
             initial={session.initial}
@@ -218,7 +221,13 @@ export function Reader({
         </Suspense>
       ) : state.blob ? (
         <Suspense fallback={loading}>
-          <Pdf file={state.blob} initial={session.initial} save={save} error={error} />
+          <Pdf
+            navigation={navigation}
+            file={state.blob}
+            initial={session.initial}
+            save={save}
+            error={error}
+          />
         </Suspense>
       ) : state.text !== undefined && format ? (
         <Suspense fallback={loading}>
@@ -255,19 +264,25 @@ export function Reader({
       ) : (
         loading
       )}
-      {!problem && temporary && type !== 'text' && (type !== 'office' || /\.pptx$/i.test(item.filename)) && (
+      {!problem && temporary && type !== 'text' && (type !== 'office' || paged) && (
         <p className="muted" role="status">
           {tr('Позиция сохранится только до перезагрузки окна.')}
         </p>
       )}
-      <div className="flex items-center justify-between gap-2 flex-wrap max-sm:[&>button]:flex-auto max-sm:[&>button]:h-11 max-sm:[&>button]:px-2">
-        <Button variant="ghost" onClick={close}>
+      <div className="reader-actions flex items-center justify-between gap-2 flex-wrap max-sm:[&>button]:flex-auto max-sm:[&>button]:h-11 max-sm:[&>button]:px-2">
+        <Button variant="ghost" onClick={close} title={tr('К карточке')} aria-label={tr('К карточке')}>
           <ArrowLeft />
-          {tr('К карточке')}
+          <span>{tr('К карточке')}</span>
         </Button>
-        <Button variant="outline" onClick={download}>
+        {paged && <div className="reader-navigation" ref={setNavigation} />}
+        <Button
+          variant="outline"
+          onClick={download}
+          title={tr('Сохранить файл')}
+          aria-label={tr('Сохранить файл')}
+        >
           <Download />
-          {tr('Сохранить файл')}
+          <span>{tr('Сохранить файл')}</span>
         </Button>
       </div>
       {/* Keep initial focus in the reader. A focused tooltip would consume Escape. */}

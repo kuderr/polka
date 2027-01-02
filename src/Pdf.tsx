@@ -12,11 +12,13 @@ type OpenFile = { doc: PDFDocumentProxy; start: Page; ratio: number }
 type Save = (position: Page) => void
 
 export default function Pdf({
+  navigation,
   file,
   initial,
   save,
   error,
 }: {
+  navigation: HTMLDivElement | null
   file: Blob
   initial?: Position
   save: Save
@@ -64,6 +66,7 @@ export default function Pdf({
   }, [file, initial, error])
   return book ? (
     <PageReader
+      navigation={navigation}
       start={book.start}
       ratio={book.ratio}
       save={save}

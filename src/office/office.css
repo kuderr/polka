@@ -133,17 +133,6 @@
   place-items: center;
   container-type: size;
 }
-.office-deck .pdf-reader {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  flex: 1;
-}
-.office-deck .pdf-view {
-  flex: 1;
-  min-height: 0;
-  height: auto;
-}
 .office-deck .pdf-paper {
   user-select: text;
   box-shadow: none;
@@ -160,7 +149,27 @@
 }
 .office-text-toggle {
   position: absolute;
-  right: 0;
+  right: 84px;
+  top: 8px;
+  color: var(--muted-foreground);
+}
+.card-media[data-slot='dialog-content']:has(.office-deck .pdf-reader) > [data-slot='dialog-title'] {
+  padding-right: 148px;
+}
+.office-reader:has(.office-deck) > .office-notice {
+  position: absolute;
+  right: 120px;
+  top: 8px;
+  display: flex;
+  justify-content: center;
+  width: 32px;
+  height: 36px;
+  font-size: 0;
+  gap: 0;
+}
+.office-reader:has(.office-deck) > .office-notice svg {
+  width: 16px;
+  height: 16px;
 }
 .office-canvas {
   position: relative;
@@ -197,13 +206,6 @@
   .office-deck {
     gap: 4px;
   }
-  .office-deck .pdf-toolbar {
-    margin-bottom: 4px;
-  }
-  .office-text-toggle {
-    position: static;
-    margin-left: auto;
-  }
   .office-deck .pdf-view {
     position: relative;
   }
@@ -213,19 +215,5 @@
     z-index: 1;
     width: min(140px, 48%);
     box-shadow: 3px 0 15px #0001;
-  }
-}
-@media (max-width: 374px) {
-  .office-deck .pdf-toolbar button:not(.pdf-number) {
-    width: 29px;
-  }
-  .office-deck .pdf-toolbar > div > span {
-    min-width: 34px;
-    font-size: 12px;
-  }
-  .office-deck .pdf-number {
-    width: 48px;
-    min-width: 48px;
-    font-size: 12px;
   }
 }

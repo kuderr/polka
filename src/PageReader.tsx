@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 import { tr } from './i18n.ts'
 import {
   useCallback,
@@ -24,6 +25,7 @@ type RenderPage = (props: {
 }) => ReactNode
 
 type Props = {
+  navigation: HTMLDivElement | null
   start: Page
   ratio: number
   render: RenderPage
@@ -182,7 +184,7 @@ function Thumbnails({
 
 // Both formats use the same scrolling, keyboard controls and local bookmarks.
 // A page renderer receives a width for main pages, and just a number for thumbnails.
-export function PageReader({ start, ratio, render, save, tools, wrap }: Props) {
+export function PageReader({ navigation, start, ratio, render, save, tools, wrap }: Props) {
   const pages = start.pages
   const slides = start.slide === true
   const { ref, width, height } = useViewport()
@@ -364,57 +366,61 @@ export function PageReader({ start, ratio, render, save, tools, wrap }: Props) {
   )
   return (
     <div className="pdf-reader">
-      <div className="pdf-toolbar">
-        {pages > 1 && (
-          <Hint label={slides ? tr('Миниатюры слайдов') : tr('Миниатюры страниц')}>
-            <Button
-              className="pdf-toggle"
-              variant="ghost"
-              size="icon"
-              aria-pressed={visible}
-              aria-label={slides ? tr('Миниатюры слайдов') : tr('Миниатюры страниц')}
-              onClick={() => {
-                read()
-                toggle(!visible)
-              }}
-            >
-              <PanelLeft />
-            </Button>
-          </Hint>
+      {pages > 1 && (
+        <Hint label={slides ? tr('Миниатюры слайдов') : tr('Миниатюры страниц')}>
+          <Button
+            className="pdf-toggle"
+            variant="ghost"
+            size="icon"
+            aria-pressed={visible}
+            aria-label={slides ? tr('Миниатюры слайдов') : tr('Миниатюры страниц')}
+            onClick={() => {
+              read()
+              toggle(!visible)
+            }}
+          >
+            <PanelLeft />
+          </Button>
+        </Hint>
+      )}
+      {tools}
+      {navigation &&
+        createPortal(
+          <div className="pdf-toolbar">
+            <div>
+              <IconButton
+                label={slides ? tr('Предыдущий слайд') : tr('Предыдущая страница')}
+                onClick={() => move(page - 1)}
+                disabled={page <= 1}
+              >
+                <ChevronLeft />
+              </IconButton>
+              <PageNumber
+                page={page}
+                pages={pages}
+                move={move}
+                label={slides ? tr('Номер слайда') : tr('Номер страницы')}
+              />
+              <IconButton
+                label={slides ? tr('Следующий слайд') : tr('Следующая страница')}
+                onClick={() => move(page + 1)}
+                disabled={page >= pages}
+              >
+                <ChevronRight />
+              </IconButton>
+            </div>
+            <div>
+              <IconButton label={tr('Уменьшить')} onClick={() => zoom(size - 0.25)} disabled={size <= 0.75}>
+                <Minus />
+              </IconButton>
+              <span>{Math.round(size * 100)}%</span>
+              <IconButton label={tr('Увеличить')} onClick={() => zoom(size + 0.25)} disabled={size >= 1.75}>
+                <Plus />
+              </IconButton>
+            </div>
+          </div>,
+          navigation
         )}
-        <div>
-          <IconButton
-            label={slides ? tr('Предыдущий слайд') : tr('Предыдущая страница')}
-            onClick={() => move(page - 1)}
-            disabled={page <= 1}
-          >
-            <ChevronLeft />
-          </IconButton>
-          <PageNumber
-            page={page}
-            pages={pages}
-            move={move}
-            label={slides ? tr('Номер слайда') : tr('Номер страницы')}
-          />
-          <IconButton
-            label={slides ? tr('Следующий слайд') : tr('Следующая страница')}
-            onClick={() => move(page + 1)}
-            disabled={page >= pages}
-          >
-            <ChevronRight />
-          </IconButton>
-        </div>
-        <div>
-          <IconButton label={tr('Уменьшить')} onClick={() => zoom(size - 0.25)} disabled={size <= 0.75}>
-            <Minus />
-          </IconButton>
-          <span>{Math.round(size * 100)}%</span>
-          <IconButton label={tr('Увеличить')} onClick={() => zoom(size + 0.25)} disabled={size >= 1.75}>
-            <Plus />
-          </IconButton>
-        </div>
-        {tools}
-      </div>
       <div className="pdf-view">
         {visible && (
           <Thumbnails
