@@ -92,6 +92,7 @@ function Book({ sheets }: Workbook) {
 }
 
 type Props = {
+  navigation: HTMLDivElement | null
   api: Api
   item: Item
   initial?: Position
@@ -100,7 +101,7 @@ type Props = {
   loading: ReactNode
 }
 
-export default function Office({ api, item, initial, save, error, loading }: Props) {
+export default function Office({ navigation, api, item, initial, save, error, loading }: Props) {
   const [file, setFile] = useState<Content>()
   const { attachment, id } = item
   useEffect(() => {
@@ -137,7 +138,7 @@ export default function Office({ api, item, initial, save, error, loading }: Pro
   return (
     <section className="office-reader">
       {file.kind === 'slides' ? (
-        <Presentation deck={file} initial={initial} save={save} />
+        <Presentation navigation={navigation} deck={file} initial={initial} save={save} />
       ) : file.kind === 'document' ? (
         <Article {...file} />
       ) : (

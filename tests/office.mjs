@@ -4,7 +4,7 @@ import path from 'node:path'
 import { launchBrowser } from './browser.mjs'
 import { fresh, start } from './fixture.mjs'
 import { examples } from './office-fixture.mjs'
-import { uploadFile } from './reader.mjs'
+import { assertPageControls, uploadFile } from './reader.mjs'
 
 const db = await start(await fresh())
 let browser
@@ -57,7 +57,7 @@ try {
     if (await rail.isVisible()) await thumb(index).and(rail.locator('[aria-current="page"]')).waitFor()
   }
   const jump = async (index) => {
-    await reader.locator('button.pdf-number').click()
+    await page.locator('button.pdf-number').click()
     await field.fill(String(index))
     await field.press('Enter')
     await at(index)
@@ -79,6 +79,7 @@ try {
   await page.goto(await db.link())
   await open('Урок.PPTX')
   await at(1)
+  await assertPageControls(page)
   await rail.waitFor()
   assert.ok((await rail.boundingBox()).x < (await viewport.boundingBox()).x)
   await page.waitForFunction(() => document.querySelector('.pdf-page .office-frame img')?.naturalWidth === 32)
@@ -116,7 +117,7 @@ try {
   })
   await at(17)
   await button('Увеличить').click()
-  await reader.getByText('125%').waitFor()
+  await page.getByText('125%', { exact: true }).waitFor()
   await at(17)
   await toggle.click()
   await rail.waitFor({ state: 'hidden' })
@@ -127,6 +128,7 @@ try {
   await press('z')
   await page.locator('.card-media.card-full').waitFor()
   await at(17)
+  await assertPageControls(page)
   await press('Escape')
   await page.locator('.card-media:not(.card-full)').waitFor()
   await at(17)
@@ -134,7 +136,7 @@ try {
   await rail.waitFor({ state: 'hidden' })
   await reader.locator('.office-document').getByText('Глава 17 & тема', { exact: true }).waitFor()
   await at(17)
-  await fits()
+  await assertPageControls(page)
   const narrowWidth = (await viewport.boundingBox()).width
   await toggle.click()
   await rail.waitFor()
@@ -144,6 +146,8 @@ try {
   await at(18)
   await press('ArrowLeft')
   await at(17)
+  await page.setViewportSize({ width: 480, height: 740 })
+  await assertPageControls(page)
   await page.setViewportSize(wide)
   await rail.waitFor()
   await at(17)
@@ -161,7 +165,7 @@ try {
   await page.reload()
   await open('Урок.PPTX')
   await at(17)
-  await reader.getByText('125%').waitFor()
+  await page.getByText('125%', { exact: true }).waitFor()
   await close()
 
   await open('Задание.docx')

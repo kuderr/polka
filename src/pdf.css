@@ -1,4 +1,60 @@
+.card-media[data-slot='dialog-content']:has(.pdf-reader) {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-block: 8px 12px;
+}
+.card-media[data-slot='dialog-content']:has(.pdf-reader):not(.card-full) {
+  height: min(92dvh, 1000px);
+}
+.card-media[data-slot='dialog-content']:has(.pdf-reader) > [data-slot='dialog-title'] {
+  flex: none;
+  line-height: 36px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-right: 78px;
+}
+.card-media:has(.pdf-toggle) > [data-slot='dialog-title'] {
+  padding-left: 40px;
+}
+.card-media:has(.pdf-reader) > .office-reader,
+.card-media .pdf-reader,
+.card-media:has(.pdf-reader) .pdf-view {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+}
+.card-media.card-full[data-slot='dialog-content'] > .pdf-reader {
+  min-height: 0;
+}
+.card-media:has(.pdf-reader) .reader-actions {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+.card-media:has(.pdf-reader) .reader-actions > button {
+  max-width: 100%;
+  min-width: 0;
+}
+.card-media:has(.pdf-reader) .reader-actions > button > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.reader-actions > button:first-child {
+  justify-self: start;
+}
+.reader-actions > button:last-child {
+  justify-self: end;
+}
+.reader-navigation:empty {
+  display: none;
+}
 .pdf-reader {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
   font-variant-numeric: tabular-nums;
 }
@@ -10,9 +66,7 @@
   gap: 4px;
 }
 .pdf-toolbar {
-  position: relative;
-  flex-wrap: wrap;
-  margin-bottom: 10px;
+  font-variant-numeric: tabular-nums;
 }
 .pdf-toolbar > div + div {
   margin-left: 12px;
@@ -27,7 +81,8 @@
 }
 .pdf-toggle {
   position: absolute;
-  left: 0;
+  left: 12px;
+  top: 8px;
   color: var(--muted-foreground);
 }
 .pdf-toggle[aria-pressed='true'] {
@@ -54,7 +109,6 @@ input.pdf-number[aria-invalid] {
 }
 .pdf-view {
   display: flex;
-  height: clamp(132px, min(68dvh, 92dvh - 198px), 900px);
   border-radius: 10px;
   overflow: hidden;
   background: var(--muted);
@@ -146,25 +200,57 @@ input.pdf-number[aria-invalid] {
   outline: 2px solid currentColor;
   outline-offset: 2px;
 }
+@media (min-width: 440px) and (max-width: 819px) {
+  .card-media:has(.pdf-reader) .reader-actions > button {
+    width: 40px;
+    height: 40px;
+    padding-inline: 0;
+  }
+  .card-media:has(.pdf-reader) .reader-actions > button > span {
+    display: none;
+  }
+}
 @media (max-width: 719px) {
   .pdf-toolbar,
   .pdf-toolbar > div {
     gap: 0;
   }
-  .pdf-toolbar .pdf-toggle {
-    position: static;
-    margin-right: auto;
+  .pdf-toggle {
+    left: 8px;
   }
   .pdf-toolbar button:not(.pdf-number) {
     width: clamp(30px, 9.5vw, 44px);
     height: 44px;
   }
   .pdf-toolbar > div + div {
-    margin-left: auto;
+    margin-left: 6px;
     border: 0;
     padding: 0;
   }
   .pdf-thumbnails {
     width: 92px;
+  }
+}
+
+@media (max-width: 439px) {
+  .card-media:has(.pdf-reader) .reader-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .reader-navigation {
+    grid-column: 1/-1;
+    grid-row: 1;
+  }
+  .card-media:has(.pdf-reader) .reader-actions > button {
+    width: 100%;
+    padding-inline: 4px;
+    font-size: 13px;
+  }
+  .pdf-toolbar button:not(.pdf-number) {
+    width: 32px;
+    height: 36px;
+  }
+  .pdf-number {
+    font-size: 13px;
   }
 }

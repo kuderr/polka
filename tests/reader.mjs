@@ -12,6 +12,39 @@ export async function uploadFile(db, name, body, folder = 0) {
   return (await response.json()).ids[0]
 }
 
+export async function assertPageControls(page) {
+  const layout = await page.locator('.card-media:has(.pdf-toolbar)').evaluate((dialog) => {
+    const rect = (selector) => dialog.querySelector(selector).getBoundingClientRect()
+    const back = rect('.reader-actions > button:first-child')
+    const save = rect('.reader-actions > button:last-child')
+    const navigation = rect('.reader-navigation > .pdf-toolbar')
+    const view = rect('.pdf-view')
+    return {
+      fits: dialog.scrollWidth <= dialog.clientWidth + 1 && dialog.scrollHeight <= dialog.clientHeight + 1,
+      header: ['.pdf-toggle', '.card-screen-toggle', '.office-text-toggle'].every(
+        (selector) => !dialog.querySelector(selector) || rect(selector).bottom <= view.top
+      ),
+      readingArea: view.height > dialog.getBoundingClientRect().height / 2,
+      footer: navigation.top >= view.bottom && back.top >= view.bottom && save.top >= view.bottom,
+      centered: Math.abs(navigation.left + navigation.right - view.left - view.right) <= 2,
+      separate:
+        window.innerWidth < 440
+          ? navigation.bottom <= back.top && back.right <= save.left
+          : back.right <= navigation.left &&
+            navigation.right <= save.left &&
+            Math.abs(navigation.top + navigation.bottom - back.top - back.bottom) <= 2,
+    }
+  })
+  assert.deepEqual(layout, {
+    fits: true,
+    header: true,
+    readingArea: true,
+    footer: true,
+    centered: true,
+    separate: true,
+  })
+}
+
 export function twoPages() {
   return pdfPages(2)
 }

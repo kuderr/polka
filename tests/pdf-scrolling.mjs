@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { pdfPages, uploadFile } from './reader.mjs'
+import { assertPageControls, pdfPages, uploadFile } from './reader.mjs'
 
 export async function inspectPdfScrolling(db, browser) {
   const count = 500
@@ -73,6 +73,7 @@ export async function inspectPdfScrolling(db, browser) {
     await button(name).click()
     await button('Открыть PDF').click()
     await at(1)
+    await assertPageControls(page)
     assert.equal(await thumb(1).getAttribute('aria-current'), 'page')
     assert.equal(await green(1), true)
     // Scrolling only the rail leaves the document on its original page.
@@ -143,6 +144,7 @@ export async function inspectPdfScrolling(db, browser) {
     await page.setViewportSize({ width: 360, height: 740 })
     await rail.waitFor({ state: 'hidden' })
     await at(count)
+    await assertPageControls(page)
     await toggle.tap()
     await thumb(count - 1).tap()
     await rail.waitFor({ state: 'hidden' })

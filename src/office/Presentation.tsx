@@ -88,9 +88,14 @@ const Canvas = memo(function Canvas({ deck, slide }: { deck: Deck; slide: Slide 
   )
 })
 
-type Props = { deck: Deck; initial?: Position; save: (position: Position) => void }
+type Props = {
+  navigation: HTMLDivElement | null
+  deck: Deck
+  initial?: Position
+  save: (position: Position) => void
+}
 
-export function Presentation({ deck, initial, save }: Props) {
+export function Presentation({ navigation, deck, initial, save }: Props) {
   const { slides } = deck
   const pages = slides.length
   const start =
@@ -104,6 +109,7 @@ export function Presentation({ deck, initial, save }: Props) {
   return (
     <div className="office-deck">
       <PageReader
+        navigation={navigation}
         start={start}
         ratio={deck.height / deck.width}
         save={save}
