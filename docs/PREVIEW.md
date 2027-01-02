@@ -64,9 +64,11 @@ Opening a list does not create a reverse link, move blocks, edit a scene or adva
 
 ## Save a complete note or pass its identity to an agent
 
-Use the **…** button, right-click a card or press `Shift+F10` with the card focused. **Today**, **Move**, **Tags**, **Where it’s used** and **Share…** are on the first level. **More actions** includes adding the card to another list, changing its shelf position where supported or managing the cover in an open card.
+Use **…**, right-click a card or press `Shift+F10` with the card focused. **Today**, **Move** and **Tags** are on the first level. **More actions** starts with **Where it’s used** and also lets you add the card to another list, change its shelf position where supported or manage the cover in an open card.
 
-On the shelf and in an open card, choose **Copy and export** for the actions below. Use `→` or `Enter` to open a group, `←` or `Escape` to return, and `Escape` again to close the menu. In a narrow window, tap the group name to enter or go back. A board block offers the same commands directly. With multiple shelf cards selected, **Share…** and **Copy as Markdown** stay on the first level.
+On a focused shelf card, press `Enter` to open it and `Space` to select it. If you change the additional `I` or `X` shortcut in Settings, the menu shows your choice. Clearing an alternative leaves `Enter` and `Space` available.
+
+On the shelf and in an open card, choose **Copy and export** for the actions below. Use `→` or `Enter` to open a group, `←` or `Escape` to return, and `Escape` again to close the menu. In a narrow window, tap the group name to enter or go back. A board block offers the Markdown, source and ID commands directly. With multiple shelf cards selected, **Share…** and **Copy as Markdown** stay on the first level.
 
 | Action | What it contains |
 | --- | --- |
@@ -74,6 +76,7 @@ On the shelf and in an open card, choose **Copy and export** for the actions bel
 | **Copy as Markdown** | The existing compact title-and-source reference. A selection or study list keeps its order and progress. It does not include the note body. |
 | **Copy source link** | The external URL, when the card has one. |
 | **Copy ID for agent** | The library ID and material ID, plus the exact board and block IDs when copied on a saved board. It contains no note body or access credentials. |
+| **Share…** | Opens the [selection preview](EXCHANGE.md) to review files, links and text before exporting. |
 
 Save or discard an editor draft before saving or copying the complete document. Polka loads the full saved body and rejects a card that changed while the dialog was open. Review the warning: private text and links inside the authored note stay unchanged. Polka omits an ineligible source URL and blocks both save and copy when the document contains the active connection key it recognizes. These checks are not a guarantee that the text is safe to share. If the clipboard write fails, a separate dialog selects the text for manual copying; no successful copy is reported. On desktop, canceling the save dialog saves nothing. In a browser, Polka reports a download request rather than claiming the file reached disk.
 
@@ -83,6 +86,6 @@ A copied ID grants no access. Give it only to a trusted, connected agent. [`read
 
 Delete a board from its menu after confirmation; recover it under **Trash → Boards**. Removed folders and custom study lists appear under **Trash → Folders and lists**. Folder removal moves its direct contents up one level. List removal preserves its steps and progress for recovery. **Today** cannot be deleted. Restoration may choose an available name or location. Permanent removal is a separate confirmed action. Board edit history is local to this library and stays out of ZIPs and folder transfers.
 
-Shelf, List and Gallery keep the current selection when you switch views. Entering or leaving Board clears it. `J` and `K` move between shelf cards or study steps; `I` opens a card and `Shift+E` edits it. `X` toggles shelf selection, `M` opens the move picker and `Shift+T` adds to Today. `G` toggles the current study step or eligible selected board cards when progress is enabled. Check or change assignments in **Settings → Shortcuts**. Tags, Directions and board Back have no default binding.
+Shelf, List and Gallery keep the current selection when you switch views. Entering or leaving Board clears it. `J` and `K` move between shelf cards or study steps. `Shift+E` edits an open card. On the shelf, `M` opens the move picker and `Shift+T` adds to Today. `G` toggles the current study step or eligible selected board cards when progress is enabled. Check or change assignments in **Settings → Shortcuts**. Tags, Directions and board Back have no default binding.
 
 In **Settings → General**, the desktop app shows its running version and executable path. On Windows, closing the window can leave Polka in the tray. Save changes and choose **Quit Polka** before opening a different build. Manual update checks and opt-in daily checks are separate from downloads. Downloading leaves the package unopened. On Windows, **Install and quit** asks again before launching the verified installer; on macOS and Linux, installation remains manual. See the [verification report](STATUS.md#development-after-140) before relying on an upgrade path on a particular operating system.

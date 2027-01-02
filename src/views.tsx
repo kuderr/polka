@@ -369,7 +369,7 @@ function Card({
       },
     {
       name: selected ? tr('Снять выделение') : tr('Выбрать'),
-      shortcut: single ? shortcutLabel('shelfSelect') : undefined,
+      shortcut: single ? shortcutLabel('shelfSelect', tr('Пробел')) : undefined,
       icon: <SquareCheck />,
       on: () => (single ? shelf.mark(id) : s.select(new Set())),
     },
@@ -393,7 +393,7 @@ function Card({
           },
         single && {
           name: tr('Открыть карточку'),
-          shortcut: shortcutLabel('openItem'),
+          shortcut: shortcutLabel('openItem', 'Enter'),
           icon: <PenLine />,
           on: details,
         },
@@ -417,13 +417,8 @@ function Card({
           shortcut: shortcutApplies ? shortcutLabel('tags') : undefined,
           on: () => show({ type: 'tags', ids }),
         },
-        single && {
-          name: tr('Где используется'),
-          icon: <Network />,
-          on: () => show({ type: 'uses', id }),
-        },
         'line',
-        shareCards(s, ids),
+        !single && shareCards(s, ids),
         single
           ? copyMenu(s, i, undefined, selected ? shortcutLabel('markdown') : undefined)
           : {
@@ -432,7 +427,7 @@ function Card({
               icon: <Copy />,
               on: () => void copyMarkdown(shelf.grid.filter((item) => s.selected.has(item.id))),
             },
-        ...(single ? [moreCardActions(extra)] : extra),
+        ...(single ? [moreCardActions(() => show({ type: 'uses', id }), extra)] : extra),
         'line',
         {
           name: tr('В корзину'),

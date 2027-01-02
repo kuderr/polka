@@ -69,7 +69,9 @@ async function savePhoto(target) {
 
 try {
   await db.rpc('previews', { done: false })
-  const note = `Selected phrase [Reference](${reference})\n${plain}. [Private](https://example.test/?pass=demo)`
+  const note =
+    `Selected phrase [Reference](${reference})\n${plain}. [Private](https://example.test/?pass=demo)` +
+    '\nLens field notes'.repeat(60)
   await db.rpc('add', { items: [{ title: 'Lens', url: source, body: note }] })
   await page.goto(db.url)
   await button('Lens').click()
@@ -81,6 +83,32 @@ try {
   await page.keyboard.press('Escape')
   await menu.waitFor({ state: 'hidden' })
   await page.waitForFunction((url) => document.activeElement?.title === url, reference)
+
+  // Both secondary commands must return to the same mounted card. In
+  // particular, closing Where it's used must not restart reading at the top.
+  const actions = button('Ещё', dialog)
+  const scroll = dialog.locator('.detail-combined > [data-slot=scroll-area-viewport]')
+  await scroll.evaluate((el) => {
+    el.scrollTop = 500
+  })
+  for (const [group, command, target] of [
+    ['Копирование и экспорт', 'Поделиться…', '.pack-header'],
+    ['Ещё действия', 'Где используется', '.reference-places'],
+  ]) {
+    await actions.press('Enter')
+    await action(group).press('ArrowRight')
+    await action(command).press('Enter')
+    await page.locator(target).waitFor()
+    // The card underneath must ignore its Edit shortcut.
+    await page.keyboard.press('Shift+e')
+    await page.keyboard.press('Escape')
+    await page.locator(target).waitFor({ state: 'hidden' })
+    await actions.and(page.locator(':focus')).waitFor()
+    assert.equal(await scroll.evaluate((el) => el.scrollTop), 500, command)
+  }
+  await scroll.evaluate((el) => {
+    el.scrollTop = 0
+  })
 
   await right(body)
   await action('Копирование и экспорт').click()
@@ -232,6 +260,8 @@ try {
     assert.equal(await agent.getAttribute('title'), 'Сначала сохрани доску')
     await action('Скопировать как Markdown').press('ArrowDown')
     await action('Сохранить как Markdown…').and(page.locator(':focus')).waitFor()
+    await page.keyboard.press('ArrowDown')
+    await action('Поделиться…').and(page.locator(':focus')).waitFor()
     await page.keyboard.press('Escape')
     await action('Копирование и экспорт').and(page.locator(':focus')).waitFor()
     await page.keyboard.press('Escape')

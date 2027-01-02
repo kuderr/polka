@@ -28,6 +28,7 @@ const compact = 'Скопировать как Markdown'
 const full = 'Сохранить как Markdown…'
 const agent = 'Скопировать ID для агента'
 const share = 'Поделиться…'
+const references = 'Где используется'
 const today = 'На сегодня'
 const trash = 'В корзину'
 const hidden = { state: 'hidden' }
@@ -81,20 +82,21 @@ async function inspect(id, { link = false, pair = false, search = false } = {}) 
   await activate(trigger(id))
   await menu.waitFor()
   await fits()
-  for (const command of [today, 'Теги', 'Переместить', share, trash]) await item(command).waitFor()
+  for (const command of [today, 'Теги', 'Переместить', trash]) await item(command).waitFor()
   if (!search) await item('На доску').waitFor()
   if (pair) {
-    for (const command of [compact, 'Снять выделение', 'В другой список', 'В начало'])
+    for (const command of [share, compact, 'Снять выделение', 'В другой список', 'В начало'])
       await item(command).waitFor()
-    for (const command of [copies, 'Открыть карточку', 'Где используется'])
+    for (const command of [copies, extra, 'Открыть карточку', references])
       assert.equal(await item(command).count(), 0)
   } else {
     await item('Открыть карточку').waitFor()
-    await item('Где используется').waitFor()
+    for (const command of [share, references]) assert.equal(await item(command).count(), 0)
+    assert.equal(await hint('Открыть карточку'), 'Enter')
     assert.equal(await item('Открыть источник').count(), Number(link))
     await activate(item(copies))
     await item(full).waitFor()
-    for (const command of [compact, agent]) await item(command).waitFor()
+    for (const command of [compact, agent, share]) await item(command).waitFor()
     assert.equal(await item(source).count(), Number(link))
     if (tap) {
       await fits()
@@ -104,8 +106,9 @@ async function inspect(id, { link = false, pair = false, search = false } = {}) 
     }
     await focused(item(copies))
     await activate(item(extra))
+    await item(references).waitFor()
     await item('В другой список').waitFor()
-    await item('Выбрать').waitFor()
+    assert.equal(await hint('Выбрать'), tr('Пробел'))
     assert.equal(await item('В начало').count(), Number(!search))
     await key('Escape')
     await focused(item(extra))
@@ -121,20 +124,26 @@ async function inspect(id, { link = false, pair = false, search = false } = {}) 
   await focused(trigger(id))
 }
 
+const hint = (name) => item(name).locator('[data-slot$="-shortcut"]').textContent()
+
 async function keys(id) {
   await card(id).scrollIntoViewIfNeeded()
   await card(id).focus()
   await tick()
   await key('Shift+F10')
   await item(copies).waitFor()
+  assert.equal(await hint('Открыть карточку'), 'Enter')
   await pressAndFocus('End', trash)
   await pressAndFocus('ArrowUp', extra)
-  await pressAndFocus('ArrowRight', 'В другой список')
+  await pressAndFocus('ArrowRight', references)
+  await pressAndFocus('ArrowDown', 'В другой список')
   await pressAndFocus('End', 'Выбрать')
+  assert.equal(await hint('Выбрать'), tr('Пробел'))
   await pressAndFocus('ArrowLeft', extra)
   await pressAndFocus('ArrowUp', copies)
   await pressAndFocus('ArrowRight', source)
-  await pressAndFocus('End', full)
+  await pressAndFocus('End', share)
+  await pressAndFocus('ArrowUp', full)
   await pressAndFocus('ArrowLeft', copies)
   await pressAndFocus('Enter', source)
   await pressAndFocus('Escape', copies)
@@ -142,15 +151,53 @@ async function keys(id) {
   await focused(card(id))
 }
 
-async function cancelList(id) {
-  await trigger(id).press('Enter')
-  await item(extra).press('ArrowRight')
-  await item('В другой список').press('Enter')
-  const chooser = page.getByRole('dialog')
-  await chooser.waitFor()
+async function checkAlternatives(id) {
+  // The focused card always supports Enter and Space. Surface explicitly
+  // remapped keys instead when a user has chosen another shortcut.
+  for (const [openItem, shelfSelect, openKey, selectKey, openPress, selectPress] of [
+    ['Shift+KeyP', 'Shift+KeyO', 'Shift + P', 'Shift + O', 'Shift+p', 'Shift+o'],
+    ['', '', 'Enter', 'Пробел', 'Enter', 'Space'],
+    ['KeyI', 'KeyX', 'Enter', 'Пробел', 'i', 'x'],
+  ]) {
+    await page.evaluate(
+      (map) => {
+        localStorage.setItem('polka.shortcuts', JSON.stringify(map))
+        window.dispatchEvent(new StorageEvent('storage', { key: 'polka.shortcuts' }))
+      },
+      { openItem, shelfSelect }
+    )
+    await card(id).press('Shift+F10')
+    assert.equal(await hint('Открыть карточку'), openKey)
+    await item(extra).press('ArrowRight')
+    assert.equal(await hint('Выбрать'), selectKey)
+    await pressAndFocus('Escape', extra)
+    await key('Escape')
+    await focused(card(id))
+    await key(openPress)
+    const dialog = page.getByRole('dialog')
+    await dialog.waitFor()
+    await key('Escape')
+    await dialog.waitFor(hidden)
+    await focused(card(id))
+    await key(selectPress)
+    await root(id).and(page.locator('.selected')).waitFor()
+    await card(id).press('Space')
+    await page.locator('.shelf-selection').waitFor(hidden)
+  }
+}
+
+async function cancelAction(id, group, command, context = false) {
+  const origin = context ? card(id) : trigger(id)
+  await origin.press(context ? 'Shift+F10' : 'Enter')
+  await item(group).press('ArrowRight')
+  await item(command).press('Enter')
+  const dialog = page.getByRole('dialog')
+  await dialog.waitFor()
+  if (command === share) await dialog.locator('.pack-header').waitFor()
+  if (command === references) await dialog.getByText('Папка', { exact: true }).waitFor()
   await key('Escape')
-  await chooser.waitFor(hidden)
-  await focused(trigger(id))
+  await dialog.waitFor(hidden)
+  await focused(origin)
 }
 
 async function compareClients(note, link, second) {
@@ -266,8 +313,13 @@ try {
     await button('Закрыть поиск').click()
     await card(note).waitFor()
     await keys(link)
-    await cancelList(link)
+    await cancelAction(link, extra, 'В другой список')
+    for (const context of [false, true]) {
+      await cancelAction(link, extra, references, context)
+      await cancelAction(link, copies, share, context)
+    }
   }
+  await checkAlternatives(link)
   await trigger(link).press('Enter')
   await item(copies).press('ArrowRight')
   await item(full).waitFor()

@@ -32,6 +32,7 @@ const item = page.locator('.material').filter({ hasText: 'Exposure' })
 const copy = 'Скопировать как Markdown'
 const agent = 'Скопировать ID для агента'
 const copies = 'Копирование и экспорт'
+const more = 'Ещё действия'
 const jump = 'Где используется'
 const stateRevision = async () => (await db.rpc('state')).rev
 let calls = 0
@@ -45,6 +46,7 @@ async function fromCard(command) {
   await item.hover()
   await B('Действия · Exposure', item).click()
   if (command === agent || command === copy) await menu(copies).click()
+  if (command === jump) await menu(more).click()
   await menu(command).click()
 }
 async function used() {
@@ -156,6 +158,7 @@ try {
   await assertWrite('- [ ] Private note\n- [x] ' + exposure + '\n- [ ] ' + focus)
   await B('Карточка', page.locator('.study-main')).click()
   await B('Ещё', dialog).click()
+  await menu(more).click()
   await menu(jump).click()
   await room.waitFor()
   await page.keyboard.press('Escape')
@@ -163,9 +166,15 @@ try {
   await page.keyboard.press('Escape')
   await dialog.waitFor({ state: 'hidden' })
   await B('Camera', side).click()
-  await used()
+  // Following a reference from an open card closes both layers and retains
+  // the exact board occurrence, even if the item is on several boards.
+  await B('Exposure', item).press('Enter')
+  await B('Ещё', dialog).click()
+  await menu(more).click()
+  await menu(jump).click()
   const target = page.locator('.react-flow__node.selected').filter({ hasText: 'Exposure' })
   await dialog.getByRole('button', { name: /Other route/ }).click()
+  await dialog.waitFor({ state: 'hidden' })
   await target.click({ button: 'right' })
   await menu(agent).click()
   await assertWrite(ref(a) + ` · board_id=${alternate.id} · node_id=lesson-start`)
@@ -183,6 +192,7 @@ try {
   await assertWrite(anchored)
   await target.locator('.live-open').click()
   await B('Ещё', dialog).click()
+  await menu(more).click()
   await menu(jump).click()
   await room.waitFor()
   await page.keyboard.press('Escape')

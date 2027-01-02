@@ -74,7 +74,7 @@ export type Panel =
   | TrashBoardTarget
   | ({ type: 'moveBoard' } & BoardTarget)
   | CardTarget
-  | { type: 'uses'; id: number; back?: CardTarget }
+  | { type: 'uses'; id: number }
   | null
 export type Show = (p: Panel) => void
 export function Hint({ label, children }: { label: string; children: Node }) {

@@ -326,7 +326,10 @@ export function resolveShortcut(e: KeyboardEvent, context?: 'boardSearch' | 'set
 export function matchesShortcut(e: KeyboardEvent, id: Shortcut) {
   return resolveShortcut(e) === id
 }
-export function shortcutLabel(id: Shortcut) {
+// A focused tile always has its native keys. Prefer a user's explicit
+// alternative over the built-in hint, and keep the hint if it is disabled.
+export function shortcutLabel(id: Shortcut, focusedKey?: string) {
+  if (focusedKey && (!current[id] || current[id] === standard[id])) return focusedKey
   return displayKeys(current[id])
 }
 export function withShortcut(label: string, id: Shortcut) {

@@ -1,6 +1,6 @@
 # Share a selection
 
-Use **Share** on a saved card, a shelf selection or a board. Review the titles, complete text, links, filenames, board blocks, connector labels and total size before saving. A second check compares the approved preview with the exact contents at export time. If the selection changed, open the preview again.
+On one shelf card or in an open card, choose **… → Copy and export → Share…**. For several cards or a board, choose **Share…** directly. Review the titles, complete text, links, filenames, board blocks, connector labels and total size before saving. A second check compares the approved preview with the exact contents at export time. If the selection changed, open the preview again.
 
 | Output                | Contents                                                                                            |
 | --------------------- | --------------------------------------------------------------------------------------------------- |

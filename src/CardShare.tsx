@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Copy, Ellipsis, FileDown, Fingerprint, Link2 } from 'lucide-react'
+import { Copy, Ellipsis, FileDown, Fingerprint, Link2, Network } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -13,6 +13,7 @@ import { keepActiveFocus } from './MenuItems'
 import type { Item, Library } from './model'
 import { copyLink } from './NoteLink'
 import { copyMarkdown } from './share'
+import { shareCards } from './share/actions'
 import { itemTags } from './tags'
 import type { BoardFile } from './board/document'
 import { Modal, type ActionGroup, type Actions } from './ui'
@@ -127,16 +128,21 @@ export function cardShareActions(...args: Parameters<typeof cardOutputs>): Actio
 }
 
 export function copyMenu(...args: Parameters<typeof cardOutputs>): ActionGroup {
+  const [s, item] = args
   const { file, compact, source, agent } = cardOutputs(...args)
   return {
     name: tr('Копирование и экспорт'),
     icon: <Copy />,
-    items: [source, compact, agent, 'line', file],
+    items: [source, compact, agent, 'line', file, shareCards(s, [item.id])],
   }
 }
 
-export function moreCardActions(items: Actions): ActionGroup {
-  return { name: tr('Ещё действия'), icon: <Ellipsis />, items }
+export function moreCardActions(uses: () => void, items: Actions): ActionGroup {
+  return {
+    name: tr('Ещё действия'),
+    icon: <Ellipsis />,
+    items: [{ name: tr('Где используется'), icon: <Network />, on: uses }, ...items],
+  }
 }
 
 // The export can open above an existing card. Keep its menu, location and

@@ -8,7 +8,6 @@ import {
   Folder,
   FolderInput,
   ImagePlus,
-  Network,
   PenLine,
   RefreshCw,
   Tags,
@@ -30,7 +29,6 @@ import { keepActiveFocus } from './MenuItems'
 import { ContextActions } from './ContextActions'
 import { openAddress } from './NoteLink'
 import { copyMenu, moreCardActions } from './CardShare'
-import { shareCards } from './share/actions'
 import { CardLoading } from './CardLoading'
 import { useFullItem } from './useFullItem'
 import type { CardAnchor } from './markdown'
@@ -64,6 +62,7 @@ type DetailProps = {
   s: Store
   show: Show
   open: (id: number) => void
+  renderUses: (close: () => void) => React.ReactNode
   back?: () => void
   anchor?: CardAnchor
 }
@@ -116,6 +115,7 @@ function LoadedDetail({
   s,
   show,
   open,
+  renderUses,
   back,
   anchor,
   pin,
@@ -143,6 +143,9 @@ function LoadedDetail({
   const [error, problem] = useState('')
   const [cancel, ask] = useState(false)
   const [reading, read] = useState(false)
+  // Keep the loaded note, scroll position and menu trigger mounted while
+  // inspecting references. Only following a reference leaves the card.
+  const [uses, setUses] = useState(false)
   const [expanded, expand] = useState(false)
   const [long, overflow] = useState(false)
   const description = useRef<HTMLParagraphElement>(null)
@@ -325,23 +328,20 @@ function LoadedDetail({
     today,
     { name: tr('Переместить'), icon: <FolderInput />, on: () => show({ type: 'move', ids: [id] }) },
     !!s.lib.tags && { name: tr('Теги'), icon: <Tags />, on: () => show({ type: 'tags', ids: [id] }) },
-    {
-      name: tr('Где используется'),
-      icon: <Network />,
-      on: () => show({ type: 'uses', id, back: { type: 'detail', id, anchor } }),
-    },
     'line',
-    shareCards(s, [id]),
     copyMenu(s, i, anchor),
-    moreCardActions([
-      {
-        name: tr('В другой список'),
-        icon: <ClipboardList />,
-        on: () => show({ type: 'pickPlan', ids: [id] }),
-      },
-      'line',
-      ...coverActions,
-    ]),
+    moreCardActions(
+      () => setUses(true),
+      [
+        {
+          name: tr('В другой список'),
+          icon: <ClipboardList />,
+          on: () => show({ type: 'pickPlan', ids: [id] }),
+        },
+        'line',
+        ...coverActions,
+      ]
+    ),
     'line',
     {
       name: tr('В корзину'),
@@ -682,6 +682,7 @@ function LoadedDetail({
           </div>
         </div>
       </ContextActions>
+      {uses && renderUses(() => setUses(false))}
     </Modal>
   )
 }
