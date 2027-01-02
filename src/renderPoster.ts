@@ -87,7 +87,7 @@ function ready(video: HTMLVideoElement, event: string, signal: AbortSignal) {
       else reject(Error('Video unavailable'))
     }
     if (event === 'frame') {
-      // Paused, detached videos don't always get a compositor callback.
+      // Paused videos don't always get a compositor callback.
       callback = video.requestVideoFrameCallback?.(() => finish())
       timer = window.setTimeout(finish, 80)
     } else video.addEventListener(event, finish)
@@ -114,13 +114,41 @@ function sample(ctx: CanvasRenderingContext2D) {
   return max < min ? 'empty' : max - min < 20 ? 'flat' : 'image'
 }
 
+async function movieBox(file: Blob, start: number, signal: AbortSignal) {
+  const box = new DataView(await file.slice(start, start + 8).arrayBuffer())
+  signal.throwIfAborted()
+  if (box.byteLength < 8) return
+  return { size: box.getUint32(0), tag: new TextDecoder().decode(box.buffer.slice(4)) }
+}
+
 // The native video element cannot attach a Bearer header. Keep the start
 // and trailing index at their original offsets in a private blob. Reuse
 // one small block for the unread middle. Seek only near the beginning.
-async function sampleFile(head: Blob, parts: Parts, signal: AbortSignal) {
+async function sampleFile(head: Blob, type: string, parts: Parts, signal: AbortSignal) {
   const offset = parts.size - 2 * 1024 * 1024
   const tail = await parts.read(offset, parts.size, signal)
   signal.throwIfAborted()
+  if (type === 'video/mp4' || type === 'video/quicktime') {
+    // WebKitGTK rejects non-media boxes larger than 32 MiB. Drop oversized
+    // top-level padding only after the media, with nothing but a final
+    // index (or EOF) following it. All sample offsets must stay intact.
+    let media = false
+    for (let start = 0, count = 0; start + 8 <= head.size && count < 64; count++) {
+      const box = await movieBox(head, start, signal)
+      if (!box || box.size < 8 || start + box.size > parts.size) break
+      const { tag, size } = box
+      if (tag === 'mdat') media = true
+      const end = start + size
+      if (media && (tag === 'free' || tag === 'skip') && end >= offset) {
+        if (end === parts.size) return head.slice(0, start)
+        const rest = tail.slice(end - offset)
+        const index = await movieBox(rest, 0, signal)
+        if (index?.tag === 'moov' && index.size === rest.size) return new Blob([head.slice(0, start), rest])
+        break
+      }
+      start = end
+    }
+  }
   const gap = offset - head.size
   const zero = new Blob([new Uint8Array(256 * 1024)])
   const padding = Array<Blob>(Math.floor(gap / zero.size)).fill(zero)
@@ -134,13 +162,21 @@ async function still(
   signal: AbortSignal,
   parts?: Parts
 ) {
-  const file = parts ? await sampleFile(head, parts, signal) : head
+  const file = parts ? await sampleFile(head, type, parts, signal) : head
   const video = document.createElement('video')
   video.defaultMuted = video.muted = true
   video.playsInline = true
-  video.preload = 'auto'
+  // Ask for metadata first. Streaming an entire local blob before a
+  // seek can fail while WebKit is loading the index at the end.
+  video.preload = 'metadata'
   const url = URL.createObjectURL(file.slice(0, file.size, type))
   try {
+    // WebKitGTK can report a completed seek yet draw fully transparent
+    // pixels for detached videos. Keep a muted, inert decoder in the
+    // viewport for the duration of this job, without starting playback.
+    video.inert = true
+    video.className = 'poster-decoder'
+    document.body.append(video)
     video.src = url
     await ready(video, 'loadedmetadata', signal)
     const { videoWidth: w, videoHeight: h, duration } = video
@@ -155,7 +191,11 @@ async function still(
       if (time) {
         video.currentTime = time
         if (video.seeking) await ready(video, 'seeked', signal)
-      } else if (video.readyState < 2) await ready(video, 'loadeddata', signal)
+      } else if (video.readyState < 2) {
+        // Without a seek, Safari can stay at HAVE_METADATA indefinitely.
+        video.preload = 'auto'
+        await ready(video, 'loadeddata', signal)
+      }
       // seeked/loadeddata may precede the actual pixels in WebKit. Retry the
       // same position before seeking again, never play the clip to advance it.
       for (let attempt = 0; attempt < 6; attempt++) {
@@ -170,6 +210,7 @@ async function still(
     }
     if (frame !== 'flat') throw Error('No decoded frame')
   } finally {
+    video.remove()
     video.removeAttribute('src')
     video.load()
     URL.revokeObjectURL(url)

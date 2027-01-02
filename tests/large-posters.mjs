@@ -24,7 +24,7 @@ function documentWithTail() {
   return Buffer.concat([pdf.subarray(0, at), head, Buffer.alloc(length), end, Buffer.from(trailer)])
 }
 
-async function movieWithTail() {
+async function movieWithTail(box) {
   const film = await readFile(path.join(dir, 'site/tours/board-ru.mp4'))
   const start = film.indexOf('moov') - 4
   assert.ok(start > 0)
@@ -32,7 +32,7 @@ async function movieWithTail() {
   film.write('free', start + 4)
   const gap = Buffer.alloc(64 * MiB)
   gap.writeUInt32BE(gap.length)
-  gap.write('free', 4)
+  gap.write(box, 4)
   return Buffer.concat([film, gap, index])
 }
 
@@ -42,7 +42,9 @@ try {
   const folder = (await db.rpc('folder', { name: 'Книги' })).id
   await db.rpc('folder', { name: 'Другие' })
   const pdf = await uploadFile(db, 'Книга.pdf', documentWithTail(), folder)
-  const film = await uploadFile(db, 'Кадр.mp4', await movieWithTail(), folder)
+  // A large padding box may be removed, a media payload must keep its offsets.
+  const film = await uploadFile(db, 'Кадр.mp4', await movieWithTail('free'), folder)
+  const recording = await uploadFile(db, 'Запись.mp4', await movieWithTail('mdat'), folder)
   const before = await db.rpc('state')
   const item = (id) => before.items.find((it) => it.id === id)
   const expectVideo = async (page) =>
@@ -98,14 +100,14 @@ try {
   const start = Date.now()
   await folderButton('Книги').click()
   await page.waitForFunction((video) => {
-    const ready = (kind) => {
-      const img = document.querySelector('.material img[data-poster=' + kind + ']')
-      return img?.complete && img.naturalWidth > 0
-    }
-    return ready('pdf') && (!video || ready('video'))
+    const ready = (kind) =>
+      Array.from(document.querySelectorAll('.material img[data-poster=' + kind + ']')).filter(
+        (img) => img.complete && img.naturalWidth > 0
+      ).length
+    return ready('pdf') === 1 && (!video || ready('video') === 2)
   }, video)
   const elapsed = Date.now() - start
-  for (const id of [pdf, ...(video ? [film] : [])]) {
+  for (const id of [pdf, ...(video ? [film, recording] : [])]) {
     const row = item(id)
     const requests = stats.filter((r) => r.hash === row.attachment)
     assert.ok(requests.length >= 2)
