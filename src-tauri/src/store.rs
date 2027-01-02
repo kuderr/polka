@@ -3,6 +3,7 @@ use anyhow::{anyhow, bail, ensure, Context, Result};
 use rusqlite::{params, Connection, OptionalExtension, Transaction};
 mod long_notes;
 mod versions;
+pub(crate) use long_notes::alias as search_alias;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};

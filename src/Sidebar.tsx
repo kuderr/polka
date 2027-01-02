@@ -68,6 +68,7 @@ type Props = {
   paste: (files: Draft[], d: Destination) => void
   visit: (b: BoardInfo) => void
   activeBoard: number
+  showingResults: boolean
   stopDrag: () => void
   visitShelf: (p: Place) => void
 }
@@ -166,6 +167,7 @@ function SidebarBody({
   visit,
   visitShelf,
   activeBoard,
+  showingResults,
   stopDrag,
   resume,
 }: Props) {
@@ -426,7 +428,7 @@ function SidebarBody({
     const key = p.type + p.id
     const has = !!folder && children.has(p.id)
     const open = expanded.has(p.id) || !!q
-    const active = p.type === place.type && p.id === place.id && !s.query && !activeBoard
+    const active = p.type === place.type && p.id === place.id && !showingResults && !activeBoard
     const canCopy =
       p.type === 'plan'
         ? available.lists.has(p.id)

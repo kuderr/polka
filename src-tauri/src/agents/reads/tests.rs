@@ -94,6 +94,60 @@ fn ids(value: &Value) -> Value {
 }
 
 #[test]
+fn search_respects_direct_scope_folder_names_and_normalized_text() -> Result<()> {
+    let (_dir, app) = sample()?;
+    let search = |args| read(&app, "search_materials", args);
+    let direct = search(json!({"folder":1,"include_subfolders":false,"tag_ids":[11]}))?;
+    assert_eq!(ids(&direct["items"]), json!([1]));
+    assert!(direct["next_offset"].is_null());
+    for args in [
+        json!({"folder":1,"include_subfolders":true,"tag_ids":[11]}),
+        json!({"folder":1,"tag_ids":[11]}),
+    ] {
+        assert_eq!(ids(&search(args)?["items"]), json!([2, 1]));
+    }
+    assert_eq!(
+        ids(&search(json!({"folder":0,"include_subfolders":false}))?["items"]),
+        json!([6])
+    );
+    assert!(search(json!({"include_subfolders":false})).is_err());
+    assert!(search(json!({"folder":999,"include_subfolders":false})).is_err());
+    let first = search(json!({"query":"PROJECT gate","limit":1}))?;
+    assert_eq!(
+        search(json!({"query":"\u{feff}PROJECT\u{feff}gate\u{feff}","limit":1}))?,
+        first
+    );
+    assert_eq!(
+        search(json!({"query":"PROJECT\u{85}gate"}))?["items"],
+        json!([])
+    );
+    assert_eq!(ids(&first["items"]), json!([2]));
+    assert_eq!(first["next_offset"], 1);
+    let second = search(json!({"query":"project gate","limit":1,"offset":1}))?;
+    assert_eq!(ids(&second["items"]), json!([1]));
+    assert!(second["next_offset"].is_null());
+    assert_eq!(
+        ids(&search(json!({"query":"child project тёплый"}))?["items"]),
+        json!([2])
+    );
+    assert_eq!(
+        ids(&search(json!({"query":"project"}))?["items"]),
+        json!([5, 3, 2, 1])
+    );
+    app.conn()?.execute_batch(
+        "UPDATE folders SET name='Cafe\u{301}' WHERE id=1;
+         UPDATE items SET title='ÉTUDE' WHERE id=2;",
+    )?;
+    for query in ["café étude", "CAFE\u{301} E\u{301}TUDE"] {
+        assert_eq!(ids(&search(json!({"query":query}))?["items"]), json!([2]));
+    }
+    let terms = format!("{}café", "room ".repeat(31));
+    assert_eq!(ids(&search(json!({"query":terms}))?["items"]), json!([2]));
+    assert!(search(json!({"query":format!("{terms} one")})).is_err());
+    Ok(())
+}
+
+#[test]
 fn searches_and_study_steps_share_live_memberships_and_versions() -> Result<()> {
     let (_dir, app) = sample()?;
     let overview = read(&app, "library_overview", json!({}))?;

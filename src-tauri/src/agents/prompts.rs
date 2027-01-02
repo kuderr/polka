@@ -130,7 +130,8 @@ pub(super) fn render(request: GetPromptRequestParams) -> Result<GetPromptResult,
             })?;
         text.push_str(concat!(
             "Найди материалы через search_materials. Если задана папка, передай её ID в folder ",
-            "(0 для входящих). Следуй по next_offset. Проверь нужные карточки через read_material. ",
+            "(0 для входящих). Для поиска только в самой папке передай include_subfolders=false. ",
+            "Следуй по next_offset. Проверь нужные карточки через read_material. ",
             "Для конкретного места передай также library_id, board_id и node_id из ссылки Polka. ",
             "Тема в формате JSON — "
         ));

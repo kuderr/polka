@@ -50,7 +50,7 @@ export function useShelfKeys(s: Store, shelf: Shelf, panel: Panel, show: Show) {
 
   useEffect(() => {
     move.current = undefined
-  }, [generation, s.place, s.query, shelf.kind, shelf.mode])
+  }, [generation, s.place, s.query, shelf.searchScope, shelf.kind, shelf.mode])
   useEffect(() => {
     const pending = move.current
     if (!pending || panel?.type === 'move') return
