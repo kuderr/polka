@@ -38,6 +38,9 @@ const trigger = (id) => root(id).locator('.item-actions [aria-haspopup=menu]')
 const button = (name, parent = page) => parent.getByRole('button', { name, exact: true })
 const item = (name) => page.getByRole('menuitem', { name: tr(name), exact: true })
 const menu = page.getByRole('menu')
+// The parent and its submenu can both outlive a removed card for a frame.
+// As long as any menu is visible there is a first visible match.
+const menusClosed = () => page.locator('[role=menu]:visible').first().waitFor(hidden)
 const key = (stroke) => page.keyboard.press(stroke)
 const focused = (locator) => locator.and(page.locator(':focus')).waitFor()
 const tick = () =>
@@ -165,7 +168,7 @@ async function inspect(id, { link = false, pair = false, search = false } = {}) 
     }
   }
   await key('Escape')
-  await menu.waitFor(hidden)
+  await menusClosed()
   await focused(trigger(id))
 }
 
@@ -376,7 +379,7 @@ try {
   await fits()
   await pressAndFocus('Escape', copies)
   await key('Escape')
-  await menu.waitFor(hidden)
+  await menusClosed()
   await page.setViewportSize({ width: 1280, height: 835 })
   await key('Shift+l')
   await page.locator('.list-head').waitFor()
@@ -427,8 +430,7 @@ try {
           { once: true }
         )
       }, redirect)
-      await remove(link, true)
-      await menu.waitFor(hidden)
+      await Promise.all([menusClosed(), remove(link, true)])
       await page.waitForFunction(() => window.cardAtClose !== null)
       assert.equal(await page.evaluate(() => window.cardAtClose), redirect ?? note, entry)
       await focused(card(redirect ?? note))
@@ -438,8 +440,7 @@ try {
     await select(note)
     await open()
     await item(compact).waitFor()
-    await remove(note, true)
-    await menu.waitFor(hidden)
+    await Promise.all([menusClosed(), remove(note, true)])
     await focused(entry === 'context' ? card(link) : trigger(link))
     assert.deepEqual(await selected(), [link])
     await button('Снять выделение').click()
