@@ -1,5 +1,9 @@
 /* Fullscreen changes the shell. Keep the card, its editor and the side panel mounted. */
 .card-full:is(.card-dialog, .card-media)[data-slot='dialog-content'] {
+  /* Centering a viewport-wide dialog clips half the shelf's scrollbar gutter. */
+  top: 0;
+  left: 0;
+  translate: none;
   width: 100vw;
   max-width: none;
   height: 100dvh;

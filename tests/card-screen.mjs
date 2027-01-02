@@ -21,7 +21,8 @@ try {
   const {
     ids: [second],
   } = await db.rpc('add', { items: [{ title: 'Эскизы', body: 'Подобрать цвет' }] })
-  browser = await launchBrowser()
+  // A reserved scrollbar gutter must not offset an edge-to-edge dialog.
+  browser = await launchBrowser({ classicScrollbars: true })
   const page = await browser.newPage({
     locale: 'ru-RU',
     reducedMotion: 'reduce',
