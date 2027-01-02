@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
 import { launchBrowser, pressTab } from './browser.mjs'
 import { fresh, start } from './fixture.mjs'
 
@@ -90,7 +91,12 @@ try {
   const { ids } = await db.rpc('add', {
     items: [
       { title: 'Пролог', body: 'Открытие' },
-      { title: 'Сцена', body: 'Вечер' },
+      {
+        title: 'Сцена',
+        body: 'Вечер',
+        screenshot:
+          'data:image/jpeg;base64,' + (await readFile('public/examples/forest.jpg')).toString('base64'),
+      },
       { title: 'Планы', body: 'Рабочая запись' },
       { title: 'Свет', url: 'https://example.test/light', body: 'Личные пометки' },
     ],
@@ -110,6 +116,8 @@ try {
   await page.locator('.mat-grid').waitFor()
   // Unhandled Backspace can navigate away from the entire app in WebKit.
   await card(c).press('Backspace')
+  await card(c).press('q')
+  assert.equal(await dialog.count(), 0, 'No quick preview for a text-only note')
   await card(c).press('Space')
   await selected(c)
   assert.equal(await page.evaluate(() => window.copySelection()), true)
@@ -120,6 +128,10 @@ try {
   await action('Открыть карточку').click()
   await button('Изменить', dialog).click()
   const title = dialog.getByLabel('Название', { exact: true })
+  await title.selectText()
+  await title.press('q')
+  assert.equal(await title.inputValue(), 'q')
+  await title.fill('Планы')
   await title.selectText()
   assert.equal(await page.evaluate(() => window.copySelection()), false)
   // Collapse the selected title to its end. On macOS End can scroll the
@@ -236,6 +248,8 @@ try {
   const right = page.locator('.node-card[data-id="right"]')
   // An empty search keeps the board visible but suspends its shortcuts.
   await left.click()
+  await press('q')
+  assert.equal(await dialog.count(), 0, 'No shelf preview on the board')
   await press('ControlOrMeta+k')
   await page.locator('.quick-search input').waitFor()
   await pressTab(page)
@@ -267,6 +281,31 @@ try {
   await press('Alt+u')
   await card(a).waitFor()
   await checkTrash()
+  await page.evaluate(() =>
+    localStorage.setItem(
+      'polka.shortcuts',
+      JSON.stringify({
+        search: 'KeyQ',
+        quickPreview: 'Shift+KeyY',
+        shelfSelect: 'KeyL',
+      })
+    )
+  )
+  await page.reload()
+  await card(b).press('q')
+  await page.locator('.quick-search input').waitFor()
+  await press('Escape')
+  await card(b).press('Shift+y')
+  await page.getByRole('dialog', { name: 'Быстрый просмотр' }).waitFor()
+  await press('q')
+  await press('x')
+  const choice = button('Выбрать карточку', dialog)
+  assert.equal(await choice.getAttribute('aria-pressed'), 'false')
+  await press('l')
+  assert.equal(await choice.getAttribute('aria-pressed'), 'true')
+  await press('Shift+y')
+  await dialog.waitFor({ state: 'detached' })
+  await selected(b)
   assert.deepEqual(errors, [])
   console.log('KEYBOARD PASS · selection, Markdown, trash, undo, editing, board and custom bindings')
 } finally {

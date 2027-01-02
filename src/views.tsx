@@ -13,6 +13,7 @@ import {
   ArrowDown,
   ArrowUp,
   ArrowUpToLine,
+  ScanEye,
   Presentation,
   Check,
   ChevronDown,
@@ -59,7 +60,7 @@ import { acceptsMaterials, beginDrag, dragKind, dragIds } from './drag'
 import { MotionGrid } from './Motion'
 import { useCardWindow } from './useCardWindow'
 import { StudyKey, useStudyKeys } from './StudyKeys'
-import { imageOnly } from './imageMetrics'
+import { hasPreviewImage, imageOnly } from './imageMetrics'
 import './gallery.css'
 import type { Shelf } from './useShelf'
 export function FolderBar({
@@ -326,6 +327,7 @@ function Card({
     selected = s.selected.has(id),
     ids = selected && s.selected.size > 1 ? controls.group : [id]
   const [menu, setMenu] = useState(false)
+  const body = useRef<HTMLButtonElement>(null)
   const dragNote = useRef<{ source: typeof i; body?: string }>(undefined)
   const single = ids.length === 1
   const shortcutApplies = selected || !s.selected.size
@@ -353,6 +355,12 @@ function Card({
           shortcut: shortcutLabel('openItem'),
           icon: <PenLine />,
           on: details,
+        },
+        hasPreviewImage(i) && {
+          name: tr('Быстрый просмотр'),
+          shortcut: shortcutLabel('quickPreview'),
+          icon: <ScanEye />,
+          on: () => show({ type: 'quickPreview', id, api: s.api, place: s.place, origin: body.current }),
         },
         single && {
           name: tr('Где используется'),
@@ -503,6 +511,7 @@ function Card({
           </>
         )}
         <button
+          ref={body}
           className="material-body"
           aria-label={photo ? i.title || i.filename || tr('Изображение') : undefined}
           aria-labelledby={photo ? undefined : 'card-title-' + id}

@@ -60,6 +60,7 @@ In order of priority, protect the data, minimize the number of actions, keep the
 ### Shelf and navigation
 
 - Request smaller covers only for grid and list tiles that fit at the display's pixel density. Upgrade the image if a tile grows. Preserve the usual image for gallery layout, boards, detail, downloads and backups.
+- **Quick preview.** In Gallery, Shelf and List, open a focused image or cover with the physical `Q` key or its card menu. Follow the filtered order and skip cards without images. Use arrows to browse, Space or `X` to toggle selection and `Q` or Escape to return to the current card. Keep the query, selection and scroll position whenever the card is still visible. Load only the current original and a short strip of neighboring covers. Discard stale images on navigation, deletion and library changes. Keep the ordinary card, image viewer and board controls available.
 
 - Give projects and settings separate controls. The left sidebar contains a tree of folders, subfolders, boards and study lists. Provide a toggle button, `Ctrl+B` or `⌘B`, a resize handle, tree search and a compact slide-out version.
 - Move boards and folders by dragging them within the sidebar. Provide the same choices through menus. Keep board identity, progress, links, history and card locations intact. Reject cycles and stale moves.

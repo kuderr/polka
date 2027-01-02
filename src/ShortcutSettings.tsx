@@ -49,6 +49,7 @@ export function ShortcutSettings({ s }: { s: Store }) {
     previousItem: tr('Предыдущий материал'),
     openItem: tr('Открыть карточку'),
     shelfSelect: tr('Выбрать карточку'),
+    quickPreview: tr('Быстрый просмотр'),
     shelfMove: tr('Переместить'),
     shelfToday: tr('На сегодня'),
     editCard: tr('Изменить материал'),

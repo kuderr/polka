@@ -119,6 +119,14 @@ try {
   await mirror.locator('.quick-search input').waitFor()
   await mirror.close()
   await record('note')
+  await press('q')
+  await row('note')
+    .getByRole('alert')
+    .getByText(/Быстрый просмотр/)
+    .waitFor()
+  await press('Escape')
+  await set('quickPreview', 'Shift+y')
+  await record('note')
   await row('note').locator('.shortcut-record').dispatchEvent('keydown', { key: 'й', code: 'KeyQ' })
   await row('note').locator('[aria-pressed=false]').waitFor()
   await record('save')
@@ -133,6 +141,7 @@ try {
     add: 'Shift+KeyJ',
     search: 'Shift+KeyK',
     save: 'Mod+Shift+Enter',
+    quickPreview: 'Shift+KeyY',
     note: 'KeyQ',
   })
   await close()

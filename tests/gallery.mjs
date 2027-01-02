@@ -204,6 +204,16 @@ try {
       (b) => b === document.activeElement && b.getBoundingClientRect().top < innerHeight
     )
   )
+  await key('q')
+  const preview = page.getByRole('dialog', { name: 'Быстрый просмотр' })
+  await preview.getByText('6 из 6', { exact: true }).waitFor()
+  await key('Home')
+  await preview.getByText('Вертикальный этюд', { exact: true }).waitFor()
+  await key('Escape')
+  await page.waitForFunction(
+    (id) => document.activeElement?.closest('article')?.dataset.itemid === String(id),
+    photos[5]
+  )
   await key('Home')
   await page.waitForFunction(() => document.activeElement?.closest('article')?.dataset.itemid === '358')
   assert.ok((await gallery.locator('article').count()) < 160)

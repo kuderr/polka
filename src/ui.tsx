@@ -73,6 +73,7 @@ export type Panel =
   | TrashBoardTarget
   | ({ type: 'moveBoard' } & BoardTarget)
   | CardTarget
+  | { type: 'quickPreview'; id: number; api: Api; place: Place; origin: Element | null }
   | { type: 'uses'; id: number; back?: CardTarget }
   | null
 export type Show = (p: Panel) => void

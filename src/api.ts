@@ -86,13 +86,15 @@ export function canReplaceLibrary() {
     !quickMode &&
     !writes &&
     !document.querySelector(
-      'body.item-dragging,.react-flow__node.dragging,.board-editor,.board-frame[data-unsaved],[role=dialog]:not(.preferences),[role=alertdialog],[role=menu],input:focus:not(.board-find input),textarea:focus,[contenteditable=true]:focus'
+      'body.item-dragging,.react-flow__node.dragging,.board-editor,.board-frame[data-unsaved],[role=dialog]:not(.preferences,.quick-preview),[role=alertdialog],[role=menu],input:focus:not(.board-find input),textarea:focus,[contenteditable=true]:focus'
     )
   )
 }
 export type LinkPreview = { title: string; description: string; image: string }
 export function client(conn: Connection, generation?: string) {
-  async function request(path: string, options: RequestInit = {}) {
+  function request(path: string, options?: RequestInit): Promise<Response>
+  function request(path: string, options: RequestInit, read: 'blob'): Promise<Blob>
+  async function request(path: string, options: RequestInit = {}, read?: 'blob') {
     const write = options.method === 'POST' && path !== '/api/rpc' && path !== '/api/link-preview'
     if (write) ++writes
     const controller = new AbortController()
@@ -120,7 +122,9 @@ export function client(conn: Connection, generation?: string) {
           j.error || (r.status === 413 ? tr('Слишком большой файл') : tr('Ошибка сервера') + ' ' + r.status)
         )
       }
-      return r
+      // Keep cancellation connected through the response body. Switching
+      // images can happen after headers arrive but before a large file does.
+      return read === 'blob' ? await r.blob() : r
     } catch (e) {
       if (e instanceof TypeError || controller.signal.aborted)
         throw Error(tr('Не удалось связаться с Polka. Проверь подключение.'))
@@ -303,9 +307,7 @@ export function client(conn: Connection, generation?: string) {
     },
     async media(hash: string, signal?: AbortSignal, tile = false) {
       if (!/^[a-f0-9]{64}$/.test(hash)) throw Error(tr('Нет файла'))
-      const r = await request('/api/media/' + hash + (tile ? '?tile=1' : ''), { signal })
-      if (signal?.aborted) throw new Error(tr('Прервано'))
-      return r.blob()
+      return request('/api/media/' + hash + (tile ? '?tile=1' : ''), { signal }, 'blob')
     },
     async download(hash: string, name: string) {
       if (native && conn.root) return invoke<boolean>('export_local', { hash, name })

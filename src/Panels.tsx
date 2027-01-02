@@ -2,6 +2,7 @@ import { useBodyQuery } from './useBodyQuery'
 import { tr } from './i18n.ts'
 import { useContext, useEffect, useLayoutEffect, useState, useMemo, useRef } from 'react'
 import { Detail } from './Detail'
+import { QuickPreview } from './QuickPreview'
 export { LinkedText } from './NoteLink'
 import { Check, ClipboardList, Folder, Presentation, ChevronRight, Plus, Inbox, Library } from 'lucide-react'
 import { toast } from 'sonner'
@@ -102,6 +103,8 @@ function Panels({ s, show, panel: p, shelf }: Props) {
   if (p.type === 'trashBoard')
     return <TrashBoard key={p.board.id} s={s} shelf={shelf} target={p} close={close} />
   if (p.type === 'pickItems') return <PickItems s={s} close={close} />
+  if (p.type === 'quickPreview')
+    return <QuickPreview target={p} s={s} shelf={shelf} close={close} show={show} />
   if (p.type === 'uses') return <UsedIn key={p.id} s={s} shelf={shelf} show={show} id={p.id} back={p.back} />
   if (p.type === 'detail') {
     const it = lib.items.find((i) => i.id === p.id)

@@ -112,12 +112,16 @@ export function useLibrary(
             ? next.rev >= current.current.rev
             : current.current === ticket)
         ) {
-          if (current.current.rev && next.generation !== current.current.generation) {
+          if (
+            current.current.rev &&
+            (next.generation ?? next.identity) !== (current.current.generation ?? current.current.identity)
+          ) {
             if (!canReplaceLibrary()) {
               setOffline(tr('Библиотека изменилась. Скопируй ввод и открой окно заново.'))
               pause(true)
               return
             }
+            search('')
             select(new Set())
             target(0)
             toast.dismiss()

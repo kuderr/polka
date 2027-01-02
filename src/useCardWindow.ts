@@ -248,10 +248,11 @@ export function useCardWindow(
     if (root?.firstElementChild && index >= 0) {
       const center = (size: Layout) => {
         const bottom = document.querySelector('.shelf-selection')?.getBoundingClientRect().top ?? innerHeight
-        const jump = size.positionFor(
-          index,
-          (headerBottom() + bottom - (gallery?.heightAt(index) ?? size.stride)) / 2
-        )
+        const inset = (headerBottom() + bottom - (gallery?.heightAt(index) ?? size.stride)) / 2
+        const jump = size.positionFor(index, inset)
+        // Mounting a distant row can resolve its cached ratios before the
+        // scroll event. Reflow must follow the new card, not the old window.
+        if (gallery && anchor.current) anchor.current = { ...anchor.current, index, inset }
         set({ ...size.range(logicalPosition(root, size, jump)), jump })
       }
       if (windowed && (index < start || index >= end)) {

@@ -65,6 +65,25 @@ try {
     await page.keyboard.press('Shift+i')
     await picture('.mat-gallery', 700)
     assert.equal(requests.at(-1), '')
+    for (const [view, shortcut] of [
+      ['gallery', ''],
+      ['list', 'Shift+l'],
+      ['grid', 'Shift+g'],
+    ]) {
+      if (shortcut) await page.keyboard.press(shortcut)
+      const card = page.locator('.mat-' + view + ' .material-body')
+      await card.press('q')
+      await page.waitForFunction(
+        () => document.querySelector('.quick-preview .image-viewer img')?.naturalWidth === 700
+      )
+      await page.keyboard.press('i')
+      await page.locator('.card-dialog .zoomable').click()
+      await page.waitForFunction(() => document.querySelector('.image-viewer img')?.naturalWidth === 700)
+      await page.keyboard.press('Escape')
+      await page.locator('.card-dialog').waitFor()
+      await page.keyboard.press('Escape')
+      await page.waitForFunction(() => document.activeElement?.matches('.material-body'))
+    }
     assert.deepEqual(errors, [])
     await page.close()
   }

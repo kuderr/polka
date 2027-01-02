@@ -185,6 +185,10 @@ These calls leave the library unchanged. Normal reads exclude Trash. Supply `lib
 | `auto_layout_board` | `id`, `fixed_node_ids?`. Returns a proposed layout as `operations`, `generation`, `expected_version`, `feedback_edges` and `before` and `after` diagnostics. Only a separate `patch_board` call can apply it. |
 | `list_board_versions` | `id`. Returns the current `version` and a newest-first `versions` array with `version`, `node_count` and `edge_count` for each local snapshot. History keeps up to 20 earlier versions and 32 MiB per board. |
 
+### Find cards with pictures
+
+With **Read** access, page through `search_materials` and keep entries with `kind: "image"` or `has_cover: true`. Pass each ID, `library_id` and `expected_version` to `read_material` for the saved metadata. Search returns the most recently added cards first, breaking ties by descending ID. Other shelf sorts, manual order, selection and the [quick preview](PREVIEW.md#compare-images-on-the-shelf) position are outside this query. These calls expose neither image bytes nor local paths. For a rendered view of board layout, use [`render_board`](#check-a-board-visually).
+
 ### Ask about one card
 
 Use **Copy ID for agent** on a card or its block on a board. Pass the copied `library_id` to `read_material` and use the copied `material_id` as `id`. If present, include `board_id` and `node_id` together. A reference grants no access. Matching a title or a URL alone can select the wrong occurrence.

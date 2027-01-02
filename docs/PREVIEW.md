@@ -77,6 +77,14 @@ Save or discard an editor draft before saving or copying the complete document. 
 
 A copied ID grants no access. Give it only to a trusted, connected agent. [`read_material`](MCP.md#ask-about-one-card) checks the library identity and can return the chosen occurrence’s immediate connections. Ask separately before saving changes. MCP has separate read, add, edit and full-access limits; plain `--mcp` remains capped at reading and adding. See the [tool and permission reference](MCP.md#access-and-privacy).
 
+## Compare images on the shelf
+
+Focus a picture in **Gallery** with the arrow keys or `J` and `K`. Press `Q` or choose **Quick preview** in the card menu. This also works for covers, including covers on notes and links, in **Shelf** and **List**.
+
+Use the arrows, swipe a fitted picture or choose a thumbnail to compare neighboring images. The order follows the current search, filters and sort. Cards without pictures are skipped. Click the image to inspect it at 100% and again to fit it. If the original is unavailable, you can retry or move on.
+
+Press Space or `X` to toggle the current card without clearing earlier choices. `Q` or Escape returns to that card. Polka keeps the scroll position if the card is in view. Use `I` to open the full card. You can change or disable the preview shortcut in **Settings → Shortcuts**. An existing assignment for `Q` keeps priority.
+
 ## Recover removed objects and keep keyboard control
 
 Delete a board from its menu after confirmation; recover it under **Trash → Boards**. Removed folders and custom study lists appear under **Trash → Folders and lists**. Folder removal moves its direct contents up one level. List removal preserves its steps and progress for recovery. **Today** cannot be deleted. Restoration may choose an available name or location. Permanent removal is a separate confirmed action. Board edit history is local to this library and stays out of ZIPs and folder transfers.
