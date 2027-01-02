@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { language, tr, translatedError } from './i18n.ts'
 import { toast } from 'sonner'
 import {
@@ -158,9 +159,17 @@ export function useLibrary(
         deny(false)
         setOffline('')
       } catch (e) {
-        if (e instanceof AccessDenied) deny(true)
-        if (!current.current.rev) setError(explain(e))
-        else setOffline(explain(e))
+        const message = explain(e)
+        const report = () => {
+          if (e instanceof AccessDenied) deny(true)
+          if (!current.current.rev) setError(message)
+          else setOffline(message)
+        }
+        // Losing access removes the tab strip and shows the warning. Commit
+        // both before React Flow measures the incoming board. Otherwise a
+        // pending render can resize it inside its own ResizeObserver.
+        if (e instanceof AccessDenied && activeBoardDocument.current) flushSync(report)
+        else report()
       }
     },
     [api, initial]

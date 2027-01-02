@@ -12,6 +12,8 @@ A separate AppKit test sent synthetic key equivalents to the actual menu and ver
 
 During a library replacement immediately after closing a board tab, WebKit could report an undelivered resize. A local stress run on a small shelf saw two such errors in 70 switches before the fix and none in 120 after it. The shelf still measures synchronously. Its resize subscription starts on the next frame and is canceled if navigation continues. All three engines passed the tab, gallery, scroll and keyboard checks.
 
+A separate case occurred when access was denied during the first measurement of a reopened board. The tab strip disappeared and an access warning changed the available height. WebKit reported two undelivered resizes in 90 attempts. Committing the warning and access change together before the canvas measures eliminated the error in 192 desktop repetitions and 80 more that switched from a phone viewport to desktop. The test verifies both the smaller canvas during denial and the recovered height with an empty tab history after access returns.
+
 ### Switching two large boards
 
 A local Chromium run alternated between two boards with 1,000 sticky notes each. After four warm-up switches, each path ran 20 times at 1,280 × 820 with reduced motion. Timing started at activation and ended on the second animation frame with a measurable destination node. The figures cover one machine and a local server. Heap measurements after garbage collection exclude native and GPU memory.

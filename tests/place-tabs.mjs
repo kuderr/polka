@@ -498,10 +498,23 @@ try {
   await refresh()
   await pick.waitFor({ state: 'hidden' })
   assert.deepEqual(await names(), [])
+  // A denial can arrive while React Flow is measuring the returning board.
+  // The warning replaces the tab strip and the same canvas fills its new space.
+  const warning = page.locator('.warning[role=alert]')
+  await warning.waitFor()
+  const boardSize = () =>
+    page.locator('.work-area .react-flow__renderer').evaluate(async (canvas) => {
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+      return canvas.clientHeight
+    })
+  const deniedHeight = await boardSize()
+  assert.ok(deniedHeight > 0)
   denied = false
   await refresh()
   await pick.waitFor()
   assert.equal(await restore.count(), 0)
+  await warning.waitFor({ state: 'hidden' })
+  assert.ok((await boardSize()) > deniedHeight)
 
   // A notification outlives the render that created it. Opening its board in
   // the background before following the action must keep the original tab.
