@@ -51,7 +51,7 @@ import { boardLocation, type Location } from './tabs/places'
 import type { PlaceTabs } from './tabs/usePlaceTabs'
 import { SettingsIcon } from './Updates'
 import { trashBoardAction } from './TrashBoard'
-import { collectionActions } from './Collections'
+import { collectionActions, newCollectionAction } from './Collections'
 import { collectionPlace, type Collection } from './collectionRules'
 import type { Collections } from './useCollections'
 
@@ -197,6 +197,7 @@ function SidebarBody({
   const top = useRef<HTMLDivElement>(null)
   const returnToFilter = useRef(false)
   const current = useRef<HTMLDivElement>(null)
+  const firstCollection = useRef<HTMLButtonElement>(null)
   const q = alias(query.trim())
   const rows = useMemo(() => tree(lib.folders), [lib.folders])
   const folderById = useMemo(() => new Map(lib.folders.map((f) => [f.id, f])), [lib.folders])
@@ -305,11 +306,14 @@ function SidebarBody({
     on: () => panel({ type: 'folder', parent: 0 }),
   }
   const newList = { name: tr('Новый список'), icon: <ClipboardList />, on: () => panel({ type: 'plan' }) }
-  const newCollection = {
-    name: tr('Новая подборка'),
-    icon: <ListFilter />,
-    on: () => panel({ type: 'collection', generation: collections.generation! }),
-  }
+  const newCollection = newCollectionAction(collections.generation!, (p) =>
+    panel({
+      ...p,
+      focusOrigin: wide
+        ? (firstCollection.current ?? p.focusOrigin)
+        : document.querySelector('.drawer-toggle'),
+    })
+  )
   const hide = {
     name: tr('Скрыть панель'),
     icon: <PanelLeftClose />,
@@ -728,6 +732,25 @@ function SidebarBody({
             <button className="tree-empty" onClick={newProject.on}>
               {tr('Создать первый проект')}
             </button>
+          )}
+          {collections.supported && !q && !saved.length && (
+            <ContextActions items={[newCollection]}>
+              <div className="tree-head">
+                <Hint label={newCollection.name}>
+                  <button
+                    ref={firstCollection}
+                    className="justify-between"
+                    aria-haspopup="dialog"
+                    onClick={(event) => newCollection.on(event.currentTarget)}
+                  >
+                    {tr('Подборки')}
+                    <span className="grid size-6 shrink-0 place-items-center">
+                      <Plus aria-hidden />
+                    </span>
+                  </button>
+                </Hint>
+              </div>
+            </ContextActions>
           )}
           {!!saved.length &&
             group(tr('Подборки'), !!q || savedOpen, () => setSavedOpen(!savedOpen), newCollection)}

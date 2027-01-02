@@ -45,7 +45,9 @@ To include images in shelf results, turn on **Settings → Library → Search te
 
 ### Smart collections
 
-To revisit a set of materials each week, open **Sort and filter → New smart collection** on the shelf. Give the collection a name and choose a folder, type, tags and the date added. For example, select the **Light** tag and **Last 7 days**. The count updates as you change the conditions. **Save** opens the results. After the first save, **Smart collections** appears in the sidebar. You can also create a collection from the sidebar’s context menu.
+Click **+** beside **Smart collections** in the sidebar. For your first collection, you can click anywhere on that row. You can also choose **New smart collection** from the **⋯** menu beside **Add**, the sidebar context menu or **Sort and filter** on the shelf.
+
+Give the collection a name and choose a folder, type, tags and the date added. For example, select the **Light** tag and **Last 7 days**. The count updates as you change the conditions. **Save** opens the results and adds the collection to the sidebar.
 
 **Last 7 days** includes today and the previous six calendar days in your device’s time zone. The results update when the library changes, at local midnight and when the window becomes active again. Search within the collection or switch between Shelf, Gallery and List. Adding a card here still defaults to Inbox with no tags. It appears in the collection only if it matches.
 
