@@ -1,3 +1,5 @@
+import { containsAccessData } from './privacy.js'
+
 // chrome.i18n is available synchronously in both MV3 and the options page.
 export const message = (key, values) => globalThis.chrome?.i18n?.getMessage(key, values) ?? key
 
@@ -22,12 +24,95 @@ export function parseAddress(text) {
   }
   return { base: u.origin, clip }
 }
+
+export function serverPermission(cfg) {
+  if (cfg?.base.startsWith('https://')) return { origins: [cfg.base + '/*'] }
+}
+
+async function localRequest(base, route, body, timeout) {
+  try {
+    return await fetch(base + '/api/extension/' + route, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      cache: 'no-store',
+      credentials: 'omit',
+      redirect: 'error',
+      signal: AbortSignal.timeout(timeout),
+    })
+  } catch {
+    throw Error(message('unavailable'))
+  }
+}
+
+export async function pairLocal(port, code) {
+  if (!Number.isInteger(port) || port < 1024 || port > 65535) throw Error(message('invalidAddress'))
+  const base = 'http://127.0.0.1:' + port
+  const response = await localRequest(base, 'pair', { code }, 65000)
+  if ([403, 409].includes(response.status)) throw Error(message('pairDeclined'))
+  const data = await response.json().catch(() => null)
+  if (!response.ok || !/^[a-f0-9]{64}$/.test(data?.clip)) throw Error(message('unavailable'))
+  return { base, clip: data.clip, local: true }
+}
+
+export async function probe(cfg) {
+  // Check manually configured servers without sending a stored key on a timer.
+  if (!cfg.local) {
+    const r = await fetch(cfg.base + '/api/connection', {
+      method: 'HEAD',
+      credentials: 'omit',
+      cache: 'no-store',
+      redirect: 'error',
+      signal: AbortSignal.timeout(2000),
+    }).catch(() => null)
+    if (r?.status !== 401) throw Error(message('unavailable'))
+    return
+  }
+  const nonce = Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) =>
+    b.toString(16).padStart(2, '0')
+  ).join('')
+  const response = await localRequest(cfg.base, 'probe', { nonce }, 2500)
+  const data = await response.json().catch(() => null)
+  const encoder = new TextEncoder()
+  const key = await crypto.subtle.importKey(
+    'raw',
+    encoder.encode(cfg.clip),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['verify']
+  )
+  if (
+    !response.ok ||
+    !Array.isArray(data?.proof) ||
+    data.proof.length !== 32 ||
+    !(await crypto.subtle.verify('HMAC', key, Uint8Array.from(data.proof), encoder.encode(nonce)))
+  )
+    throw Error(message('invalidKey'))
+}
 export function usable(url) {
   try {
     const u = new URL(url)
     return /^https?:$/.test(u.protocol) && !u.username && !u.password && u.href.length < 16384
   } catch {
     return false
+  }
+}
+
+export function skipReason(tab) {
+  if (!usable(tab.url)) return 'unsupported'
+  const vimeo = /(^|\.)vimeo\.com$/i.test(new URL(tab.url).hostname)
+  if (containsAccessData(tab.url, vimeo) || containsAccessData(tab.title || '', vimeo)) return 'protectedTabs'
+}
+
+// Request access in the initiating user gesture, then release it before
+// opening the picker or contacting the library.
+export async function readTabs(query) {
+  const access = { permissions: ['tabs'] }
+  if (!(await chrome.permissions.request(access))) throw Error(message('noTabPermission'))
+  try {
+    return await chrome.tabs.query(query)
+  } finally {
+    await chrome.permissions.remove(access).catch(() => {})
   }
 }
 
@@ -60,14 +145,41 @@ export function tagNames(text) {
 
 // A picker, screenshot or video lookup may outlive its original connection.
 // Check the destination again and keep that exact pair for the request.
-export async function sendCurrent(items, expected, tags) {
+export async function currentConnection(expected) {
   const { cfg } = await chrome.storage.local.get('cfg')
-  if (!cfg || !expected || cfg.base !== expected.base || cfg.clip !== expected.clip)
+  if (
+    !cfg ||
+    !expected ||
+    cfg.base !== expected.base ||
+    cfg.clip !== expected.clip ||
+    cfg.local !== expected.local
+  )
     throw Error(message('connectionChanged'))
-  return send(items, cfg, tags)
+  return cfg
 }
 
-// Translate errors sent by older local servers. Preserve unexpected details for troubleshooting.
+export async function sendCurrent(items, expected, tags) {
+  return send(items, await currentConnection(expected), tags)
+}
+
+export async function sendBatches(items, target, tags, confirmed) {
+  let count = 0,
+    repeated = 0
+  try {
+    for (let i = 0; i < items.length; i += 250) {
+      const batch = items.slice(i, i + 250)
+      const r = await sendCurrent(batch, target, tags)
+      count += r.count
+      repeated += r.repeated
+      confirmed?.(i, batch.length)
+    }
+    return { count, repeated }
+  } catch (err) {
+    if (count || repeated) throw Error(summary({ count, repeated }) + '. ' + err.message)
+    throw err
+  }
+}
+
 function failure(status, reason) {
   if (status === 401) return message('invalidKey')
   if (status === 413) return message('tooLarge')
@@ -93,8 +205,10 @@ function failure(status, reason) {
 export async function send(items, settings, tags = []) {
   const cfg = settings || (await chrome.storage.local.get('cfg')).cfg
   if (!cfg) throw Error(message('connectFirst'))
-  // An older server treats any request containing `items` as an ordinary
-  // capture. Use a distinct field so a tagged save cannot lose its tags.
+  const permission = serverPermission(cfg)
+  if (permission && !(await chrome.permissions.contains(permission)))
+    throw Error(message('noServerPermission'))
+  if (cfg.local) await probe(cfg)
   const payload = !items.length
     ? { op: 'verify' }
     : tags.length
@@ -115,8 +229,6 @@ export async function send(items, settings, tags = []) {
     throw Error(message('unavailable'))
   }
   const j = await r.json().catch(() => null)
-  if (tags.length && r.status === 400 && j?.error === 'Нужно от 1 до 250 материалов')
-    throw Error(message('tagsUnsupported'))
   const confirmed = items.length
     ? Number.isSafeInteger(j?.count) &&
       j.count >= 0 &&

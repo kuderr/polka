@@ -3032,7 +3032,7 @@ dependencies = [
 
 [[package]]
 name = "polka"
-version = "1.5.2"
+version = "1.6.0"
 dependencies = [
  "anyhow",
  "axum",
@@ -3042,6 +3042,8 @@ dependencies = [
  "futures-util",
  "image",
  "mime_guess",
+ "objc2",
+ "objc2-app-kit",
  "reqwest 0.12.28",
  "ring",
  "rmcp",
@@ -3074,6 +3076,7 @@ dependencies = [
  "uuid",
  "windows-sys 0.61.2",
  "zip",
+ "zstd",
 ]
 
 [[package]]

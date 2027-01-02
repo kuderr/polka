@@ -8,7 +8,7 @@ export default {
       [
         '点击“添加”，粘贴链接，每行一条或用空格隔开。',
         'Polka 运行时，在任何应用中按 Ctrl+Shift+Space 都能打开“快速输入”。',
-        '使用 Chrome 或 Edge 扩展程序时，在 YouTube 上按 Alt+Shift+V 即可保存指向当前播放时间的链接，精确到秒。',
+        '使用 Chrome 或 Edge 扩展程序时，在 YouTube 上按 Alt+Shift+L 即可保存指向当前播放时间的链接，精确到秒。',
       ],
     ],
     shelf: [

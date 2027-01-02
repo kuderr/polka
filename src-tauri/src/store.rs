@@ -64,15 +64,20 @@ pub fn default_dir() -> PathBuf {
         .join("Polka")
         .join("Library")
 }
-fn key(path: &Path) -> Result<String> {
-    if path.exists() {
-        let val = fs::read_to_string(path)?;
-        ensure!(
-            val.len() == 64 && val.bytes().all(|v| v.is_ascii_hexdigit()),
-            "Неверный формат ключа"
-        );
-        return Ok(val);
-    }
+fn existing_key(path: &Path) -> Result<Option<String>> {
+    let val = match fs::read_to_string(path) {
+        Ok(value) => value,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(error) => return Err(error.into()),
+    };
+    ensure!(
+        val.len() == 64 && val.bytes().all(|v| v.is_ascii_hexdigit()),
+        "Неверный формат ключа"
+    );
+    Ok(Some(val))
+}
+
+fn new_key(path: &Path) -> Result<String> {
     let val = format!("{}{}", Uuid::new_v4().simple(), Uuid::new_v4().simple());
     let mut f = tempfile::NamedTempFile::new_in(path.parent().unwrap())?;
     f.write_all(val.as_bytes())?;
@@ -308,6 +313,8 @@ pub struct Request {
     pub body_preview: u8,
     pub terms: Vec<String>,
     pub board_format: u8,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub history_token: String,
     pub source_board: i64,
     pub node: Option<String>,
     pub offset: u32,
@@ -420,53 +427,32 @@ impl Library {
         let mut db = Connection::open(&database)?;
         let version: i64 = db.pragma_query_value(None, "user_version", |r| r.get(0))?;
         ensure!(
-            version <= 4,
+            (0..=4).contains(&version),
             "Для этой библиотеки нужна более новая версия Polka"
         );
-        db.execute_batch("PRAGMA foreign_keys=ON;PRAGMA journal_mode=WAL;PRAGMA synchronous=FULL;
-        CREATE TABLE IF NOT EXISTS folders(id INTEGER PRIMARY KEY AUTOINCREMENT,parent INTEGER REFERENCES folders(id) ON DELETE SET NULL,name TEXT NOT NULL);
-        CREATE UNIQUE INDEX IF NOT EXISTS distinct_folder ON folders(coalesce(parent,0),name);
-        CREATE TABLE IF NOT EXISTS items(
-            id INTEGER PRIMARY KEY AUTOINCREMENT,folder INTEGER REFERENCES folders(id) ON DELETE SET NULL,
-            kind TEXT NOT NULL,title TEXT NOT NULL,url TEXT NOT NULL DEFAULT '',canonical TEXT NOT NULL DEFAULT '',
-            body TEXT NOT NULL DEFAULT '',description TEXT NOT NULL DEFAULT '',filename TEXT NOT NULL DEFAULT '',
-            attachment TEXT NOT NULL DEFAULT '',cover TEXT NOT NULL DEFAULT '',size INTEGER NOT NULL DEFAULT 0,
-            state TEXT NOT NULL DEFAULT 'ready',created INTEGER NOT NULL,updated INTEGER NOT NULL,
-            trashed INTEGER NOT NULL DEFAULT 0,manual INTEGER NOT NULL DEFAULT 0);
-        CREATE UNIQUE INDEX IF NOT EXISTS distinct_url ON items(canonical) WHERE canonical<>'' AND trashed=0;
-        CREATE INDEX IF NOT EXISTS by_folder ON items(folder,trashed);
-        -- Put id before the filters to preserve the order of tied timestamps.
-        -- MCP can skip rows outside the folder or kind before reading their text.
-        BEGIN IMMEDIATE;
-        DROP INDEX IF EXISTS by_created;
-        CREATE INDEX IF NOT EXISTS by_recent ON items(created,id,folder,kind) WHERE trashed=0;
-        COMMIT;
-        CREATE TABLE IF NOT EXISTS plans(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL UNIQUE);
-        CREATE TABLE IF NOT EXISTS steps(plan INTEGER NOT NULL REFERENCES plans(id) ON DELETE CASCADE,item INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE,position INTEGER NOT NULL,done INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(plan,item));
-        CREATE INDEX IF NOT EXISTS by_plan_position ON steps(plan, position);
-        CREATE INDEX IF NOT EXISTS steps_by_item ON steps(item);
-        CREATE INDEX IF NOT EXISTS by_state ON items(state,trashed);
-        CREATE INDEX IF NOT EXISTS by_attachment ON items(attachment) WHERE trashed=0;
-        CREATE TABLE IF NOT EXISTS prefs(name TEXT PRIMARY KEY,value INTEGER NOT NULL);
-        INSERT OR IGNORE INTO plans VALUES(1,'На сегодня');
-        INSERT OR IGNORE INTO prefs VALUES('previews',1);
-        INSERT OR IGNORE INTO prefs VALUES('agents',2);
-        UPDATE items SET state='pending' WHERE state='fetching';
-        UPDATE items SET state='cover_pending' WHERE state='cover_fetching';")?;
-        if version < 2 {
-            let tx = db.transaction()?;
-            tx.execute_batch("ALTER TABLE items ADD COLUMN original_cover TEXT NOT NULL DEFAULT ''; PRAGMA user_version=2;")?;
-            tx.commit()?;
+        // A nonempty database of unknown origin is not a fresh profile.
+        if version == 0 {
+            ensure!(
+                !db.prepare("SELECT 1 FROM sqlite_schema WHERE name NOT GLOB 'sqlite_*'")?
+                    .exists([])?,
+                "Неизвестный формат базы. Укажите отдельную папку Polka"
+            );
         }
-        crate::board::migrate(&mut db)?;
-        crate::tags::migrate(&db)?;
-        crate::agents::entities::migrate(&db)?;
-        db.execute_batch(
-            "CREATE TABLE IF NOT EXISTS agent_receipts(
-            request_key TEXT PRIMARY KEY, digest TEXT NOT NULL, result TEXT NOT NULL);",
-        )?;
-        versions::migrate(&db)?;
-        migrate_fragment_times(&mut db)?;
+        // Discover an unreadable or conflicting key before any upgrade.
+        // Generate missing keys only after the database is ready.
+        let access_path = root.join("access.key");
+        let clip_path = root.join("capture.key");
+        let access_key = existing_key(&access_path)?;
+        let capture_key = existing_key(&clip_path)?;
+        ensure!(
+            access_key.is_none() || access_key != capture_key,
+            "Для расширения нужен отдельный ключ"
+        );
+        if (1..4).contains(&version) {
+            crate::recovery::upgrade(&mut db, &root, version)?;
+        } else {
+            Self::prepare_schema(&mut db, version)?;
+        }
         // Keep the per-session change tracker and SQLite's temporary work in
         // memory. Large imports otherwise spill small writes for every card.
         // Set this before creating any TEMP objects. The library stays on disk
@@ -494,8 +480,14 @@ impl Library {
                    ON CONFLICT(id) DO UPDATE SET rev=0; END;"
             ))?;
         }
-        let key = key(&root.join("access.key"))?;
-        let clip = self::key(&root.join("capture.key"))?;
+        let key = match access_key {
+            Some(key) => key,
+            None => new_key(&access_path)?,
+        };
+        let clip = match capture_key {
+            Some(key) => key,
+            None => new_key(&clip_path)?,
+        };
         ensure!(key != clip, "Для расширения нужен отдельный ключ");
         Ok(Arc::new(Self {
             root,
@@ -515,6 +507,56 @@ impl Library {
             _lock: lock,
         }))
     }
+    pub(crate) fn prepare_schema(db: &mut Connection, version: i64) -> Result<()> {
+        db.execute_batch(
+            "PRAGMA foreign_keys=ON;PRAGMA journal_mode=WAL;PRAGMA synchronous=FULL;",
+        )?;
+        // Never leave an interrupted first launch looking like an unknown,
+        // unversioned database. The base tables and their version commit together.
+        let tx = db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
+        tx.execute_batch("CREATE TABLE IF NOT EXISTS folders(id INTEGER PRIMARY KEY AUTOINCREMENT,parent INTEGER REFERENCES folders(id) ON DELETE SET NULL,name TEXT NOT NULL);
+        CREATE UNIQUE INDEX IF NOT EXISTS distinct_folder ON folders(coalesce(parent,0),name);
+        CREATE TABLE IF NOT EXISTS items(
+            id INTEGER PRIMARY KEY AUTOINCREMENT,folder INTEGER REFERENCES folders(id) ON DELETE SET NULL,
+            kind TEXT NOT NULL,title TEXT NOT NULL,url TEXT NOT NULL DEFAULT '',canonical TEXT NOT NULL DEFAULT '',
+            body TEXT NOT NULL DEFAULT '',description TEXT NOT NULL DEFAULT '',filename TEXT NOT NULL DEFAULT '',
+            attachment TEXT NOT NULL DEFAULT '',cover TEXT NOT NULL DEFAULT '',size INTEGER NOT NULL DEFAULT 0,
+            state TEXT NOT NULL DEFAULT 'ready',created INTEGER NOT NULL,updated INTEGER NOT NULL,
+            trashed INTEGER NOT NULL DEFAULT 0,manual INTEGER NOT NULL DEFAULT 0);
+        CREATE UNIQUE INDEX IF NOT EXISTS distinct_url ON items(canonical) WHERE canonical<>'' AND trashed=0;
+        CREATE INDEX IF NOT EXISTS by_folder ON items(folder,trashed);
+        -- Put id before the filters to preserve the order of tied timestamps.
+        -- MCP can skip rows outside the folder or kind before reading their text.
+        DROP INDEX IF EXISTS by_created;
+        CREATE INDEX IF NOT EXISTS by_recent ON items(created,id,folder,kind) WHERE trashed=0;
+        CREATE TABLE IF NOT EXISTS plans(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL UNIQUE);
+        CREATE TABLE IF NOT EXISTS steps(plan INTEGER NOT NULL REFERENCES plans(id) ON DELETE CASCADE,item INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE,position INTEGER NOT NULL,done INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(plan,item));
+        CREATE INDEX IF NOT EXISTS by_plan_position ON steps(plan, position);
+        CREATE INDEX IF NOT EXISTS steps_by_item ON steps(item);
+        CREATE INDEX IF NOT EXISTS by_state ON items(state,trashed);
+        CREATE INDEX IF NOT EXISTS by_attachment ON items(attachment) WHERE trashed=0;
+        CREATE TABLE IF NOT EXISTS prefs(name TEXT PRIMARY KEY,value INTEGER NOT NULL);
+        INSERT OR IGNORE INTO plans VALUES(1,'На сегодня');
+        INSERT OR IGNORE INTO prefs VALUES('previews',1);
+        INSERT OR IGNORE INTO prefs VALUES('agents',2);
+        UPDATE items SET state='pending' WHERE state='fetching';
+        UPDATE items SET state='cover_pending' WHERE state='cover_fetching';")?;
+        if version < 2 {
+            tx.execute_batch("ALTER TABLE items ADD COLUMN original_cover TEXT NOT NULL DEFAULT ''; PRAGMA user_version=2;")?;
+        }
+        tx.commit()?;
+        crate::board::migrate(db)?;
+        crate::tags::migrate(db)?;
+        crate::agents::entities::migrate(db)?;
+        db.execute_batch(
+            "CREATE TABLE IF NOT EXISTS agent_receipts(
+            request_key TEXT PRIMARY KEY, digest TEXT NOT NULL, result TEXT NOT NULL);",
+        )?;
+        versions::migrate(db)?;
+        migrate_fragment_times(db)?;
+        Ok(())
+    }
+
     pub fn conn(&self) -> Result<std::sync::MutexGuard<'_, Connection>> {
         self.db
             .lock()
@@ -784,6 +826,12 @@ impl Library {
             vec![]
         };
         let mut db = self.conn()?;
+        if matches!(
+            req.op.as_str(),
+            "boardTimeline" | "boardSnapshot" | "boardCardText"
+        ) {
+            return crate::board::read_history(&db, &req);
+        }
         if matches!(req.op.as_str(), "usages" | "board" | "boardBacklinks") {
             check_generation(&db, &req.generation)?;
             return match req.op.as_str() {
@@ -874,8 +922,9 @@ fn apply(tx: &Transaction<'_>, req: Request, screenshots: &[(String, String)]) -
             );
             out = crate::tags::change(tx, &req)?;
         }
-        "arrange" | "saveBoard" | "renameBoard" | "deleteBoard" | "trashBoard" | "restoreBoard"
-        | "purgeBoard" => out = crate::board::change(tx, &req)?,
+        "saveBoardPoint" | "applyBoardPoint" => out = crate::board::apply_history(tx, &req)?,
+        "arrange" | "saveBoard" | "renameBoard" | "moveBoard" | "deleteBoard" | "trashBoard"
+        | "restoreBoard" | "purgeBoard" => out = crate::board::change(tx, &req)?,
         "add" => {
             folder_exists(tx, folder)?;
             let auto = previews(tx)?;
@@ -973,7 +1022,19 @@ fn apply(tx: &Transaction<'_>, req: Request, screenshots: &[(String, String)]) -
                 out["ordered"] = json!(ordered);
             }
         }
-        "folder" => {
+        "folder" | "moveFolder" => {
+            if req.op == "moveFolder" {
+                // A stale gesture must never rename a folder or undo a
+                // concurrent reparenting, even if the ID still exists.
+                ensure!(
+                    id > 0 && !req.generation.is_empty() && tx.query_row(
+                        "SELECT EXISTS(SELECT 1 FROM folders WHERE id=? AND coalesce(parent,0)=? AND name=?)",
+                        params![id, req.scope, req.name],
+                        |row| row.get::<_, bool>(0),
+                    )?,
+                    "Данные изменились в другом окне. Обновите библиотеку и повторите."
+                );
+            }
             check_parent(tx, id, folder)?;
             let name = required(&req.name, 90)?;
             let same:bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM folders WHERE coalesce(parent,0)=?1 AND name=?2 AND id!=?3)",params![folder,name,id],|r|r.get(0))?;

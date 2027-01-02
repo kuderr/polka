@@ -31,7 +31,7 @@ SERVERS = {
     'macos-universal/polka-server': 'server-macos',
 }
 DESKTOP = ['Polka.exe', 'Polka-Setup.exe', 'Polka-linux-amd64.deb', 'Polka-macOS-universal.dmg']
-EXTENSION = ['manifest.json', '32.png', '128.png', 'background.js', 'bridge.js',
+EXTENSION = ['manifest.json', '32.png', '128.png', 'background.js', 'bridge.js', 'feedback.js',
              'options.css', 'options.html', 'options.js', 'video.js', 'privacy.js',
              *[f'_locales/{lang}/messages.json' for lang in ('en', 'ru', 'es', 'pt_BR', 'de', 'fr', 'ja', 'zh_CN')]]
 
@@ -188,19 +188,59 @@ def assemble() -> None:
     })
     shutil.copyfile(ROOT / 'docs/THIRD_PARTY.txt', OUTPUT / 'THIRD_PARTY.txt')
     run('git', 'archive', '--format=zip', '--prefix=Polka/', '-o', OUTPUT / 'Polka-Source.zip', 'HEAD')
-    assets = sorted([*DESKTOP,'Polka-Server.zip','Polka-Extension.zip','Polka-Source.zip','THIRD_PARTY.txt'])
-    manifest = OUTPUT / 'SHA256SUMS.txt'
-    if set(p.name for p in OUTPUT.iterdir()) - {manifest.name} != set(assets):
+    manifest = checksums()
+    (OUTPUT / 'SHA256SUMS.txt').write_bytes(manifest)
+    print(manifest.decode('ascii'))
+
+
+def checksums() -> bytes:
+    assets = sorted([*DESKTOP, 'Polka-Server.zip', 'Polka-Extension.zip', 'Polka-Source.zip', 'THIRD_PARTY.txt'])
+    if set(p.name for p in OUTPUT.iterdir()) - {'SHA256SUMS.txt'} != set(assets):
         raise ValueError('Unexpected files in the release directory')
     lines = []
     for name in assets:
         path = OUTPUT / name
-        if not path.is_file() or path.stat().st_size < 4096:
-            raise ValueError(f'Empty release file: {name}')
+        if path.is_symlink() or not path.is_file() or path.stat().st_size < 4096:
+            raise ValueError(f'Invalid release file: {name}')
         with path.open('rb') as f:
             lines.append(f'{hashlib.file_digest(f, "sha256").hexdigest()}  {name}\n')
-    manifest.write_text(''.join(lines), encoding='utf-8', newline='\n')
-    print(manifest.read_text('utf-8'))
+    return ''.join(lines).encode('ascii')
+
+
+def verify(commit: str) -> None:
+    manifest = OUTPUT / 'SHA256SUMS.txt'
+    if manifest.is_symlink() or manifest.read_bytes() != checksums():
+        raise ValueError('The downloaded files do not match SHA256SUMS.txt')
+    with zipfile.ZipFile(OUTPUT / 'Polka-Source.zip') as archive:
+        if archive.comment != commit.encode('ascii'):
+            raise ValueError('Source ZIP does not match the tagged commit')
+    print(f'Verified downloads for {commit}')
+
+
+def successful_run(runs: list[dict], repo: str, workflow: str, commit: str) -> int:
+    # Never fall back to an older green run after a failure or during a rerun.
+    matching = (
+        r for r in runs
+        if r['event'] in ('push', 'workflow_dispatch') and r['head_branch'] == 'main'
+        and r['head_sha'] == commit and r['path'] == f'.github/workflows/{workflow}.yml'
+        and r['repository']['full_name'] == repo and r['head_repository']['full_name'] == repo
+    )
+    latest = max(matching, key=lambda r: r['id'], default=None)
+    if not latest or latest['status'] != 'completed' or latest['conclusion'] != 'success':
+        raise ValueError(f'Need a successful {workflow}.yml run on main for {commit}')
+    return latest['id']
+
+
+def trial(repo: str, commit: str) -> int:
+    def require(workflow: str) -> int:
+        url = f'repos/{repo}/actions/workflows/{workflow}.yml/runs?branch=main&head_sha={commit}'
+        runs = json.loads(subprocess.check_output(['gh', 'api', url]))['workflow_runs']
+        run_id = successful_run(runs, repo, workflow, commit)
+        print(f'{workflow} passed for {commit} in https://github.com/{repo}/actions/runs/{run_id}')
+        return run_id
+
+    require('ci')
+    return require('release')
 
 
 if __name__ == '__main__':
@@ -208,5 +248,13 @@ if __name__ == '__main__':
     mode = sys.argv[1]
     if mode == 'assemble':
         assemble()
+    elif mode in ('trial', 'verify'):
+        head = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+        if mode == 'trial':
+            selected = trial(os.environ['GITHUB_REPOSITORY'], head)
+            with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as output:
+                print(f'run_id={selected}', file=output)
+        else:
+            verify(head)
     elif mode != 'check':
         native(mode)

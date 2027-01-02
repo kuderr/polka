@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.6.0
+
+- **Back up and recover.** A regular desktop installation checks the library daily and keeps one day of history by default. Choose a folder, see the space estimate, restore a card or board as a copy, or recover the library. Review the space you can free before deleting selected dates.
+- **Share cards and boards.** Export a selection as an editable `.polka` file or Markdown with attachments. Preview matches and import the selection as a new project. On desktop you can also work with the unpacked files.
+- **Revisit a board.** Name a version, recover a block or start a variant. Drag boards and folders between projects in the sidebar.
+- **Save several tabs at once.** Pair the Chrome or Edge extension with a six-digit code. Use `Alt+Shift+H` for selected tabs, `J` with the same modifiers to add tags, `K` for a screenshot and `L` for a video timestamp. On macOS, use Option instead of Alt.
+- **Keep your place.** Quick capture on macOS returns focus to the previous app after saving. The Settings shortcut toggles the panel. Local backup controls and ZIP actions appear together.
+
+[Release notes and downloads](docs/releases/v1.6.0.md) · [Backups](docs/BACKUPS.md) · [Sharing](docs/EXCHANGE.md) · [Board history](docs/BOARD_HISTORY.md)
+
 ## 1.5.2
 
 - Pan a board or the expanded overview with two fingers on a trackpad. Pinch to zoom around the pointer.

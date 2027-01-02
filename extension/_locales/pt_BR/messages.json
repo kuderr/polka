@@ -11,6 +11,9 @@
   "save": {
     "message": "Salvar página"
   },
+  "saveTabs": {
+    "message": "Salvar página ou abas selecionadas"
+  },
   "saveTagged": {
     "message": "Salvar página com tags…"
   },
@@ -23,8 +26,8 @@
   "moment": {
     "message": "Salvar vídeo a partir deste ponto"
   },
-  "collection": {
-    "message": "Selecionar várias abas"
+  "saveWithTags": {
+    "message": "Salvar página ou abas selecionadas com tags"
   },
   "quote": {
     "message": "Salvar seleção com link da fonte"
@@ -45,7 +48,7 @@
     "message": "Conexão"
   },
   "connectHelp": {
-    "message": "No Polka, abra Configurações → Extensão, copie a conexão e cole aqui."
+    "message": "Neste computador, clique em Conectar e confira o código no Polka. Para usar um servidor, substitua o endereço pelos dados de conexão das configurações do Polka."
   },
   "pasteConnection": {
     "message": "Cole a conexão"
@@ -74,7 +77,7 @@
     }
   },
   "saveHelp": {
-    "message": "Clique no ícone do Polka para salvar a página na entrada. Para salvar uma citação ou um link, use o botão direito."
+    "message": "Clique no ícone do Polka ou use o atalho para salvar todas as abas selecionadas na caixa de entrada. Clique com o botão direito para salvar uma citação ou um link."
   },
   "videoHelp": {
     "message": "Salve um link para o segundo atual no YouTube, no Vimeo ou em um arquivo de vídeo aberto diretamente. O vídeo fica no site."
@@ -109,9 +112,6 @@
   "invalidTags": {
     "message": "Confira os nomes. Use até 128 tags com no máximo 100 caracteres cada."
   },
-  "tagsUnsupported": {
-    "message": "Esta versão do Polka não oferece suporte a tags. Atualize o Polka ou remova as tags e tente de novo."
-  },
   "pageUnavailable": {
     "message": "A página está indisponível ou pode conter dados de acesso."
   },
@@ -134,6 +134,9 @@
         "content": "$2"
       }
     }
+  },
+  "lastSave": {
+    "message": "Último salvamento"
   },
   "added": {
     "message": "Adicionados · $count$",
@@ -158,7 +161,7 @@
     "message": "Acesso às abas negado."
   },
   "noServerPermission": {
-    "message": "Permita que a extensão se conecte a este servidor."
+    "message": "Sem acesso ao servidor. Clique em Permitir acesso nas configurações da extensão."
   },
   "noTabs": {
     "message": "Não há páginas da web para salvar nesta janela."
@@ -216,5 +219,61 @@
   },
   "privateVideo": {
     "message": "O link ou o título do vídeo pode conter dados de acesso. Abra um link público e tente de novo."
+  },
+  "protectedTabs": {
+    "message": "Ignoradas por possíveis credenciais no endereço ou título · $count$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "unsupported": {
+    "message": "Endereços incompatíveis ou inacessíveis ignorados · $count$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "confirmPair": {
+    "message": "Confira se o Polka mostra $code$ e aprove a conexão no aplicativo.",
+    "placeholders": {
+      "code": {
+        "content": "$1"
+      }
+    }
+  },
+  "pairDeclined": {
+    "message": "Conexão não confirmada. Tente de novo."
+  },
+  "showConnection": {
+    "message": "Mostrar dados de conexão"
+  },
+  "hideConnection": {
+    "message": "Ocultar dados de conexão"
+  },
+  "copyConnection": {
+    "message": "Copiar dados de conexão"
+  },
+  "copied": {
+    "message": "Copiado"
+  },
+  "copyFailed": {
+    "message": "Não foi possível copiar. Mostre os dados de conexão e copie manualmente."
+  },
+  "serverAccess": {
+    "message": "Ao conectar, o navegador pode pedir acesso a $site$. Permita o acesso para enviar itens para esse servidor.",
+    "placeholders": {
+      "site": {
+        "content": "$1"
+      }
+    }
+  },
+  "grant": {
+    "message": "Permitir acesso"
+  },
+  "accessDeclined": {
+    "message": "Acesso negado. Clique em Conectar e aceite o pedido do navegador."
   }
 }

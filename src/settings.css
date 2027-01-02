@@ -1,3 +1,15 @@
+.preferences-exit {
+  position: fixed;
+  inset: 0;
+  z-index: 49;
+}
+.preferences-exit,
+.preferences-exit * {
+  pointer-events: none !important;
+  animation: none !important;
+  transition: none !important;
+}
+.preferences-exit > .preferences,
 [data-slot='dialog-content'].preferences {
   --settings-panel: color-mix(in srgb, var(--muted) 55%, var(--background));
   display: flex;
@@ -78,8 +90,9 @@
   overflow: auto;
   gap: 32px;
 }
-.settings-side .pref {
+.preferences .settings-side .pref {
   display: flex;
+  flex-shrink: 0;
   flex-direction: column;
   align-items: flex-start;
   gap: 6px;
@@ -88,7 +101,14 @@
 }
 .settings-side .pref span {
   font-size: 12px;
-  padding-left: 11px;
+  padding-inline: 11px;
+}
+.settings-side .pref button {
+  height: auto;
+  min-height: 32px;
+  max-width: 100%;
+  white-space: normal;
+  text-align: start;
 }
 .settings-nav {
   display: flex;
@@ -130,6 +150,13 @@
   display: block;
   overflow: auto;
   overscroll-behavior: contain;
+}
+.preferences .settings[data-section='backup'] {
+  scrollbar-gutter: stable;
+  overflow-anchor: none;
+}
+.settings .backup-pending {
+  animation: mark-in 120ms 180ms backwards;
 }
 .preferences .settings-page {
   display: flex;

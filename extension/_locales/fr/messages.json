@@ -11,6 +11,9 @@
   "save": {
     "message": "Enregistrer la page"
   },
+  "saveTabs": {
+    "message": "Enregistrer la page ou les onglets sélectionnés"
+  },
   "saveTagged": {
     "message": "Enregistrer la page avec des étiquettes…"
   },
@@ -23,8 +26,8 @@
   "moment": {
     "message": "Enregistrer la vidéo à cet instant"
   },
-  "collection": {
-    "message": "Sélectionner plusieurs onglets"
+  "saveWithTags": {
+    "message": "Enregistrer la page ou les onglets sélectionnés avec des étiquettes"
   },
   "quote": {
     "message": "Enregistrer la sélection avec sa source"
@@ -45,7 +48,7 @@
     "message": "Connexion"
   },
   "connectHelp": {
-    "message": "Dans Polka, ouvrez Réglages → Extension. Copiez les données de connexion et collez-les ici."
+    "message": "Sur cet ordinateur, cliquez sur Connecter et vérifiez le code dans Polka. Pour un serveur, remplacez l’adresse par les informations de connexion des réglages de Polka."
   },
   "pasteConnection": {
     "message": "Collez les données de connexion"
@@ -74,7 +77,7 @@
     }
   },
   "saveHelp": {
-    "message": "L’icône Polka enregistre la page dans la boîte de réception. Un clic droit permet d’ajouter une citation ou un lien."
+    "message": "Cliquez sur l’icône Polka ou utilisez le raccourci pour enregistrer tous les onglets sélectionnés dans la boîte de réception. Un clic droit permet d’ajouter une citation ou un lien."
   },
   "videoHelp": {
     "message": "Sur YouTube, Vimeo ou dans un fichier vidéo ouvert directement, enregistrez un lien vers la position actuelle. La vidéo reste sur le site."
@@ -109,9 +112,6 @@
   "invalidTags": {
     "message": "Vérifiez les noms. Vous pouvez ajouter jusqu’à 128 étiquettes de 100 caractères chacune au maximum."
   },
-  "tagsUnsupported": {
-    "message": "Cette version de Polka ne prend pas en charge les étiquettes. Mettez Polka à jour ou retirez les étiquettes et réessayez."
-  },
   "pageUnavailable": {
     "message": "Cette page est indisponible ou peut contenir des identifiants de connexion."
   },
@@ -134,6 +134,9 @@
         "content": "$2"
       }
     }
+  },
+  "lastSave": {
+    "message": "Dernier enregistrement"
   },
   "added": {
     "message": "Ajouts · $count$",
@@ -158,7 +161,7 @@
     "message": "L’accès aux onglets a été refusé."
   },
   "noServerPermission": {
-    "message": "Autorisez l’extension à se connecter à ce serveur."
+    "message": "Accès au serveur désactivé. Cliquez sur Autoriser l’accès dans les réglages de l’extension."
   },
   "noTabs": {
     "message": "Cette fenêtre ne contient aucune page web à enregistrer."
@@ -216,5 +219,61 @@
   },
   "privateVideo": {
     "message": "Le lien ou le titre de la vidéo peut contenir des identifiants. Ouvrez un lien public et réessayez."
+  },
+  "protectedTabs": {
+    "message": "Ignorés pour identifiants possibles dans l’adresse ou le titre · $count$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "unsupported": {
+    "message": "Adresses incompatibles ou indisponibles ignorées · $count$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "confirmPair": {
+    "message": "Vérifiez que Polka affiche $code$ et confirmez la connexion dans l’application.",
+    "placeholders": {
+      "code": {
+        "content": "$1"
+      }
+    }
+  },
+  "pairDeclined": {
+    "message": "Connexion non confirmée. Réessayez."
+  },
+  "showConnection": {
+    "message": "Afficher les informations de connexion"
+  },
+  "hideConnection": {
+    "message": "Masquer les informations de connexion"
+  },
+  "copyConnection": {
+    "message": "Copier les informations de connexion"
+  },
+  "copied": {
+    "message": "Copié"
+  },
+  "copyFailed": {
+    "message": "Échec de la copie. Affichez les informations de connexion et copiez-les manuellement."
+  },
+  "serverAccess": {
+    "message": "À la connexion, le navigateur peut demander l’accès à $site$. Autorisez-le pour envoyer des éléments à ce serveur.",
+    "placeholders": {
+      "site": {
+        "content": "$1"
+      }
+    }
+  },
+  "grant": {
+    "message": "Autoriser l’accès"
+  },
+  "accessDeclined": {
+    "message": "Accès refusé. Cliquez sur Connecter et acceptez la demande du navigateur."
   }
 }

@@ -3,12 +3,13 @@ import { tr } from './i18n.ts'
 import { useContext, useEffect, useLayoutEffect, useState, useMemo, useRef } from 'react'
 import { Detail } from './Detail'
 export { LinkedText } from './NoteLink'
-import { Check, ClipboardList, Folder, Presentation, ChevronRight, Plus } from 'lucide-react'
+import { Check, ClipboardList, Folder, Presentation, ChevronRight, Plus, Inbox, Library } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Settings } from './Settings'
 import { TrashBoard } from './TrashBoard'
+import { moveInTree } from './TreeMove'
 import { Capture, CollectPanel } from './Capture'
 import { explain } from './api'
 import { tree, descend, source, label, alias } from './model'
@@ -187,19 +188,37 @@ function Panels({ s, show, panel: p, shelf }: Props) {
       </Modal>
     )
   }
-  if (p.type === 'move' || p.type === 'pickPlan') {
+  if (p.type === 'move' || p.type === 'pickPlan' || p.type === 'moveBoard') {
     const plans = p.type === 'pickPlan'
+    const board = p.type === 'moveBoard' ? p.board : undefined
     const passed = (n: string) => alias(n).includes(alias(filter))
     const choices = plans
       ? lib.plans.map((plan) => ({ ...plan, depth: 0 }))
-      : [{ id: 0, name: tr('Входящие'), depth: 0 }, ...tree(lib.folders)]
+      : board
+        ? [
+            { id: 0, name: tr('Все материалы'), depth: 0 },
+            { id: -1, name: tr('Входящие'), depth: 0 },
+            ...tree(lib.folders),
+          ]
+        : [{ id: 0, name: tr('Входящие'), depth: 0 }, ...tree(lib.folders)]
     const pick = (id: number) =>
       op(async () => {
+        if (p.type === 'moveBoard') {
+          await moveInTree(s, p, id, shelf.activeBoard, shelf.visit)
+          close()
+          return
+        }
         const result = plans ? await s.addPlan(p.ids, id) : await s.move(p.ids, id)
         if (result) close()
       })
     return (
       <Modal title={plans ? tr('В список изучения') : tr('Переместить')} close={close} width="sm:max-w-sm">
+        {board && (
+          <p className="flex items-center gap-2 text-sm wrap-anywhere">
+            <Presentation className="size-4 shrink-0" />
+            {board.name}
+          </p>
+        )}
         {choices.length > 7 && (
           <Input placeholder={tr('Найти…')} value={filter} onChange={(e) => setFilter(e.target.value)} />
         )}
@@ -207,52 +226,66 @@ function Panels({ s, show, panel: p, shelf }: Props) {
           {choices
             .filter((f) => passed(f.name))
             .map((f) => {
-              const has =
-                plans && p.ids.every((id) => lib.steps.some((st) => st.item === id && st.plan === f.id))
+              const has = board
+                ? board.scope === f.id
+                : p.type === 'pickPlan' &&
+                  p.ids.every((id) => lib.steps.some((st) => st.item === id && st.plan === f.id))
               return (
                 <button
                   key={f.id}
                   className="nav-row"
                   style={{ paddingLeft: 8 + Math.min(f.depth, 5) * 16 }}
-                  disabled={busy}
+                  disabled={busy || (!!board && has)}
                   onClick={() => pick(f.id)}
                 >
-                  {plans ? <ClipboardList /> : <Folder />}
+                  {plans ? (
+                    <ClipboardList />
+                  ) : board && f.id === 0 ? (
+                    <Library />
+                  ) : f.id <= 0 ? (
+                    <Inbox />
+                  ) : (
+                    <Folder />
+                  )}
                   {f.name}
                   {has && <Check className="ml-auto" />}
                 </button>
               )
             })}
         </div>
-        <form
-          className="flex items-center gap-2"
-          onSubmit={(e) => {
-            e.preventDefault()
-            void op(async () => {
-              const res = await s.rpc(plans ? 'plan' : 'folder', {
-                name: name.trim(),
-                folder: !plans && s.place.type === 'folder' ? s.place.id : 0,
+        {p.type !== 'moveBoard' && (
+          <form
+            className="flex items-center gap-2"
+            onSubmit={(e) => {
+              e.preventDefault()
+              void op(async () => {
+                const res = await s.rpc(plans ? 'plan' : 'folder', {
+                  name: name.trim(),
+                  folder: !plans && s.place.type === 'folder' ? s.place.id : 0,
+                })
+                const done = plans ? await s.addPlan(p.ids, res.id) : await s.move(p.ids, res.id)
+                if (done) close()
               })
-              const done = plans ? await s.addPlan(p.ids, res.id) : await s.move(p.ids, res.id)
-              if (done) close()
-            })
-          }}
-        >
-          <Input
-            placeholder={plans ? tr('Новый список') : tr('Новая папка')}
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-          />
-          <Button size="icon" aria-label={tr('Создать и добавить')} disabled={!name.trim() || busy}>
-            <Plus />
-          </Button>
-        </form>
+            }}
+          >
+            <Input
+              placeholder={plans ? tr('Новый список') : tr('Новая папка')}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+            <Button size="icon" aria-label={tr('Создать и добавить')} disabled={!name.trim() || busy}>
+              <Plus />
+            </Button>
+          </form>
+        )}
       </Modal>
     )
   }
   const msg =
     p.type === 'remove'
-      ? tr('Безвозвратно удалить выбранные материалы? Восстановить их можно будет только из копии.')
+      ? lib.boardHistory
+        ? tr('Карточки исчезнут и из истории досок. Отдельные копии и архивы сохранятся.')
+        : tr('Безвозвратно удалить выбранные материалы? Восстановить их можно будет только из копии.')
       : p.type === 'deletePlan'
         ? tr('Сами материалы останутся в библиотеке.')
         : tr(

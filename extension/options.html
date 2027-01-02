@@ -9,28 +9,44 @@
   <body>
     <main>
       <h1><img src="32.png" alt="" width="32" height="32" />Polka</h1>
-      <section>
+      <section id="account">
         <h2 data-msg="connection"></h2>
-        <div id="pairing">
-          <p data-msg="connectHelp"></p>
-          <form id="link">
+        <p id="connectHelp" data-msg="connectHelp"></p>
+        <form id="link" autocomplete="off">
+          <div class="address">
             <input
               id="key"
-              disabled
-              type="password"
-              data-placeholder="pasteConnection"
+              type="text"
+              value="http://127.0.0.1:37841"
               autocomplete="off"
+              spellcheck="false"
+              autocapitalize="off"
+              data-placeholder="pasteConnection"
               data-label="connection"
               required
+              disabled
             />
-            <button id="connect" disabled data-msg="connect"></button>
-          </form>
-        </div>
-        <div id="paired" class="line" hidden>
-          <p id="server"></p>
-          <button type="button" class="sub" disabled id="unlink" data-msg="disconnect"></button>
-        </div>
+            <button type="button" class="icon" id="reveal" hidden disabled>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+                <circle cx="12" cy="12" r="3" />
+                <path class="slash" d="M3 3l18 18" />
+              </svg>
+            </button>
+            <button type="button" class="icon" id="copy" data-label="copyConnection" disabled>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="8" y="8" width="13" height="13" rx="2" />
+                <path d="M16 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v10a1 1 0 0 0 1 1h1" />
+              </svg>
+            </button>
+          </div>
+          <button id="connect" disabled data-msg="connect"></button>
+          <button type="button" class="sub" hidden disabled id="unlink" data-msg="disconnect"></button>
+        </form>
+        <p id="copyStatus" role="status"></p>
+        <p id="accessHelp" role="status"></p>
         <p id="connection" role="status"></p>
+        <button type="button" class="sub" id="grant" hidden data-msg="grant"></button>
       </section>
       <section id="shortcuts">
         <div class="line">
@@ -41,20 +57,20 @@
         </div>
         <dl id="commands">
           <div>
-            <dt data-msg="save"></dt>
+            <dt data-msg="saveTabs"></dt>
             <dd><kbd data-command="_execute_action"></kbd></dd>
           </div>
           <div>
+            <dt data-msg="saveWithTags"></dt>
+            <dd><kbd data-command="saveWithTags"></kbd></dd>
+          </div>
+          <div>
             <dt data-msg="screenshot"></dt>
-            <dd><kbd data-command="screenshot"></kbd></dd>
+            <dd><kbd data-command="saveScreenshot"></kbd></dd>
           </div>
           <div>
             <dt data-msg="moment"></dt>
-            <dd><kbd data-command="moment"></kbd></dd>
-          </div>
-          <div>
-            <dt data-msg="collection"></dt>
-            <dd><kbd data-command="collection"></kbd></dd>
+            <dd><kbd data-command="saveTimestamp"></kbd></dd>
           </div>
         </dl>
         <p id="shortcutHelp" role="status"></p>
@@ -66,6 +82,7 @@
           <h2 id="tabTitle" data-msg="tabs"></h2>
           <button type="button" class="text" id="reviewClose" hidden data-msg="close"></button>
         </div>
+        <p id="destination"></p>
         <p id="tabHelp" data-msg="tabHelp"></p>
         <button id="list" class="sub" disabled data-msg="chooseTabs"></button>
         <div id="filters" hidden>

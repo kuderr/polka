@@ -47,4 +47,5 @@ export type BoardLinks = {
   open: (target: BoardLink) => void
   back?: () => void
   pick: (at?: Point) => void
+  detach?: (node: string, origin?: Element | null) => void
 }

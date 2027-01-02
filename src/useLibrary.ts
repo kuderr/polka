@@ -28,6 +28,7 @@ import { Collector, initialSession, type Draft, isFile } from './collect'
 import { resumeOrder } from './shelfOrder'
 import { LibraryActivity, watchLibrary } from './watchLibrary'
 import type { Startup } from './prefetch'
+import type { ShareTarget } from './share/actions'
 import type { BoardDocument } from './board/document'
 
 export const HOTKEY = 'CommandOrControl+Shift+Space'
@@ -69,6 +70,10 @@ export function useLibrary(
     () => connection && (generation ? client(connection.conn, generation) : connection),
     [connection, generation]
   )
+  const [sharing, share] = useState<ShareTarget>()
+  useEffect(() => {
+    if (sharing && sharing.api !== api) share(undefined)
+  }, [api, sharing])
   const [place, setPlace] = useState<Place>(loadPlace)
   const [selected, select] = useState<Set<number>>(new Set())
   const [query, search] = useState('')
@@ -498,6 +503,8 @@ export function useLibrary(
     undoTrash,
     latest: () => current.current,
     activeBoardDocument,
+    sharing,
+    share,
     addPlan,
     example,
     openingDemo,

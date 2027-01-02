@@ -1,24 +1,20 @@
-# New in Polka 1.5
+# Working with cards and boards
 
-This companion to the [user guide](GUIDE.md) covers changes since Polka 1.4.0. See the [verification report](STATUS.md) for completed checks and platform limitations.
+See the [user guide](GUIDE.md) for setup, [board history](BOARD_HISTORY.md) for recovery and [sharing](EXCHANGE.md) for editable copies.
 
-## Board gestures in 1.5.2
+## Board gestures
 
 Move two fingers together on the trackpad to pan a board or the expanded overview. Pinch to zoom. With the eraser selected, drag a box from empty space and release to remove the highlighted objects. Undo once to bring them all back. When you draw a connection or move either endpoint, aim anywhere on the target block to see which point will catch the line.
 
-## Faster browsing in 1.5.1
+## Browsing long notes and covers
 
 The shelf loads shorter excerpts from long notes. Search still checks the entire note, including text outside the excerpt. Opening, editing, copying and saving as Markdown use the complete text.
 
 Grid and list views can load smaller covers for compact cards. Polka takes display density into account and requests the full cover when a tile grows. Originals and backups stay unchanged. A remote server can also compress the initial catalog. See [measurements with covers and normal motion](PERFORMANCE.md).
 
-If you already use Polka 1.5.0, your library and backup format stay the same.
-
 ## Try a build without changing your main library
 
-Save a ZIP with your current version before upgrading. Keep it outside the sync folder. For a trial, [build from source](GUIDE.md#development) and set `POLKA_DATA` to a new, empty directory. Keep the installed app and its library separate. A version string alone cannot identify a development build; check the executable path and source revision too.
-
-Polka 1.5 upgrades its local database to schema 4. Polka 1.4.0 cannot reopen that database. Tags, board directions, board links and some recovery data also require transfer format 4. Read the [compatibility rules](FOLDERS.md#before-you-transfer-a-library) before opening an existing library or connecting a sync folder. Going back requires the pre-upgrade ZIP and a separate empty library.
+For a trial, [build from source](GUIDE.md#development) and set `POLKA_DATA` to a new, empty directory. Check the executable path and source revision before testing.
 
 ## Organize with optional tags
 

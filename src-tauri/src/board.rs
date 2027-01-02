@@ -3,6 +3,7 @@ mod backlinks;
 mod history;
 mod purge;
 mod references;
+mod timeline;
 mod trash;
 
 use crate::store::{folder_exists, now, Request, MB};
@@ -14,6 +15,7 @@ use rusqlite::{params, Connection, OptionalExtension, Transaction};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::HashSet;
+pub(crate) use timeline::{apply_history, read_history};
 
 const CONFLICT: &str = "Доска изменилась в другом окне";
 
@@ -49,7 +51,7 @@ impl Scene {
         Ok(body)
     }
 
-    fn matches_stored_graph(&self, body: &str) -> Result<bool> {
+    fn compare_stored_graph(&self, body: &str) -> Result<(bool, bool)> {
         // A v3 writer may omit defaults or use a different key order. Preserve
         // those original bytes if the materialized graph has not changed.
         // Compare completion marks independently against board_done.
@@ -57,11 +59,16 @@ impl Scene {
         for (old, next) in previous.nodes.iter_mut().zip(&self.nodes) {
             old.done = next.done;
         }
-        Ok(previous == *self)
+        let removed =
+            previous.nodes.len() > self.nodes.len() || previous.edges.len() > self.edges.len() || {
+                let next: HashSet<_> = self.nodes.iter().map(|n| &n.id).collect();
+                previous.nodes.iter().any(|n| !next.contains(&n.id))
+            };
+        Ok((previous == *self, removed))
     }
 }
 
-#[derive(Default, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Default, Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 struct Block {
     id: String,
@@ -92,7 +99,7 @@ fn read_done<'de, D: serde::Deserializer<'de>>(input: D) -> Result<Option<bool>,
     bool::deserialize(input).map(Some)
 }
 
-#[derive(Default, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Default, Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 struct Wire {
     id: String,
@@ -168,7 +175,7 @@ fn validate_order(db: &Connection, ids: &[i64]) -> Result<()> {
     }
     Ok(())
 }
-fn pack(db: &Connection, scene: &Scene) -> Result<String> {
+pub(crate) fn pack(db: &Connection, scene: &Scene) -> Result<String> {
     ensure!(
         scene.nodes.len() <= 3000 && scene.edges.len() <= 5000,
         "Для следующих материалов создайте ещё одну доску"
@@ -393,6 +400,8 @@ pub fn append(db: &Connection, result: &mut Value, full: bool) -> Result<()> {
     }
     result["orders"] = Value::Array(orders);
     if !full {
+        result["boardHistory"] = json!(true);
+        result["treeMoves"] = json!(true);
         result["identity"] = json!(db.query_row(
             "SELECT identity FROM library_info WHERE id=1",
             [],
@@ -473,6 +482,12 @@ pub(crate) fn bump(v: i64) -> Result<i64> {
     Ok(now().max(v + 1))
 }
 pub fn change(db: &Transaction<'_>, r: &Request) -> Result<Value> {
+    change_with_source(db, r, false)
+}
+
+// Only the history handler can supply a graph assembled entirely from
+// already stored scenes. Never accept this flag from a client or MCP.
+fn change_with_source(db: &Transaction<'_>, r: &Request, history: bool) -> Result<Value> {
     let next = bump(r.version)?;
     if r.op == "arrange" {
         check_scope(db, r.scope)?;
@@ -497,6 +512,33 @@ pub fn change(db: &Transaction<'_>, r: &Request) -> Result<Value> {
     ) {
         return trash::change(db, r, next);
     }
+    if r.op == "moveBoard" {
+        ensure!(r.id > 0 && !r.generation.is_empty(), CONFLICT);
+        check_scope(db, r.scope)?;
+        let (source, name): (i64, String) = db
+            .query_row(
+                "SELECT scope,name FROM boards WHERE id=? AND version=?",
+                params![r.id, r.version],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .context(CONFLICT)?;
+        if source == r.scope {
+            return Ok(
+                json!({"id":r.id,"name":name,"scope":source,"version":r.version,"changed":false}),
+            );
+        }
+        // Keep the board ID, scene, progress and local history. A move
+        // never moves the materials referenced by this or other boards.
+        let name = available_name(db, r.scope, &name, |n| format!(" · {n}"))?;
+        ensure!(
+            db.execute(
+                "UPDATE boards SET scope=?,name=?,version=? WHERE id=? AND version=?",
+                params![r.scope, name, next, r.id, r.version],
+            )? == 1,
+            CONFLICT
+        );
+        return Ok(json!({"id":r.id,"name":name,"scope":r.scope,"version":next}));
+    }
     let name = title(&r.name)?;
     let id = match r.op.as_str() {
         "saveBoard" => {
@@ -518,7 +560,11 @@ pub fn change(db: &Transaction<'_>, r: &Request) -> Result<Value> {
                 references::check_legacy_write(db, r.id, scene)?;
             }
             let body = pack(db, scene)?;
-            references::check_targets(db, r.id, r.source_board, scene)?;
+            if history {
+                timeline::check_stored_targets(db, scene)?;
+            } else {
+                references::check_targets(db, r.id, r.source_board, scene)?;
+            }
             let mut done: Vec<_> = scene
                 .nodes
                 .iter()
@@ -538,6 +584,7 @@ pub fn change(db: &Transaction<'_>, r: &Request) -> Result<Value> {
                 // Older clients use a successful save as a version barrier.
                 // Current clients can skip an identical autosave, including
                 // the separate completion marks. A restore always makes a head.
+                let mut removed = false;
                 if r.board_format == 4 && !r.agent {
                     let different = db
                         .query_row(
@@ -546,9 +593,10 @@ pub fn change(db: &Transaction<'_>, r: &Request) -> Result<Value> {
                             |r| r.get::<_, Option<String>>(0),
                         )
                         .context(CONFLICT)?;
-                    let same = match different {
-                        None => true,
-                        Some(raw) => scene.matches_stored_graph(&raw)?,
+                    let same;
+                    (same, removed) = match different {
+                        None => (true, false),
+                        Some(raw) => scene.compare_stored_graph(&raw)?,
                     };
                     if same {
                         done.sort_unstable();
@@ -557,7 +605,16 @@ pub fn change(db: &Transaction<'_>, r: &Request) -> Result<Value> {
                         }
                     }
                 }
-                remember(db, r.id)?;
+                let reason = if history && r.mode != "detach" {
+                    "restore"
+                } else if r.agent {
+                    "agent"
+                } else if removed {
+                    "delete"
+                } else {
+                    "auto"
+                };
+                history::capture(db, r.id, reason, "")?;
                 ensure!(
                     db.execute(
                         "UPDATE boards SET scene=?,version=? WHERE id=? AND version=? AND scope=?",
@@ -802,6 +859,8 @@ pub fn restore(db: &Transaction<'_>, state: &Value) -> Result<()> {
 #[cfg(test)]
 mod tests {
     mod extensions;
+    mod moves;
+    mod timeline;
 
     use super::*;
     use crate::{

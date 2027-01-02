@@ -1,31 +1,7 @@
 import { useSyncExternalStore } from 'react'
+import extension from '../extension/manifest.json' with { type: 'json' }
 import { isTauri } from '@tauri-apps/api/core'
 import { isEditable } from './model.ts'
-
-// These actions arrived after the first customizable shortcuts. An existing
-// preference may already own their default key, including on an older device.
-function additionalDefaults(desktop: boolean) {
-  return {
-    gallery: desktop ? 'Mod+Digit4' : 'Shift+KeyI',
-    inbox: 'Shift+KeyU',
-    nextItem: 'KeyJ',
-    previousItem: 'KeyK',
-    openItem: 'KeyI',
-    shelfSelect: 'KeyX',
-    shelfMove: 'KeyM',
-    shelfToday: 'Shift+KeyT',
-    editCard: 'Shift+KeyE',
-    markDone: 'KeyG',
-    boardFind: 'Mod+KeyF',
-    boardFocus: 'KeyF',
-    boardFocusToggle: 'Shift+KeyF',
-    previousNeighbor: 'BracketLeft',
-    nextNeighbor: 'BracketRight',
-    boardDirections: '',
-    boardBack: '',
-    tags: '',
-  }
-}
 
 // Store physical key codes. Switching between keyboard layouts must not move a shortcut.
 export function defaults(desktop: boolean) {
@@ -59,7 +35,24 @@ export function defaults(desktop: boolean) {
     zoomIn: 'Equal',
     zoomOut: 'Minus',
     resetZoom: 'Digit0',
-    ...additionalDefaults(desktop),
+    gallery: desktop ? 'Mod+Digit4' : 'Shift+KeyI',
+    inbox: 'Shift+KeyU',
+    nextItem: 'KeyJ',
+    previousItem: 'KeyK',
+    openItem: 'KeyI',
+    shelfSelect: 'KeyX',
+    shelfMove: 'KeyM',
+    shelfToday: 'Shift+KeyT',
+    editCard: 'Shift+KeyE',
+    markDone: 'KeyG',
+    boardFind: 'Mod+KeyF',
+    boardFocus: 'KeyF',
+    boardFocusToggle: 'Shift+KeyF',
+    previousNeighbor: 'BracketLeft',
+    nextNeighbor: 'BracketRight',
+    boardDirections: '',
+    boardBack: '',
+    tags: '',
   }
 }
 
@@ -73,7 +66,6 @@ const desktop = isTauri()
 const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
 export const standard = defaults(desktop)
 export const actions = Object.keys(standard) as Shortcut[]
-const additions = Object.keys(additionalDefaults(desktop)) as Shortcut[]
 export const shortcutGroups = {
   navigation: ['add', 'search', 'sidebar', 'settings', 'inbox', 'grid', 'list', 'gallery', 'board'],
   browsing: ['nextItem', 'previousItem', 'openItem'],
@@ -147,8 +139,7 @@ export function codeFor(event: Press, apple = mac) {
   return primary + (altKey ? 'Alt+' : '') + (shiftKey ? 'Shift+' : '') + code
 }
 
-// Preserve old bindings when a browser does deliver its own window/tab keys.
-// An alternative disappears as soon as the user changes that action.
+// Platform alternatives are active only while the action uses its default key.
 function aliases(keys: Bindings) {
   const alternatives: [string, Shortcut][] = []
   if (keys.redo === 'Mod+Shift+KeyZ') alternatives.push(['Mod+KeyY', 'redo'])
@@ -161,21 +152,15 @@ function aliases(keys: Bindings) {
   }
   return alternatives
 }
-function lookup(keys: Bindings, native: boolean) {
+function lookup(keys: Bindings) {
   const map = new Map(aliases(keys))
-  if (!native) {
-    const web = defaults(false),
-      app = defaults(true)
-    for (const id of actions) {
-      if (app[id] !== web[id] && keys[id] === web[id]) map.set(app[id], id)
-    }
-  }
   for (const id of actions) if (keys[id]) map.set(keys[id], id)
   return map
 }
 
 const keyPattern =
   /^(?:(?:Mod|Ctrl)\+)?(?:Alt\+)?(?:Shift\+)?(?:Key[A-Z]|Digit\d|F(?:[1-9]|1[0-9]|2[0-4])|Enter|Space|Delete|Comma|Period|Minus|Equal|Slash|Semicolon|Quote|Backquote|BracketLeft|BracketRight|Backslash)$/
+export const extensionCommands = extension.commands
 const protectedKeys = new Set([
   'Mod+KeyC',
   'Mod+KeyX',
@@ -193,9 +178,7 @@ const protectedKeys = new Set([
   'Alt+Space',
   'Alt+F4',
   'Mod+F4',
-  'Alt+Shift+KeyL',
-  'Alt+Shift+KeyU',
-  'Alt+Shift+KeyV',
+  ...Object.values(extensionCommands).map((cmd) => fromGlobal(cmd.suggested_key.default)),
   'F2',
   'Shift+F10',
   'F5',
@@ -204,6 +187,9 @@ const protectedKeys = new Set([
 ])
 const browserKeys =
   /^(?:Mod\+(?:Digit[0-9]|Key[HLNOPTU]|Minus|Equal|Shift\+Key[BCIJNPT])|Alt\+Key[DF]|F[136])$/
+function reserved(key: string, native: boolean) {
+  return protectedKeys.has(key) || (!native && browserKeys.test(key))
+}
 export function bindingIssue(
   id: BindingId,
   key: string,
@@ -213,7 +199,7 @@ export function bindingIssue(
 ): Problem | undefined {
   if (!key) return
   if (!keyPattern.test(key)) return { issue: 'unsupported' }
-  if (protectedKeys.has(key) || (!native && browserKeys.test(key))) return { issue: 'reserved' }
+  if (reserved(key, native)) return { issue: 'reserved' }
   const main = /^(Mod|Ctrl)\+/.test(key)
   if (id === 'quick' && key.split('+').length < 3 && !/^F(?:1[3-9]|2[0-4])$/.test(key))
     return { issue: 'global' }
@@ -225,7 +211,7 @@ export function bindingIssue(
   if (id === 'remove' && !main && !key.startsWith('Alt+') && key !== 'Delete') return { issue: 'modifier' }
   // Resetting one binding also restores its aliases. For example, Ctrl+Y
   // could now belong to another command after Redo was remapped.
-  const taken = lookup(keys, native)
+  const taken = lookup(keys)
   const candidates = [key]
   if (id !== 'quick') {
     for (const [extra, owner] of aliases({ ...keys, [id]: key })) {
@@ -255,13 +241,11 @@ export function decodeBindings(raw: string | null, native = desktop): Bindings {
     for (const id of actions) {
       if (!Object.hasOwn(change, id)) continue
       if (typeof change[id] !== 'string') return base
-      // Betas allowed overriding the platform context menu. Keep the rest of the user's map.
-      keys[id] = change[id] === 'Shift+F10' ? '' : change[id]
+      keys[id] = reserved(change[id], native) ? '' : change[id]
       assigned.add(keys[id])
     }
-    // Keep every explicit choice, including swaps and disabled shortcuts.
-    // Only an implicit, newly introduced default yields to an older assignment.
-    for (const id of additions) {
+    // Explicit shortcuts take priority over defaults. Validate swaps as a unit.
+    for (const id of actions) {
       if (!Object.hasOwn(change, id) && assigned.has(keys[id])) keys[id] = ''
     }
     if (actions.some((id) => bindingIssue(id, keys[id], keys, '', native))) return base
@@ -279,11 +263,11 @@ function read() {
   }
 }
 let current = read()
-let byCode = lookup(current, desktop)
+let byCode = lookup(current)
 const listeners = new Set<() => void>()
 function replace(next: Bindings) {
   current = next
-  byCode = lookup(next, desktop)
+  byCode = lookup(next)
   for (const notify of listeners) notify()
 }
 function subscribe(subscriber: () => void) {
@@ -309,7 +293,7 @@ export function storeBindings(next: Bindings) {
   else localStorage.removeItem(shortcutStorage)
   replace(next)
 }
-export function resolveShortcut(e: KeyboardEvent, insideSearch = false) {
+export function resolveShortcut(e: KeyboardEvent, context?: 'boardSearch' | 'settings') {
   if (
     e.isComposing ||
     e.keyCode === 229 ||
@@ -330,9 +314,11 @@ export function resolveShortcut(e: KeyboardEvent, insideSearch = false) {
   )
   if (!id) return
   if (id !== 'save' && e.target && isEditable(e.target)) {
-    // Board search can switch to library search or reselect its own query.
-    // Plain typing (including a remapped single key) must stay in the field.
-    if (!insideSearch || (id !== 'search' && id !== 'boardFind') || !(e.ctrlKey || e.metaKey)) return
+    // Let a panel handle its own modified shortcut without swallowing plain typing.
+    const scoped =
+      (context === 'boardSearch' && (id === 'search' || id === 'boardFind')) ||
+      (context === 'settings' && id === 'settings')
+    if (!scoped || !(e.ctrlKey || e.metaKey)) return
   }
   if (e.repeat && id !== 'zoomIn' && id !== 'zoomOut' && id !== 'nextItem' && id !== 'previousItem') return
   return id

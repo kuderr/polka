@@ -97,7 +97,7 @@ try {
   await dialog.waitFor({ state: 'hidden' })
   await paste('Быстрая первая заметка')
   await B('Быстрая первая заметка').waitFor()
-  await K('ControlOrMeta+n')
+  await K('Shift+n')
   await setText('Текст сохранится после восстановления связи')
   await page.route('**/api/rpc', (r) => r.abort('failed'))
   await dialog.getByRole('button', { name: 'Добавить', exact: true }).click()

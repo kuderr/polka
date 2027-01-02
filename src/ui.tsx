@@ -47,6 +47,7 @@ import { cn } from './lib/utils'
 import { MenuItems, keepActiveFocus } from './MenuItems'
 import type { Store } from './useLibrary'
 import type { TrashBoardTarget } from './TrashBoard'
+import type { BoardTarget } from './TreeMove'
 import type { CardAnchor } from './markdown'
 type Node = React.ReactNode
 export type Action = {
@@ -70,6 +71,7 @@ export type Panel =
   | { type: 'tags'; ids: number[] }
   | { type: 'deleteFolder' | 'deletePlan'; id: number }
   | TrashBoardTarget
+  | ({ type: 'moveBoard' } & BoardTarget)
   | CardTarget
   | { type: 'uses'; id: number; back?: CardTarget }
   | null

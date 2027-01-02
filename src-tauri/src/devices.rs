@@ -322,7 +322,7 @@ mod tests {
             } else {
                 app
             };
-            let socket = crate::listener("127.0.0.1:0", false).await?;
+            let socket = crate::listener("127.0.0.1:0").await?;
             let base = format!("http://{}", socket.local_addr()?);
             let task = tokio::spawn(async move { axum::serve(socket, app).await });
             let info = |token: &str| {

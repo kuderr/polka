@@ -8,6 +8,9 @@ import {
   checkSelection,
   checkReconnect,
   checkTaggedPage,
+  checkTabActions,
+  checkPairing,
+  checkServerAccess,
 } from './clipper.mjs'
 import fs from 'node:fs/promises'
 import path from 'node:path'
@@ -53,15 +56,18 @@ try {
   await page.reload({ waitUntil: 'commit' })
   await page.waitForFunction(() => !!window.finishInitialRead)
   assert.ok(await page.locator('#key').isDisabled(), 'The connection input was editable before init')
-  assert.ok(await page.locator('#link button').isDisabled())
+  assert.ok(await page.locator('#copy').isDisabled())
+  assert.ok(await page.locator('#connect').isDisabled())
   await page.evaluate(() => window.finishInitialRead())
   await page.waitForFunction(() => !document.getElementById('key').disabled)
   const msg = (key, values) =>
     worker.evaluate(([id, args]) => chrome.i18n.getMessage(id, args), [key, values])
   await checkOptions(ctx, page, worker, msg)
+  assert.equal(await page.locator('#key').inputValue(), 'http://127.0.0.1:37841')
+  await checkServerAccess(ctx, page, msg)
   const use = async (v) => {
     await page.locator('#key').fill(v)
-    await page.locator('#link button').click()
+    await page.locator('#connect').click()
   }
   await use('invalid')
   await page.getByText(await msg('invalidAddress'), { exact: true }).waitFor()
@@ -72,7 +78,7 @@ try {
   await use(server.base + '/#clip=' + server.clip)
   await page.getByText(await msg('connected')).waitFor()
   await page.screenshot({ path: path.join(result, 'extension.png') })
-  assert.equal(await page.locator('#key').inputValue(), '')
+  assert.equal(await page.locator('#key').inputValue(), server.base + '/#clip=••••••••')
   assert.equal(await worker.evaluate(async () => !!(await chrome.storage.local.get('cfg')).cfg), true)
   const tab = await ctx.newPage()
   await tab.goto(server.base + '/?example=1')
@@ -156,12 +162,14 @@ try {
   assert.ok(quoted.cover)
   assert.equal(quoted.body, 'Цитата для проверки')
   await checkVideo(ctx, page, worker, server)
+  await checkTabActions(ctx, page, worker, server, msg)
   await checkReconnect(ctx, page, server, msg)
+  await checkPairing(page, msg)
   await page.getByText(await msg('disconnected')).waitFor()
   assert.equal(await worker.evaluate(async () => !!(await chrome.storage.local.get('cfg')).cfg), false)
   assert.deepEqual(messages, [])
   console.log(
-    'EXTENSION PASS · real MV3 worker, shortcut remap, delayed storage, scoped key, optional tags on one page and a batch, private tabs skipped, explicit quotes, screenshot, reconnect in a second window, stale destination refused, unlink. Optional tabs grant simulated.'
+    'EXTENSION PASS · real MV3 worker, shortcut remap, delayed storage, scoped key, optional tags, tab picker, highlighted tabs, duplicate and skip notices, menu fallback, explicit quotes, screenshot, reconnect, stale destination refused, unlink. Shortcut and menu events dispatched in worker, tabs grant simulated.'
   )
 } finally {
   await ctx?.close()

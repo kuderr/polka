@@ -444,9 +444,13 @@ struct Pass<'a> {
     token: Token,
 }
 
-fn replace_catalog(
+pub(crate) fn connected(db: &Connection) -> Result<bool> {
+    Ok(Profile::load(db)?.is_some())
+}
+
+pub(crate) fn replace_contents(
     tx: &rusqlite::Transaction<'_>,
-    remote: &Catalog,
+    state: &Value,
     sizes: &BTreeMap<String, u64>,
 ) -> Result<()> {
     // Names must remain unique even during ON DELETE SET NULL.
@@ -463,10 +467,18 @@ fn replace_catalog(
          UPDATE folders SET name=hex(randomblob(16)) || id;
          DELETE FROM folders;",
     )?;
-    backup::insert_catalog(tx, &remote.state, |name| {
+    backup::insert_catalog(tx, state, |name| {
         sizes.get(name).copied().context("damaged")
     })
-    .context("damaged")?;
+    .context("damaged")
+}
+
+fn replace_catalog(
+    tx: &rusqlite::Transaction<'_>,
+    remote: &Catalog,
+    sizes: &BTreeMap<String, u64>,
+) -> Result<()> {
+    replace_contents(tx, &remote.state, sizes)?;
     // Reject unsupported fields and any non-round-trippable data before
     // committing, so a bad catalog cannot replace a working library.
     let state = serde_json::to_value(archive_catalog(tx, 0)?)?;

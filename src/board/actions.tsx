@@ -47,6 +47,7 @@ export function wireActions(g: GraphActions, wire: Wire): Action[] {
 type SelectionCommands = {
   view: Action[]
   share: (item: number, node: string) => Actions
+  detach?: (node: string, origin?: Element | null) => void
   ctx: CanvasContext
   source: (url: string) => void
   connect: (id: string) => void
@@ -72,6 +73,12 @@ export function selectionActions(g: GraphActions, ids: Set<string>, commands: Se
       if (item.url)
         actions.push({ name: tr('Открыть источник'), icon: <ExternalLink />, on: () => source(item.url) })
       actions.push(...commands.share(item.id, block.id))
+      if (commands.detach)
+        actions.push({
+          name: tr('Сделать независимой'),
+          icon: <Copy />,
+          on: (origin) => commands.detach?.(block.id, origin),
+        })
     }
   } else if (block && block.kind !== 'ink') {
     actions.push({

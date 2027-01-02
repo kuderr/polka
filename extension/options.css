@@ -63,6 +63,58 @@ button:disabled {
   flex: 1;
   min-width: 0;
 }
+#link {
+  margin-top: 12px;
+}
+.address {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding-right: 4px;
+  border-radius: 9px;
+  border: 1px solid #dedfe0;
+  background: white;
+}
+.address:focus-within {
+  outline: 2px solid #27845f;
+  outline-offset: 2px;
+}
+#key {
+  width: 100%;
+  border-color: transparent;
+  background: transparent;
+  outline: none;
+  padding-right: 2px;
+}
+.address .icon {
+  padding: 8px;
+  color: inherit;
+  background: transparent;
+  display: flex;
+  flex: none;
+  border-radius: 6px;
+}
+.address .icon:hover,
+.address .icon:focus-visible {
+  background: #80808025;
+}
+.icon svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#reveal[aria-pressed='false'] .slash {
+  display: none;
+}
+#copyStatus {
+  font-size: 14px;
+}
 #selection {
   display: block;
 }
@@ -173,14 +225,6 @@ p:empty,
 .text:hover {
   text-decoration: underline;
 }
-#paired {
-  margin-top: 12px;
-}
-#server {
-  margin: 0;
-  flex: 1;
-  min-width: 10rem;
-}
 #commands {
   font-size: 14px;
 }
@@ -251,6 +295,7 @@ button:not(.text):enabled:hover {
     color: #a7ddb8;
   }
   input,
+  .address,
   kbd {
     background: #242729;
     color: #fff;

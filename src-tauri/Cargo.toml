@@ -1,6 +1,6 @@
 [package]
 name = "polka"
-version = "1.5.2"
+version = "1.6.0"
 description = "Personal reference library"
 license = "MIT"
 edition = "2021"
@@ -23,7 +23,7 @@ path = "src/lib.rs"
 [features]
 default = ["desktop"]
 server = []
-desktop = ["dep:tauri", "dep:tauri-build", "dep:tauri-plugin-global-shortcut", "dep:tauri-plugin-clipboard-manager", "dep:tauri-plugin-dialog", "dep:tauri-plugin-opener", "dep:tauri-plugin-single-instance", "dep:tauri-plugin-window-state"]
+desktop = ["dep:tauri", "dep:tauri-build", "dep:tauri-plugin-global-shortcut", "dep:tauri-plugin-clipboard-manager", "dep:tauri-plugin-dialog", "dep:tauri-plugin-opener", "dep:tauri-plugin-single-instance", "dep:tauri-plugin-window-state", "dep:objc2", "dep:objc2-app-kit"]
 
 [build-dependencies]
 tauri-build = { version = "2", optional = true , features = [] }
@@ -44,7 +44,7 @@ tauri-plugin-opener = { version = "2", optional = true }
 tauri-plugin-window-state = { version = "2", optional = true }
 tauri-plugin-single-instance = { version = "2", optional = true }
 serde = { version = "1", features = ["derive"] }
-serde_json = { version = "1", features = ["float_roundtrip"] }
+serde_json = { version = "1", features = ["float_roundtrip", "raw_value"] }
 rusqlite = { version = "0.44", features = ["bundled", "backup"] }
 axum = { version = "0.8", features = ["multipart"] }
 tower-http = { version = "0.6", features = ["cors", "limit", "set-header", "compression-zstd", "compression-gzip"] }
@@ -59,22 +59,27 @@ rust-embed = { version = "8", features = ["debug-embed"] }
 mime_guess = "2"
 base64 = "0.22"
 sha2 = "0.10"
+ring = "0.17"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "gif", "bmp"] }
 zip = { version = "9.10.1", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 fs2 = "0.4"
+zstd = { version = "0.14", default-features = false }
 subtle = "2"
 tempfile = "3"
 tokio-util = { version = "0.7", features = ["io"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = { version = "0.6", optional = true }
+objc2-app-kit = { version = "0.3", optional = true, default-features = false, features = ["std", "NSWorkspace", "NSRunningApplication"] }
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61.2", features = ["Win32_Storage_FileSystem", "Win32_Foundation", "Win32_Globalization", "Win32_System_Threading", "Win32_UI_WindowsAndMessaging", "Win32_UI_Shell", "Win32_System_Registry", "Win32_System_Com"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
-ring = "0.17"
-rustix = { version = "1", features = ["process", "fs"] }
+rustix = { version = "1", features = ["process"] }
 
-[dev-dependencies]
-ring = "0.17"
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1", features = ["fs"] }
 
 [profile.dev]
 debug = 0

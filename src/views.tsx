@@ -50,6 +50,7 @@ import type { Draft } from './collect'
 import { source, size, moveOrder, cmdKey, dropped, type Item, type Folder, type Step } from './model'
 import type { Store } from './useLibrary'
 import { cardShareActions } from './CardShare'
+import { shareCards } from './share/actions'
 import { TagSummary, TagChips, TagFilterButton } from './TagControls'
 import { filteringTags, matchTags, noTagFilter, tagIndex, type TagFilter } from './tags'
 export type Props = { s: Store; show: Show }
@@ -244,6 +245,7 @@ export function Empty({ s, show, searching = false }: { s: Store; show: Show; se
 export function Selection({ s, show, shelf }: Props & { shelf: Shelf }) {
   const ids = shelf.ids
   const arr = ids.filter((id) => s.selected.has(id)),
+    share = shareCards(s, arr),
     trash = s.place.type === 'trash'
   return (
     <div className="selection shelf-selection">
@@ -278,6 +280,9 @@ export function Selection({ s, show, shelf }: Props & { shelf: Shelf }) {
           </IconButton>
           <IconButton label={tr('Переместить')} onClick={() => show({ type: 'move', ids: arr })}>
             <FolderInput />
+          </IconButton>
+          <IconButton label={share.name} onClick={() => share.on()}>
+            {share.icon}
           </IconButton>
           <IconButton
             label={tr('Скопировать как Markdown')}
@@ -360,6 +365,7 @@ function Card({
           shortcut: shortcutApplies ? shortcutLabel('tags') : undefined,
           on: () => show({ type: 'tags', ids }),
         },
+        shareCards(s, ids),
         ...(single
           ? cardShareActions(s, i, undefined, selected ? shortcutLabel('markdown') : undefined)
           : [
@@ -863,6 +869,7 @@ export function Study({ s, show, onCurrent }: Props & { onCurrent: (item: number
         on: () => show({ type: 'tags', ids: [i.id] }),
         shortcut: step === current ? shortcutLabel('tags') : undefined,
       },
+      shareCards(s, [i.id]),
       ...cardShareActions(s, i),
       'line',
       {

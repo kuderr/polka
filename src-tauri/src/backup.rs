@@ -98,7 +98,11 @@ impl<W: Write> Write for CatalogWriter<W> {
     }
 }
 
-fn write_catalog(to: impl Write, state: &impl serde::Serialize, limit: u64) -> Result<()> {
+pub(crate) fn write_catalog(
+    to: impl Write,
+    state: &impl serde::Serialize,
+    limit: u64,
+) -> Result<()> {
     let mut writer = CatalogWriter {
         inner: BufWriter::with_capacity(64 * 1024, to),
         remaining: limit,
@@ -248,7 +252,7 @@ pub(crate) fn media(v: &Value) -> Result<BTreeSet<String>> {
 }
 pub fn backup(app: Shared) -> Result<NamedTempFile> {
     write_zip(
-        &app,
+        &app.root,
         LIMITS,
         |zip| {
             // Stream the rows and collect attachment IDs from the same
@@ -273,8 +277,17 @@ pub(crate) fn snapshot_zip(
     limits: ArchiveLimits,
     open: impl Fn(&str) -> Result<File>,
 ) -> Result<NamedTempFile> {
+    catalog_zip(&app.root, state, limits, open)
+}
+
+pub(crate) fn catalog_zip(
+    root: &std::path::Path,
+    state: &Value,
+    limits: ArchiveLimits,
+    open: impl Fn(&str) -> Result<File>,
+) -> Result<NamedTempFile> {
     write_zip(
-        app,
+        root,
         limits,
         |zip| {
             write_catalog(zip, state, MAX_CATALOG)?;
@@ -285,12 +298,12 @@ pub(crate) fn snapshot_zip(
 }
 
 fn write_zip(
-    app: &Shared,
+    root: &std::path::Path,
     limits: ArchiveLimits,
     catalog: impl FnOnce(&mut ZipWriter<&mut File>) -> Result<BTreeSet<String>>,
     open: impl Fn(&str) -> Result<File>,
 ) -> Result<NamedTempFile> {
-    let mut f = NamedTempFile::new_in(&app.root)?;
+    let mut f = NamedTempFile::new_in(root)?;
     let mut zip = ZipWriter::new(f.as_file_mut());
     let opts = SimpleFileOptions::default().compression_method(CompressionMethod::Stored);
     zip.start_file("library.json", opts)?;
@@ -551,10 +564,28 @@ fn restore_with_limits<R: Read + Seek>(
 // A failed commit or a later failed move must only roll back files this
 // import actually installed. The guard prevents uploads and folder pulls
 // from adopting a temporary file before its transaction commits.
-fn install_media(
+pub(crate) fn install_media(
     app: &Shared,
     staged: &std::path::Path,
     keys: &BTreeSet<String>,
+    commit: impl FnOnce() -> Result<()>,
+) -> Result<()> {
+    install_media_checked(
+        app,
+        staged,
+        keys,
+        |name| Ok(staged.join(name).metadata()?.len()),
+        commit,
+    )
+}
+
+// Local snapshots only stage files that are absent. A file already on
+// disk must still pass the same size and digest checks under the media gate.
+pub(crate) fn install_media_checked(
+    app: &Shared,
+    staged: &std::path::Path,
+    keys: &BTreeSet<String>,
+    expected_size: impl Fn(&str) -> Result<u64>,
     commit: impl FnOnce() -> Result<()>,
 ) -> Result<()> {
     if keys.is_empty() {
@@ -564,11 +595,10 @@ fn install_media(
     let mut pending = Vec::new();
     for name in keys {
         let to = app.file(name)?;
-        let from = staged.join(name);
         match std::fs::symlink_metadata(&to) {
             Ok(meta) => {
                 ensure!(meta.is_file(), "Повреждён ранее сохранённый файл");
-                let size = from.metadata()?.len();
+                let size = expected_size(name)?;
                 let (copied, digest) = copy_and_hash(File::open(to)?, io::sink(), size)?;
                 ensure!(
                     copied == size && digest == *name,

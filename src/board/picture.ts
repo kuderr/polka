@@ -175,15 +175,27 @@ export async function savePicture(
   tags?: Tag[],
   boards?: BoardInfo[]
 ) {
+  const blob = await pictureBlob(file, items, api, frame, tags, boards)
+  return save(blob, 'Polka - ' + file.name.replace(/[^\p{L}\p{N} _.-]/gu, '_') + '.png')
+}
+
+export async function pictureBlob(
+  file: BoardFile,
+  items: Item[],
+  api: Api,
+  frame: HTMLElement,
+  tags?: Tag[],
+  boards?: BoardInfo[],
+  signal?: AbortSignal,
+  progress = false
+) {
   const canvas = document.createElement('canvas')
-  let blob: Blob
   try {
-    blob = await renderPicture(canvas, file, items, api, frame, tags, boards)
+    return await renderPicture(canvas, file, items, api, frame, tags, boards, signal, progress)
   } finally {
     // Drop the backing store before saving, including after a failed encode.
     canvas.width = canvas.height = 0
   }
-  return save(blob, 'Polka - ' + file.name.replace(/[^\p{L}\p{N} _.-]/gu, '_') + '.png')
 }
 
 async function renderPicture(
@@ -193,7 +205,9 @@ async function renderPicture(
   api: Api,
   frame: HTMLElement,
   tags?: Tag[],
-  boards?: BoardInfo[]
+  boards?: BoardInfo[],
+  signal?: AbortSignal,
+  progress = false
 ) {
   const { nodes, edges } = file.scene
   if (!nodes.length) throw Error(tr('На доске пока ничего нет'))
@@ -262,6 +276,7 @@ async function renderPicture(
     if (e.tagIds?.length) legend?.mark(ctx, e.tagIds, x - 21, y + (e.text ? 26 : 15), 140)
   }
   for (const n of nodes) {
+    signal?.throwIfAborted()
     ctx.save()
     ctx.translate(n.x, n.y)
     const { w, h } = n,
@@ -329,6 +344,19 @@ async function renderPicture(
       )
     }
     ctx.restore()
+    if (progress && n.kind === 'card' && n.done) {
+      ctx.save()
+      ctx.translate(n.x + 17, n.y + 17)
+      ctx.fillStyle = '#21724c'
+      ctx.strokeStyle = '#fff'
+      ctx.lineWidth = 2
+      ctx.beginPath()
+      ctx.arc(0, 0, 11, 0, 2 * Math.PI)
+      ctx.fill()
+      ctx.stroke()
+      ctx.stroke(new Path2D('M-5 0 L-1 4 L5 -4'))
+      ctx.restore()
+    }
     if (legend && (n.common || n.tagIds?.length || n.kind === 'card')) {
       const item = n.item && library.get(n.item)
       if (n.kind !== 'card' || (item && !item.trashed))

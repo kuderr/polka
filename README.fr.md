@@ -49,7 +49,7 @@ Faites un clic droit sur un dossier, une sélection de fiches, une étape ou un 
 
 Sur un seul ordinateur, l’application de bureau suffit. Elle comprend la bibliothèque, l’interface web et le serveur MCP.
 
-**Avant de lancer Polka 1.5, créez une sauvegarde ZIP et mettez à jour tous vos appareils. Polka 1.4 ne peut pas ouvrir la bibliothèque mise à niveau.**
+Par défaut, l’application de bureau vérifie les modifications chaque jour et conserve un jour de [sauvegardes](docs/BACKUPS.md). Partagez des fiches ou un tableau dans [un fichier `.polka`](docs/EXCHANGE.md).
 
 | Plateforme | Téléchargement |
 | --- | --- |
@@ -71,7 +71,7 @@ Dans l’application de bureau, choisissez **Réglages → Bibliothèque → Ouv
 | ![Dossiers d’un projet et six fiches de référence](site/media/fr/cards.png) | ![Cours sur l’éclairage et trois étapes pour aujourd’hui](site/media/fr/study.png) |
 | Faites glisser les fiches dans des dossiers, réorganisez-les ou triez-les par date. | Modifiez l’ordre des étapes et cochez-les au fur et à mesure. |
 
-**Dans la version 1.4**, choisissez pour chaque dossier si les ressources des sous-dossiers doivent apparaître. La **Galerie** affiche les images sans les recadrer. Prévisualisez vos notes Markdown avec leurs tâches et leurs liens. Sélectionnez une fiche sur le tableau et choisissez **Mode concentration → Tous les éléments reliés** pour voir toute la chaîne. Suivez votre progression sur le tableau ou dans une liste d’étude.
+Choisissez pour chaque dossier si les ressources des sous-dossiers doivent apparaître. La **Galerie** affiche les images sans les recadrer. Prévisualisez vos notes Markdown avec leurs tâches et leurs liens. Sélectionnez une fiche sur le tableau et choisissez **Mode concentration → Tous les éléments reliés** pour voir toute la chaîne. Suivez votre progression sur le tableau ou dans une liste d’étude.
 
 - Dans le menu d’une fiche, choisissez **Utilisé dans** pour accéder à son dossier, à une étape du plan ou à son emplacement sur un tableau.
 - Dans le menu d’un dossier ou d’une liste, choisissez **Copier au format Markdown** pour copier les titres et les liens. Les listes d’étude conservent leurs cases à cocher et leur état. Pour les notes et les fichiers, seul le titre est copié. Appuyez sur `Shift+M` pour copier les fiches sélectionnées.
@@ -81,9 +81,11 @@ Dans l’application de bureau, choisissez **Réglages → Bibliothèque → Ouv
 
 ### Chrome et Edge
 
-[Connectez l’extension décompressée](https://kuderr.github.io/polka/fr.html#clipper) depuis **Réglages → Extension**. Appuyez sur `Alt+Shift+L` pour enregistrer une page ou sur `Alt+Shift+U` pour y joindre une capture d’écran. Vous pouvez aussi enregistrer une citation ou choisir plusieurs onglets. Le sélecteur écarte les onglets dans lesquels il repère des données d’authentification. Vérifiez votre sélection avant de l’envoyer.
+[Connectez l’extension décompressée](https://kuderr.github.io/polka/fr.html#clipper). Ouvrez Polka sur cet ordinateur et cliquez sur « Connecter » dans l’extension. Validez la connexion dans Polka si les six chiffres correspondent.
 
-**`Alt+Shift+V`** enregistre un lien vers la position de lecture actuelle sur YouTube, dans les lecteurs Vimeo compatibles et pour les fichiers vidéo ouverts directement dans le navigateur. Sous macOS, la touche `Option` correspond à `Alt`. Modifiez les raccourcis de l’extension dans le navigateur.
+**Raccourcis par défaut** · `Alt+Shift+H` enregistrer la page ou les onglets sélectionnés · `Alt+Shift+J` enregistrer avec des étiquettes · `Alt+Shift+K` enregistrer avec une capture · `Alt+Shift+L` enregistrer la position de lecture.
+
+Sur Mac, utilisez `Option` au lieu de `Alt`.
 
 ## Connecter un agent
 

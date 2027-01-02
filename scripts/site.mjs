@@ -11,6 +11,7 @@ import { copy, header, locales, pagePath, picturePath } from './site-languages.m
 
 const site = fileURLToPath(new URL('../site/', import.meta.url))
 const { version } = JSON.parse(await readFile(join(site, '../package.json'), 'utf8'))
+const { commands } = JSON.parse(await readFile(join(site, '../extension/manifest.json'), 'utf8'))
 const repo = 'https://github.com/kuderr/polka'
 const homepage = 'https://kuderr.github.io/polka/'
 const releases = repo + '/releases'
@@ -154,9 +155,7 @@ function page(lang, entry = false, kind = '', content = null) {
     ['Ctrl', 'K'],
     ['Ctrl', 'B'],
     ['Ctrl', '1–4'],
-    ['Alt', 'Shift', 'L'],
-    ['Alt', 'Shift', 'U'],
-    ['Alt', 'Shift', 'V'],
+    ...Object.values(commands).map((cmd) => cmd.suggested_key.default.split('+')),
     ['Shift', 'M'],
     ['Ctrl', 'Enter'],
   ]

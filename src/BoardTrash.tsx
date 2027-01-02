@@ -229,15 +229,19 @@ export function RemovedObjects({ s, shelf }: Props) {
         <Modal
           title={boards ? tr('Удалить доску навсегда?') : tr('Удалить навсегда?')}
           description={
-            boards
-              ? tr(
-                  'Доску «{name}» можно будет восстановить только из резервной копии. Материалы останутся в библиотеке.',
-                  { name: confirm.name }
-                )
-              : tr(
-                  '«{name}» можно будет восстановить только из резервной копии. Материалы останутся в библиотеке.',
-                  { name: confirm.name }
-                )
+            boards && s.lib.boardHistory
+              ? tr('Доска «{name}» и её история будут удалены. Карточки и другие варианты останутся.', {
+                  name: confirm.name,
+                })
+              : boards
+                ? tr(
+                    'Доску «{name}» можно будет восстановить только из резервной копии. Материалы останутся в библиотеке.',
+                    { name: confirm.name }
+                  )
+                : tr(
+                    '«{name}» можно будет восстановить только из резервной копии. Материалы останутся в библиотеке.',
+                    { name: confirm.name }
+                  )
           }
           width="sm:max-w-sm wrap-anywhere"
           close={() => !busy && setConfirm(undefined)}
