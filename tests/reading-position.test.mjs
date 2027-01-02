@@ -110,6 +110,23 @@ test('A late close cannot overwrite a newer seek or undo clearing history', () =
   clearBookmarks(other)
 })
 
+test('Clearing history cancels a first save even in another window', async () => {
+  const tab = await import('../src/readingPosition.ts?second-window')
+  const waiting = tab.beginReading(key, file(33))
+  const separate = tab.beginReading(other, file(33))
+  assert.equal(waiting.initial, undefined)
+  assert.equal(clearBookmarks(key), true)
+  waiting.save(page)
+  assert.deepEqual(bookmarks(key), [])
+  separate.save(page)
+  assert.deepEqual(positionFor(bookmarks(other), file(33)), page)
+  tab.beginReading(key, file(33)).save(playback)
+  waiting.save({ ...page, page: 3 })
+  assert.deepEqual(positionFor(bookmarks(key), file(33)), playback)
+  clearBookmarks(key)
+  clearBookmarks(other)
+})
+
 test('Denied storage uses a clearable, window-local copy', () => {
   const prior = globalThis.localStorage
   const get = prior.getItem,
@@ -120,11 +137,13 @@ test('Denied storage uses a clearable, window-local copy', () => {
   }
   prior.getItem = prior.setItem = prior.removeItem = denied
   try {
+    const waiting = beginReading(key, file(5))
     const session = beginReading(key, file(1))
     session.save(page)
     assert.equal(session.temporary(), true)
     assert.deepEqual(beginReading(key, file(1)).initial, page)
     clearBookmarks(key)
+    waiting.save(page)
     assert.deepEqual(bookmarks(key), [])
   } finally {
     prior.getItem = get
