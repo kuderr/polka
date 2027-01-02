@@ -5,58 +5,39 @@ use tauri::WebviewWindow;
 #[cfg(target_os = "macos")]
 mod mac {
     use super::*;
-    use objc2::rc::Retained;
-    use objc2_app_kit::{
-        NSApplicationActivationOptions, NSRunningApplication, NSWindow, NSWindowCollectionBehavior,
-        NSWorkspace,
-    };
+    use std::ffi::c_void;
 
-    pub type Origin = Retained<NSRunningApplication>;
+    pub type Origin = ();
 
-    fn native(window: &WebviewWindow) -> Result<&NSWindow, String> {
-        let handle = window.ns_window().map_err(|e| e.to_string())?;
-        // SAFETY: Tauri owns this NSWindow for the lifetime of the UI-thread
-        // callback. We use its borrowed pointer only before returning to Tao.
-        unsafe { handle.cast::<NSWindow>().as_ref() }.ok_or_else(|| "No reference window".into())
+    unsafe extern "C" {
+        fn polka_reference_show(owner: *mut c_void, picker: bool) -> bool;
+        fn polka_reference_hide(owner: *mut c_void);
+        fn polka_reference_opacity(owner: *mut c_void, opacity: f64);
+    }
+
+    fn native(window: &WebviewWindow) -> Result<*mut c_void, String> {
+        window.ns_window().map_err(|e| e.to_string())
     }
 
     pub fn show(window: &WebviewWindow, picker: bool) -> Result<Option<Origin>, String> {
-        let panel = native(window)?;
-        if !panel.isVisible() {
-            panel.setCollectionBehavior(
-                panel.collectionBehavior()
-                    | NSWindowCollectionBehavior::CanJoinAllSpaces
-                    | NSWindowCollectionBehavior::FullScreenAuxiliary,
-            );
-            panel.orderFrontRegardless();
+        // SAFETY: The NSWindow belongs to this live Tauri window. AppKit
+        // access is confined to the main thread in all three operations.
+        if unsafe { polka_reference_show(native(window)?, picker) } {
+            Ok(None)
+        } else {
+            Err("Reference panel unavailable".into())
         }
-        if !picker {
-            return Ok(None);
-        }
-        let previous = NSWorkspace::sharedWorkspace()
-            .frontmostApplication()
-            .filter(|app| *app != NSRunningApplication::currentApplication());
-        window.set_focus().map_err(|e| e.to_string())?;
-        Ok(previous)
     }
 
-    pub fn hide(window: &WebviewWindow, origin: Option<Origin>) -> Result<(), String> {
-        let panel = native(window)?;
-        if let Some(previous) = origin {
-            if panel.isKeyWindow()
-                && NSRunningApplication::currentApplication().isActive()
-                && !previous.isTerminated()
-                && !previous.isHidden()
-            {
-                previous.activateWithOptions(NSApplicationActivationOptions::empty());
-            }
-        }
-        panel.orderOut(None);
+    pub fn hide(window: &WebviewWindow, _: Option<Origin>) -> Result<(), String> {
+        // SAFETY: See show. The AppKit panel relinquishes key status itself.
+        unsafe { polka_reference_hide(native(window)?) };
         Ok(())
     }
 
     pub fn opacity(window: &WebviewWindow, percent: u8) -> Result<(), String> {
-        native(window)?.setAlphaValue(f64::from(percent) / 100.);
+        // SAFETY: See show.
+        unsafe { polka_reference_opacity(native(window)?, f64::from(percent) / 100.) };
         Ok(())
     }
 }

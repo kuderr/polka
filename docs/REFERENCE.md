@@ -29,6 +29,10 @@ Polka checks for conflicts with its own commands, including Quick capture. On ma
 
 On Mac this catches an existing **exclusive** reservation. macOS can accept two apps sharing the same shortcut. Private key handlers and later registrations can also escape detection. If another app reacts to the same keys, change the shortcut or turn it off in Polka. You can still open the reference from the menu.
 
+## Full-screen work on macOS
+
+A pinned reference can stay above a full-screen editor on another Space. The picker takes keyboard focus to let you search. Press Escape to return to the editor. Showing the saved reference again leaves the editor active. Polka keeps the same web view and content size when the panel reopens.
+
 ## Data and agent access
 
 The panel is a read-only view over the active desktop library connection. It uses the same library credentials as Polka. Its client requests the catalog, change notices, saved board, matching text, card body and media only. Hiding discards loaded content. Polka remembers the selected IDs and library generation in memory and checks them again on reveal. Losing access, switching libraries or removing the target clears that reference. A temporary connection failure allows retry.

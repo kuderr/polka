@@ -12,7 +12,9 @@ A separate hidden macOS WKWebView loaded the bundled frontend and invoked the Ta
 
 An additional macOS test used two processes and a disposable Ctrl+Option+Shift+F19 chord. The hidden Tauri window ran the actual [reference shortcut command](../src-tauri/src/reference/shortcut.rs). While the helper held an exclusive reservation the command reported the chord occupied. It reported the chord available after release and also while the helper held a shared registration. The real global shortcut plugin registered and immediately released the free test chord. No keypress was sent and the default binding was untouched. The frontend also rejected F21–F24 for global Mac commands before registration. A saved F24 remained intact and was accepted by the simulated Windows client.
 
-Mixed-scale monitor recovery used simulated work areas. The [Windows WebView2 scenario](../tests/desktop.mjs), Linux window behavior, physical key delivery, tray clicks, foreground editor focus, full-screen workspaces and physical display changes still need target-system checks.
+In a separate macOS arm64 test build, two disposable applications exercised the [floating panel](../src-tauri/src/reference/panel.m) over a text editor. In a full-screen Space the picker accepted text. Escape returned control to the editor with its selection intact. A pinned board stayed above the editor at all three sampled screen points without taking focus. Hiding and showing it preserved the selection. The checks also covered the title-bar close button, minimum content size, position, resizing, reopening, an off-screen frame and the native tray action. The fixture invoked menu actions programmatically. It dispatched the default shortcut to the application handler and used a separate disposable registration for a synthetic key event. The standalone Rust run passed 290 library tests and 18 desktop tests, with one ignored in each suite.
+
+Mixed-scale monitor recovery used simulated work areas. The [Windows WebView2 scenario](../tests/desktop.mjs), Linux window behavior, a physical shortcut and tray click, and real changes between displays still need target-system checks.
 
 ## Polka 1.6.0
 
